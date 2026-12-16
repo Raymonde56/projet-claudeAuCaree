@@ -1,0 +1,25 @@
+name: Bug
+description: Quelque chose ne marche pas ou s'affiche mal
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: probleme
+    attributes:
+      label: Ce qui se passe
+    validations: { required: true }
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Ce qui devrait se passer
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Étapes pour reproduire
+      value: |
+        1. 
+        2. 
+  - type: input
+    id: support
+    attributes:
+      label: Navigateur / appareil

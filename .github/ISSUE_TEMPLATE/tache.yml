@@ -1,0 +1,29 @@
+name: Tâche
+description: Une tâche de développement (gameplay, visuels, UI, audio…)
+title: "[Tâche] "
+labels: []
+body:
+  - type: dropdown
+    id: role
+    attributes:
+      label: Rôle
+      options: ["A — Gameplay", "B — Visuels", "Les deux"]
+    validations: { required: true }
+  - type: textarea
+    id: objectif
+    attributes:
+      label: Objectif
+      description: Ce que le joueur doit voir ou ressentir une fois la tâche finie.
+    validations: { required: true }
+  - type: textarea
+    id: criteres
+    attributes:
+      label: Critères de fin
+      value: |
+        - [ ] 
+        - [ ] 
+  - type: textarea
+    id: interfaces
+    attributes:
+      label: Dépendances / interfaces avec l'autre rôle
+      description: Événements, noms d'animations, fichiers partagés (voir docs/interfaces.md).

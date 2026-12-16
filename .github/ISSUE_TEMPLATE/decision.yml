@@ -1,0 +1,21 @@
+name: Décision
+description: Un choix à valider par les deux humains (genre, style, moteur…)
+title: "[Décision] "
+labels: ["conception"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+    validations: { required: true }
+  - type: textarea
+    id: options
+    attributes:
+      label: Options et recommandation
+  - type: checkboxes
+    id: validation
+    attributes:
+      label: Validation
+      options:
+        - label: Validé par Raymonde56
+        - label: Validé par Delixima
