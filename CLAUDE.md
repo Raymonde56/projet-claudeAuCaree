@@ -17,7 +17,7 @@
 | Genre | **À DÉCIDER** |
 | 2D ou 3D | **À DÉCIDER** |
 | Plateforme cible | **PC Windows, livré en `.exe`** (décidé le 2026-12-16, certain) |
-| Moteur / techno | **À DÉCIDER** — doit exporter un `.exe` Windows (ex. Godot, Unity, ou jeu web emballé avec Electron) |
+| Moteur / techno | **Unreal Engine 5** (souhaité, à confirmer par les deux humains), en **C++ d'abord** |
 | Pitch en une phrase | **À DÉCIDER** |
 | Piliers (3 max) | **À DÉCIDER** |
 
@@ -60,9 +60,9 @@ Pour changer la répartition : PR sur ce tableau, validée par les deux humains.
 CLAUDE.md          règles communes (ce fichier)
 AVANCEMENT.md      journal partagé : fait / décisions / prochaines étapes
 docs/              conception (CONCEPTION.md, interfaces.md, choix techniques)
-src/gameplay/      code du rôle A
-src/visuels/       code du rôle B
-assets/            textures, sprites, modèles, audio (rôle B)
+src/gameplay/      code du rôle A   (deviendra Source/<Jeu>/Gameplay/ avec Unreal)
+src/visuels/       code du rôle B   (deviendra Source/<Jeu>/Visuels/ + Content/ avec Unreal)
+assets/            sources des assets : textures, modèles, audio (rôle B)
 web/               page de présentation sur GitHub Pages (lien de téléchargement du .exe à terme)
 .github/           modèles d'Issues/PR, workflow de déploiement
 ```
@@ -99,7 +99,21 @@ Ne jamais pousser directement sur `main`. Ne jamais forcer (`--force`) une branc
 - Pas de dépendance ajoutée sans la mentionner dans la PR.
 - Les détails propres au moteur seront ajoutés ici quand il sera choisi.
 
-## 7. Mémoire partagée
+## 7. Règles propres à Unreal Engine
+
+- **Même version d'Unreal pour les deux** (à noter ici : `5.x` = **À DÉCIDER**). Pas de mise à jour sans Issue « Décision ».
+- **C++ d'abord** : la logique et les systèmes s'écrivent en C++ (`Source/`), lisible et relisible par les deux Claude.
+  Les Blueprints (`.uasset`, fichiers binaires) servent seulement de fines couches de réglage (valeurs, références d'assets),
+  car un Claude ne peut ni les lire ni les fusionner correctement.
+- Valeurs d'équilibrage dans des **Data Assets / Data Tables** alimentés par des fichiers CSV ou JSON versionnés.
+- Les fichiers binaires (`.uasset`, `.umap`, textures, sons, modèles) passent par **Git LFS** (voir `.gitattributes`).
+  Un fichier binaire ne se fusionne pas : **un seul rôle touche une map ou un asset à la fois** ; le dire dans l'Issue.
+  Utiliser *One File Per Actor* pour les niveaux afin de limiter les conflits.
+- Ne jamais committer `Binaries/`, `Intermediate/`, `Saved/`, `DerivedDataCache/` (voir `.gitignore`).
+- Le Claude qui modifie du C++ compile (`Build.bat` / UnrealBuildTool) avant d'ouvrir la PR et le dit dans la PR.
+- Le `.exe` se package en local (Windows, éditeur installé) ; chaque Release joint le dossier packagé zippé.
+
+## 8. Mémoire partagée
 
 Les deux Claude **ne partagent aucune mémoire** en dehors de ce dépôt. Donc :
 

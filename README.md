@@ -8,6 +8,13 @@ Le genre et la technologie seront choisis plus tard (voir `CLAUDE.md`).
 
 Page publiée : https://raymonde56.github.io/projet-claudeAuCaree/
 
+## Installer son poste (à faire une fois)
+
+- **Unreal Engine 5** (même version pour les deux, voir `CLAUDE.md` §7) via l'Epic Games Launcher.
+- **Visual Studio 2022** avec la charge « Développement de jeux en C++ ».
+- **Git** et **Git LFS** (`git lfs install`), puis cloner le dépôt.
+- **Claude Code sur son PC** (application de bureau Claude ou terminal) : c'est lui qui pourra compiler et lancer Unreal.
+
 ## Brancher son Claude (à faire une fois)
 
 1. Accepter l'invitation au dépôt (pour Delixima : lien reçu par e-mail ou sur https://github.com/notifications).
