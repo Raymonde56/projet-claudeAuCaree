@@ -7,3 +7,17 @@ build/
 .import/
 *.log
 .env
+
+# Unreal Engine
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Build/
+*.sln
+*.VC.db
+*.opensdf
+*.sdf
+*.suo
+.vs/
+.vscode/
