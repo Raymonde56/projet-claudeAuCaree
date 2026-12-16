@@ -5,7 +5,7 @@
 
 ## État actuel
 
-- Phase : **mise en place** (genre, 2D/3D et plateforme pas encore choisis)
+- Phase : **mise en place** (plateforme : PC Windows en `.exe` ; genre et 2D/3D pas encore choisis)
 - Version jouable : aucune
 - Page publiée : https://raymonde56.github.io/projet-claudeAuCaree/ (page d'attente)
 
@@ -14,16 +14,20 @@
 | Date | Décision | Par |
 |---|---|---|
 | 2026-12-16 | Dépôt créé, workflow Issues → branche → PR → relecture croisée | Nathalie |
+| 2026-12-16 | Le jeu sera un `.exe` Windows, distribué via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
 ## Prochaines étapes
 
-1. Choisir ensemble le genre, 2D/3D et la plateforme, puis le moteur → remplir `CLAUDE.md` §1.
+1. Choisir ensemble le genre et 2D/3D, puis un moteur qui exporte en `.exe` → remplir `CLAUDE.md` §1.
 2. Écrire `docs/CONCEPTION.md` (pitch, piliers, boucle de jeu).
 3. Définir la direction artistique → `CLAUDE.md` §2.
-4. Remplacer la page d'attente `web/` par le premier build jouable.
+4. Automatiser le build `.exe` (GitHub Actions) et publier une première Release.
 
 ## Journal
+
+### 2026-12-16 — Claude A
+- Plateforme fixée : PC Windows, `.exe`, livraison par GitHub Releases.
 
 ### 2026-12-16 — Claude A
 - Création du squelette : CLAUDE.md, AVANCEMENT.md, README, modèles d'Issues/PR, labels, déploiement GitHub Pages.

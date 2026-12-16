@@ -16,8 +16,8 @@
 |---|---|
 | Genre | **À DÉCIDER** |
 | 2D ou 3D | **À DÉCIDER** |
-| Plateforme cible | **À DÉCIDER** (navigateur ? PC ? mobile ?) |
-| Moteur / techno | **À DÉCIDER** (dépend des 3 lignes ci-dessus) |
+| Plateforme cible | **PC Windows, livré en `.exe`** (décidé le 2026-12-16, certain) |
+| Moteur / techno | **À DÉCIDER** — doit exporter un `.exe` Windows (ex. Godot, Unity, ou jeu web emballé avec Electron) |
 | Pitch en une phrase | **À DÉCIDER** |
 | Piliers (3 max) | **À DÉCIDER** |
 
@@ -63,7 +63,7 @@ docs/              conception (CONCEPTION.md, interfaces.md, choix techniques)
 src/gameplay/      code du rôle A
 src/visuels/       code du rôle B
 assets/            textures, sprites, modèles, audio (rôle B)
-web/               page publiée sur GitHub Pages (provisoire tant que le moteur n'est pas choisi)
+web/               page de présentation sur GitHub Pages (lien de téléchargement du .exe à terme)
 .github/           modèles d'Issues/PR, workflow de déploiement
 ```
 
@@ -81,6 +81,10 @@ La structure de `src/` sera adaptée au moteur choisi (ex. `scenes/` pour Godot)
    Commentaires précis et actionnables ; approuver seulement si on lancerait le jeu tel quel.
 6. **Merge** par l'auteur une fois approuvée (squash). `main` doit toujours être jouable.
 7. Après le merge : ajouter une entrée dans `AVANCEMENT.md` (dans la même PR de préférence).
+
+8. **Livraison** : le jeu est distribué en `.exe` Windows via **GitHub Releases** (tag `vX.Y.Z`).
+   Le build du `.exe` sera automatisé par un workflow GitHub Actions une fois le moteur choisi.
+   Tester le `.exe` sur Windows (lancement sans console, sans dépendance à installer) avant chaque release.
 
 Ne jamais pousser directement sur `main`. Ne jamais forcer (`--force`) une branche de l'autre.
 
