@@ -9,6 +9,8 @@ const MARKER_COLORS: Dictionary[StringName, Color] = {
 	&"fleeing": Color(0.75, 0.76, 0.74),
 }
 const LIGHT_COLOR: Color = Color(0.98, 0.9, 0.68, 0.22)
+## Même disque en vue réseau, où seuls les câbles sont colorés.
+const LIGHT_COLOR_NETWORK: Color = Color(0.73, 0.74, 0.72, 0.08)
 const LIGHT_HEIGHT: float = 0.02
 const MARKER_HEIGHT: float = 1.25
 const CROUCH: float = 0.7
@@ -16,6 +18,7 @@ const CROUCH: float = 0.7
 var _sabotage: SabotageSystem
 var _factory: FactorySystem
 var _network: NetworkSystem
+var _light_material: StandardMaterial3D = _make_material(LIGHT_COLOR)
 var _figures: Dictionary[int, Node3D] = {}
 var _lights: Dictionary[int, MeshInstance3D] = {}
 
@@ -37,6 +40,10 @@ func refresh(interpolation: float) -> void:
 		_figures[saboteur.id].position = Vector3(point.x, 0.0, point.y)
 	for id: int in _lights:
 		_lights[id].visible = _network.is_online(_factory.buildings[id])
+
+
+func show_network_colors(enabled: bool) -> void:
+	_light_material.albedo_color = LIGHT_COLOR_NETWORK if enabled else LIGHT_COLOR
 
 
 func _on_state_changed(id: int, state: StringName) -> void:
@@ -67,6 +74,7 @@ func _add_light(id: int) -> void:
 	disc.bottom_radius = _sabotage.light_range
 	disc.height = LIGHT_HEIGHT
 	var light: MeshInstance3D = _make_mesh(disc, LIGHT_COLOR, Vector3(building.cell.x, LIGHT_HEIGHT, building.cell.y))
+	light.material_override = _light_material
 	light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(light)
 	_lights[id] = light
@@ -92,13 +100,17 @@ func _make_figure() -> Node3D:
 
 
 func _make_mesh(mesh: Mesh, color: Color, offset: Vector3) -> MeshInstance3D:
+	var instance: MeshInstance3D = MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = _make_material(color)
+	instance.position = offset
+	return instance
+
+
+func _make_material(color: Color) -> StandardMaterial3D:
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.albedo_color = color
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	if color.a < 1.0:
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var instance: MeshInstance3D = MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.material_override = material
-	instance.position = offset
-	return instance
+	return material
