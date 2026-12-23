@@ -1,0 +1,27 @@
+{
+	"size": [40, 14],
+	"start_credits": 320,
+	"deposits": [[2, 3], [3, 3], [2, 4], [3, 4], [2, 9], [3, 9], [2, 10], [3, 10]],
+	"silicon_deposits": [[37, 5], [38, 5], [37, 6], [38, 6], [25, 12], [26, 12]],
+	"districts": [
+		{"id": "north_mine", "name": "Mine nord", "cell": [0, 0], "size": [8, 7]},
+		{"id": "south_mine", "name": "Mine sud", "cell": [0, 7], "size": [8, 7]},
+		{"id": "foundry", "name": "Fonderies", "cell": [8, 0], "size": [8, 14]},
+		{"id": "docks", "name": "Quais", "cell": [16, 0], "size": [8, 14]},
+		{"id": "village_north", "name": "Village nord", "cell": [24, 0], "size": [16, 7]},
+		{"id": "village_south", "name": "Village sud", "cell": [24, 7], "size": [16, 7]}
+	],
+	"buildings": [
+		{"type": "core", "cell": [10, 1], "rotation": 0},
+		{"type": "delivery", "cell": [21, 6], "rotation": 0},
+		{"type": "market", "cell": [30, 7], "rotation": 0},
+		{"type": "house", "cell": [28, 2], "rotation": 1},
+		{"type": "house", "cell": [31, 1], "rotation": 1},
+		{"type": "house", "cell": [34, 2], "rotation": 1},
+		{"type": "house", "cell": [37, 3], "rotation": 1},
+		{"type": "house", "cell": [28, 11], "rotation": 3},
+		{"type": "house", "cell": [32, 12], "rotation": 3},
+		{"type": "house", "cell": [35, 11], "rotation": 3},
+		{"type": "house", "cell": [37, 8], "rotation": 3}
+	]
+}

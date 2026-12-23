@@ -55,7 +55,7 @@ func test_menu_offers_every_building() -> void:
 		check_equal(offered.has(type_id), catalog.types[type_id].buildable, "%s dans le menu" % type_id)
 	for type_id: StringName in offered:
 		check(UiTexts.NAMES.has(type_id) and UiTexts.DESCRIPTIONS.has(type_id), "textes de %s" % type_id)
-		check(ResourceLoader.exists("res://ui/icones/%s.png" % type_id), "icône de %s" % type_id)
+		check(UiPalette.get_icon(type_id) != null, "icône de %s" % type_id)
 
 
 func test_confirm_chooses_the_aimed_tool() -> void:

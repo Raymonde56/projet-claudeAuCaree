@@ -59,6 +59,15 @@ func test_relay_extends_the_network_and_adopts_machines() -> void:
 	check_equal(machine.state, Building.RUNNING, "elle démarre")
 
 
+# Deux relais posés dans la même image : le second ne doit pas se brancher sur la maison voisine.
+func test_relay_prefers_a_relay_to_a_nearer_house() -> void:
+	_place(&"house", 17, 4)
+	_place(&"relay", 14)
+	var far: Building = _place(&"relay", 18)
+	_run()
+	check(_network.is_online(far), "relais branché sur le réseau")
+
+
 func test_machines_cannot_link_together() -> void:
 	var first: Building = _place(&"extractor", 30)
 	var second: Building = _place(&"extractor", 31)

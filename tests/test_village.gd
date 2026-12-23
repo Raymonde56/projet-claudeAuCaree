@@ -1,0 +1,258 @@
+extends TestCase
+## Chapitre 2 : la carte s'ouvre autour de l'usine, le village s'éclaire, et le chapitre se termine.
+
+const TICK: float = 0.1
+const LIMIT_SECONDS: float = 900.0
+const PATH: String = "user://test_village.json"
+
+var _config: SimulationConfig = SimulationConfig.load_from_file()
+var _game: Game
+var _factory: FactorySystem
+
+
+func _run(seconds: float) -> void:
+	for i: int in roundi(seconds / TICK):
+		_game.simulation.advance(TICK)
+
+
+func _place(type_id: StringName, cell: Vector2i, rotation_steps: int = 0) -> Building:
+	var building: Building = _factory.place(type_id, cell, rotation_steps)
+	check(building != null, "%s posé en %s (%s, %d crédits)" % [type_id, cell, _factory.check_placement(type_id, cell), _factory.credits])
+	return building
+
+
+func _line(from: Vector2i, count: int, rotation_steps: int) -> void:
+	for i: int in count:
+		_place(&"conveyor", from + Building.DIRECTIONS[rotation_steps] * i, rotation_steps)
+
+
+# Usine telle que le chapitre 1 la laisse, avec des items en route.
+func _finish_first_chapter() -> void:
+	_game = Game.new(_config, 5)
+	_factory = _game.factory
+	_factory.locked.clear()
+	_factory.credits = 5000
+	_place(&"relay", Vector2i(7, 2))
+	_place(&"relay", Vector2i(6, 7))
+	for row: int in [4, 9]:
+		_place(&"extractor", Vector2i(3, row))
+		_line(Vector2i(4, row), 5, 0)
+		_place(&"smelter", Vector2i(9, row))
+	_line(Vector2i(10, 4), 4, 0)
+	_line(Vector2i(14, 4), 2, 1)
+	_line(Vector2i(14, 6), 7, 0)
+	_line(Vector2i(10, 9), 11, 0)
+	_line(Vector2i(21, 9), 2, 3)
+	for cell: Vector2i in [Vector2i(8, 0), Vector2i(12, 2), Vector2i(12, 0)]:
+		_place(&"generator", cell)
+	for cell: Vector2i in [Vector2i(3, 4), Vector2i(9, 4), Vector2i(3, 9)]:
+		_factory.set_operator(_factory.get_building_at(cell).id, Building.ROBOT)
+	_factory.delivered = {&"metal": 5, &"plate": 100}
+	_run(60.0)
+	for objective: Objective in _game.story.objectives:
+		_run(1.0)
+	check(_game.story.is_finished(), "chapitre 1 terminé")
+
+
+func _open_village() -> void:
+	_finish_first_chapter()
+	_game = Game.new(_config, 6, true, _game.save_for_next_chapter())
+	check_equal(_game.errors, [] as Array[String], "ouverture")
+	_factory = _game.factory
+
+
+# Relais jusqu'aux premières maisons.
+func _reach_village() -> void:
+	for cell: Vector2i in [Vector2i(15, 2), Vector2i(21, 3), Vector2i(27, 3)]:
+		_place(&"relay", cell)
+
+
+func _finish(id: StringName) -> void:
+	check_equal(_game.story.get_objective().id, id, "objectif en cours")
+	for i: int in roundi(LIMIT_SECONDS / TICK):
+		if _game.story.is_finished() or _game.story.get_objective().id != id:
+			return
+		_game.simulation.advance(TICK)
+	check(false, "objectif jamais atteint : %s (%.0f)" % [id, _game.story.get_progress()])
+
+
+func test_opening_keeps_the_factory() -> void:
+	_finish_first_chapter()
+	var before: Dictionary = JSON.parse_string(JSON.stringify(_game.save_state(), "", false, true))
+	var old: Game = _game
+	_game = Game.new(_config, 6, true, old.save_for_next_chapter())
+	check_equal(_game.errors, [] as Array[String], "ouverture")
+	var after: Dictionary = JSON.parse_string(JSON.stringify(_game.save_state(), "", false, true))
+	check_equal(after["factory"]["credits"], before["factory"]["credits"], "crédits")
+	check_equal(after["factory"]["items"], before["factory"]["items"], "items en route")
+	check_equal(after["factory"]["buildings"].slice(0, before["factory"]["buildings"].size()), before["factory"]["buildings"], "bâtiments")
+	check_equal(after["network"]["links"], before["network"]["links"], "câbles")
+	check_equal(_game.village.get_houses().size(), 8, "maisons")
+	check_equal(_game.factory.zone.size, Vector2i(40, 14), "taille de la carte")
+	check_equal(_game.story.unlocked.size(), old.story.unlocked.size(), "textes gardés")
+	check_equal(_game.story.get_objective().id, &"first_house", "premier objectif")
+	check(not _game.has_next_chapter(), "pas encore de chapitre 3")
+
+
+func test_second_chapter_can_be_finished() -> void:
+	_open_village()
+	_factory.credits = 1500
+	_reach_village()
+	_finish(&"first_house")
+	_place(&"relay", Vector2i(33, 4))
+	_finish(&"lit_street")
+	for y: int in [9, 8]:
+		_factory.remove(_factory.get_building_at(Vector2i(21, y)).id)
+	_line(Vector2i(21, 9), 12, 0)
+	_line(Vector2i(33, 9), 2, 3)
+	_line(Vector2i(33, 7), 3, 2)
+	_finish(&"fair_trade")
+	check(not _factory.locked.has(&"drill"), "foreuse débloquée")
+	_wait_credits(400)
+	_place(&"drill", Vector2i(37, 6), 2)
+	_line(Vector2i(36, 6), 3, 2)
+	_line(Vector2i(33, 6), 3, 2)
+	_line(Vector2i(30, 6), 1, 1)
+	_finish(&"first_silicon")
+	_factory.remove(_factory.get_building_at(Vector2i(33, 6)).id)
+	for x: int in [32, 31]:
+		_factory.remove(_factory.get_building_at(Vector2i(x, 7)).id)
+	_factory.rotate_building(_factory.get_building_at(Vector2i(33, 7)).id, 3)
+	_wait_credits(200)
+	_place(&"assembler", Vector2i(33, 6), 2)
+	_finish(&"first_circuits")
+	for cell: Vector2i in [Vector2i(9, 9), Vector2i(37, 6), Vector2i(33, 6)]:
+		_wait_credits(60)
+		check(_factory.set_operator(_factory.get_building_at(cell).id, Building.ROBOT), "robot en %s" % cell)
+	_finish(&"village_shift")
+	for cell: Vector2i in [Vector2i(14, 1), Vector2i(16, 1), Vector2i(14, 3)]:
+		_wait_credits(80)
+		_place(&"generator", cell)
+	_place(&"relay", Vector2i(33, 10))
+	_repair_everything()
+	_finish(&"whole_village")
+	_finish(&"village_circuits")
+	check(_game.story.is_finished(), "chapitre terminé")
+	check_equal(_game.story.unlocked.back().type, StoryEntry.ENDING, "la fin est le dernier texte")
+	check(_factory.locked.is_empty(), "tout est débloqué")
+
+
+func _wait_credits(amount: int) -> void:
+	for i: int in roundi(LIMIT_SECONDS / TICK):
+		if _factory.credits >= amount:
+			return
+		_game.simulation.advance(TICK)
+
+
+func _repair_everything() -> void:
+	for link: NetworkLink in _game.network.links.values():
+		_game.network.repair_link(link.id)
+
+
+func test_house_calms_then_outage_worries() -> void:
+	_open_village()
+	_factory.credits = 2000
+	_reach_village()
+	_run(1.0)
+	check_equal(_game.village.count_served(), 2, "deux maisons à portée")
+	_game.mistrust.scar = 0.0
+	_game.mistrust.value = 15.0
+	_game.village.step(1, 60.0)
+	check(absf(_game.mistrust.value - 14.5) < 0.001, "0,25 %% par maison et par minute (%.3f)" % _game.mistrust.value)
+	for link: NetworkLink in _game.network.links.values():
+		if link.from.cell == Vector2i(27, 3) and link.to.type.id == NetworkSystem.CORE or link.from.cell == Vector2i(21, 3):
+			_game.network.cut_link(link.id)
+	_run(10.0)
+	check_equal(_game.village.outages, 0, "le temps de réparer")
+	_run(10.0)
+	check_equal(_game.village.outages, 2, "deux reproches")
+	_run(60.0)
+	check_equal(_game.village.outages, 2, "une seule fois par panne")
+	_repair_everything()
+	_run(1.0)
+	check_equal(_game.village.count_served(), 2, "rallumées")
+
+
+func test_people_do_not_blame_their_own_blackout() -> void:
+	_open_village()
+	_factory.credits = 2000
+	_reach_village()
+	_run(1.0)
+	_game.network.set_dark_area(Rect2i(24, 0, 16, 14))
+	_run(40.0)
+	check_equal(_game.village.count_served(), 0, "éteintes")
+	check_equal(_game.village.outages, 0, "aucun reproche")
+
+
+func test_overload_turns_houses_off() -> void:
+	_open_village()
+	_factory.credits = 2000
+	_reach_village()
+	_run(1.0)
+	for building: Building in _factory.buildings.values():
+		if building.type.id == &"generator":
+			_factory.break_building(building.id)
+	_run(1.0)
+	check(_game.network.get_energy_ratio() < 1.0, "surcharge")
+	check_equal(_game.village.count_served(), 0, "maisons éteintes")
+
+
+func test_market_pays_half_and_calms() -> void:
+	_open_village()
+	_game.mistrust.scar = 0.0
+	_game.mistrust.value = 50.0
+	var credits: int = _factory.credits
+	_factory._deliver(_factory.get_building_at(Vector2i(30, 7)), &"plate")
+	check_equal(_factory.credits - credits, 6, "moitié prix")
+	check(absf(_game.mistrust.value - 49.6) < 0.001, "méfiance")
+	check_equal(_factory.shared[&"plate"], 1, "livraison au village comptée")
+
+
+func test_deposits_are_not_interchangeable() -> void:
+	_open_village()
+	_factory.locked.clear()
+	_factory.credits = 1000
+	check_equal(_factory.check_placement(&"extractor", Vector2i(38, 5)), FactorySystem.NO_DEPOSIT, "extracteur sur silicium")
+	check_equal(_factory.check_placement(&"drill", Vector2i(2, 3)), FactorySystem.NO_DEPOSIT, "foreuse sur métal")
+	check_equal(_factory.check_placement(&"drill", Vector2i(38, 5)), FactorySystem.VALID, "foreuse sur silicium")
+
+
+func test_village_state_is_saved() -> void:
+	_open_village()
+	_factory.credits = 2000
+	_reach_village()
+	_run(5.0)
+	_game.network.cut_link(_game.network.links.values().back().id)
+	_run(6.0)
+	SaveFile.write(_game.save_state(), PATH)
+	var errors: Array[String] = []
+	var copy: Game = Game.new(_config, 1, true, SaveFile.read(PATH, Game.SAVE_SCHEMA, errors))
+	SaveFile.remove(PATH)
+	check_equal(errors + copy.errors, [] as Array[String], "lecture")
+	check_equal(copy.chapter, 2, "chapitre")
+	check_equal(copy.village.save_state()["houses"].size(), 8, "maisons")
+	_run(20.0)
+	for i: int in 200:
+		copy.simulation.advance(TICK)
+	check_equal(copy.village.outages, _game.village.outages, "reproches")
+	check(absf(copy.mistrust.value - _game.mistrust.value) < 0.0001, "méfiance")
+
+
+func test_first_version_saves_are_upgraded() -> void:
+	_finish_first_chapter()
+	var values: Dictionary = JSON.parse_string(JSON.stringify(_game.save_state(), "", false, true))
+	values.erase("chapter")
+	values.erase("village")
+	values["factory"].erase("shared")
+	values["version"] = 1
+	var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_string(JSON.stringify(values, "", false, true))
+	file.close()
+	var errors: Array[String] = []
+	var read: Dictionary = SaveFile.read(PATH, Game.SAVE_SCHEMA, errors)
+	SaveFile.remove(PATH)
+	check_equal(errors, [] as Array[String], "lecture")
+	var copy: Game = Game.new(_config, 1, true, read)
+	check_equal(copy.errors, [] as Array[String], "reprise")
+	check_equal(copy.chapter, 1, "chapitre 1")
+	check(copy.story.is_finished() and copy.has_next_chapter(), "la suite peut s'ouvrir")

@@ -72,5 +72,7 @@ static func add_icon(parent: Node, id: StringName, side: float) -> TextureRect:
 
 
 ## Icônes photographiées sur les modèles du jeu par ui/outils/render_icons.tscn.
+## Un bâtiment sans modèle a un dessin provisoire en .svg ; la photo passe devant dès qu'elle existe.
 static func get_icon(id: StringName) -> Texture2D:
-	return load("res://ui/icones/%s.png" % id)
+	var photo: String = "res://ui/icones/%s.png" % id
+	return load(photo if ResourceLoader.exists(photo) else "res://ui/icones/%s.svg" % id)

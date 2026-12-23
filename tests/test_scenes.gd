@@ -1,7 +1,8 @@
 extends TestCase
 ## La salle grise relie toutes les vues : un appel qui ne correspond plus l'empêche de démarrer.
 
-const GAME_SCENES: Array[String] = ["res://gameplay/proto/prototype.tscn", "res://gameplay/proto/proto_title.tscn"]
+const GAME_SCENES: Array[String] = ["res://gameplay/proto/prototype.tscn", "res://gameplay/proto/proto_title.tscn",
+		"res://gameplay/proto/proto_chapter.tscn"]
 
 
 func test_main_scene_is_checked() -> void:

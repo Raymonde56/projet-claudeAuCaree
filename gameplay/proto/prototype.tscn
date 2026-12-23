@@ -15,6 +15,7 @@
 
 [ext_resource type="Script" path="res://gameplay/proto/proto_story_view.gd" id="story_view"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_menu.gd" id="menu"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_village_view.gd" id="village_view"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
 sky_top_color = Color(0.725, 0.741, 0.722, 1)
@@ -73,6 +74,9 @@ script = ExtResource("7")
 
 [node name="LogicView" type="Node3D" parent="."]
 script = ExtResource("9")
+
+[node name="VillageView" type="Node3D" parent="."]
+script = ExtResource("village_view")
 
 [node name="DistrictView" type="Node3D" parent="."]
 script = ExtResource("10")

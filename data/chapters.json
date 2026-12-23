@@ -1,0 +1,16 @@
+{
+	"chapters": [
+		{
+			"title": "L'usine morte",
+			"zone": "res://data/zone_central.json",
+			"story": "res://data/story.json",
+			"texts": "res://narration/acte_1.json"
+		},
+		{
+			"title": "Le premier village",
+			"zone": "res://data/zone_village.json",
+			"story": "res://data/story_village.json",
+			"texts": "res://narration/acte_2.json"
+		}
+	]
+}

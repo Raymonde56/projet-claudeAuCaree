@@ -28,6 +28,8 @@
 | `mistrust_threshold_crossed` | A | B (alerte, ambiance) | seuil (20, 60, 85), vrai si la méfiance monte | émis |
 | `human_action_started` | A | B (alerte) | type (`sabotage` = câble, `destruction` = machine, `blackout` = coupure annoncée, `infiltration` = technicien), cellule d'entrée ou centre du quartier | émis |
 | `human_state_changed` | A | B (animation du personnage) | id, état (`approaching`, `cutting`, `breaking` = frappe une machine, `fleeing`, `gone` ; technicien : `approaching`, `disabling`, `leaving`, `gone`) | émis ; à `gone`, retirer le personnage |
+| `house_state_changed` | A | B (fenêtres qui s'allument ou s'éteignent) | id de la maison, état (`waiting` = jamais éclairée par l'usine, `served`, `outage` = panne) | émis |
+| `house_outage_blamed` | A | B (alerte, son) | id de la maison restée trop longtemps en panne | émis une fois par panne |
 | `objective_completed` | A | B (son, retour visuel) | id de l'objectif franchi | émis ; l'objectif suivant est déjà en place dans `SimulationRunner.story` |
 | `story_entry_unlocked` | A | B (lecteur de journaux, message de l'IA) | id du texte, type (`message`, `journal`, `ending` = fin du chapitre) | émis ; le texte est le dernier de `story.unlocked` |
 | `act_changed` | A | B (lumière, musique, titre) | acte | proposé |
@@ -47,7 +49,7 @@ Exemple complet : `visuels/convoyeurs/conveyors_view.gd`.
 
 Pour les machines : `visuels/machines/machines_view.gd` lit `building.state`, `building.operator`, `building.network_speed`,
 `network.is_cabled(bâtiment)` et `network.is_core_enabled()`. Un nouveau bâtiment ou une nouvelle ressource dans `data/factory.json` demande un modèle
-`assets/modeles/<identifiant>.glb` (un test le vérifie). Entre visuels : `MachinesView.control_map` dit ce que l'IA tient, et
+`assets/modeles/<identifiant>.glb` (un test le vérifie ; en attendant, l'inscrire dans `AWAITED_MODELS` de `tests/test_machines_view.gd`). Entre visuels : `MachinesView.control_map` dit ce que l'IA tient, et
 `MachinesView.set_lamp_level(id, niveau)` baisse les lampes d'un bâtiment (0 = éteintes) sans changer son état.
 
 Pour la vue réseau : `SimulationRunner.network.links` (câbles : `from`, `to`, `state`), `is_online(bâtiment)`,
@@ -74,6 +76,13 @@ apparaît donc dans `factory.segments`. Pour savoir par où sortent les items d'
 Pour l'histoire : `SimulationRunner.story` (null dans la salle d'essai) donne `get_objective()` (`title`, `hint`, `amount`, `unlocks`),
 `get_progress()`, `unlocked` (textes reçus) et `hidden_journals` (journal -> cellule). `factory.locked` : bâtiments pas encore
 débloqués, refusés par `check_placement()` avec l'état `locked`. Textes dans `narration/`, conditions dans `data/story.json`.
+
+Pour les chapitres : `SimulationRunner.get_chapter()`, `get_chapter_title()`, `has_next_chapter()` et `open_next_chapter()`. La carte
+suivante s'ouvre dans une scène intermédiaire (`gameplay/proto/proto_chapter.tscn`), jamais pendant qu'une vue existe.
+
+Pour le village : `SimulationRunner.village` donne `get_houses()`, `get_house_state(maison)` et `count_served()`. Le marché est un
+bâtiment `market`. Gisements : `zone.deposits` (métal) et `zone.silicon_deposits`. Exemple : `gameplay/proto/proto_village_view.gd`,
+qui cesse de dessiner un type dès que `assets/modeles/<identifiant>.glb` existe.
 
 Pour l'interface : `ui/hud/game_hud.gd` reçoit l'état à chaque image (`show_status`, `show_energy`, `show_hint`…) et émet `tool_chosen`.
 `show_message(texte, menace)` ajoute une alerte. Un nouveau bâtiment constructible demande son nom et son rôle dans `ui/ui_texts.gd`,

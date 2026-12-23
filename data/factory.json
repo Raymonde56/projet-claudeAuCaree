@@ -10,19 +10,32 @@
 	"repair_share": 0.5,
 	"prices": {
 		"metal": 2,
-		"plate": 12
+		"plate": 12,
+		"silicon": 4,
+		"circuit": 45
 	},
 	"buildings": {
 		"extractor": {
 			"kind": "machine",
 			"cost": 60,
-			"needs_deposit": true,
+			"deposit": "metal",
 			"recipe": {"inputs": {}, "outputs": {"metal": 1}, "seconds": 1.5}
 		},
 		"smelter": {
 			"kind": "machine",
 			"cost": 90,
 			"recipe": {"inputs": {"metal": 2}, "outputs": {"plate": 1}, "seconds": 3.0}
+		},
+		"drill": {
+			"kind": "machine",
+			"cost": 70,
+			"deposit": "silicon",
+			"recipe": {"inputs": {}, "outputs": {"silicon": 1}, "seconds": 2.0}
+		},
+		"assembler": {
+			"kind": "machine",
+			"cost": 140,
+			"recipe": {"inputs": {"plate": 1, "silicon": 1}, "outputs": {"circuit": 1}, "seconds": 4.0}
 		},
 		"conveyor": {
 			"kind": "conveyor",
@@ -59,6 +72,17 @@
 		},
 		"delivery": {
 			"kind": "delivery",
+			"cost": 0,
+			"buildable": false
+		},
+		"market": {
+			"kind": "delivery",
+			"cost": 0,
+			"buildable": false,
+			"price_share": 0.5
+		},
+		"house": {
+			"kind": "network",
 			"cost": 0,
 			"buildable": false
 		}
