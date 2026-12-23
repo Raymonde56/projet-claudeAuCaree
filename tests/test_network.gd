@@ -30,7 +30,7 @@ func _run(ticks: int = 1) -> void:
 
 
 func test_project_data_is_valid() -> void:
-	check_equal(_network.errors, PackedStringArray(), "network.json")
+	check_equal(_network.errors, [] as Array[String], "network.json")
 	for type: BuildingType in _factory.catalog.types.values():
 		if type.kind == BuildingType.Kind.MACHINE or type.kind == BuildingType.Kind.NETWORK:
 			check(_network.is_node(type.id), "%s absent de network.json" % type.id)

@@ -16,6 +16,13 @@ class NodeRules extends RefCounted:
 
 const DEFAULT_PATH: String = "res://data/network.json"
 const CORE: StringName = &"core"
+const NODE_SCHEMA: Dictionary = {"range": TYPE_FLOAT, "max_links": TYPE_FLOAT, "energy": TYPE_FLOAT}
+const SCHEMA: Dictionary = {
+	"cut_speed": TYPE_FLOAT,
+	"repair_cost": TYPE_FLOAT,
+	"robot_energy": TYPE_FLOAT,
+	"nodes": {JsonFile.ANY: NODE_SCHEMA},
+}
 
 ## Résultats de check_link().
 const VALID: StringName = &"valid"
@@ -30,7 +37,7 @@ var links: Dictionary[int, NetworkLink] = {}
 var energy_produced: int = 0
 var energy_used: int = 0
 var repair_cost: int = 0
-var errors: PackedStringArray = []
+var errors: Array[String] = []
 
 var _factory: FactorySystem
 var _rules: Dictionary[StringName, NodeRules] = {}
@@ -46,7 +53,7 @@ var _changed: bool = true
 
 func _init(factory: FactorySystem, path: String = DEFAULT_PATH) -> void:
 	_factory = factory
-	var values: Dictionary = JsonFile.load_dictionary(path, errors)
+	var values: Dictionary = JsonFile.load_dictionary(path, SCHEMA, errors)
 	if not errors.is_empty():
 		return
 	_read(values)

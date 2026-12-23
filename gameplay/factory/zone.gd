@@ -3,6 +3,12 @@ extends RefCounted
 ## Terrain d'une zone : taille, gisements, bâtiments déjà présents.
 
 const CENTRAL_PATH: String = "res://data/zone_central.json"
+const SCHEMA: Dictionary = {
+	"size": JsonFile.CELL,
+	"start_credits": TYPE_FLOAT,
+	"deposits": {JsonFile.ANY: JsonFile.CELL},
+	"buildings": {JsonFile.ANY: {"type": TYPE_STRING, "cell": JsonFile.CELL, "rotation": TYPE_FLOAT}},
+}
 
 var size: Vector2i
 var start_credits: int
@@ -10,12 +16,12 @@ var start_credits: int
 var deposits: Dictionary[Vector2i, bool] = {}
 ## Bâtiments de départ : {type, cell, rotation}.
 var buildings: Array[Dictionary] = []
-var errors: PackedStringArray = []
+var errors: Array[String] = []
 
 
 static func load_from_file(path: String = CENTRAL_PATH) -> Zone:
 	var zone: Zone = Zone.new()
-	var values: Dictionary = JsonFile.load_dictionary(path, zone.errors)
+	var values: Dictionary = JsonFile.load_dictionary(path, SCHEMA, zone.errors)
 	if not zone.errors.is_empty():
 		return zone
 	zone.size = JsonFile.to_cell(values["size"])
@@ -33,3 +39,10 @@ static func load_from_file(path: String = CENTRAL_PATH) -> Zone:
 
 func contains(cell: Vector2i) -> bool:
 	return Rect2i(Vector2i.ZERO, size).has_point(cell)
+
+
+## Vérifie que les bâtiments de départ existent dans le catalogue.
+func check_types(catalog: FactoryCatalog) -> void:
+	for entry: Dictionary in buildings:
+		if not catalog.types.has(entry["type"]):
+			errors.append("bâtiment de départ inconnu : %s" % entry["type"])

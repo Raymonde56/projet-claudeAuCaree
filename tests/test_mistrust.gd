@@ -8,7 +8,7 @@ func _record(threshold: float, rising: bool) -> void:
 
 
 func test_project_data_is_valid() -> void:
-	check_equal(MistrustSystem.new().errors, PackedStringArray(), "mistrust.json")
+	check_equal(MistrustSystem.new().errors, [] as Array[String], "mistrust.json")
 
 
 func test_haste_costs_more() -> void:
@@ -63,3 +63,12 @@ func test_factory_actions_reach_mistrust() -> void:
 	check_equal(mistrust.value, start, "construire n'inquiète pas")
 	factory.set_operator(id, Building.ROBOT)
 	check(mistrust.value > start, "remplacer un ouvrier inquiète")
+
+
+## Remplacer tous les ouvriers ne doit pas interdire à lui seul la fin secrète (moins de 20 %).
+func test_worker_scar_is_capped() -> void:
+	var mistrust: MistrustSystem = MistrustSystem.new()
+	for i: int in 200:
+		mistrust.on_worker_replaced()
+	mistrust.on_goods_delivered(100000)
+	check(mistrust.scar > 0.0 and mistrust.value < 20.0, "plancher : %f" % mistrust.value)

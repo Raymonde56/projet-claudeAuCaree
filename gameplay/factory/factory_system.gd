@@ -174,10 +174,8 @@ func update_layout() -> void:
 	if not _layout_changed:
 		return
 	_layout_changed = false
-	var items_by_conveyor: Dictionary[int, Array] = _collect_items()
 	_link_feeders()
-	_build_segments()
-	_restore_items(items_by_conveyor)
+	_rebuild_segments()
 	_consumers.clear()
 	for building: Building in buildings.values():
 		if building.is_conveyor() and building.segment.conveyors[0] != building:
@@ -207,8 +205,28 @@ func _link_feeders() -> void:
 			target.feeders.append(building)
 
 
+# Un segment dont le tracé n'a pas changé est gardé tel quel, avec son identifiant et son compteur.
+func _rebuild_segments() -> void:
+	var old_segments: Dictionary[int, ConveyorSegment] = {}
+	for segment: ConveyorSegment in segments:
+		old_segments[segment.conveyors[0].id] = segment
+	_build_segments()
+	var changed: Array[ConveyorSegment] = []
+	for i: int in segments.size():
+		var start: int = segments[i].conveyors[0].id
+		var old: ConveyorSegment = old_segments.get(start)
+		if old == null or old.conveyors != segments[i].conveyors:
+			changed.append(segments[i])
+			continue
+		segments[i] = old
+		old_segments.erase(start)
+		for conveyor: Building in old.conveyors:
+			conveyor.segment = old
+	_restore_items(changed, _collect_items(old_segments.values()))
+
+
 func _build_segments() -> void:
-	segments.clear()
+	segments = []
 	var conveyors: Array[Building] = []
 	for building: Building in buildings.values():
 		if building.is_conveyor():
@@ -241,10 +259,10 @@ func _trace_segment(start: Building) -> void:
 		conveyor = target if target != null and target.is_conveyor() and _continues_previous(target) else null
 
 
-# Convoyeur -> liste de [item, position dans la cellule], du premier au dernier.
-func _collect_items() -> Dictionary[int, Array]:
+# Convoyeur -> liste de [item, position dans la cellule, dernier déplacement], du premier au dernier.
+func _collect_items(from: Array[ConveyorSegment]) -> Dictionary[int, Array]:
 	var result: Dictionary[int, Array] = {}
-	for segment: ConveyorSegment in segments:
+	for segment: ConveyorSegment in from:
 		var positions: PackedFloat32Array = segment.get_positions()
 		for i: int in positions.size():
 			var position: int = roundi(positions[i])
@@ -252,17 +270,18 @@ func _collect_items() -> Dictionary[int, Array]:
 			var id: int = segment.conveyors[index].id
 			if not result.has(id):
 				result[id] = []
-			result[id].append([segment.items[i], position - index * ConveyorSegment.CELL_UNITS])
+			result[id].append([segment.items[i], position - index * ConveyorSegment.CELL_UNITS, segment.get_last_move(i)])
 	return result
 
 
-func _restore_items(items_by_conveyor: Dictionary[int, Array]) -> void:
-	for segment: ConveyorSegment in segments:
+func _restore_items(into: Array[ConveyorSegment], items_by_conveyor: Dictionary[int, Array]) -> void:
+	for segment: ConveyorSegment in into:
 		for index: int in range(segment.conveyors.size() - 1, -1, -1):
 			for entry: Array in items_by_conveyor.get(segment.conveyors[index].id, []):
 				var item: StringName = entry[0]
 				var offset: int = entry[1]
-				segment.restore_item(item, index * ConveyorSegment.CELL_UNITS + offset)
+				var last_move: int = entry[2]
+				segment.restore_item(item, index * ConveyorSegment.CELL_UNITS + offset, last_move)
 
 
 # --- Production ---
