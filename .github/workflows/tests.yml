@@ -1,0 +1,31 @@
+name: Tests Godot
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  GODOT_ZIP: Godot_v4.8-stable_linux.x86_64.zip
+  GODOT_SHA512: 3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer Godot
+        run: |
+          curl -sSLO "https://github.com/godotengine/godot/releases/download/4.8-stable/$GODOT_ZIP"
+          echo "$GODOT_SHA512  $GODOT_ZIP" | sha512sum -c
+          unzip -q "$GODOT_ZIP" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/${GODOT_ZIP%.zip}" "$RUNNER_TEMP/godot"
+          rm "$GODOT_ZIP"
+      - name: Importer le projet
+        run: '"$RUNNER_TEMP/godot" --headless --path . --import'
+      - name: Lancer les tests de la simulation
+        run: '"$RUNNER_TEMP/godot" --headless --path . res://tests/run_tests.tscn'

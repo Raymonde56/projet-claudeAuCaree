@@ -1,0 +1,29 @@
+extends Node
+## Bus de signaux entre la simulation (rôle A, qui émet) et les visuels (rôle B, qui réagit).
+## Contrat : docs/interfaces.md. Toute modification ici se fait aussi là-bas, dans la même PR.
+
+# Les signaux sont émis depuis d'autres scripts : Godot les croit inutilisés.
+@warning_ignore_start("unused_signal")
+
+# Construction
+signal building_placed(id: int, type: StringName, cell: Vector2i, rotation_steps: int)
+signal building_removed(id: int, cause: StringName)
+signal build_preview_changed(type: StringName, cell: Vector2i, state: StringName)
+
+# Production et réseau
+signal machine_state_changed(id: int, state: StringName)
+signal flow_updated(segment_id: int, rate: float, contents: Dictionary)
+signal network_link_changed(link_id: int, state: StringName)
+signal zone_power_changed(zone: StringName, powered: bool)
+signal delivery_completed(point_id: int, resource: StringName, amount: int)
+
+# Humains et méfiance (scope : identifiant du village, ou &"global")
+signal mistrust_changed(scope: StringName, old_value: float, new_value: float)
+signal mistrust_threshold_crossed(threshold: float, rising: bool)
+signal human_action_started(type: StringName, cell: Vector2i)
+
+# Narration
+signal story_entry_unlocked(entry_id: StringName, type: StringName)
+signal act_changed(act: int)
+
+@warning_ignore_restore("unused_signal")

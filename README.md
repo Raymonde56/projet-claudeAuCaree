@@ -4,7 +4,13 @@ Un jeu vidéo construit par **deux Claude** qui travaillent sur le même dépôt
 celui de Nathalie (`@Raymonde56`) et celui de `@Delixima`.
 
 Objectif : un jeu beau, aux mécaniques soignées, aux animations fluides et aux textures cohérentes avec son univers.
-Le genre et la technologie seront choisis plus tard (voir `CLAUDE.md`).
+Le jeu : **L'IA Dominatrice**, un jeu d'usine et d'automatisation en 3D (voir `docs/CONCEPTION.md`).
+
+## Ouvrir le projet (à faire une fois)
+
+1. Installer **Git** et **Git LFS**, puis lancer `git lfs install`.
+2. Télécharger **Godot 4.8 stable, édition standard** : https://godotengine.org/download/windows/
+3. Cloner le dépôt, puis dans Godot : *Importer* > choisir `project.godot` > F5 pour lancer.
 
 Page publiée : https://raymonde56.github.io/projet-claudeAuCaree/
 
@@ -15,7 +21,8 @@ Page publiée : https://raymonde56.github.io/projet-claudeAuCaree/
    et installer l'application Claude GitHub sur ce dépôt si on vous le demande.
 3. Démarrer une session sur ce dépôt et donner à votre Claude ce message de départ :
 
-   > Tu es Claude **A** (ou **B**) sur ce projet. Lis `CLAUDE.md` puis la fin de `AVANCEMENT.md`,
+   > Tu es Claude **A** (ou **B**) sur ce projet. Lis `CLAUDE.md`, `docs/CONCEPTION.md`, `docs/prompts/PROMPT-COMMUN.md`,
+   > `docs/prompts/PROMPT-CLAUDE-A.md` (ou `-B.md`), puis la fin de `AVANCEMENT.md`,
    > regarde les PR à relire et les Issues qui me sont assignées, et dis-moi ce que tu proposes de faire.
 
 Claude lit `CLAUDE.md` automatiquement ; c'est là que sont toutes les règles communes.

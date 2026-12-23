@@ -1,0 +1,27 @@
+; Fichier de configuration du projet Godot 4.8.
+; Se modifie de préférence dans l'éditeur (Projet > Paramètres du projet).
+
+config_version=5
+
+[application]
+
+config/name="L'IA Dominatrice"
+config/version="0.0.1"
+run/main_scene="res://gameplay/proto/grey_room.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+
+[autoload]
+
+Events="*res://autoload/events.gd"
+SimulationRunner="*res://gameplay/simulation/simulation_runner.gd"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=1
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"

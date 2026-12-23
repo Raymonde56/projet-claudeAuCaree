@@ -2,7 +2,7 @@
 
 > Contrat entre les deux rôles. Ajoute une ligne **avant** d'utiliser une nouvelle interface.
 > Avec Godot : signaux de l'autoload `Events` (`autoload/events.gd`). **A émet, B réagit** ; B ne modifie jamais l'état de la simulation.
-> Lignes « proposé » : à confirmer quand le code existe.
+> Les signaux sont déclarés dans `Events`, mais rien ne les émet encore. Lignes « proposé » : données à confirmer quand le code existe.
 
 | Nom (signal) | Émis par | Utilisé par | Données | Notes |
 |---|---|---|---|---|

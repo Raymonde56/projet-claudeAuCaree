@@ -1,0 +1,5 @@
+{
+	"ticks_per_second": 10,
+	"max_ticks_per_frame": 5,
+	"speed_steps": [0.0, 1.0, 2.0, 3.0]
+}
