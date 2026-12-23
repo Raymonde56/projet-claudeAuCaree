@@ -1,0 +1,67 @@
+class_name VillageView
+extends Node3D
+## Ce que les bâtiments des habitants disent d'eux-mêmes, en plus de leur modèle. Lit la simulation, sans la modifier.
+##
+##   maison    fenêtres ambre sur ses vieilles lampes, blanches quand l'usine l'éclaire, noires pendant une panne
+##   syndicat  drapeau ambre au calme, rouille pendant un préavis, en berne pendant une grève, blanc une fois l'accord signé
+##   pylône    lampe allumée seulement quand il est prêt à tirer
+
+const FLAG: StringName = &"Flag"
+const FLAG_HIGH: float = 1.27
+## En grève, le drapeau est en berne.
+const FLAG_LOW: float = 0.98
+const FLAG_EASE: float = 1.6
+## Battement du drapeau : angle en radians, puis battements par seconde.
+const FLAG_SWING: float = 0.16
+const FLAG_BEAT: float = 0.35
+const FLAG_ROUGHNESS: float = 0.95
+
+var _factory: FactorySystem
+var _machines: MachinesView
+var _village: VillageSystem
+var _union: UnionSystem
+var _militia: MilitiaSystem
+var _flag_material: StandardMaterial3D = StandardMaterial3D.new()
+var _flag_height: float
+var _time: float = 0.0
+
+
+func setup(factory: FactorySystem, machines: MachinesView, village: VillageSystem, union: UnionSystem, militia: MilitiaSystem) -> void:
+	_factory = factory
+	_machines = machines
+	_village = village
+	_union = union
+	_militia = militia
+	_flag_material.roughness = FLAG_ROUGHNESS
+	_flag_height = _get_flag_target()
+
+
+## À appeler à chaque image. `delta` : secondes réelles.
+func refresh(delta: float) -> void:
+	_time += delta
+	_flag_height = lerpf(_get_flag_target(), _flag_height, exp(-FLAG_EASE * delta))
+	_flag_material.albedo_color = get_flag_color()
+	for building: Building in _factory.buildings.values():
+		match building.type.id:
+			VillageSystem.HOUSE:
+				_machines.get_model(building.id).is_dark = _village.get_house_state(building) == VillageSystem.OUTAGE
+			MilitiaSystem.PYLON:
+				_machines.get_model(building.id).is_dark = not _militia.is_armed(building)
+			UnionSystem.HALL:
+				_show_flag(_machines.get_model(building.id).get_part(FLAG))
+
+
+func get_flag_color() -> Color:
+	if _union.is_signed:
+		return FactoryMaterials.AI_SIGNAL
+	return FactoryMaterials.SODIUM_LAMP if _union.phase == UnionSystem.CALM else FactoryMaterials.RUST
+
+
+func _show_flag(flag: MeshInstance3D) -> void:
+	flag.material_override = _flag_material
+	flag.position.y = _flag_height
+	flag.rotation.y = FLAG_SWING * sin(_time * FLAG_BEAT * TAU)
+
+
+func _get_flag_target() -> float:
+	return FLAG_LOW if _union.phase == UnionSystem.STRIKE else FLAG_HIGH

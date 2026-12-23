@@ -6,7 +6,7 @@ const AREA: AABB = AABB(Vector3.ZERO, Vector3(40.0, 3.0, 40.0))
 const MAX_TRIANGLES: int = 1100
 ## Plus grand déplacement d'une articulation entre deux images de l'atlas, en mètres. Le coup de masse fait exception.
 const MAX_JUMP: float = 0.1
-const MODELS: Array[StringName] = [&"worker", &"robot", &"technician", &"saboteur"]
+const MODELS: Array[StringName] = [&"worker", &"robot", &"technician", &"saboteur", &"militiaman"]
 
 var _factory: FactorySystem
 var _network: NetworkSystem

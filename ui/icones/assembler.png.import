@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8uftsaikxye2"
-path="res://.godot/imported/workshop.svg-6b656a450722c96d4cafd2fcfb814dc6.ctex"
+uid="uid://dqd77blw4niju"
+path="res://.godot/imported/assembler.png-07972c098a3f3e481d502c4250547a07.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/icones/workshop.svg"
-dest_files=["res://.godot/imported/workshop.svg-6b656a450722c96d4cafd2fcfb814dc6.ctex"]
+source_file="res://ui/icones/assembler.png"
+dest_files=["res://.godot/imported/assembler.png-07972c098a3f3e481d502c4250547a07.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

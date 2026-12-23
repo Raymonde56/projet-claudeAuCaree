@@ -35,7 +35,8 @@ func setup(factory: FactorySystem, network: NetworkSystem) -> void:
 	control_map.apply_to(_material)
 	_preview_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_build_ground()
-	_build_deposits()
+	_build_deposits(&"deposit", factory.zone.deposits)
+	_build_deposits(&"silicon_deposit", factory.zone.silicon_deposits)
 	Events.building_placed.connect(_on_building_placed)
 	Events.building_removed.connect(_on_building_removed)
 	Events.building_rotated.connect(_on_building_rotated)
@@ -70,6 +71,11 @@ func refresh(game_time: float, delta: float) -> void:
 func set_lamp_level(id: int, level: float) -> void:
 	if _models.has(id):
 		_models[id].lamp_level = clampf(level, 0.0, 1.0)
+
+
+## Modèle d'un bâtiment, ou null pour un convoyeur.
+func get_model(id: int) -> MachineModel:
+	return _models.get(id)
 
 
 func show_preview(type_id: StringName, cell: Vector2i, rotation_steps: int, valid: bool) -> void:
@@ -126,7 +132,7 @@ func _make_preview(type_id: StringName) -> Node3D:
 		var belt: MeshInstance3D = MeshInstance3D.new()
 		belt.mesh = ConveyorMesh.build(0, null, null)
 		root.add_child(belt)
-	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"counter"]:
+	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"drill", &"assembler", &"workshop", &"counter"]:
 		root.add_child(_make_arrow())
 	for mesh: Node in root.find_children("*", "MeshInstance3D", true, false):
 		(mesh as MeshInstance3D).material_override = _preview_material
@@ -158,13 +164,15 @@ func _build_ground() -> void:
 	add_child(ground)
 
 
-func _build_deposits() -> void:
+func _build_deposits(model_id: StringName, cells: Dictionary[Vector2i, bool]) -> void:
+	if cells.is_empty():
+		return
 	var rocks: MultiMesh = MultiMesh.new()
 	rocks.transform_format = MultiMesh.TRANSFORM_3D
-	rocks.mesh = ModelLibrary.get_mesh(&"deposit")
-	rocks.instance_count = _factory.zone.deposits.size()
+	rocks.mesh = ModelLibrary.get_mesh(model_id)
+	rocks.instance_count = cells.size()
 	var index: int = 0
-	for cell: Vector2i in _factory.zone.deposits:
+	for cell: Vector2i in cells:
 		# Quart de tour tiré de la cellule : le même modèle ne se répète pas à l'œil.
 		var turn: Basis = Basis(Vector3.UP, _get_angle(posmod(cell.x * 3 + cell.y * 5, 4)))
 		rocks.set_instance_transform(index, Transform3D(turn, _to_world(cell)))

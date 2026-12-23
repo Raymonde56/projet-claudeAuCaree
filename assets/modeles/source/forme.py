@@ -92,10 +92,26 @@ class Shape:
             v.co = Vector((v.co.x * squash[0], v.co.y * squash[1], v.co.z * squash[2])) * wobble
         self._finish([f for f in self.bm.faces if f not in before], material, Matrix.Translation(center))
 
+    def _face_outwards(self):
+        """Retourne les volumes que recalc_face_normals a laissés à l'envers : ils seraient invisibles en jeu."""
+        left = set(self.bm.faces)
+        while left:
+            stack, island = [left.pop()], []
+            while stack:
+                face = stack.pop()
+                island.append(face)
+                for near in {f for e in face.edges for f in e.link_faces} & left:
+                    left.remove(near)
+                    stack.append(near)
+            middle = sum((f.calc_center_median() for f in island), Vector()) / len(island)
+            if sum((f.verts[0].co - middle).dot((f.verts[1].co - middle).cross(f.verts[2].co - middle)) for f in island) < 0:
+                bmesh.ops.reverse_faces(self.bm, faces=island)
+
     def to_object(self, faceted=False):
         self.bm.transform(TO_BLENDER)
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         bmesh.ops.triangulate(self.bm, faces=self.bm.faces)
+        self._face_outwards()
         mesh = bpy.data.meshes.new(self.name)
         self.bm.to_mesh(mesh)
         self.bm.free()

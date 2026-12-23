@@ -5,9 +5,6 @@ const SETTLED_FRAMES: int = 80
 ## Un modèle peut dépasser un peu de sa cellule (goulotte de sortie), jamais gêner la voisine.
 const MAX_REACH: float = 0.53
 const MAX_TRIANGLES: int = 2500
-## Chapitre 2 : modèles demandés au rôle B, dessinés en gris par proto_village_view.gd en attendant.
-const AWAITED_MODELS: Array[StringName] = [&"drill", &"assembler", &"house", &"market",
-		&"workshop", &"hall", &"barracks", &"pylon"]
 
 
 func _make_factory() -> FactorySystem:
@@ -37,20 +34,13 @@ func _get_meshes(model_id: StringName) -> Array[MeshInstance3D]:
 	return meshes
 
 
-func test_awaited_models_are_still_missing() -> void:
-	for model_id: StringName in AWAITED_MODELS:
-		check(not ModelLibrary.has_model(model_id), "%s existe : le retirer de AWAITED_MODELS" % model_id)
-
-
 func test_every_building_and_item_has_a_model() -> void:
 	var catalog: FactoryCatalog = FactoryCatalog.load_from_file()
 	for type_id: StringName in catalog.types:
-		if type_id != &"conveyor" and not type_id in AWAITED_MODELS:
+		if type_id != &"conveyor":
 			check(ModelLibrary.has_model(type_id), "modèle manquant : %s" % type_id)
 	for type_id: StringName in catalog.types:
 		for item: StringName in catalog.types[type_id].outputs:
-			if item in AWAITED_MODELS:
-				continue
 			check(ModelLibrary.has_model(item), "modèle manquant : %s" % item)
 
 
