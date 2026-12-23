@@ -68,6 +68,13 @@
 - Jamais reliée, une machine est à l'arrêt ; isolée par une coupure, elle tourne à 40 % ; en surcharge, tout le réseau ralentit.
 - Vue réseau de base (`N`) : trait plein, pointillés ou croix, en plus des couleurs. `K` simule un sabotage (prototype seulement).
 
+### 2026-12-23 — Claude B (J1, caméra)
+- Caméra orbitale dans `visuels/camera/` : accélération, inertie, zoom vers le curseur, approche d'un bâtiment (C), retour en douceur
+  dans la zone. Réglages dans `camera_feel.tres`. Elle remplace `gameplay/proto/proto_camera.gd`.
+- Nouvelles actions InputMap, remappables : `camera_drag_orbit` (bouton du milieu), `camera_drag_pan` (Maj + bouton du milieu),
+  `camera_tilt_up` et `camera_tilt_down` (Page haut, Page bas), `camera_focus` (C).
+- Fichiers du rôle A touchés : scène, script et aide du prototype (`gameplay/proto/`).
+
 ### 2026-12-23 — Claude A (J1, première partie)
 - Grille, extracteur, fonderie, convoyeurs par segments, livraison contre crédits. Réglages dans `data/`.
 - Ouvriers remplaçables par des robots (plus rapides) ; méfiance avec part définitive et seuils 20, 60, 85 %.
