@@ -4,7 +4,7 @@ extends RefCounted
 
 ## Un visiteur contourne les bâtiments, et ne les enjambe que s'il est cerné.
 const BUILDING_WEIGHT: float = 30.0
-const CONVEYOR_WEIGHT: float = 2.0
+const CONVEYOR_WEIGHT: float = 6.0
 ## Essais pour entrer par une cellule libre et sombre.
 const ENTRY_TRIES: int = 12
 
@@ -12,7 +12,7 @@ const ENTRY_TRIES: int = 12
 var revision: int = 0
 
 var _factory: FactorySystem
-var _grid: AStarGrid2D = AStarGrid2D.new()
+var _grid: WalkGrid = WalkGrid.new()
 var _border: Array[Vector2i] = []
 ## Prochain identifiant de visiteur.
 var next_id: int = 1
@@ -95,10 +95,12 @@ func _build_grid() -> void:
 
 
 func _on_building_added(building: Building) -> void:
+	_grid.obstacles[building.cell] = building.is_conveyor()
 	_grid.set_point_weight_scale(building.cell, CONVEYOR_WEIGHT if building.is_conveyor() else BUILDING_WEIGHT)
 	revision += 1
 
 
 func _on_building_dropped(building: Building) -> void:
+	_grid.obstacles.erase(building.cell)
 	_grid.set_point_weight_scale(building.cell, 1.0)
 	revision += 1
