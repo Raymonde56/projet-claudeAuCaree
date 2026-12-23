@@ -1,12 +1,12 @@
 shader_type spatial;
-// Ouvriers, robots, techniciens et saboteurs. Chaque sommet suit un membre rigide (numéro dans UV.y), dont la pose est
-// lue dans une texture (PoseAtlas). Le processeur n'écrit que les changements de mouvement.
+// Ouvriers, robots, techniciens et saboteurs. Chaque sommet suit un membre (numéro dans UV.y), et un second aux
+// articulations (numéro et part dans UV2), dont les poses sont lues dans une texture (PoseAtlas). Le processeur n'écrit que les changements de mouvement.
 //
 // INSTANCE_CUSTOM : mouvements (précédent * 32 + actuel), heure du changement, phase à cette heure, boucles par seconde.
 // COLOR           : phase figée du mouvement précédent, nuance du vêtement, lampe (0 à 1).
 
 const int MATERIAL_COUNT = 17;
-const int PART_COUNT = 15;
+const int PART_COUNT = 16;
 const int SIGNAL = 7;
 const int CLOTH = 12;
 const int COVERALL = 14;
@@ -48,26 +48,38 @@ void read_pose(int clip, float phase, int part, out vec4 turn, out vec4 place) {
 	place = mix(texelFetch(poses, ivec2(part * 2 + 1, row + first), 0), texelFetch(poses, ivec2(part * 2 + 1, row + second), 0), weight);
 }
 
+// Pose d'un membre à cet instant, fondue avec celle du mouvement précédent.
+void get_part(int part, vec4 custom, float old_phase, out vec4 turn, out vec4 place) {
+	float age = clock - custom.y;
+	read_pose(int(mod(custom.x, CLIP_BASE) + 0.5), custom.z + age * custom.w, part, turn, place);
+	float blend = smoothstep(0.0, blend_seconds, age);
+	if (blend < 1.0) {
+		vec4 old_turn;
+		vec4 old_place;
+		read_pose(int(custom.x / CLIP_BASE), old_phase, part, old_turn, old_place);
+		turn = mix_turns(old_turn, turn, blend);
+		place = mix(old_place, place, blend);
+	}
+}
+
 void vertex() {
 	material_id = int(floor(UV.x));
 	int part = clamp(int(floor(UV.y)), 0, PART_COUNT - 1);
 	rest_point = VERTEX;
 	look = COLOR.yz;
-	int clip = int(mod(INSTANCE_CUSTOM.x, CLIP_BASE) + 0.5);
-	float age = clock - INSTANCE_CUSTOM.y;
 	vec4 turn;
 	vec4 place;
-	read_pose(clip, INSTANCE_CUSTOM.z + age * INSTANCE_CUSTOM.w, part, turn, place);
-	float blend = smoothstep(0.0, blend_seconds, age);
-	if (blend < 1.0) {
-		vec4 old_turn;
-		vec4 old_place;
-		read_pose(int(INSTANCE_CUSTOM.x / CLIP_BASE), COLOR.x, part, old_turn, old_place);
-		turn = mix_turns(old_turn, turn, blend);
-		place = mix(old_place, place, blend);
+	get_part(part, INSTANCE_CUSTOM, COLOR.x, turn, place);
+	vec3 point = rotate(turn, (VERTEX - joints[part]) * place.w) + place.xyz;
+	vec3 normal = rotate(turn, NORMAL);
+	if (UV2.y > 0.01) {
+		int second = clamp(int(floor(UV2.x)), 0, PART_COUNT - 1);
+		get_part(second, INSTANCE_CUSTOM, COLOR.x, turn, place);
+		point = mix(point, rotate(turn, VERTEX - joints[second]) + place.xyz, UV2.y);
+		normal = normalize(mix(normal, rotate(turn, NORMAL), UV2.y));
 	}
-	VERTEX = rotate(turn, (VERTEX - joints[part]) * place.w) + place.xyz;
-	NORMAL = rotate(turn, NORMAL);
+	VERTEX = point;
+	NORMAL = normal;
 }
 
 void fragment() {

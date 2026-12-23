@@ -39,9 +39,13 @@
 - `visuels/personnages/` : ouvriers, robots, techniciens et saboteurs. Un appel de dessin par modèle ; la carte graphique anime,
   le processeur n'écrit que les changements. 2 000 personnages : moins de 2 ms de processeur par image (mesuré dans le cloud,
   `res://tests/bench_figures.tscn`). Images par seconde à mesurer sur un vrai PC.
+- Modèles en volumes continus, avec visage, mains et articulations souples (deux membres par sommet) : 5 000 triangles au plus.
+- Poste de travail : un pupitre à levier (`console.glb`) par machine tenue, le robot reprend le même levier. Chacun choisit une place
+  dégagée, sans traverser machine, tapis, câble ni pupitre ; un test le vérifie dans des usines tirées au hasard.
+- Trajets des visiteurs (`gameplay/humans/`, rôle A, Issue #56) : ils contournent les machines et franchissent les tapis tout droit.
 - Mouvements écrits en poses clés dans `figure_clips.gd`, sans fichier d'animation. Les foulées suivent la distance, les coups de
   masse tombent avec les étincelles.
-- Ouvrier : travaille, attend, s'inquiète (coupure, casse, saboteur proche, voisin remplacé). Remplacé par un robot, il part à pied.
+- Ouvrier : travaille, attend, s'inquiète (coupure, casse, saboteur proche, voisin remplacé), fuit la masse. Remplacé par un robot, il part à pied.
 - Fichiers du rôle A touchés : `gameplay/proto/` (les gélules sortent de `proto_humans_view.gd`, ombres du soleil plus proches des pieds).
 
 ### 2026-12-23 — Claude A (chapitre 2, le premier village, Issue #45)

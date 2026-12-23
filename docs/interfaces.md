@@ -65,9 +65,11 @@ Pour les saboteurs : `SimulationRunner.sabotage.saboteurs` (`id`, `state`, `work
 Pour l'infiltration : `SimulationRunner.infiltration` (`technician` ou null, `get_work_progress()`, `core_down_left`). Saboteurs et
 technicien partagent la même suite d'identifiants et `get_position(interpolation)` (classe `Visitor`).
 
-Pour les personnages : `visuels/personnages/figures_view.gd` les dessine tous. Un nouveau personnage demande un modèle dont chaque face
-porte son membre dans UV.y (`body()` dans `assets/modeles/source/construire.py`) et ses mouvements dans `figure_clips.gd`. L'ouvrier
-remplacé qui s'en va à pied n'existe qu'à l'écran : `sabotage.paths.find_path_out()` lui donne son chemin.
+Pour les personnages : `visuels/personnages/figures_view.gd` les dessine tous. Un nouveau personnage demande un modèle dont chaque
+sommet porte son membre dans UV.y, le membre voisin et sa part dans UV2 (`body()` dans `assets/modeles/source/construire.py`), et ses
+mouvements dans `figure_clips.gd`. `footing.gd` donne l'emprise des machines, des tapis et des câbles ; `work_stance.gd` y choisit une
+place dégagée. L'ouvrier remplacé qui s'en va à pied n'existe qu'à l'écran : `sabotage.paths.find_path_out()` lui donne son chemin.
+`FiguresView.visitors.get_hit_point(id)` donne le point réellement frappé par une masse, pour les étincelles.
 
 Pour les coupures : `SimulationRunner.blackout` (`phase`, `district`, `time_left`, `is_dark`), `has_backup(quartier)` et
 `network.is_dark(bâtiment)`. Un quartier a un `area` en cellules. Exemple : `gameplay/proto/proto_district_view.gd`.

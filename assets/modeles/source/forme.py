@@ -3,7 +3,7 @@
 Repère de Godot : +X = sortie du bâtiment, +Y = haut, origine au sol, au centre de la cellule.
 Chaque face porte le numéro de sa matière dans UV.x (voir usure.gdshaderinc) : un bâtiment ne coûte
 ainsi qu'une seule matière et un seul appel de dessin. Un personnage écrit aussi dans UV.y le numéro du membre
-(`part`), que le shader fait bouger.
+(`part`) que le shader fait bouger, et dans UV2 un second membre et sa part : la peau plie sans trou aux articulations.
 """
 import math
 
@@ -20,20 +20,54 @@ SMOOTH_ANGLE = math.radians(32)
 
 
 class Shape:
-    def __init__(self, name):
+    def __init__(self, name, skinned=False):
         self.name = name
         self.part = None
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new("matiere")
+        self.skin = self.bm.loops.layers.uv.new("second_membre") if skinned else None
 
     def _finish(self, faces, material, matrix):
         verts = {v for f in faces for v in f.verts}
         bmesh.ops.transform(self.bm, matrix=matrix, verts=list(verts))
-        # L'export retourne l'axe V : Godot relit 1 - v, soit part + 0,5.
-        row = 0.0 if self.part is None else 0.5 - self.part
         for face in faces:
             for loop in face.loops:
-                loop[self.uv].uv = (material + 0.5, row)
+                self._write(loop, material, self.part, self.part, 0.0)
+
+    # L'export retourne l'axe V : Godot relit 1 - v, soit part + 0,5, et la part du second membre.
+    def _write(self, loop, material, part, second, weight):
+        loop[self.uv].uv = (material + 0.5, 0.0 if part is None else 0.5 - part)
+        if self.skin:
+            loop[self.skin].uv = (second + 0.5, 1.0 - weight)
+
+    def loft(self, material, rings, second=None, sides=14, square=2.0, paint=None, matrix=None):
+        """Corps continu : des anneaux empilés le long de Y, bouts fermés.
+
+        Anneau : (y, centre x, centre z, demi-largeur x, demi-largeur z[, part du membre `second`]).
+        `square` : 2 = ellipse, plus = coins plus carrés. `paint(anneau, colonne)` : autre matière pour une face, ou None.
+        La colonne 0 regarde +X, puis on tourne vers +Z."""
+        matrix = matrix or Matrix.Identity(4)
+        loops, weights = [], {}
+        for y, cx, cz, rx, rz, *weight in rings:
+            loop = []
+            for k in range(sides):
+                a = 2 * math.pi * (k + 0.5) / sides
+                c, d = math.cos(a), math.sin(a)
+                v = self.bm.verts.new(matrix @ Vector((cx + rx * math.copysign(abs(c) ** (2 / square), c), y,
+                                                      cz + rz * math.copysign(abs(d) ** (2 / square), d))))
+                weights[v] = weight[0] if weight else 0.0
+                loop.append(v)
+            loops.append(loop)
+        made = [(self.bm.faces.new(loops[0]), material), (self.bm.faces.new(loops[-1]), material)]
+        for i in range(len(loops) - 1):
+            for k in range(sides):
+                # La face k est centrée sur l'angle k / sides.
+                j = (k - 1) % sides
+                face = self.bm.faces.new((loops[i][j], loops[i][k], loops[i + 1][k], loops[i + 1][j]))
+                made.append((face, (paint(i, k) if paint else None) or material))
+        for face, chosen in made:
+            for loop in face.loops:
+                self._write(loop, chosen, self.part, self.part if second is None else second, weights[loop.vert])
 
     def box(self, material, center, size, bevel=0.015, top=(1.0, 1.0), turn=0.0, tilt=0.0, roll=0.0):
         """Boîte chanfreinée. `top` : échelle du dessus. Angles en degrés (Y, puis Z, puis X)."""
@@ -92,17 +126,64 @@ class Shape:
             v.co = Vector((v.co.x * squash[0], v.co.y * squash[1], v.co.z * squash[2])) * wobble
         self._finish([f for f in self.bm.faces if f not in before], material, Matrix.Translation(center))
 
-    def to_object(self, faceted=False):
+    def shell(self, material, rings, thickness, opening, sides=18):
+        """Coque épaisse comme `loft`, sans les faces où `opening(anneau, colonne)` est vrai : capuche."""
+        inner = [(y - (thickness if i == len(rings) - 1 else 0), cx, cz, max(rx - thickness, 0.002), max(rz - thickness, 0.002))
+                 for i, (y, cx, cz, rx, rz) in enumerate(rings)]
+        layers = []
+        for profile in (rings, inner):
+            layers.append([[self.bm.verts.new((cx + rx * math.cos(a), y, cz + rz * math.sin(a)))
+                            for a in (2 * math.pi * (k + 0.5) / sides for k in range(sides))] for y, cx, cz, rx, rz in profile])
+        outer, lining = layers
+        made = [outer[-1], lining[-1][::-1]]
+        solid = lambda i, k: 0 <= i < len(rings) - 1 and not opening(i, k % sides)
+        for i in range(len(rings) - 1):
+            for k in range(sides):
+                if not solid(i, k):
+                    continue
+                j, n = (k - 1) % sides, i + 1
+                made.append((outer[i][j], outer[i][k], outer[n][k], outer[n][j]))
+                made.append((lining[i][k], lining[i][j], lining[n][j], lining[n][k]))
+                # Tranche de la coque, au bord de l'ouverture et en bas.
+                if not solid(i - 1, k):
+                    made.append((outer[i][k], outer[i][j], lining[i][j], lining[i][k]))
+                if n < len(rings) - 1 and not solid(n, k):
+                    made.append((outer[n][j], outer[n][k], lining[n][k], lining[n][j]))
+                if not solid(i, k - 1):
+                    made.append((outer[i][j], outer[n][j], lining[n][j], lining[i][j]))
+                if not solid(i, k + 1):
+                    made.append((outer[n][k], outer[i][k], lining[i][k], lining[n][k]))
+        self._finish([self.bm.faces.new(corners) for corners in made], material, Matrix.Identity(4))
+
+    # Blender se trompe sur les volumes très plats (bord de casque) : le volume signé, lui, ne ment pas.
+    def _turn_outwards(self):
+        self.bm.faces.ensure_lookup_table()
+        left = set(self.bm.faces)
+        while left:
+            island, queue = [], [left.pop()]
+            while queue:
+                face = queue.pop()
+                island.append(face)
+                for other in {f for e in face.edges for f in e.link_faces} & left:
+                    left.discard(other)
+                    queue.append(other)
+            volume = sum(f.verts[0].co.dot(f.verts[1].co.cross(f.verts[2].co)) for f in island)
+            if volume < 0:
+                bmesh.ops.reverse_faces(self.bm, faces=island)
+
+    def to_object(self, faceted=False, smooth_angle=SMOOTH_ANGLE):
         self.bm.transform(TO_BLENDER)
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         bmesh.ops.triangulate(self.bm, faces=self.bm.faces)
+        if self.skin:
+            self._turn_outwards()
         mesh = bpy.data.meshes.new(self.name)
         self.bm.to_mesh(mesh)
         self.bm.free()
         for polygon in mesh.polygons:
             polygon.use_smooth = not faceted
         if not faceted:
-            mesh.set_sharp_from_angle(angle=SMOOTH_ANGLE)
+            mesh.set_sharp_from_angle(angle=smooth_angle)
         obj = bpy.data.objects.new(self.name, mesh)
         bpy.context.scene.collection.objects.link(obj)
         return obj

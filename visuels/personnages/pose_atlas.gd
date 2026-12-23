@@ -25,14 +25,14 @@ static func _bake() -> Image:
 	for clip: FigureClips.Clip in clips:
 		parts.fill(Transform3D.IDENTITY)
 		for frame: int in FRAMES:
-			var scales: Vector2 = Vector2.ONE
+			var scales: Vector3 = Vector3.ONE
 			var phase: float = float(frame) / FRAMES
 			if FigureClips.is_robot(clip):
 				FigureClips.pose_robot(clip, phase, parts)
 			else:
 				var pose: FigurePose = FigureClips.pose_human(clip, phase)
 				FigureRig.solve(pose, parts)
-				scales = Vector2(pose.tool_a_scale, pose.tool_b_scale)
+				scales = Vector3(pose.tool_a_scale, pose.tool_b_scale, pose.tool_a_scale)
 			for part: int in FigureRig.PART_COUNT:
 				var turn: Quaternion = parts[part].basis.get_rotation_quaternion()
 				var place: Vector3 = parts[part].origin

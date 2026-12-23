@@ -3,10 +3,10 @@ extends TestCase
 
 const TICK: float = 0.1
 const AREA: AABB = AABB(Vector3.ZERO, Vector3(40.0, 3.0, 40.0))
-const MAX_TRIANGLES: int = 1100
+const MAX_TRIANGLES: int = 5000
 ## Plus grand déplacement d'une articulation entre deux images de l'atlas, en mètres. Le coup de masse fait exception.
 const MAX_JUMP: float = 0.1
-const MODELS: Array[StringName] = [&"worker", &"robot", &"technician", &"saboteur"]
+const MODELS: Array[StringName] = [&"worker", &"robot", &"technician", &"saboteur", &"console"]
 
 var _factory: FactorySystem
 var _network: NetworkSystem
@@ -47,9 +47,11 @@ func _solve(clip: FigureClips.Clip, phase: float) -> Array[Transform3D]:
 	return parts
 
 
+# Mouvement une fois l'opérateur installé : il a pu se réfugier, ou revenir à pied.
 func _get_clip(view: OperatorsView, state: StringName) -> FigureClips.Clip:
 	_smelter.state = state
-	view.refresh(view._time + TICK)
+	for i: int in 40:
+		view.refresh(view._time + TICK)
 	var post: OperatorsView.Post = view._posts[_smelter.id]
 	return (view.robots if post.is_robot else view.workers).get_clip(post.slot)
 
@@ -58,6 +60,8 @@ func test_models_use_known_parts() -> void:
 	for model_id: StringName in MODELS:
 		var arrays: Array = ModelLibrary.get_mesh(model_id).surface_get_arrays(0)
 		var known: bool = true
+		for second: Vector2 in arrays[Mesh.ARRAY_TEX_UV2] as PackedVector2Array:
+			known = known and second.x > 0.0 and second.x < FigureRig.PART_COUNT and second.y > -0.01 and second.y < 1.01
 		for uv: Vector2 in arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array:
 			known = known and uv.y > 0.0 and uv.y < FigureRig.PART_COUNT and FactoryMaterials.TABLE.has(floori(uv.x))
 		check(known, "%s : membre ou matière inconnu" % model_id)
@@ -99,10 +103,72 @@ func test_every_pose_is_valid_and_loops() -> void:
 func test_planted_foot_does_not_slide() -> void:
 	for clip: FigureClips.Clip in FigureClips.GAITS:
 		var stride: float = FigureClips.get_stride(clip)
-		var duty: float = FigureClips.GAITS[clip][1]
-		var first: float = _solve(clip, duty * 0.2)[FigureRig.Part.FOOT_L].origin.x + stride * duty * 0.2
-		var last: float = _solve(clip, duty * 0.8)[FigureRig.Part.FOOT_L].origin.x + stride * duty * 0.8
-		check(absf(first - last) < 0.012, "%s : le pied posé glisse de %.3f m" % [FigureClips.Clip.keys()[clip], absf(first - last)])
+		var duty: float = FigureClips.GAITS[clip][2]
+		# À plat, entre l'attaque du talon et le départ de la pointe.
+		var first: float = _solve(clip, duty * 0.25)[FigureRig.Part.FOOT_L].origin.x + stride * duty * 0.25
+		var last: float = _solve(clip, duty * 0.5)[FigureRig.Part.FOOT_L].origin.x + stride * duty * 0.5
+		check(absf(first - last) < 0.004, "%s : le pied posé glisse de %.3f m" % [FigureClips.Clip.keys()[clip], absf(first - last)])
+
+
+func test_hands_reach_what_they_hold() -> void:
+	for clip: FigureClips.Clip in FigureClips.Clip.values():
+		if FigureClips.is_robot(clip):
+			continue
+		var worst: float = 0.0
+		for frame: int in range(0, PoseAtlas.FRAMES, 4):
+			var phase: float = float(frame) / PoseAtlas.FRAMES
+			var pose: FigurePose = FigureClips.pose_human(clip, phase)
+			var parts: Array[Transform3D] = _solve(clip, phase)
+			var torso: Transform3D = parts[FigureRig.Part.TORSO]
+			for side: int in 2:
+				var forearm: Transform3D = parts[FigureRig.Part.FOREARM_L if side == 0 else FigureRig.Part.FOREARM_R]
+				var hand: Vector3 = pose.hand_l if side == 0 else pose.hand_r
+				if pose.hands_follow_torso:
+					hand = torso * (hand - FigureRig.JOINTS[FigureRig.Part.TORSO])
+				worst = maxf(worst, hand.distance_to(forearm * Vector3(0.0, -FigureRig.FOREARM, 0.0)))
+		check(worst < 0.02, "%s : une main à %.3f m de sa prise" % [FigureClips.Clip.keys()[clip], worst])
+
+
+func test_robot_holds_the_lever() -> void:
+	for frame: int in PoseAtlas.FRAMES:
+		var parts: Array[Transform3D] = _solve(FigureClips.Clip.ROBOT_WORK, float(frame) / PoseAtlas.FRAMES)
+		var bar: Vector3 = parts[FigureRig.Part.TOOL_A] * Vector3(0.0, FigureClips.LEVER_LENGTH, 0.0)
+		var claw: Vector3 = parts[FigureRig.RobotPart.CLAW] * Vector3(0.0, -FigureRig.CLAW_LENGTH, 0.0)
+		check(bar.distance_to(claw) < 0.005, "pince à %.3f m du levier" % bar.distance_to(claw))
+
+
+# Tous les sommets, comme dans personnage.gdshader : rien sous le sol, rien dans le pupitre.
+func test_bodies_stay_above_ground_and_out_of_the_console() -> void:
+	var desk: AABB = AABB(Vector3(0.181, 0.0, -0.06), Vector3(0.078, 0.15, 0.12))
+	var models: Dictionary[StringName, Array] = {
+		&"worker": [FigureClips.Clip.WORK, FigureClips.Clip.WAIT, FigureClips.Clip.WORRY, FigureClips.Clip.TRUDGE],
+		&"technician": [FigureClips.Clip.STRIDE, FigureClips.Clip.REPAIR],
+		&"saboteur": [FigureClips.Clip.SNEAK, FigureClips.Clip.SNEAK_HAMMER, FigureClips.Clip.HIT, FigureClips.Clip.CUT_LOW, FigureClips.Clip.FLEE],
+	}
+	for model_id: StringName in models:
+		var arrays: Array = ModelLibrary.get_mesh(model_id).surface_get_arrays(0)
+		for clip: FigureClips.Clip in models[model_id]:
+			var lowest: float = 1.0
+			var inside: int = 0
+			for frame: int in 6:
+				var parts: Array[Transform3D] = _solve(clip, frame / 6.0)
+				var pose: FigurePose = FigureClips.pose_human(clip, frame / 6.0)
+				var hidden: Dictionary[int, bool] = {
+					FigureRig.Part.TOOL_A: pose.tool_a_scale == 0.0, FigureRig.Part.TOOL_B: pose.tool_b_scale == 0.0, FigureRig.Part.TOOL_C: pose.tool_a_scale == 0.0,
+				}
+				for i: int in range(0, arrays[Mesh.ARRAY_VERTEX].size(), 3):
+					var part: int = floori(arrays[Mesh.ARRAY_TEX_UV][i].y)
+					if hidden.get(part, false):
+						continue
+					var rest: Vector3 = arrays[Mesh.ARRAY_VERTEX][i]
+					var point: Vector3 = parts[part] * (rest - FigureRig.JOINTS[part])
+					var second: Vector2 = arrays[Mesh.ARRAY_TEX_UV2][i]
+					if second.y > 0.01:
+						point = point.lerp(parts[floori(second.x)] * (rest - FigureRig.JOINTS[floori(second.x)]), second.y)
+					lowest = minf(lowest, point.y)
+					inside += int(model_id == &"worker" and clip != FigureClips.Clip.TRUDGE and desk.has_point(point))
+			check(lowest > -0.006, "%s : %.3f m sous le sol" % [FigureClips.Clip.keys()[clip], -lowest])
+			check_equal(inside, 0, "%s : sommets dans le pupitre" % FigureClips.Clip.keys()[clip])
 
 
 func test_crowd_reuses_places_and_keeps_the_phase() -> void:
@@ -171,14 +237,105 @@ func test_replaced_worker_walks_away_and_scares_the_others() -> void:
 	view.free()
 
 
-func test_worker_avoids_the_belts() -> void:
-	_factory.place(&"conveyor", _smelter.cell + Vector2i.DOWN, 3)
+func test_worker_moves_when_a_belt_takes_his_place() -> void:
 	var view: OperatorsView = _make_operators()
-	check_equal(view._posts[_smelter.id].side, 2, "de l'autre côté du tapis")
-	_factory.place(&"conveyor", _smelter.cell + Vector2i.UP, 1)
+	var post: OperatorsView.Post = view._posts[_smelter.id]
+	check(post.stance.place.y > _smelter.cell.y + 0.5, "à droite de la machine")
+	for x: int in range(-1, 2):
+		_factory.place(&"conveyor", _smelter.cell + Vector2i(x, 1), 0)
 	view.refresh(TICK)
-	check_equal(view._posts[_smelter.id].side, 3, "derrière la machine")
+	check(post.walker != null, "il s'en va à pied")
+	for i: int in 60:
+		view.refresh((i + 2) * TICK)
+	check(post.walker == null, "il est arrivé")
+	check(post.stance.place.y < _smelter.cell.y - 0.5, "de l'autre côté")
+	_check_posts(view)
 	view.free()
+
+
+func test_worker_flees_the_hammer_and_comes_back() -> void:
+	var view: OperatorsView = _make_operators()
+	var post: OperatorsView.Post = view._posts[_smelter.id]
+	var saboteur: Saboteur = _sabotage.send_saboteur(true)
+	saboteur.building = _smelter
+	saboteur.position = Vector2(_smelter.cell) + Vector2.DOWN
+	for i: int in 30:
+		view.refresh((i + 1) * TICK)
+	check(post.refuge != null and post.walker == null, "réfugié")
+	check(post.refuge.place.distance_to(_smelter.cell) > 1.4, "à distance")
+	saboteur.position = Vector2.ZERO
+	for i: int in 60:
+		view.refresh((i + 40) * TICK)
+	check(post.refuge == null and post.walker == null, "revenu au poste")
+	view.free()
+
+
+# Des centaines d'usines tirées au hasard : un opérateur n'est jamais dans un bâtiment s'il reste un côté libre.
+func test_posts_are_clear_in_any_factory() -> void:
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	random.seed = 3
+	for x: int in range(1, 23, 1):
+		for y: int in range(1, 15, 1):
+			var cell: Vector2i = Vector2i(x, y)
+			if _factory.get_building_at(cell) == null and random.randf() < 0.4:
+				var type: StringName = [&"smelter", &"conveyor", &"conveyor", &"relay", &"floodlight"][random.randi_range(0, 4)]
+				_factory.place(type, cell, random.randi_range(0, 3))
+	var view: OperatorsView = _make_operators()
+	for i: int in 200:
+		view.refresh((i + 1) * TICK)
+	_check_posts(view)
+	view.free()
+
+
+func _check_posts(view: OperatorsView) -> void:
+	for id: int in view._posts:
+		var building: Building = _factory.buildings[id]
+		var has_free_side: bool = false
+		for side: int in WorkStance.SIDES:
+			var next: Vector2i = building.cell + Building.DIRECTIONS[(building.rotation_steps + side + 1) % 4]
+			has_free_side = has_free_side or _factory.get_building_at(next) == null
+		if has_free_side:
+			var overlap: float = view.footing.get_overlap(view._posts[id].stance.area, id)
+			check(overlap < 0.012, "machine %s : chevauche %.3f" % [building.cell, overlap])
+
+
+# Saboteurs et technicien traversent l'usine : jamais dans une machine ni dans un opérateur.
+func test_visitors_never_walk_through_anything() -> void:
+	for x: int in range(3, 15):
+		_factory.place(&"conveyor", Vector2i(x, 11), 0)
+	for cell: Vector2i in [Vector2i(5, 5), Vector2i(9, 6), Vector2i(18, 11), Vector2i(6, 13)]:
+		_factory.place(&"smelter", cell, 0)
+	_network.update_network()
+	var operators: OperatorsView = _make_operators()
+	var view: VisitorsView = VisitorsView.new()
+	view.setup(_sabotage, _infiltration, _factory, _network, operators, 0.8, AREA)
+	var worst: float = 0.0
+	var where: String = ""
+	for i: int in 1500:
+		if i % 60 == 0:
+			_sabotage.send_saboteur(i % 120 == 0)
+			_infiltration.send_technician()
+		_tick += 1
+		_network.step(_tick, TICK)
+		_sabotage.step(_tick, TICK)
+		_infiltration.step(_tick, TICK)
+		operators.refresh(_tick * TICK)
+		view.refresh(_tick * TICK, 1.0, TICK)
+		for figure: VisitorsView.Figure in view._figures.values():
+			var point: Vector2 = figure.walker.point
+			var body: Rect2 = Rect2(point - Vector2.ONE * 0.08, Vector2.ONE * 0.16)
+			var building: Building = _factory.get_building_at(Vector2i(point.round()))
+			var overlap: float = 0.0
+			if building != null and not building.is_conveyor():
+				overlap = body.intersection(operators.footing.get_footprint(building.cell)).get_area()
+			for id: int in operators.footing.posts:
+				overlap = maxf(overlap, body.intersection(operators.footing.posts[id]).get_area())
+			if overlap > worst:
+				worst = overlap
+				where = "%s en %s, état %s" % ["technicien" if figure.visitor is Technician else "saboteur", point, figure.visitor.state]
+	check(worst < 0.004, "%s : chevauche %.3f" % [where, worst])
+	view.free()
+	operators.free()
 
 
 func test_visitors_follow_their_state() -> void:
@@ -199,7 +356,7 @@ func test_visitors_follow_their_state() -> void:
 			seen[view.saboteurs.get_clip(view._figures[saboteur.id].walker.slot)] = true
 	for clip: FigureClips.Clip in [FigureClips.Clip.SNEAK_HAMMER, FigureClips.Clip.HIT, FigureClips.Clip.FLEE]:
 		check(seen.has(clip), "%s jamais joué" % FigureClips.Clip.keys()[clip])
-	check_equal(view.saboteurs.get_count(), 0, "saboteur sorti")
+	check(not view._figures.has(saboteur.id), "saboteur sorti")
 	view.free()
 	operators.free()
 

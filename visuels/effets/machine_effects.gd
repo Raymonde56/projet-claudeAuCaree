@@ -23,6 +23,8 @@ var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _wrecks: Dictionary[int, float] = {}
 # Saboteur -> numéro du dernier coup montré.
 var _hits: Dictionary[int, int] = {}
+## Point touché par la masse d'un saboteur, donné par son identifiant. Sans lui, le milieu de la face la plus proche.
+var find_hit_point: Callable = Callable()
 # Étincelles secondaires à venir : x = secondes restantes, puis la position au sol.
 var _echoes: Array[Vector3] = []
 
@@ -113,8 +115,10 @@ func _hit(saboteur: Saboteur) -> void:
 	# L'impact est sur la face tournée vers le saboteur.
 	var from: Vector3 = Vector3(saboteur.position.x, HIT_HEIGHT, saboteur.position.y)
 	var place: Vector3 = target.move_toward(from, 0.4)
+	if find_hit_point.is_valid():
+		place = find_hit_point.call(saboteur.id, place)
 	_flashes.flash(place + Vector3.UP * 0.2, HIT_FLASH)
-	_spit(place, _feel.hit_sparks)
+	_sparks.burst(place, _feel.hit_sparks, Vector2(0.8, 4.2), Vector2(0.01, 0.024), Vector2(0.3, 0.8), Color.WHITE, 0.15, 0.04)
 	_dust.burst(place, 3, Vector2(0.2, 0.9), Vector2(0.08, 0.16), Vector2(0.5, 1.0), DUST_COLOR, 0.4, 0.1)
 
 

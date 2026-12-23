@@ -1,9 +1,8 @@
 class_name FigureWalker
 extends RefCounted
-## Un personnage qui se déplace : la foulée suit la distance parcourue, les virages et les marches s'adoucissent.
+## Un personnage qui se déplace : la foulée suit la distance parcourue, les virages s'adoucissent.
 
 const TURN_EASE: float = 9.0
-const CLIMB_EASE: float = 14.0
 ## En dessous, il ne change pas d'orientation.
 const STILL: float = 0.0005
 
@@ -33,7 +32,7 @@ func move_to(new_point: Vector2, ground: float, delta: float) -> void:
 	point = new_point
 	if step.length() > STILL:
 		face(step, delta)
-	height = lerpf(ground, height, exp(-CLIMB_EASE * delta))
+	height = ground
 	var clip: FigureClips.Clip = crowd.get_clip(slot)
 	if FigureClips.is_gait(clip):
 		_distance = fposmod(_distance + step.length() / (FigureClips.get_stride(clip) * size), 1.0)

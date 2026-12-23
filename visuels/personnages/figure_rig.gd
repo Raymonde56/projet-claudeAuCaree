@@ -1,30 +1,35 @@
 class_name FigureRig
 extends RefCounted
-## Membres des personnages et calcul d'une pose. Un membre est rigide : une articulation, une rotation.
+## Membres des personnages et calcul d'une pose. Un membre : une articulation, une rotation. La peau plie entre deux membres.
 ## Le personnage regarde vers +X, sa droite est vers +Z. Mêmes numéros que assets/modeles/source/construire.py.
 
-enum Part { PELVIS, TORSO, HEAD, ARM_L, FOREARM_L, ARM_R, FOREARM_R, THIGH_L, SHIN_L, THIGH_R, SHIN_R, FOOT_L, FOOT_R, TOOL_A, TOOL_B }
+enum Part { PELVIS, TORSO, HEAD, ARM_L, FOREARM_L, ARM_R, FOREARM_R, THIGH_L, SHIN_L, THIGH_R, SHIN_R, FOOT_L, FOOT_R, TOOL_A, TOOL_B, TOOL_C }
 enum RobotPart { BASE, TURRET, UPPER, FORE, CLAW }
 
-const PART_COUNT: int = 15
-## Articulations au repos, en mètres.
+const PART_COUNT: int = 16
+## Articulations au repos, en mètres. Au poste, TOOL_A est le levier du pupitre et TOOL_B son pied.
 const JOINTS: Array[Vector3] = [
-	Vector3(0.0, 0.26, 0.0), Vector3(0.0, 0.285, 0.0), Vector3(0.0, 0.43, 0.0),
-	Vector3(0.0, 0.41, -0.09), Vector3(0.0, 0.316, -0.09), Vector3(0.0, 0.41, 0.09), Vector3(0.0, 0.316, 0.09),
-	Vector3(0.0, 0.25, -0.038), Vector3(0.0, 0.136, -0.038), Vector3(0.0, 0.25, 0.038), Vector3(0.0, 0.136, 0.038),
-	Vector3(0.0, 0.022, -0.038), Vector3(0.0, 0.022, 0.038),
-	Vector3(0.13, 0.09, 0.0), Vector3(0.13, 0.0, 0.0),
+	Vector3(0.0, 0.31, 0.0), Vector3(0.0, 0.335, 0.0), Vector3(0.0, 0.505, 0.0),
+	Vector3(0.0, 0.475, -0.078), Vector3(0.0, 0.37, -0.078), Vector3(0.0, 0.475, 0.078), Vector3(0.0, 0.37, 0.078),
+	Vector3(0.0, 0.3, -0.036), Vector3(0.0, 0.165, -0.036), Vector3(0.0, 0.3, 0.036), Vector3(0.0, 0.165, 0.036),
+	Vector3(0.0, 0.03, -0.036), Vector3(0.0, 0.03, 0.036),
+	Vector3(0.22, 0.16, 0.0), Vector3(0.22, 0.0, 0.0), Vector3(0.22, 0.32, 0.0),
 ]
 const ROBOT_JOINTS: Array[Vector3] = [
 	Vector3.ZERO, Vector3(0.0, 0.05, 0.0), Vector3(0.0, 0.18, 0.0), Vector3(-0.05, 0.4, 0.0), Vector3(0.16, 0.42, 0.0),
-	Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO,
+	Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO,
 	Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO,
 ]
-const UPPER_ARM: float = 0.094
-const FOREARM: float = 0.094
-const THIGH: float = 0.114
-const SHIN: float = 0.114
-const ANKLE_HEIGHT: float = 0.022
+const UPPER_ARM: float = 0.105
+## Du coude au creux du poing.
+const FOREARM: float = 0.13
+const THIGH: float = 0.135
+const SHIN: float = 0.135
+## Du sol au sommet du casque.
+const HEIGHT: float = 0.65
+const ANKLE_HEIGHT: float = 0.03
+## Du poignet du robot au creux de sa pince.
+const CLAW_LENGTH: float = 0.075
 ## Un membre n'est jamais tout à fait tendu : son coude ou son genou ne claque pas.
 const MAX_STRETCH: float = 0.985
 
@@ -46,6 +51,7 @@ static func solve(pose: FigurePose, parts: Array[Transform3D]) -> void:
 	_solve_leg(parts, Part.THIGH_R, Part.FOOT_R, hips, pose.foot_r, pose.toe_r, forward)
 	parts[Part.TOOL_A] = Transform3D(pose.tool_a_turn, pose.tool_a)
 	parts[Part.TOOL_B] = Transform3D(pose.tool_b_turn, pose.tool_b)
+	parts[Part.TOOL_C] = parts[Part.TOOL_A] * Transform3D(Basis(Vector3.RIGHT, pose.tool_c_close), JOINTS[Part.TOOL_C] - JOINTS[Part.TOOL_A])
 	for side: int in 2:
 		var arm: Part = Part.ARM_L if side == 0 else Part.ARM_R
 		var shoulder: Vector3 = torso * (JOINTS[arm] - JOINTS[Part.TORSO])
@@ -84,12 +90,27 @@ static func _aim(up: Vector3, front: Vector3) -> Basis:
 	return Basis(x, y, x.cross(y))
 
 
-## Bras du robot : angles ajoutés à la pose du modèle, en radians. `lift` baisse le bras, `reach` déplie l'avant-bras.
-static func solve_robot(yaw: float, lift: float, reach: float, claw: float, parts: Array[Transform3D]) -> void:
+## Bras du robot. `grip` : creux de la pince, dans le plan de la tourelle. `claw` : direction de la pince, 0 = vers le bas,
+## positif = vers l'avant, en radians.
+static func solve_robot(yaw: float, grip: Vector2, claw: float, parts: Array[Transform3D]) -> void:
 	parts[RobotPart.BASE] = Transform3D.IDENTITY
 	parts[RobotPart.TURRET] = Transform3D(Basis(Vector3.UP, yaw), ROBOT_JOINTS[RobotPart.TURRET])
-	var angles: Array[float] = [lift, reach, claw]
+	var shoulder: Vector2 = _flat(RobotPart.UPPER)
+	var upper: Vector2 = _flat(RobotPart.FORE) - shoulder
+	var lower: Vector2 = _flat(RobotPart.CLAW) - _flat(RobotPart.FORE)
+	var reach: Vector2 = grip - Vector2(sin(claw), -cos(claw)) * CLAW_LENGTH - shoulder
+	var distance: float = clampf(reach.length(), 0.05, (upper.length() + lower.length()) * MAX_STRETCH)
+	# Le coude reste toujours en haut et en arrière.
+	var bend: float = acos(clampf((upper.length_squared() + distance * distance - lower.length_squared())
+			/ (2.0 * upper.length() * distance), -1.0, 1.0))
+	var elbow: Vector2 = shoulder + reach.normalized().rotated(bend) * upper.length()
+	var wrist: Vector2 = shoulder + reach.normalized() * distance
+	var frame: Transform3D = Transform3D(Basis(Vector3.UP, yaw), Vector3.ZERO)
+	var angles: Array[float] = [upper.angle_to(elbow - shoulder), lower.angle_to(wrist - elbow), claw]
+	var places: Array[Vector2] = [shoulder, elbow, wrist]
 	for i: int in angles.size():
-		var part: int = RobotPart.UPPER + i
-		var offset: Vector3 = ROBOT_JOINTS[part] - ROBOT_JOINTS[part - 1]
-		parts[part] = parts[part - 1] * Transform3D(turn(angles[i]), offset)
+		parts[RobotPart.UPPER + i] = frame * Transform3D(Basis(Vector3.BACK, angles[i]), Vector3(places[i].x, places[i].y, 0.0))
+
+
+static func _flat(part: RobotPart) -> Vector2:
+	return Vector2(ROBOT_JOINTS[part].x, ROBOT_JOINTS[part].y)

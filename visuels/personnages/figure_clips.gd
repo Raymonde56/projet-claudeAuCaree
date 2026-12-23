@@ -7,53 +7,75 @@ enum Clip {
 	SNEAK, SNEAK_HAMMER, CUT, HIT, FLEE,
 	STRIDE, REPAIR,
 	ROBOT_WORK, ROBOT_WAIT, ROBOT_OFF,
+	CUT_MIDDLE, CUT_LOW,
 }
 
 ## Durée d'une boucle, en secondes de jeu, à vitesse normale. Les marches n'y sont pas : elles suivent la distance.
 const SECONDS: Dictionary[Clip, float] = {
-	Clip.WORK: 5.6, Clip.WAIT: 9.0, Clip.WORRY: 6.0, Clip.CUT: 1.5, Clip.HIT: 0.8, Clip.REPAIR: 3.0,
+	Clip.WORK: 5.6, Clip.WAIT: 9.0, Clip.WORRY: 6.0, Clip.CUT: 1.5, Clip.CUT_MIDDLE: 1.5, Clip.CUT_LOW: 1.5, Clip.HIT: 0.8, Clip.REPAIR: 3.0,
 	Clip.ROBOT_WORK: 4.0, Clip.ROBOT_WAIT: 8.0, Clip.ROBOT_OFF: 8.0,
 }
-## Marche -> [demi-pas, part du cycle où un pied touche le sol, hauteur du pied, inclinaison du dos, rebond].
+## Marche -> [pose du pied devant, départ derrière, part du cycle où il touche le sol, hauteur du pied, inclinaison du dos,
+## rebond, flexion des genoux].
 const GAITS: Dictionary[Clip, Array] = {
-	Clip.TRUDGE: [0.07, 0.62, 0.03, 0.2, 0.006],
-	Clip.STRIDE: [0.1, 0.44, 0.055, 0.1, 0.014],
-	Clip.SNEAK: [0.115, 0.36, 0.06, 0.55, 0.012],
-	Clip.SNEAK_HAMMER: [0.115, 0.36, 0.06, 0.45, 0.014],
-	Clip.FLEE: [0.12, 0.24, 0.1, 0.42, 0.024],
+	Clip.TRUDGE: [0.09, -0.10, 0.62, 0.028, 0.16, 0.005, 0.016],
+	Clip.STRIDE: [0.112, -0.14, 0.54, 0.035, 0.05, 0.011, 0.016],
+	Clip.SNEAK: [0.13, -0.17, 0.4, 0.05, 0.5, 0.01, 0.055],
+	Clip.SNEAK_HAMMER: [0.13, -0.17, 0.4, 0.05, 0.34, 0.01, 0.045],
+	Clip.FLEE: [0.12, -0.18, 0.26, 0.09, 0.36, 0.02, 0.035],
 }
-const HAMMER_GRIP: float = 0.09
-const LEVER_LENGTH: float = 0.225
+## Du bout de la cheville au point où le pied roule : talon, puis pointe.
+const HEEL: Vector2 = Vector2(-0.031, -0.03)
+const BALL: Vector2 = Vector2(0.066, -0.03)
+const HAMMER_GRIP: float = 0.095
+const LEVER_LENGTH: float = 0.2
+## Creux de la pince, entre ses deux mâchoires, depuis les mains.
+const CUTTER_REACH: float = 0.215
+## Geste de coupe -> hauteur du câble, à l'échelle 1.
+const CUT_HEIGHTS: Dictionary[Clip, float] = {Clip.CUT: 0.61, Clip.CUT_MIDDLE: 0.55, Clip.CUT_LOW: 0.49}
+## Du corps au câble, à l'échelle 1.
+const CUT_REACH: float = 0.25
+## Du corps au point frappé par la masse, et sa hauteur, à l'échelle 1.
+const HIT_POINT: Vector2 = Vector2(0.35, 0.36)
 
 
 ## Distance parcourue en une boucle de marche, à l'échelle 1 : le pied posé ne glisse pas.
 static func get_stride(clip: Clip) -> float:
-	return 2.0 * GAITS[clip][0] / GAITS[clip][1]
+	return (GAITS[clip][0] - GAITS[clip][1]) / GAITS[clip][2]
 
 
 static func is_robot(clip: Clip) -> bool:
-	return clip >= Clip.ROBOT_WORK
+	return clip in [Clip.ROBOT_WORK, Clip.ROBOT_WAIT, Clip.ROBOT_OFF]
 
 
 static func is_gait(clip: Clip) -> bool:
 	return GAITS.has(clip)
 
 
+## Angle du levier : positif = poussé vers la machine. Le robot et le pupitre suivent la même courbe.
+static func _set_lever(parts: Array[Transform3D], angle: float) -> Vector2:
+	var pivot: Vector3 = FigureRig.JOINTS[FigureRig.Part.TOOL_A]
+	parts[FigureRig.Part.TOOL_A] = Transform3D(FigureRig.turn(angle), pivot)
+	parts[FigureRig.Part.TOOL_B] = Transform3D(Basis.IDENTITY, FigureRig.JOINTS[FigureRig.Part.TOOL_B])
+	return Vector2(pivot.x + sin(angle) * LEVER_LENGTH, pivot.y + cos(angle) * LEVER_LENGTH)
+
+
 static func pose_robot(clip: Clip, phase: float, parts: Array[Transform3D]) -> void:
 	match clip:
 		Clip.ROBOT_WORK:
-			# Prend devant lui, pivote, dépose dans la machine. Départs et arrêts nets, puis immobilité parfaite.
-			var yaw: float = _key(phase, [[0.0, 0.0], [0.1, 0.0], [0.24, 1.75], [0.52, 1.75], [0.66, 0.0]], 4.0)
-			var dip: float = _key(phase, [[0.0, 1.0], [0.1, 0.0], [0.26, 0.0], [0.36, 1.0], [0.42, 1.0], [0.51, 0.0], [0.68, 0.0], [0.78, 1.0],
-					[0.82, 0.82], [0.86, 1.0], [0.9, 0.82], [0.94, 1.0]], 3.0)
-			FigureRig.solve_robot(yaw, 0.1 + 0.55 * dip, -0.2 + 0.2 * dip, 0.1 - 0.75 * dip, parts)
+			# Le levier de l'ouvrier, sans effort ni fatigue : départs et arrêts nets, puis immobilité parfaite.
+			var push: float = _key(phase, [[0.0, 1.0], [0.08, 1.0], [0.2, 0.0], [0.25, 0.0], [0.37, 1.0], [0.41, 1.0], [0.53, 0.0], [0.58, 0.0], [0.7, 1.0]], 4.0)
+			var grip: Vector2 = _set_lever(parts, lerpf(-0.6, 0.2, push))
+			FigureRig.solve_robot(0.0, grip, lerpf(0.1, 0.35, push), parts)
 		Clip.ROBOT_WAIT:
-			# Replié. Un seul geste par boucle : il vérifie, puis se fige.
-			var look: float = _key(phase, [[0.0, 0.0], [0.6, 0.0], [0.65, 0.5], [0.78, 0.5], [0.83, 0.0]], 4.0)
-			FigureRig.solve_robot(look, -0.25, 0.75 - 0.2 * absf(look), 0.5, parts)
+			# Lâche le levier et se replie. Un seul geste par boucle : il vérifie, puis se fige.
+			_set_lever(parts, 0.2)
+			var look: float = _key(phase, [[0.0, 0.0], [0.6, 0.0], [0.65, 0.55], [0.78, 0.55], [0.83, 0.0]], 4.0)
+			FigureRig.solve_robot(look, Vector2(0.13, 0.41), 0.5, parts)
 		_:
-			var sway: float = 0.015 * sin(phase * TAU)
-			FigureRig.solve_robot(0.35, 0.75, 0.95 + sway, -1.45 + 2.0 * sway, parts)
+			_set_lever(parts, 0.2)
+			var sway: float = 0.002 * sin(phase * TAU)
+			FigureRig.solve_robot(0.95, Vector2(0.125 + sway, 0.12), -0.35, parts)
 
 
 static func pose_human(clip: Clip, phase: float) -> FigurePose:
@@ -64,8 +86,8 @@ static func pose_human(clip: Clip, phase: float) -> FigurePose:
 			return _wait(phase)
 		Clip.WORRY:
 			return _worry(phase)
-		Clip.CUT:
-			return _cut(phase)
+		Clip.CUT, Clip.CUT_MIDDLE, Clip.CUT_LOW:
+			return _cut(phase, CUT_HEIGHTS[clip])
 		Clip.HIT:
 			return _hit(phase)
 		Clip.REPAIR:
@@ -79,25 +101,25 @@ static func pose_human(clip: Clip, phase: float) -> FigurePose:
 static func _work(phase: float) -> FigurePose:
 	var pose: FigurePose = FigurePose.new()
 	# 1 : levier poussé contre la machine, 0 : tiré à soi. Il résiste, puis cède.
-	var push: float = _key(phase, [[0.0, 1.0], [0.05, 1.0], [0.19, 0.0], [0.24, 0.0], [0.34, 1.0], [0.39, 1.0], [0.53, 0.0], [0.58, 0.0], [0.68, 1.0]])
-	var lag: float = _key(phase, [[0.0, 1.0], [0.03, 1.08], [0.14, 0.0], [0.22, -0.1], [0.32, 1.0], [0.37, 1.08], [0.48, 0.0], [0.56, -0.1], [0.66, 1.0]])
-	var wipe: float = _key(phase, [[0.0, 0.0], [0.7, 0.0], [0.77, 1.0], [0.9, 1.0], [0.97, 0.0]])
+	var push: float = _key(phase, [[0.0, 1.0], [0.05, 1.0], [0.18, 0.0], [0.24, 0.0], [0.34, 1.0], [0.39, 1.0], [0.52, 0.0], [0.58, 0.0], [0.68, 1.0]])
+	# Le corps part avant les bras et dépasse un peu.
+	var lag: float = _key(phase, [[0.0, 1.0], [0.04, 1.05], [0.17, 0.0], [0.22, -0.06], [0.335, 1.0], [0.38, 1.05], [0.51, 0.0], [0.56, -0.06], [0.675, 1.0]])
+	var wipe: float = _key(phase, [[0.0, 0.0], [0.7, 0.0], [0.78, 1.0], [0.89, 1.0], [0.97, 0.0]])
 	var rub: float = wipe * sin(phase * TAU * 9.0)
-	var angle: float = lerpf(-0.75, 0.3, push)
-	pose.tool_a_turn = FigureRig.turn(angle)
+	pose.tool_a_turn = FigureRig.turn(lerpf(lerpf(-0.6, 0.1, push), -0.3, wipe))
 	pose.tool_a_scale = 1.0
 	pose.tool_b_scale = 1.0
 	var grip: Vector3 = pose.tool_a + pose.tool_a_turn.y * LEVER_LENGTH
-	pose.hips = Vector3(lerpf(-0.075, -0.015, lag), lerpf(-0.035, -0.012, lag), 0.0)
-	pose.hips_turn = FigureRig.turn(0.0, 0.12 * (1.0 - wipe))
-	pose.torso = FigureRig.turn(lerpf(-0.22, 0.42, lag) * (1.0 - wipe) - 0.12 * wipe, -0.2 * wipe)
-	pose.head = FigureRig.turn(lerpf(0.25, -0.2, lag) * (1.0 - wipe) - 0.25 * wipe, 0.25 * wipe)
+	pose.hips = Vector3(lerpf(-0.06, 0.005, lag), lerpf(-0.045, -0.024, lag), 0.0)
+	pose.hips_turn = FigureRig.turn(lerpf(-0.06, 0.08, lag), 0.1 * (1.0 - wipe))
+	pose.torso = FigureRig.turn(lerpf(-0.1, 0.32, lag) * (1.0 - wipe) - 0.02 * wipe, -0.18 * wipe)
+	pose.head = FigureRig.turn(lerpf(0.24, -0.12, lag) * (1.0 - wipe) - 0.05 * wipe, 0.2 * wipe)
 	pose.foot_l = Vector3(0.055, FigureRig.ANKLE_HEIGHT, -0.05)
-	pose.foot_r = Vector3(-0.085, FigureRig.ANKLE_HEIGHT, 0.055)
+	pose.foot_r = Vector3(-0.095, FigureRig.ANKLE_HEIGHT, 0.052)
 	pose.hands_follow_torso = false
-	pose.hand_l = grip + Vector3(0.0, 0.0, -0.032)
-	pose.hand_r = (grip + Vector3(0.0, 0.0, 0.032)).lerp(Vector3(0.055, 0.475, 0.02 + 0.018 * rub), wipe) + Vector3(0.05, 0.0, 0.06) * _bump(wipe)
-	pose.elbows_out = lerpf(0.5, 1.0, wipe)
+	pose.hand_l = grip + Vector3(0.0, 0.0, -0.036)
+	pose.hand_r = (grip + Vector3(0.0, 0.0, 0.036)).lerp(Vector3(0.062, 0.555, 0.03 + 0.016 * rub), wipe) + Vector3(0.03, 0.0, 0.075) * _bump(wipe)
+	pose.elbows_out = lerpf(0.55, 1.1, wipe)
 	return pose
 
 
@@ -107,84 +129,86 @@ static func _wait(phase: float) -> FigurePose:
 	var sway: float = _key(phase, [[0.0, -1.0], [0.38, -1.0], [0.5, 1.0], [0.88, 1.0]])
 	var look: float = _key(phase, [[0.0, 0.0], [0.1, 0.0], [0.17, 0.85], [0.34, 0.85], [0.42, 0.0], [0.56, -0.7], [0.72, -0.7], [0.8, 0.0]])
 	var breath: float = sin(phase * TAU * 3.0)
-	pose.tool_a_turn = FigureRig.turn(0.1)
+	pose.tool_a_turn = FigureRig.turn(-0.3)
 	pose.tool_a_scale = 1.0
 	pose.tool_b_scale = 1.0
-	pose.hips = Vector3(-0.015, -0.006, 0.022 * sway)
-	pose.hips_turn = FigureRig.turn(0.0, -0.1, -0.05 * sway)
-	pose.torso = FigureRig.turn(0.04 + 0.012 * breath, 0.18 * look, 0.09 * sway)
-	pose.head = FigureRig.turn(0.06, 0.8 * look, -0.05 * sway)
-	pose.foot_l = Vector3(0.02, FigureRig.ANKLE_HEIGHT, -0.055)
-	pose.foot_r = Vector3(-0.02, FigureRig.ANKLE_HEIGHT, 0.055)
+	pose.hips = Vector3(0.0, -0.008, 0.018 * sway)
+	pose.hips_turn = FigureRig.turn(0.0, -0.08, -0.05 * sway)
+	pose.torso = FigureRig.turn(0.03 + 0.01 * breath, 0.14 * look, 0.08 * sway)
+	pose.head = FigureRig.turn(0.05, 0.75 * look, -0.05 * sway)
+	pose.foot_l = Vector3(0.025, FigureRig.ANKLE_HEIGHT, -0.052)
+	pose.foot_r = Vector3(-0.03, FigureRig.ANKLE_HEIGHT, 0.056)
 	pose.hands_follow_torso = false
-	pose.hand_l = pose.tool_a + pose.tool_a_turn.y * LEVER_LENGTH + Vector3(0.0, 0.0, -0.02)
+	pose.hand_l = pose.tool_a + pose.tool_a_turn.y * LEVER_LENGTH + Vector3(0.0, 0.0, -0.034)
 	# L'autre poing sur la hanche : la silhouette de l'attente.
-	pose.hand_r = Vector3(-0.005, 0.292 + 0.002 * breath, 0.078 + 0.022 * sway)
-	pose.elbows_out = 1.6
+	pose.hand_r = Vector3(0.018, 0.338 + 0.002 * breath, 0.094 + 0.014 * sway)
+	pose.elbows_out = 1.7
 	return pose
 
 
-# Il lâche le levier, recule, les mains sur la tête, et cherche d'où vient le danger.
+# Il lâche le levier, recule, les mains sur le casque, et cherche d'où vient le danger.
 static func _worry(phase: float) -> FigurePose:
 	var pose: FigurePose = FigurePose.new()
 	var look: float = _key(phase, [[0.0, -1.0], [0.16, -1.0], [0.24, 1.0], [0.44, 1.0], [0.5, 0.15], [0.62, 0.15], [0.68, -1.0]], 3.0)
 	var shift: float = _key(phase, [[0.0, -1.0], [0.18, -1.0], [0.27, 1.0], [0.6, 1.0], [0.72, -1.0]])
 	var clutch: float = _key(phase, [[0.0, 1.0], [0.42, 1.0], [0.52, 0.0], [0.86, 0.0], [0.95, 1.0]])
-	var shake: float = sin(phase * TAU * 24.0) * 0.003
+	var shake: float = sin(phase * TAU * 24.0) * 0.002
 	pose.tool_a_scale = 1.0
-	pose.tool_a_turn = FigureRig.turn(0.3)
+	pose.tool_a_turn = FigureRig.turn(0.2)
 	pose.tool_b_scale = 1.0
-	pose.hips = Vector3(-0.05, -0.03, 0.02 * shift)
-	pose.hips_turn = FigureRig.turn(0.0, 0.35 * look)
-	pose.torso = FigureRig.turn(0.2, 0.45 * look, 0.06 * shift)
-	pose.head = FigureRig.turn(-0.1, 0.55 * look)
-	pose.foot_l = Vector3(-0.03, FigureRig.ANKLE_HEIGHT, -0.06)
-	pose.foot_r = Vector3(-0.07, FigureRig.ANKLE_HEIGHT, 0.06)
+	pose.hips = Vector3(-0.045, -0.03, 0.016 * shift)
+	pose.hips_turn = FigureRig.turn(0.0, 0.22 * look)
+	pose.torso = FigureRig.turn(0.12, 0.3 * look, 0.05 * shift)
+	pose.head = FigureRig.turn(-0.04, 0.5 * look)
+	pose.foot_l = Vector3(-0.02, FigureRig.ANKLE_HEIGHT, -0.058)
+	pose.foot_r = Vector3(-0.08, FigureRig.ANKLE_HEIGHT, 0.058)
 	# Mains sur le casque, puis serrées contre la poitrine. Elles passent au large du visage.
 	var around: float = _bump(clutch)
-	pose.hand_l = Vector3(0.075, 0.36, -0.025).lerp(Vector3(0.0, 0.525, -0.066), clutch) + Vector3(shake + 0.05 * around, 0.0, -0.09 * around)
-	pose.hand_r = Vector3(0.078, 0.345, 0.02).lerp(Vector3(0.0, 0.525, 0.066), clutch) + Vector3(0.05 * around - shake, 0.0, 0.09 * around)
-	pose.elbows_out = lerpf(0.5, 2.2, clutch)
+	pose.hand_l = Vector3(0.095, 0.425, -0.024).lerp(Vector3(0.012, 0.612, -0.074), clutch) + Vector3(shake + 0.05 * around, 0.0, -0.085 * around)
+	pose.hand_r = Vector3(0.095, 0.412, 0.022).lerp(Vector3(0.012, 0.612, 0.074), clutch) + Vector3(0.05 * around - shake, 0.0, 0.085 * around)
+	pose.elbows_out = lerpf(0.7, 2.2, clutch)
 	return pose
 
 
 # --- Habitants ---
 
-# Debout sous le câble, pince levée : deux morsures par boucle, de plus en plus fortes.
-static func _cut(phase: float) -> FigurePose:
+# À côté du câble, pince tendue : deux morsures par boucle, de plus en plus fortes. `height` : celle du câble.
+static func _cut(phase: float, height: float) -> FigurePose:
 	var pose: FigurePose = FigurePose.new()
 	var bite: float = _key(phase, [[0.0, 0.0], [0.12, 0.0], [0.3, 1.0], [0.42, 1.0], [0.5, 0.0], [0.58, 0.0], [0.72, 1.0], [0.9, 1.0]])
-	var strain: float = bite * sin(phase * TAU * 14.0) * 0.004
-	pose.hips = Vector3(-0.01, -0.01 - 0.03 * bite, 0.0)
-	pose.torso = FigureRig.turn(-0.14 + 0.14 * bite)
-	pose.head = FigureRig.turn(-0.55)
-	pose.foot_l = Vector3(0.05, FigureRig.ANKLE_HEIGHT, -0.06)
-	pose.foot_r = Vector3(-0.06, FigureRig.ANKLE_HEIGHT, 0.06)
-	pose.tool_a = Vector3(0.085 + strain, 0.385 - 0.035 * bite, 0.0)
-	pose.tool_a_turn = FigureRig.turn(-0.08 + 0.12 * bite)
+	var strain: float = bite * sin(phase * TAU * 14.0) * 0.003
+	pose.hips = Vector3(-0.012, -0.014 - 0.018 * bite, 0.0)
+	pose.torso = FigureRig.turn(0.02 + 0.08 * bite)
+	pose.head = FigureRig.turn(-0.12 - 0.05 * bite)
+	pose.foot_l = Vector3(0.055, FigureRig.ANKLE_HEIGHT, -0.056)
+	pose.foot_r = Vector3(-0.075, FigureRig.ANKLE_HEIGHT, 0.058)
+	# Les mâchoires restent sur le câble ; plus il est haut, plus la pince se redresse.
+	var lean: float = remap(height, CUT_HEIGHTS[Clip.CUT_LOW], CUT_HEIGHTS[Clip.CUT], 0.85, 0.5)
+	pose.tool_a_turn = FigureRig.turn(lean)
+	pose.tool_a = Vector3(CUT_REACH, height + strain, 0.0) - pose.tool_a_turn.y * CUTTER_REACH
 	pose.tool_a_scale = 1.0
+	pose.tool_c_close = 0.05 - 0.2 * (1.0 - bite)
 	pose.hands_follow_torso = false
-	var spread: float = lerpf(0.06, 0.035, bite)
-	pose.hand_l = pose.tool_a + Vector3(-0.01, 0.0, -spread)
-	pose.hand_r = pose.tool_a + Vector3(-0.01, 0.0, spread)
-	pose.elbows_out = 1.5
+	pose.hand_l = pose.tool_a - pose.tool_a_turn.y * 0.012 + Vector3(0.0, 0.0, -0.048)
+	pose.hand_r = pose.tool_a - pose.tool_a_turn.y * 0.012 + Vector3(0.0, 0.0, 0.048 - 0.17 * pose.tool_c_close)
+	pose.elbows_out = 1.3
 	return pose
 
 
 # Coup de masse. L'impact tombe sur la phase 0, avec les étincelles de MachineEffects.
 static func _hit(phase: float) -> FigurePose:
 	var pose: FigurePose = FigurePose.new()
-	# Angle du manche : 1.75 = tête basse devant, -1.0 = armée derrière l'épaule. Montée lourde, chute brutale.
-	var swing: float = _key(phase, [[0.0, 1.75], [0.1, 1.62], [0.5, -0.75], [0.74, -1.05]], 0.0)
-	var weight: float = _key(phase, [[0.0, 1.0], [0.12, 0.95], [0.55, -0.3], [0.82, -0.5]])
-	pose.hips = Vector3(0.03 * weight, -0.03 - 0.025 * maxf(weight, 0.0), 0.0)
-	pose.hips_turn = FigureRig.turn(0.0, 0.25 * weight)
-	pose.torso = FigureRig.turn(0.12 + 0.5 * weight, 0.3 * weight)
-	pose.head = FigureRig.turn(-0.1 - 0.3 * weight, -0.4 * weight)
-	pose.foot_l = Vector3(0.07, FigureRig.ANKLE_HEIGHT, -0.055)
-	pose.foot_r = Vector3(-0.09, FigureRig.ANKLE_HEIGHT, 0.06)
-	var lift: float = inverse_lerp(1.75, -1.05, swing)
-	pose.tool_b = Vector3(lerpf(0.15, 0.0, lift), lerpf(0.26, 0.5, sin(lift * PI / 2.0)), 0.02)
+	# Angle du manche : 1 = la masse touche la tôle, -1.1 = armée derrière l'épaule. Elle rebondit, remonte, puis tombe.
+	var swing: float = _key(phase, [[0.0, 1.0], [0.1, 0.72], [0.5, -0.8], [0.72, -1.1]], 0.0)
+	var weight: float = _key(phase, [[0.0, 1.0], [0.12, 0.9], [0.55, -0.35], [0.8, -0.5]])
+	pose.hips = Vector3(0.022 * weight, -0.035 - 0.02 * maxf(weight, 0.0), 0.0)
+	pose.hips_turn = FigureRig.turn(0.0, 0.2 * weight)
+	pose.torso = FigureRig.turn(0.06 + 0.3 * weight, 0.24 * weight)
+	pose.head = FigureRig.turn(-0.06 - 0.16 * weight, -0.34 * weight)
+	pose.foot_l = Vector3(0.075, FigureRig.ANKLE_HEIGHT, -0.055)
+	pose.foot_r = Vector3(-0.115, FigureRig.ANKLE_HEIGHT, 0.058)
+	var lift: float = clampf(inverse_lerp(1.0, -1.1, swing), 0.0, 1.0)
+	pose.tool_b = Vector3(0.155, 0.31, 0.015).lerp(Vector3(0.045, 0.60, 0.085), lift) + Vector3(0.05, 0.02, 0.0) * _bump(lift)
 	pose.tool_b_turn = FigureRig.turn(swing)
 	pose.tool_b_scale = 1.0
 	_hold_hammer(pose)
@@ -194,8 +218,8 @@ static func _hit(phase: float) -> FigurePose:
 static func _hold_hammer(pose: FigurePose) -> void:
 	pose.hands_follow_torso = false
 	pose.hand_l = pose.tool_b - pose.tool_b_turn.y * HAMMER_GRIP
-	pose.hand_r = pose.tool_b + pose.tool_b_turn.y * 0.02
-	pose.elbows_out = 0.8
+	pose.hand_r = pose.tool_b
+	pose.elbows_out = 0.9
 
 
 # Un genou à terre devant le noyau, il dévisse, s'arrête, écoute.
@@ -203,21 +227,21 @@ static func _repair(phase: float) -> FigurePose:
 	var pose: FigurePose = FigurePose.new()
 	var twist: float = _key(phase, [[0.0, 0.0], [0.14, 1.0], [0.18, 1.0], [0.24, 0.0], [0.38, 1.0], [0.42, 1.0], [0.48, 0.0], [0.62, 1.0]])
 	var listen: float = _key(phase, [[0.0, 0.0], [0.66, 0.0], [0.74, 1.0], [0.9, 1.0]])
-	pose.hips = Vector3(-0.03, -0.12, 0.0)
-	pose.torso = FigureRig.turn(0.42 - 0.2 * listen, -0.1 + 0.15 * twist)
-	pose.head = FigureRig.turn(-0.12, 0.9 * listen)
-	pose.foot_l = Vector3(0.075, FigureRig.ANKLE_HEIGHT, -0.05)
-	pose.foot_r = Vector3(-0.12, 0.04, 0.045)
-	pose.toe_r = 0.9
+	pose.hips = Vector3(-0.02, -0.135, 0.0)
+	pose.torso = FigureRig.turn(0.24 - 0.12 * listen, -0.08 + 0.1 * twist)
+	pose.head = FigureRig.turn(0.0, 0.9 * listen)
+	pose.foot_l = Vector3(0.095, FigureRig.ANKLE_HEIGHT, -0.05)
+	pose.foot_r = Vector3(-0.15, 0.079, 0.042)
+	pose.toe_r = 1.0
 	pose.hands_follow_torso = false
-	pose.tool_b = Vector3(0.115, 0.235, 0.025)
-	pose.tool_b_turn = FigureRig.turn(1.45) * Basis(Vector3.UP, 2.4 * twist)
+	pose.tool_b = Vector3(0.165, 0.27, 0.02)
+	pose.tool_b_turn = FigureRig.turn(PI / 2.0) * Basis(Vector3.UP, 2.4 * twist)
 	pose.tool_b_scale = 1.0
-	pose.hand_r = pose.tool_b + Vector3(-0.012, 0.0, 0.008 * twist)
-	pose.hand_l = Vector3(0.12, 0.28, -0.06)
+	pose.hand_r = pose.tool_b + Vector3(-0.004, 0.0, 0.004 * twist)
+	pose.hand_l = Vector3(0.185, 0.30, -0.055)
 	pose.elbows_out = 0.9
 	# La sacoche posée à côté de lui.
-	pose.tool_a = Vector3(0.02, 0.127, 0.14)
+	pose.tool_a = Vector3(0.03, 0.121, 0.15)
 	pose.tool_a_scale = 1.0
 	return pose
 
@@ -227,83 +251,104 @@ static func _repair(phase: float) -> FigurePose:
 static func _walk(clip: Clip, phase: float) -> FigurePose:
 	var pose: FigurePose = FigurePose.new()
 	var gait: Array = GAITS[clip]
-	var duty: float = gait[1]
-	pose.foot_l = _step(phase, gait) + Vector3(0.0, 0.0, -0.036)
-	pose.foot_r = _step(phase + 0.5, gait) + Vector3(0.0, 0.0, 0.036)
-	pose.toe_l = _roll(phase, duty)
-	pose.toe_r = _roll(phase + 0.5, duty)
+	var duty: float = gait[2]
+	var left: Vector3 = _step(phase, gait)
+	var right: Vector3 = _step(phase + 0.5, gait)
+	pose.foot_l = Vector3(left.x, left.y, -0.032)
+	pose.foot_r = Vector3(right.x, right.y, 0.032)
+	pose.toe_l = left.z
+	pose.toe_r = right.z
 	# Le bassin est au plus bas juste après chaque pose de pied, et passe au-dessus du pied d'appui.
 	var beat: float = cos((phase - duty * 0.5) * TAU * 2.0)
 	var cross: float = cos((phase - duty * 0.5) * TAU)
-	var swing: float = cos(phase * TAU)
-	pose.hips = Vector3(0.0, -0.018 + gait[4] * beat * (1.0 if duty > 0.5 else -1.0), -0.01 * cross)
-	pose.hips_turn = FigureRig.turn(0.0, -0.16 * swing, 0.04 * cross)
-	pose.torso = FigureRig.turn(gait[3], 0.32 * swing, -0.04 * cross)
-	pose.head = FigureRig.turn(-0.6 * gait[3], -0.16 * swing)
-	var reach: float = 0.055 * swing
-	pose.hand_l = Vector3(0.03 - reach, 0.235 + 0.25 * absf(reach), -0.105)
-	pose.hand_r = Vector3(0.03 + reach, 0.235 + 0.25 * absf(reach), 0.105)
+	var swing: float = cos((phase + 0.03) * TAU)
+	pose.hips = Vector3(0.0, -gait[6] + gait[5] * beat * (1.0 if duty > 0.45 else -1.0), -0.009 * cross)
+	pose.hips_turn = FigureRig.turn(0.25 * gait[4], -0.13 * swing, 0.035 * cross)
+	pose.torso = FigureRig.turn(0.75 * gait[4], 0.28 * swing, -0.035 * cross)
+	pose.head = FigureRig.turn(-0.8 * gait[4], -0.15 * swing)
+	var reach: float = 0.085 * swing
+	pose.hand_l = Vector3(0.028 - reach, 0.258 + 3.0 * reach * reach, -0.098)
+	pose.hand_r = Vector3(0.028 + reach, 0.258 + 3.0 * reach * reach, 0.098)
 	match clip:
 		Clip.TRUDGE:
 			# Remplacé : tête basse, bras ballants.
-			pose.head = FigureRig.turn(0.45, -0.06 * swing)
-			pose.hand_l.x = 0.045 - 0.4 * reach
-			pose.hand_r.x = 0.045 + 0.4 * reach
+			pose.head = FigureRig.turn(0.3, -0.05 * swing)
+			pose.hand_l.x = 0.035 - 0.4 * reach
+			pose.hand_r.x = 0.035 + 0.4 * reach
 		Clip.STRIDE:
-			pose.hand_r = Vector3(0.012 + 0.3 * reach, 0.228, 0.11)
+			pose.hand_r = Vector3(0.008 + 0.25 * reach, 0.25, 0.122)
 			_carry(pose, pose.hand_r)
 		Clip.SNEAK:
-			pose.hips.y -= 0.035
-			pose.hand_l = Vector3(0.085 - 0.3 * reach, 0.3, -0.04)
-			pose.hand_r = Vector3(0.07 + 0.3 * reach, 0.285, 0.05)
+			pose.hand_l = Vector3(0.105 - 0.2 * reach, 0.37, -0.05)
+			pose.hand_r = Vector3(0.105 + 0.2 * reach, 0.335, 0.055)
 			_hold_across(pose)
 		Clip.SNEAK_HAMMER:
-			pose.hips.y -= 0.025
 			# Masse sur l'épaule droite : la silhouette la plus menaçante.
-			pose.tool_b = Vector3(0.015, 0.425 + pose.hips.y, 0.085)
-			pose.tool_b_turn = FigureRig.turn(-0.95 + 0.06 * beat, 0.25)
+			pose.tool_b = Vector3(0.09, 0.475 + pose.hips.y, 0.092)
+			pose.tool_b_turn = FigureRig.turn(-0.95 + 0.05 * beat)
 			pose.tool_b_scale = 1.0
-			pose.hand_r = pose.tool_b - pose.tool_b_turn.y * HAMMER_GRIP
+			pose.hand_r = pose.tool_b - pose.tool_b_turn.y * HAMMER_GRIP * 0.6
 			pose.hands_follow_torso = false
-			pose.hand_l = Vector3(0.05 - reach, 0.24, -0.11)
+			pose.hand_l = Vector3(0.075 - reach, 0.262 + 3.0 * reach * reach, -0.105)
 		Clip.FLEE:
-			pose.hand_l = Vector3(0.05 - 1.7 * reach, 0.32 + 0.9 * absf(reach), -0.1)
-			pose.hand_r = Vector3(0.05 + 1.7 * reach, 0.32 + 0.9 * absf(reach), 0.1)
+			pose.hand_l = Vector3(0.05 - 1.25 * reach, 0.36 - 0.6 * reach, -0.092)
+			pose.hand_r = Vector3(0.05 + 1.25 * reach, 0.36 + 0.6 * reach, 0.092)
 			# Il se retourne à chaque foulée.
-			pose.head = FigureRig.turn(-0.2, 0.75 * maxf(sin(phase * TAU), 0.0))
+			pose.head = FigureRig.turn(-0.2, 0.7 * maxf(sin(phase * TAU), 0.0))
 	return pose
 
 
-# Cheville pendant un cycle : posée, elle recule à vitesse constante ; levée, elle revient en arc.
+# Cheville et bascule du pied (z) pendant un cycle. Posé, il recule à vitesse constante en roulant du talon à la pointe ;
+# levé, il revient en arc.
 static func _step(phase: float, gait: Array) -> Vector3:
 	var p: float = fposmod(phase, 1.0)
-	var half: float = gait[0]
-	var duty: float = gait[1]
+	var duty: float = gait[2]
 	if p < duty:
-		return Vector3(lerpf(half, -half, p / duty), FigureRig.ANKLE_HEIGHT, 0.0)
+		return _plant(p / duty, gait)
 	var t: float = (p - duty) / (1.0 - duty)
-	var lift: float = gait[2] * sin(PI * pow(t, 0.75))
-	return Vector3(lerpf(-half, half, smoothstep(0.0, 1.0, t)), FigureRig.ANKLE_HEIGHT + lift, 0.0)
+	var start: Vector3 = _plant(1.0, gait)
+	var end: Vector3 = _plant(0.0, gait)
+	# Le pied part et arrive à la vitesse du sol : il ne freine pas dans le vide.
+	var speed: float = (gait[1] - gait[0]) / duty * (1.0 - duty)
+	var x: float = _hermite(start.x, end.x, speed, speed, t)
+	var y: float = lerpf(start.y, end.y, smoothstep(0.0, 1.0, t)) + gait[3] * pow(sin(PI * pow(t, 0.8)), 1.5)
+	var toe: float = lerpf(start.z, end.z, smoothstep(0.1, 0.85, t))
+	return Vector3(x, y, toe)
 
 
-# Le talon se décolle avant le départ, la pointe se relève avant la pose.
-static func _roll(phase: float, duty: float) -> float:
-	var p: float = fposmod(phase, 1.0)
-	return _key(p, [[0.0, -0.25], [duty * 0.2, 0.0], [duty * 0.7, 0.0], [minf(duty * 1.15, 0.9), 0.85], [0.92, -0.25]])
+static func _plant(progress: float, gait: Array) -> Vector3:
+	var strike: float = -0.32 * (1.0 - smoothstep(0.0, 0.22, progress))
+	var push_off: float = 0.7 * smoothstep(0.55, 1.05, progress)
+	var toe: float = strike + push_off
+	var pivot: Vector2 = HEEL if toe < 0.0 else BALL
+	# turn(toe) baisse la pointe : dans le plan, une rotation de -toe.
+	var ankle: Vector2 = pivot - pivot.rotated(-toe)
+	return Vector3(lerpf(gait[0], gait[1], progress) + ankle.x, FigureRig.ANKLE_HEIGHT + ankle.y, toe)
+
+
+static func _hermite(from: float, to: float, leave: float, arrive: float, t: float) -> float:
+	var t2: float = t * t
+	var t3: float = t2 * t
+	return (2.0 * t3 - 3.0 * t2 + 1.0) * from + (t3 - 2.0 * t2 + t) * leave + (3.0 * t2 - 2.0 * t3) * to + (t3 - t2) * arrive
 
 
 static func _carry(pose: FigurePose, hand: Vector3) -> void:
-	pose.tool_a = hand + Vector3(0.0, pose.hips.y - 0.01, 0.0)
+	pose.hands_follow_torso = false
+	pose.hand_l.y += pose.hips.y
+	pose.tool_a = hand + Vector3(0.0, pose.hips.y, 0.0)
+	pose.hand_r = pose.tool_a
 	pose.tool_a_scale = 1.0
 
 
-# Pince portée en travers du ventre, les deux mains sur les manches.
+# Pince portée en travers du ventre, une main par manche.
 static func _hold_across(pose: FigurePose) -> void:
-	var torso: Transform3D = Transform3D(pose.hips_turn, FigureRig.JOINTS[0] + pose.hips) * Transform3D(pose.torso, Vector3(0.0, 0.025, 0.0))
-	var middle: Vector3 = (pose.hand_l + pose.hand_r) / 2.0
-	pose.tool_a = torso * (middle + Vector3(0.012, 0.0, 0.0) - FigureRig.JOINTS[FigureRig.Part.TORSO])
-	pose.tool_a_turn = torso.basis * Basis(Vector3.RIGHT, -1.25)
+	var torso: Transform3D = Transform3D(pose.hips_turn, FigureRig.JOINTS[FigureRig.Part.PELVIS] + pose.hips) \
+			* Transform3D(pose.torso, FigureRig.JOINTS[FigureRig.Part.TORSO] - FigureRig.JOINTS[FigureRig.Part.PELVIS])
+	pose.tool_a = torso * (pose.hand_r - FigureRig.JOINTS[FigureRig.Part.TORSO])
+	pose.tool_a_turn = torso.basis * Basis(Vector3.RIGHT, -1.15)
 	pose.tool_a_scale = 1.0
+	pose.tool_c_close = -0.1
+	pose.hand_l = pose.hand_r + Basis(Vector3.RIGHT, -1.15) * Vector3(0.0, 0.11, -0.012)
 
 
 # --- Courbes ---

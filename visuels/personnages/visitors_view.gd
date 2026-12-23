@@ -2,31 +2,42 @@ class_name VisitorsView
 extends Node3D
 ## Saboteurs et technicien. Lit la simulation, sans la modifier.
 
-const SIZE: float = 1.35
-const MARKER_HEIGHT: float = 1.2
-const MARKER_SIZE: Vector3 = Vector3(0.2, 0.22, 0.2)
-const MARKER_BOB: float = 0.04
+const SIZE: float = 1.15
+const MARKER_HEIGHT: float = 1.0
+const MARKER_SIZE: Vector3 = Vector3(0.11, 0.13, 0.11)
+const MARKER_BOB: float = 0.03
 ## Marqueur : orange = en route, rouge = à l'œuvre, gris = repart. L'action se lit aussi au geste.
 const COMING: Color = Color("db912e")
 const ACTING: Color = Color("d0492f")
 const GOING: Color = Color("b9bdb8")
-## Écart gardé avec la cible pendant l'action, et plus grand pas fait pour l'atteindre, en cellules.
-const CABLE_GAP: float = 0.12
-const MACHINE_GAP: float = 0.8
-const CORE_GAP: float = 0.78
-## Pas de côté pour ne pas frapper à travers l'ouvrier.
-const SIDE_STEP: float = 0.36
-const MAX_APPROACH: float = 0.55
-const APPROACH_EASE: float = 5.0
+## Distance sur laquelle il quitte le milieu des cellules pour sa place de travail, puis y revient.
+const APPROACH: float = 1.3
+## Il arrive de plus loin que le bord de la zone, et disparaît au loin. La simulation, elle, s'arrête au bord.
+const ENTRY: float = 2.5
+const EXIT: float = 9.0
+## Écart gardé avec les opérateurs au poste.
+const ROOM: float = 0.24
 
 
 class Figure:
 	var visitor: Visitor
 	var walker: FigureWalker
 	var marker: MeshInstance3D
-	## Rapprochement de la cible, de 0 à 1.
-	var closeness: float = 0.0
-	var target: Vector2
+	## Place de travail ; null tant qu'il est loin de sa cible.
+	var stance: WorkStance
+	var target: Object
+	## Chemin fait depuis qu'il a fini de travailler, en cellules.
+	var walked: float = APPROACH
+	var last_point: Vector2
+	## Décalage vers l'extérieur à l'arrivée, résorbé en marchant.
+	var entry: Vector2 = Vector2.ZERO
+
+
+class Departure:
+	var walker: FigureWalker
+	var way: Vector2
+	var speed: float
+	var left: float = EXIT
 
 
 var saboteurs: FigureCrowd
@@ -38,6 +49,7 @@ var _factory: FactorySystem
 var _network: NetworkSystem
 var _operators: OperatorsView
 var _figures: Dictionary[int, Figure] = {}
+var _departures: Array[Departure] = []
 var _hit_seconds: float
 var _time: float = 0.0
 
@@ -73,35 +85,87 @@ func refresh(game_time: float, interpolation: float, tick_duration: float) -> vo
 			# L'impact tombe quand le temps restant passe un multiple de la cadence, comme les étincelles.
 			var left: float = (figure.visitor as Saboteur).work_left - interpolation * tick_duration
 			saboteurs.set_phase(figure.walker.slot, 1.0 - fposmod(left / _hit_seconds, 1.0))
+	_walk_away(delta)
 	saboteurs.commit(game_time)
 	technicians.commit(game_time)
 
 
+## Point touché par la masse, ou `fallback` si ce saboteur n'est pas en place.
+func get_hit_point(id: int, fallback: Vector3) -> Vector3:
+	var figure: Figure = _figures.get(id)
+	if figure == null or figure.stance == null:
+		return fallback
+	var point: Vector2 = figure.stance.place + figure.stance.facing * FigureClips.HIT_POINT.x * SIZE
+	return Vector3(point.x, FigureClips.HIT_POINT.y * SIZE, point.y)
+
+
 func _move(figure: Figure, interpolation: float, delta: float) -> void:
 	var visitor: Visitor = figure.visitor
-	var acting: bool = visitor.state in [Saboteur.CUTTING, Saboteur.BREAKING, Technician.DISABLING]
-	if acting:
-		figure.target = _get_target(visitor)
-	else:
-		_play(figure)
-	figure.closeness = lerpf(1.0 if acting else 0.0, figure.closeness, exp(-APPROACH_EASE * delta))
+	var acting: bool = _is_acting(visitor)
 	var point: Vector2 = visitor.get_position(interpolation)
-	if figure.closeness > 0.001:
-		var gap: float = _get_gap(visitor)
-		var way: Vector2 = figure.target - point
-		point += way.normalized() * clampf(way.length() - gap, -MAX_APPROACH, MAX_APPROACH) * figure.closeness
-	figure.walker.move_to(point, OperatorsView.get_ground(_factory, point), delta)
-	if acting:
-		figure.walker.face(figure.target - point, delta)
-	figure.marker.position = Vector3(point.x, figure.walker.height + MARKER_HEIGHT + MARKER_BOB * sin(_time * 4.0), point.y)
+	var step: float = point.distance_to(figure.last_point)
+	figure.walked += step
+	figure.last_point = point
+	figure.entry = figure.entry.move_toward(Vector2.ZERO, step * 0.5)
+	point += figure.entry
+	var closeness: float = 0.0
+	if acting or visitor.state == Visitor.APPROACHING:
+		var left: float = 0.0 if acting else _get_distance_left(visitor, point)
+		if left < APPROACH:
+			_find_stance(figure)
+			closeness = 1.0 - left / APPROACH
+			figure.walked = 0.0 if closeness == 1.0 else APPROACH * (1.0 - closeness)
+	else:
+		closeness = maxf(1.0 - figure.walked / APPROACH, 0.0)
+	if closeness < 1.0:
+		_play(figure)
+		if figure.stance != null:
+			point = point.lerp(figure.stance.place, smoothstep(0.0, 1.0, closeness))
+		point = _operators.footing.push_away(point, ROOM)
+	else:
+		point = figure.stance.place
+	figure.walker.move_to(point, _operators.footing.get_ground(point), delta)
+	if acting and figure.stance != null:
+		figure.walker.face(figure.stance.facing, delta)
+	figure.marker.position = Vector3(point.x, figure.walker.height + MARKER_HEIGHT + MARKER_BOB * sin(_time * 3.0), point.y)
+
+
+func _is_acting(visitor: Visitor) -> bool:
+	return visitor.state in [Saboteur.CUTTING, Saboteur.BREAKING, Technician.DISABLING]
+
+
+func _get_distance_left(visitor: Visitor, point: Vector2) -> float:
+	var left: float = 0.0
+	for cell: Vector2i in visitor.path:
+		left += point.distance_to(cell)
+		point = Vector2(cell)
+	return left
+
+
+# Sa place de travail est choisie une fois par cible, en arrivant.
+func _find_stance(figure: Figure) -> void:
+	var visitor: Visitor = figure.visitor
+	var target: Object = _get_target(visitor)
+	if figure.stance != null and figure.target == target:
+		return
+	figure.target = target
+	var end: Vector2 = visitor.position if visitor.path.is_empty() else Vector2(visitor.path.back())
+	if target is NetworkLink:
+		figure.stance = WorkStance.to_cut(_operators.footing, target, end, SIZE)
+	elif visitor is Technician:
+		figure.stance = WorkStance.to_repair(_operators.footing, target, end)
+	else:
+		figure.stance = WorkStance.to_hit(_operators.footing, target, end, SIZE)
+	if _is_acting(visitor):
+		_play(figure)
 
 
 func _on_state_changed(id: int, state: StringName) -> void:
 	if state == Visitor.GONE:
 		if _figures.has(id):
 			var gone: Figure = _figures[id]
-			gone.walker.crowd.remove(gone.walker.slot)
 			gone.marker.queue_free()
+			_depart(gone)
 			_figures.erase(id)
 		return
 	if _figures.has(id):
@@ -115,14 +179,40 @@ func _on_state_changed(id: int, state: StringName) -> void:
 			_show(saboteur)
 
 
+# Il est sorti de la zone : il continue tout droit vers la brume.
+func _depart(figure: Figure) -> void:
+	var departure: Departure = Departure.new()
+	departure.walker = figure.walker
+	departure.way = _operators.get_way_out(figure.visitor.position)
+	departure.speed = 2.6 if figure.visitor is Saboteur else 1.2
+	var clip: FigureClips.Clip = FigureClips.Clip.FLEE if figure.visitor is Saboteur else FigureClips.Clip.STRIDE
+	figure.walker.crowd.play(figure.walker.slot, clip, 0.0, 0.0)
+	_departures.append(departure)
+
+
+func _walk_away(delta: float) -> void:
+	for departure: Departure in _departures.duplicate():
+		var step: float = departure.speed * delta
+		departure.left -= step
+		var point: Vector2 = departure.walker.point + departure.way * step
+		departure.walker.move_to(point, _operators.footing.get_ground(point), delta)
+		if departure.left <= 0.0:
+			departure.walker.crowd.remove(departure.walker.slot)
+			_departures.erase(departure)
+
+
 func _show(visitor: Visitor) -> void:
 	var figure: Figure = Figure.new()
 	figure.visitor = visitor
 	var crowd: FigureCrowd = technicians if visitor is Technician else saboteurs
 	var clip: FigureClips.Clip = _choose_clip(visitor)
 	var start: Vector2 = visitor.get_position()
-	var next: Vector2 = Vector2(visitor.path[0]) if not visitor.path.is_empty() else _get_target(visitor)
-	figure.target = start
+	var next: Vector2 = Vector2(visitor.path[0]) if not visitor.path.is_empty() else start + Vector2.RIGHT
+	figure.last_point = start
+	if visitor.state == Visitor.APPROACHING and _operators.is_on_border(start):
+		figure.entry = _operators.get_way_out(start) * ENTRY
+		start += figure.entry
+		next += figure.entry * 0.5
 	figure.walker = FigureWalker.new(crowd, crowd.add(clip, 0.0, 0.0, 0.5), SIZE, start, FigureWalker.get_heading(next - start))
 	figure.marker = _make_marker()
 	_figures[visitor.id] = figure
@@ -131,6 +221,8 @@ func _show(visitor: Visitor) -> void:
 
 func _play(figure: Figure) -> void:
 	var clip: FigureClips.Clip = _choose_clip(figure.visitor)
+	if clip == FigureClips.Clip.CUT and figure.stance != null:
+		clip = figure.stance.clip
 	var follows_simulation: bool = FigureClips.is_gait(clip) or clip == FigureClips.Clip.HIT
 	var rate: float = 0.0 if follows_simulation else 1.0 / FigureClips.SECONDS[clip]
 	figure.walker.crowd.play(figure.walker.slot, clip, 0.0, rate)
@@ -152,24 +244,12 @@ func _choose_clip(visitor: Visitor) -> FigureClips.Clip:
 	return FigureClips.Clip.SNEAK if (visitor as Saboteur).building == null else FigureClips.Clip.SNEAK_HAMMER
 
 
-func _get_target(visitor: Visitor) -> Vector2:
+# Machine, câble ou noyau visé.
+func _get_target(visitor: Visitor) -> Object:
 	if visitor is Technician:
-		return Vector2(_network.get_core().cell)
+		return _network.get_core()
 	var saboteur: Saboteur = visitor
-	if saboteur.building != null:
-		var center: Vector2 = Vector2(saboteur.building.cell)
-		var across: Vector2 = (center - saboteur.position).normalized().orthogonal()
-		var side: float = signf((_operators.get_post_point(saboteur.building) - center).dot(across))
-		return center - across * side * SIDE_STEP
-	if saboteur.link != null:
-		return Vector2(saboteur.link.from.cell + saboteur.link.to.cell) / 2.0
-	return saboteur.position
-
-
-func _get_gap(visitor: Visitor) -> float:
-	if visitor is Technician:
-		return CORE_GAP
-	return CABLE_GAP if (visitor as Saboteur).building == null else MACHINE_GAP
+	return saboteur.link if saboteur.building == null else saboteur.building
 
 
 func _get_marker_color(state: StringName) -> Color:
