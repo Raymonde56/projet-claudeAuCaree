@@ -67,7 +67,7 @@ var _cable_start: Building = null
 @onready var _district_view: Node3D = $DistrictView
 @onready var _effects: ThreatEffects = $Effects
 @onready var _camera: Node3D = $CameraPivot
-@onready var _hud: CanvasLayer = $Hud
+@onready var _hud: GameHud = $Hud
 @onready var _story_view: CanvasLayer = $StoryView
 @onready var _menu: CanvasLayer = $Menu
 
@@ -85,9 +85,9 @@ func _ready() -> void:
 	_network_view.setup(_network, _factory.zone.size)
 	_logic_view.setup(_logic, _factory)
 	_district_view.setup(_blackout)
-	_hud.setup(_factory.catalog, BUILD_ACTIONS, _story == null)
+	_hud.setup(_factory.catalog, BUILD_ACTIONS, _story == null, _mistrust)
 	if _story != null:
-		_story_view.setup(_story, _menu, self, _hud.get_key(&"toggle_operator"))
+		_story_view.setup(_story, _menu, self, UiTexts.get_key(&"toggle_operator"))
 		Events.objective_completed.connect(_on_objective_completed)
 	else:
 		_story_view.set_process(false)
@@ -101,7 +101,7 @@ func _ready() -> void:
 	Events.network_link_changed.connect(_on_link_changed)
 	Events.machine_state_changed.connect(_on_machine_state_changed)
 	Events.core_state_changed.connect(_on_core_state_changed)
-	_sabotage.saboteur_spotted.connect(_hud.show_message.bind("Un saboteur a fui la lumière. Il racontera ce qu'il a vu."))
+	_sabotage.saboteur_spotted.connect(_hud.show_message.bind("Un saboteur a fui la lumière. Il racontera ce qu'il a vu.", true))
 	if "--demo" in OS.get_cmdline_user_args():
 		_build_demo()
 	SimulationRunner.running = true
@@ -120,7 +120,6 @@ func _process(delta: float) -> void:
 	_humans_view.refresh(_simulation.get_interpolation())
 	_logic_view.refresh()
 	_district_view.refresh()
-	_hud.show_locked(_factory.locked)
 	if _story != null:
 		_story_view.refresh()
 	_effects.refresh(delta, shown_speed)
@@ -128,6 +127,8 @@ func _process(delta: float) -> void:
 	_hud.show_blackout(_blackout)
 	_hud.show_infiltration(_infiltration)
 	_hud.show_status(_factory, _mistrust, _simulation.speed)
+	if _menu.is_open():
+		_hud.close_build_menu()
 	_update_cursor()
 
 
@@ -157,6 +158,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_network_view"):
 		_network_view.toggle()
 		_humans_view.show_network_colors(_network_view.enabled)
+	elif event.is_action_pressed("build_menu"):
+		_hud.open_build_menu()
+	elif event.is_action_pressed("toggle_help"):
+		_hud.toggle_help()
 	elif event.is_action_pressed("open_memory"):
 		if _story != null:
 			_menu.open_memory()
@@ -211,13 +216,17 @@ func _update_cursor() -> void:
 	var cell: Vector2i = _get_mouse_cell()
 	var building: Building = _factory.get_building_at(cell)
 	_network_view.hide_guide()
+	if _hud.is_build_menu_open():
+		_view.hide_preview()
+		_hud.show_hint("")
+		return
 	if _is_over_technician():
 		_view.hide_preview()
 		_hud.show_hint("Technicien   Clic : l'éconduire (la méfiance augmente)")
 		return
 	if building != null and building.is_broken() and _cable_start == null:
 		_view.hide_preview()
-		_hud.show_hint("%s : épave   Clic : réparer (%d crédits)" % [_hud.NAMES[building.type.id], _factory.get_repair_cost(building)])
+		_hud.show_hint("%s : épave   Clic : réparer (%d crédits)" % [UiTexts.NAMES[building.type.id], _factory.get_repair_cost(building)])
 		return
 	if _tool == CABLE:
 		_view.hide_preview()
@@ -246,11 +255,11 @@ func _update_cursor() -> void:
 	_network_view.show_guide(cell, target, reach)
 	if state == FactorySystem.VALID and _network.is_node(_tool) and target == null:
 		state = &"unlinked"
-	_hud.show_hint(_hud.REASONS[state])
+	_hud.show_hint(UiTexts.REASONS[state])
 
 
 func _describe(building: Building) -> String:
-	var text: String = _hud.NAMES[building.type.id]
+	var text: String = UiTexts.NAMES[building.type.id]
 	if _logic.is_logic(building):
 		text += _describe_logic(building)
 	if _network.is_node(building.type.id):
@@ -260,7 +269,7 @@ func _describe(building: Building) -> String:
 	var robot: bool = building.operator == Building.ROBOT
 	text += "   %s   %s" % ["Robot" if robot else "Ouvrier", STATE_NAMES[building.state]]
 	for item: StringName in building.type.inputs:
-		text += "   %s : %d / %d" % [_hud.NAMES[item], building.stock_in.get(item, 0), building.type.inputs[item]]
+		text += "   %s : %d / %d" % [UiTexts.NAMES[item], building.stock_in.get(item, 0), building.type.inputs[item]]
 	if not robot:
 		text += "   (robot : %d crédits)" % _factory.catalog.operator_costs[Building.ROBOT]
 	return text
@@ -280,7 +289,7 @@ func _describe_logic(building: Building) -> String:
 		return "   %s   %s" % [GATE_STATE_NAMES[building.state], "reliée à un signal" if wired else "sans signal (outil câble pour la relier)"]
 	var source: LogicSource = _logic.sources[building.id]
 	var signal_text: String = "signal actif" if source.active else "pas de signal"
-	var key: String = _hud.get_key(&"adjust_building")
+	var key: String = UiTexts.get_key(&"adjust_building")
 	if source.is_counter():
 		return "   %d / %d items devant lui   %s   (%s : changer le seuil)" % [_logic.get_count(source), source.get_setting(), signal_text, key]
 	return "   change toutes les %d s   %s   (%s : changer la durée)" % [source.get_setting(), signal_text, key]
@@ -317,7 +326,7 @@ func _repair(cell: Vector2i) -> bool:
 	if building == null or not building.is_broken() or _cable_start != null:
 		return false
 	if _factory.repair_building(building.id):
-		_hud.show_message("%s : de nouveau en état." % _hud.NAMES[building.type.id])
+		_hud.show_message("%s : de nouveau en état." % UiTexts.NAMES[building.type.id])
 	else:
 		_hud.show_message("Réparer coûte %d crédits." % _factory.get_repair_cost(building))
 	return true
@@ -418,7 +427,7 @@ func _guide_cable(building: Building) -> String:
 		if state == NetworkSystem.VALID:
 			_network_view.show_guide(_cable_start.cell, building, 0.0)
 			return "Clic : tirer le câble"
-		return _hud.REASONS[state]
+		return UiTexts.REASONS[state]
 	if _cable_start != null:
 		_network_view.show_guide(_cable_start.cell, null, _network.get_range(_cable_start.type.id))
 		return "Choisis le deuxième bâtiment"
@@ -431,7 +440,7 @@ func _guide_cable(building: Building) -> String:
 
 func _guide_wire(building: Building) -> String:
 	if _logic.check_wire(_cable_start, building) == LogicSystem.TOO_FAR:
-		return _hud.REASONS[LogicSystem.TOO_FAR]
+		return UiTexts.REASONS[LogicSystem.TOO_FAR]
 	_network_view.show_guide(_cable_start.cell, building, 0.0)
 	var gate: Building = building if building.is_gate() else _cable_start
 	var source: LogicSource = _logic.get_source(gate)
@@ -495,34 +504,34 @@ func _cycle_speed() -> void:
 func _on_objective_completed(id: StringName) -> void:
 	for objective: Objective in _story.objectives:
 		if objective.id == id and not objective.unlocks.is_empty():
-			var names: Array = objective.unlocks.map(func(type_id: StringName) -> String: return _hud.NAMES[type_id])
+			var names: Array = objective.unlocks.map(func(type_id: StringName) -> String: return UiTexts.NAMES[type_id])
 			_hud.show_message("Débloqué : %s." % ", ".join(names))
 
 
 func _on_threshold_crossed(threshold: float, rising: bool) -> void:
 	if rising and THRESHOLD_MESSAGES.has(int(threshold)):
-		_hud.show_message(THRESHOLD_MESSAGES[int(threshold)])
+		_hud.show_message(THRESHOLD_MESSAGES[int(threshold)], true)
 
 
 func _on_human_action_started(type: StringName, _cell: Vector2i) -> void:
 	if ACTION_MESSAGES.has(type):
-		_hud.show_message(ACTION_MESSAGES[type])
+		_hud.show_message(ACTION_MESSAGES[type], true)
 
 
 func _on_core_state_changed(enabled: bool) -> void:
-	_hud.show_message("Le noyau a redémarré." if enabled else "Le technicien a désactivé le noyau : toute l'usine ralentit.")
+	_hud.show_message("Le noyau a redémarré." if enabled else "Le technicien a désactivé le noyau : toute l'usine ralentit.", not enabled)
 
 
 func _on_machine_state_changed(id: int, state: StringName) -> void:
 	if state == Building.BROKEN:
 		var building: Building = _factory.buildings[id]
 		_hud.show_message("%s hors service après un sabotage. Clique dessus pour réparer (%d crédits)." % [
-				_hud.NAMES[building.type.id], _factory.get_repair_cost(building)])
+				UiTexts.NAMES[building.type.id], _factory.get_repair_cost(building)], true)
 
 
 func _on_link_changed(_id: int, state: StringName) -> void:
 	if state == NetworkLink.CUT:
-		_hud.show_message("Un câble a été coupé : répare-le avec l'outil câble (%d crédits)." % _network.repair_cost)
+		_hud.show_message("Un câble a été coupé : répare-le avec l'outil câble (%d crédits)." % _network.repair_cost, true)
 
 
 func _build_demo() -> void:
