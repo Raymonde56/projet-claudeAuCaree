@@ -291,8 +291,7 @@ func _guide_cable(building: Building) -> String:
 		return "Choisis le deuxième bâtiment"
 	if building != null and _network.is_node(building.type.id):
 		return "Clic : tirer un câble depuis ce bâtiment"
-	var link: NetworkLink = _network_view.find_link_near(_get_cable_point())
-	if link != null and link.state == NetworkLink.CUT:
+	if _is_over_cut_cable():
 		return "Clic : réparer ce câble (%d crédits)" % _network.repair_cost
 	return "Clique sur deux bâtiments pour les relier. Clic droit sur un câble : le retirer."
 
@@ -309,9 +308,10 @@ func _guide_wire(building: Building) -> String:
 
 func _use_cable(cell: Vector2i) -> void:
 	var building: Building = _factory.get_building_at(cell)
-	# Un convoyeur ne se câble pas : le clic vise le câble qui passe au-dessus.
-	if building != null and not _network.is_node(building.type.id) and not building.is_gate():
-		building = null
+	# Un convoyeur ne se câble pas, et une réparation passe avant une porte : le clic vise le câble au-dessus.
+	if building != null and not _network.is_node(building.type.id):
+		if not building.is_gate() or (_cable_start == null and _is_over_cut_cable()):
+			building = null
 	if building != null and _cable_start == null:
 		_cable_start = building
 	elif building != null:
@@ -325,6 +325,11 @@ func _use_cable(cell: Vector2i) -> void:
 		var link: NetworkLink = _network_view.find_link_near(_get_cable_point())
 		if link != null:
 			_network.repair_link(link.id)
+
+
+func _is_over_cut_cable() -> bool:
+	var link: NetworkLink = _network_view.find_link_near(_get_cable_point())
+	return link != null and link.state == NetworkLink.CUT
 
 
 func _call_saboteur() -> void:
