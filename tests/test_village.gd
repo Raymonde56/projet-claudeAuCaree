@@ -76,6 +76,7 @@ func _finish(id: StringName) -> void:
 			return
 		if i % REPAIR_TICKS == 0:
 			_repair_everything()
+			_accept_order()
 		_game.simulation.advance(TICK)
 	check(false, "objectif jamais atteint : %s (%.0f)" % [id, _game.story.get_progress()])
 
@@ -95,6 +96,23 @@ func test_opening_keeps_the_factory() -> void:
 	check_equal(_game.factory.zone.size, Vector2i(40, 14), "taille de la carte")
 	check_equal(_game.story.unlocked.size(), old.story.unlocked.size(), "textes gardés")
 	check_equal(_game.story.get_objective().id, &"first_house", "premier objectif")
+
+
+# Ce joueur n'accepte que ce que sa seule ligne livre au marché.
+func _accept_order() -> void:
+	var has_workshop: bool = _factory.buildings.values().any(func(building: Building) -> bool: return building.type.id == &"workshop")
+	if _game.orders.item == (&"module" if has_workshop else &"circuit"):
+		_game.orders.accept()
+	else:
+		_game.orders.ask_another()
+
+
+# Achète les améliorations les moins chères, sauf celles qui inquiètent.
+func _buy_upgrades(count: int) -> void:
+	for upgrade: Upgrade in _game.upgrades.get_offered():
+		if _game.upgrades.owned.size() < count and upgrade.mistrust <= 0.0 and not upgrade.id in _game.upgrades.owned:
+			_wait_credits(upgrade.cost)
+			check(_game.upgrades.buy(upgrade.id), "amélioration %s" % upgrade.id)
 
 
 func test_second_chapter_can_be_finished() -> void:
@@ -124,6 +142,7 @@ func test_second_chapter_can_be_finished() -> void:
 	_wait_credits(200)
 	_place(&"assembler", Vector2i(33, 6), 2)
 	_finish(&"first_circuits")
+	_finish(&"village_orders")
 	for cell: Vector2i in [Vector2i(9, 9), Vector2i(37, 6), Vector2i(33, 6)]:
 		_wait_credits(60)
 		check(_factory.set_operator(_factory.get_building_at(cell).id, Building.ROBOT), "robot en %s" % cell)
@@ -134,6 +153,8 @@ func test_second_chapter_can_be_finished() -> void:
 	_place(&"relay", Vector2i(33, 10))
 	_repair_everything()
 	_finish(&"whole_village")
+	_buy_upgrades(1)
+	_finish(&"village_upgrade")
 	_finish(&"village_circuits")
 	check(_game.story.is_finished(), "chapitre terminé")
 	check_equal(_game.story.unlocked.back().type, StoryEntry.ENDING, "la fin est le dernier texte")
@@ -263,6 +284,8 @@ func test_first_version_saves_are_upgraded() -> void:
 	values.erase("militia")
 	values["story"].erase("delivered_before")
 	values["story"].erase("shared_before")
+	values["story"].erase("decision")
+	values.erase("offensive")
 	values["factory"].erase("shared")
 	values["version"] = 1
 	var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)

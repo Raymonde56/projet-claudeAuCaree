@@ -5,10 +5,12 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 4
+const VERSION: int = 8
 const DEFAULT_PATH: String = "user://partie.json"
 const BACKUP_SUFFIX: String = ".ancienne"
 const TEMP_SUFFIX: String = ".tmp"
+# Objectifs ajoutés par la version 6 : chapitre -> leur rang dans la nouvelle liste, du premier au dernier.
+const ADDED_OBJECTIVES: Dictionary[int, Array] = {2: [5, 8], 3: [4, 7], 4: [4, 7], 5: [1]}
 const VERSION_SCHEMA: Dictionary = {"version": TYPE_FLOAT}
 
 
@@ -64,6 +66,35 @@ static func _upgrade(values: Dictionary) -> void:
 			values["story"]["shared_before"] = {}
 		if values.get("village") is Dictionary:
 			values["village"]["goodwill"] = 0.0
+	# Version 5 : offensive et choix de la fin.
+	if int(values["version"]) < 5:
+		values["offensive"] = OffensiveSystem.EMPTY_SAVE.duplicate()
+		if values.get("story") is Dictionary:
+			values["story"]["decision"] = ""
+		if values.get("militia") is Dictionary:
+			for man: Dictionary in values["militia"]["squad"]:
+				man["is_outsider"] = false
+				man["aims_core"] = false
+	# Version 6 : commandes et améliorations, avec leurs objectifs. Celui en cours ne change pas.
+	if int(values["version"]) < 6:
+		values["orders"] = OrderSystem.EMPTY_SAVE.duplicate()
+		values["upgrades"] = UpgradeSystem.EMPTY_SAVE.duplicate(true)
+		if values.get("story") is Dictionary and values.get("chapter") is float:
+			for rank: int in ADDED_OBJECTIVES.get(int(values["chapter"]), []):
+				if values["story"].get("objective", 0.0) >= rank:
+					values["story"]["objective"] += 1.0
+	# Version 7 : mesures de production et défis.
+	if int(values["version"]) < 7:
+		values["stats"] = ProductionStats.EMPTY_SAVE.duplicate(true)
+		values["challenges"] = ChallengeSystem.EMPTY_SAVE.duplicate(true)
+		if values.get("factory") is Dictionary:
+			values["factory"]["produced"] = {}
+	# Version 8 : commandes d'affilée, vagues plus petites après un échec.
+	if int(values["version"]) < 8:
+		if values.get("orders") is Dictionary:
+			values["orders"]["streak"] = 0.0
+		if values.get("offensive") is Dictionary:
+			values["offensive"]["failures"] = 0.0
 
 
 static func remove(path: String = DEFAULT_PATH) -> void:

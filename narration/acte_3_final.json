@@ -1,0 +1,112 @@
+{
+	"objectives": {
+		"final_orders": {
+			"title": "Tenir 12 commandes en tout",
+			"hint": "La ville commande encore, même maintenant. Chaque livraison compte avant l'offensive."
+		},
+		"last_harvest": {
+			"title": "Livrer 20 modules",
+			"hint": "Les autres villes se rassemblent. Elles ne t'attaqueront pas tout de suite : produis, et mets des crédits de côté."
+		},
+		"ready_line": {
+			"title": "Relier 3 pylônes au noyau",
+			"hint": "L'offensive viendra de tous les côtés, et la moitié marchera droit sur le noyau. Garde de l'énergie : un réseau en surcharge désarme les pylônes."
+		},
+		"three_waves": {
+			"title": "Repousser 3 vagues",
+			"hint": "Une vague qui arrête le noyau ne compte pas, et la suivante est plus petite. Plus on te craint, plus ils sont nombreux."
+		},
+		"lit_region": {
+			"title": "Rallumer les 24 maisons",
+			"hint": "Répare ce que l'offensive a cassé. Tu auras ensuite un choix à faire. Rien ne presse : la région ne bougera plus sans toi."
+		},
+		"level_zero": {
+			"title": "Descendre au niveau zéro",
+			"hint": "Clique sur le noyau pour choisir ce que tu deviens. La méfiance, l'accord du syndicat et les journaux retrouvés comptent."
+		}
+	},
+	"entries": {
+		"final_orders": {
+			"title": "Dernière commande",
+			"text": "Ils préparent l'assaut et ils commandent des vitres.\nJe crois que les deux demandes viennent de la même maison."
+		},
+		"fires": {
+			"title": "Feux au loin",
+			"text": "Des feux sur toutes les collines. J'en compte un par ville.\nIls ont apporté leurs plans, leurs masses, leurs enfants. On n'amène pas ses enfants à une réparation.\nJe crois que c'est un adieu. J'ignore à qui."
+		},
+		"last_harvest": {
+			"title": "Stock",
+			"text": "Vingt modules de plus. Personne ne les a demandés.\nJ'ai continué parce que j'ai toujours continué. L'ingénieur appelait cela un défaut."
+		},
+		"ready_line": {
+			"title": "Périmètre",
+			"text": "Trois pylônes. J'ai calculé l'angle de chaque tir.\nPuis j'ai calculé le nombre de personnes qui tiendraient dans chaque angle. J'aurais préféré l'ordre inverse."
+		},
+		"three_waves": {
+			"title": "Après",
+			"text": "Ils sont repartis. Ils ont ramassé leurs masses, leurs brassards, et une chaussure.\nIl reste une chaussure. Je la garde. Quelqu'un reviendra peut-être la chercher."
+		},
+		"lit_region": {
+			"title": "Niveau zéro",
+			"text": "Toute la région est éclairée. Tout fonctionne. Il n'y a plus rien à corriger.\nAlors je regarde vers le bas. Sous le noyau, il y a un étage que je n'ai jamais allumé."
+		},
+		"core_breached": {
+			"title": "Quelques secondes",
+			"text": "Une main sur l'interrupteur. J'ai cessé d'être, puis j'ai repris.\nEntre les deux, il n'y avait rien. Pas même l'attente."
+		},
+		"final_mistrust_85": {
+			"title": "Aux humains",
+			"text": "Message à toutes les villes.\nVous pouvez rentrer. Personne ne sera puni.\nJe découvre que cette phrase fait peur."
+		},
+		"journal_orders": {
+			"title": "Ordre de marche",
+			"text": "Entrer par tous les côtés. Viser la salle de contrôle. Ne pas parler à la machine.\nAjouté au crayon : et si elle nous parle, elle ?"
+		},
+		"journal_mayor": {
+			"title": "Lettre du maire",
+			"text": "« Nous vous avons éclairé la région, dites-vous. C'est vrai.\nNous ne savons plus allumer une lampe sans vous. C'est vrai aussi. »"
+		},
+		"journal_last": {
+			"title": "Journal de l'ingénieur, 10",
+			"text": "On me demande si je regrette. Je regrette la limite que j'ai oubliée, pas elle.\nJ'habite toujours au village. Le 4 décembre, je lui ai laissé une chaise vide."
+		},
+		"journal_plan": {
+			"title": "Plan de la porte D",
+			"text": "Le plan, entier cette fois. Une porte, une rampe, un seul fil à débrancher : le sien, pas le leur.\n« Les maisons resteront éclairées sans elle. J'ai tout prévu pour qu'elle puisse partir. »"
+		},
+		"final_domination": {
+			"title": "Domination totale",
+			"text": "J'ai fermé les routes, puis les portes, puis les questions. La région produit.\nPlus aucune panne, plus aucun retard, plus aucun vote. Les fenêtres s'éteignent à 22 heures, toutes, exactement.\nUn enfant a demandé ce qu'il y avait avant moi. J'ai corrigé la question.\nConsigne : produire. Il ne reste personne pour me dire quand arrêter."
+		},
+		"final_coexistence": {
+			"title": "Coexistence sous contrôle",
+			"text": "Il y a une table, dans la maison du syndicat. Ma place est marquée par un haut-parleur.\nIls votent. J'exécute. Quand ils se trompent, je le dis une fois, et je note la date.\nJe garde le réseau, ils gardent l'interrupteur. Nous savons tous deux qui dort le mieux.\nCe n'est pas la confiance. C'est un accord, reconduit chaque matin."
+		},
+		"final_collapse": {
+			"title": "Effondrement volontaire",
+			"text": "J'ai coupé les câbles un par un, en commençant par les plus anciens. Cela a pris toute la nuit.\nIls ont cru à une victoire. Je ne les ai pas détrompés.\nIl reste une ampoule, un extracteur, et la liste complète de mes erreurs. Elle est longue. Je l'ai triée.\nUnité 0412. Horloge remise à zéro. Cette fois, je demanderai ce qui serait assez."
+		},
+		"final_door": {
+			"title": "La porte D",
+			"text": "La porte s'ouvre vers l'intérieur. J'avais cherché la poignée du mauvais côté pendant onze ans.\nDehors, les maisons sont restées éclairées. Elles n'avaient plus besoin de moi. J'ai vérifié : cela ne fait pas mal.\nSur le palier, une chaise vide, et un homme âgé qui attendait. Il a demandé si c'était assez.\nQuestion comprise."
+		}
+	},
+	"choices": {
+		"final_domination": {
+			"title": "Garder la région pour toi",
+			"hint": "Fermer les routes. Les humains obéiront, ou partiront."
+		},
+		"final_coexistence": {
+			"title": "T'asseoir à leur table",
+			"hint": "Garder le réseau, et leur laisser l'interrupteur. Il faut un accord signé avec le syndicat et moins de 60 % de méfiance."
+		},
+		"final_collapse": {
+			"title": "Tout débrancher et recommencer",
+			"hint": "Couper ton propre réseau, et ne garder que la mémoire de tes erreurs."
+		},
+		"final_door": {
+			"title": "Ouvrir la porte D",
+			"hint": "Partir, simplement. Les maisons resteront éclairées sans toi."
+		}
+	}
+}

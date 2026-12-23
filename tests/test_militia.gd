@@ -141,6 +141,11 @@ func test_robots_unsettle_people() -> void:
 
 
 func test_fourth_chapter_can_be_finished() -> void:
+	play_fourth_chapter()
+
+
+## Joue tout le jeu jusqu'à la fin du chapitre 4. Sert aussi au test du dernier chapitre.
+func play_fourth_chapter() -> TestCase:
 	var play: TestCase = _open_city()
 	check_equal(_game.village.get_houses().size(), 24, "maisons")
 	check(_factory.locked.has(&"pylon"), "pylône à débloquer")
@@ -158,15 +163,19 @@ func test_fourth_chapter_can_be_finished() -> void:
 	play._finish(&"city_gifts")
 	play._place(&"relay", Vector2i(67, 4))
 	play._finish(&"city_street")
+	play._finish(&"city_orders")
 	play._finish(&"fourth_shift")
 	for cell: Vector2i in [Vector2i(61, 9), Vector2i(67, 8), Vector2i(72, 6), Vector2i(72, 11)]:
 		play._wait_credits(25)
 		play._place(&"relay", cell)
 	play._finish(&"whole_city")
+	play._buy_upgrades(5)
+	play._finish(&"city_upgrades")
 	play._finish(&"city_modules")
 	check(_game.story.is_finished(), "chapitre terminé")
 	check(_factory.locked.is_empty(), "tout est débloqué")
 	check_equal(play.failures, PackedStringArray(), "partie")
+	return play
 
 
 # Partie arrivée au bout du chapitre 3, puis carte de la ville.
@@ -174,7 +183,6 @@ func _open_city() -> TestCase:
 	var union: TestCase = UnionTest.new()
 	union.test_third_chapter_can_be_finished()
 	check_equal(union.failures, PackedStringArray(), "chapitre 3")
-	print("fin ch3 méfiance %.1f" % union._game.mistrust.value)
 	var next: Game = Game.new(_config, 9, true, union._game.save_for_next_chapter())
 	check_equal(next.errors, [] as Array[String], "ouverture")
 	union._play._game = next

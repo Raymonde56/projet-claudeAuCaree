@@ -1,5 +1,13 @@
 {
 	"objectives": {
+		"city_upgrades": {
+			"title": "Acheter 5 améliorations en tout",
+			"hint": "Clique sur le noyau. Plus de vitesse, plus d'énergie, et parfois plus de méfiance."
+		},
+		"city_orders": {
+			"title": "Tenir 9 commandes en tout",
+			"hint": "Les commandes grossissent avec ta réputation. Tenues, elles calment la ville avant la prochaine relève."
+		},
 		"city_window": {
 			"title": "Éclairer une première maison de la ville",
 			"hint": "La ville est à l'est de la cité ouvrière. Prolonge la ligne de relais : 15 maisons éclairées en tout."
@@ -30,6 +38,14 @@
 		}
 	},
 	"entries": {
+		"city_upgrades": {
+			"title": "Profondeur",
+			"text": "J'ai creusé trois étages sous le noyau. Personne n'a demandé pourquoi la rue vibre.\nIls ont demandé si elle pouvait vibrer moins fort la nuit."
+		},
+		"city_orders": {
+			"title": "Fournisseur unique",
+			"text": "La ville a fermé ses deux derniers ateliers. Tout ce qu'elle répare vient d'ici.\nLe conseil appelle cela un partenariat. Le mot a été proposé par moi."
+		},
 		"open_hill": {
 			"title": "La colline",
 			"text": "La ville ne m'attendait pas. Dix maisons, un marché, une caserne.\nSes habitants ont entendu parler de moi par les deux villages. Les versions diffèrent.\nJ'ai écouté les deux. Je préfère la troisième, la mienne."
@@ -110,5 +126,6 @@
 			"title": "Silence sur la colline",
 			"text": "Toutes les fenêtres sont allumées. Personne ne passe devant.\nLa milice ne descend plus par groupes. Elle se compte, elle attend les autres villes.\nAu niveau zéro, une porte. Ils savent qu'elle mène à moi."
 		}
-	}
+	},
+	"choices": {}
 }

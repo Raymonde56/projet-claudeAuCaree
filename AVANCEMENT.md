@@ -25,6 +25,7 @@
 | 2026-12-23 | L'IA s'exprime en texte seul (à valider par Delixima, Issue #6) | Nathalie |
 | 2026-12-23 | Vue réseau : un câble intact mais privé du noyau s'affiche en points gris immobiles | Delixima |
 | 2026-12-23 | Chapitre 2 : la même carte s'agrandit sur un premier village, l'usine reste en place | Nathalie |
+| 2026-12-23 | Allonger la partie par des commandes et des améliorations, pas en gonflant les quantités | Claude A, à confirmer |
 | 2026-12-23 | Enchaîner les étapes sans attendre un feu vert entre deux ; chapitre 4 : la ville et sa milice | Nathalie (ordre), Claude A (règles) |
 | 2026-12-23 | Chapitre 3 : un syndicat qui négocie (grèves, accord, atelier réservé aux ouvriers) | Nathalie |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
@@ -33,9 +34,45 @@
 ## Prochaines étapes
 
 1. Rôle B : modèles `house`, `market`, `drill`, `assembler`, `silicon`, `circuit` (Issue #45), `barracks`, `pylon`, `militiaman` (Issue #57), `hall`, `workshop`, `module` (Issue #52), interface définitive (écrans provisoires de `gameplay/proto/`), personnages animés.
-2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis la ville.
+2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-23 — Claude A (consolidation avant les essais, v0.12.1)
+- Joueurs aléatoires (sans affichage et dans la vraie scène), et 125 sauvegardes produites par les versions 0.6 à 0.11 : toutes se reprennent.
+- Corrigé : construire ou démonter en pause puis quitter changeait la suite de la partie ; un journal manqué était perdu au chapitre suivant.
+- Plus de blocage possible : sous 120 crédits, le noyau récupère 1 crédit toutes les 2 s ; après une vague qui arrête le noyau, la suivante
+  compte 2 assaillants de moins.
+- Défis « Parole d'usine » (8 commandes d'affilée) et « Bonne nuit » (moins de 20 %) : ils pouvaient devenir impossibles.
+- Sauvegarde en version 8.
+
+### 2026-12-23 — Claude A (tableau de production et défis, Issue #64)
+- Tableau de production (`Z`) : produit et livré sur la dernière minute, occupation de chaque type de machine et raison de ses attentes
+  (il manque une ressource, sortie pleine, sans réseau, à l'arrêt). Le jeu continue derrière.
+- 13 défis facultatifs, de 30 plaques par minute à 60 modules par minute, avec une prime. Réglages dans `data/challenges.json`.
+- Sauvegarde en version 7. Écran provisoire dans `gameplay/proto/proto_production_view.gd`.
+- Fichiers du rôle B touchés : `ui/hud/game_hud.gd` et `help_panel.gd` (nouvelle touche).
+
+### 2026-12-23 — Claude A (commandes et améliorations, Issue #61)
+- Commandes des habitants dès le chapitre 2 : 10 demandes, à accepter (`Y`), échanger (`X`) ou ignorer sans frais. Changer de
+  ressource d'une commande à l'autre rapporte 50 % de prime. Elles grossissent jusqu'au triple. Réglages dans `data/orders.json`.
+- Améliorations du noyau, d'un clic dessus sans outil : 8 achats définitifs, dont 3 inquiètent. Réglages dans `data/upgrades.json`.
+- 7 objectifs de plus dans les chapitres 2 à 5. Sauvegarde en version 6 : une partie commencée garde son objectif en cours.
+- Durée : ces objectifs prennent environ 17 minutes au script qui ne se trompe jamais, presque autant que tout le reste. Toujours
+  loin des 10 h visées ; la durée d'une vraie partie reste à mesurer.
+- Fichiers du rôle B touchés : `ui/hud/game_hud.gd` (commande en cours) et `help_panel.gd`.
+
+### 2026-12-23 — Claude A (chapitre final et les 4 fins, Issue #59)
+- Le jeu a une histoire complète, du chapitre 1 à la fin. Dernier chapitre : 5 objectifs, 3 messages, 4 journaux, 4 fins.
+- Offensive : trois vagues annoncées, venues de tous les bords ; la moitié marche sur le noyau. Une vague qui l'arrête ne compte pas. Leur
+  nombre dépend de la méfiance. Réglages dans `data/offensive.json`, touche d'essai `U`.
+- Fins au choix, d'un clic sur le noyau : domination et effondrement toujours ouvertes ; coexistence avec l'accord signé et moins de 60 % ;
+  porte D avec son plan retrouvé et moins de 20 %. On peut revenir au choix pour voir les autres.
+- Les habitants ne reprochent plus une panne due à l'arrêt du noyau, et au plus 4 maisons à la fois se plaignent d'une même panne :
+  avec 24 maisons, un seul relais cassé ajoutait 48 % de méfiance.
+- Sauvegarde en version 5, les précédentes se reprennent.
+- À surveiller : durée réelle d'une partie (visée : 10 h). Le jeu entier prend environ 20 minutes à un script qui ne se trompe jamais.
+- Fichiers du rôle B touchés : `ui/hud/game_hud.gd` et `help_panel.gd` (offensive).
 
 ### 2026-12-23 — Claude A (chapitre 4, la ville et sa milice, Issue #57)
 - La carte passe à 76 × 20 cases : une ville de 10 maisons, son marché, une caserne, et des friches au sud avec de nouveaux gisements.

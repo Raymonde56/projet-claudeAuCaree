@@ -124,6 +124,20 @@ func show_union(union: UnionSystem) -> void:
 	_alerts.show_lasting(&"union", text)
 
 
+## Commande des habitants : demande proposée, ou livraison en cours avec son temps restant.
+func show_orders(orders: OrderSystem) -> void:
+	var text: String = ""
+	if orders.phase != OrderSystem.PAUSE:
+		var goods: String = "%d × %s" % [orders.amount, UiTexts.NAMES[orders.item]]
+		if orders.phase == OrderSystem.OFFERED:
+			text = "Commande proposée : %s en %d s, prime de %d crédits%s. %s : accepter   %s : une autre   (%d s)" % [
+					goods, roundi(orders.get_duration()), orders.get_reward(), " (variété)" if orders.is_varied() else "",
+					UiTexts.get_key(&"accept_order"), UiTexts.get_key(&"other_order"), ceili(orders.time_left)]
+		else:
+			text = "Commande au marché : %d / %s, encore %d s" % [orders.get_progress(), goods, ceili(orders.time_left)]
+	_alerts.show_lasting(&"orders", text)
+
+
 ## Rien ne s'affiche tant que la carte n'a pas de caserne.
 func show_militia(militia: MilitiaSystem) -> void:
 	if not militia.is_present():
@@ -131,15 +145,26 @@ func show_militia(militia: MilitiaSystem) -> void:
 	var state: String = "Relève de la milice dans %d s : " % ceili(militia.get_shift_left())
 	var threshold: int = roundi(militia.get_threshold())
 	state += "sans assaut (méfiance sous %d %%)" % threshold if militia.is_calm() else "assaut (méfiance au-dessus de %d %%)" % threshold
-	if militia.phase != MilitiaSystem.WATCH:
+	if militia.phase != MilitiaSystem.WATCH or militia.is_mobilized:
 		state = "Relève de la milice suspendue"
 	_village_text.text += "\n" + state
 	var alert: String = ""
 	if militia.phase == MilitiaSystem.WARNING:
 		alert = "La milice descend dans %d s. Repasse sous %d %% de méfiance pour la retenir." % [ceili(militia.warning_left), threshold]
-	elif militia.phase == MilitiaSystem.ASSAULT:
+	elif militia.phase == MilitiaSystem.ASSAULT and not militia.is_mobilized:
 		alert = "Assaut de la milice : %d dans la zone" % militia.squad.size()
 	_alerts.show_lasting(&"militia", alert)
+
+
+## Offensive du dernier chapitre : temps avant la vague, puis nombre d'assaillants restants.
+func show_offensive(offensive: OffensiveSystem, militia: MilitiaSystem) -> void:
+	var text: String = ""
+	if offensive.phase == OffensiveSystem.WARNING:
+		text = "Prochaine vague dans %d s : environ %d assaillants, de tous les côtés" % [ceili(offensive.warning_left), offensive.get_wave_size()]
+	elif offensive.phase == OffensiveSystem.WAVE:
+		var aiming: int = militia.squad.filter(func(man: Militiaman) -> bool: return man.aims_core and man.state != Militiaman.RETREATING).size()
+		text = "Vague en cours : %d dans la zone, dont %d vers le noyau" % [militia.squad.size(), aiming]
+	_alerts.show_lasting(&"offensive", text)
 
 
 func show_infiltration(infiltration: InfiltrationSystem) -> void:
@@ -170,6 +195,10 @@ func show_message(text: String, is_threat: bool = false) -> void:
 
 func toggle_help() -> void:
 	_help.visible = not _help.visible
+
+
+func close_help() -> void:
+	_help.hide()
 
 
 func open_build_menu() -> void:
@@ -206,6 +235,7 @@ func _add_reminder(parent: Node) -> void:
 	panel.add_child(row)
 	KeyHint.add_to(row, &"build_menu", "construire")
 	KeyHint.add_to(row, &"toggle_network_view", "réseau")
+	KeyHint.add_to(row, &"toggle_production", "production")
 	KeyHint.add_to(row, &"toggle_help", "commandes")
 
 

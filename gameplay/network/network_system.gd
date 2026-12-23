@@ -109,6 +109,18 @@ func get_range(type_id: StringName) -> float:
 	return _rules[type_id].cable_range if is_node(type_id) else 0.0
 
 
+## Allonge tous les câbles possibles, pour une amélioration du noyau.
+func stretch_cables(factor: float) -> void:
+	for rules: NodeRules in _rules.values():
+		rules.cable_range *= factor
+
+
+## Change l'énergie produite par tous les bâtiments d'un type, pour une amélioration du noyau.
+func add_energy(type_id: StringName, amount: int) -> void:
+	_rules[type_id].energy += amount
+	_mark_changed()
+
+
 func is_online(building: Building) -> bool:
 	return _online.has(building.id)
 

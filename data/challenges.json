@@ -1,0 +1,17 @@
+{
+	"challenges": [
+		{"id": "plate_rhythm", "chapter": 1, "reward": 300, "conditions": [{"goal": "rate", "item": "plate", "at_least": 30, "below": 1000000}]},
+		{"id": "mixed_crew", "chapter": 1, "reward": 250, "conditions": [{"goal": "robots", "item": "", "at_least": 3, "below": 1000000}, {"goal": "humans", "item": "", "at_least": 3, "below": 1000000}, {"goal": "mistrust", "item": "", "at_least": 0, "below": 25}]},
+		{"id": "old_voices", "chapter": 1, "reward": 400, "conditions": [{"goal": "journals", "item": "", "at_least": 5, "below": 1000000}]},
+		{"id": "circuit_rhythm", "chapter": 2, "reward": 900, "conditions": [{"goal": "rate", "item": "circuit", "at_least": 25, "below": 1000000}]},
+		{"id": "good_night", "chapter": 2, "reward": 700, "conditions": [{"goal": "houses", "item": "", "at_least": 8, "below": 1000000}, {"goal": "mistrust", "item": "", "at_least": 0, "below": 20}]},
+		{"id": "one_minute_market", "chapter": 2, "reward": 800, "conditions": [{"goal": "rate", "item": "plate", "at_least": 20, "below": 1000000}, {"goal": "rate", "item": "silicon", "at_least": 10, "below": 1000000}, {"goal": "rate", "item": "circuit", "at_least": 10, "below": 1000000}]},
+		{"id": "module_rhythm", "chapter": 3, "reward": 2000, "conditions": [{"goal": "rate", "item": "module", "at_least": 15, "below": 1000000}]},
+		{"id": "full_house", "chapter": 3, "reward": 1500, "conditions": [{"goal": "humans", "item": "", "at_least": 12, "below": 1000000}, {"goal": "agreement", "item": "", "at_least": 1, "below": 1000000}]},
+		{"id": "word_kept", "chapter": 3, "reward": 1500, "conditions": [{"goal": "order_streak", "item": "", "at_least": 8, "below": 1000000}]},
+		{"id": "quiet_hill", "chapter": 4, "reward": 3000, "conditions": [{"goal": "quiet_shifts", "item": "", "at_least": 6, "below": 1000000}, {"goal": "houses", "item": "", "at_least": 20, "below": 1000000}]},
+		{"id": "great_rhythm", "chapter": 4, "reward": 5000, "conditions": [{"goal": "rate", "item": "module", "at_least": 30, "below": 1000000}]},
+		{"id": "all_voices", "chapter": 5, "reward": 4000, "conditions": [{"goal": "journals", "item": "", "at_least": 21, "below": 1000000}]},
+		{"id": "perfect_machine", "chapter": 5, "reward": 10000, "conditions": [{"goal": "rate", "item": "module", "at_least": 60, "below": 1000000}]}
+	]
+}

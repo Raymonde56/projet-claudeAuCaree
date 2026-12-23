@@ -7,6 +7,10 @@ extends SimulationSystem
 const CONDITION_SCHEMA: Dictionary = {
 	"id": TYPE_STRING, "goal": TYPE_STRING, "item": TYPE_STRING, "amount": TYPE_FLOAT,
 }
+## Conditions à remplir ensemble : chaque mesure entre `at_least` compris et `below` exclu.
+const CONDITIONS_SCHEMA: Dictionary = {JsonFile.ANY: {
+	"goal": TYPE_STRING, "item": TYPE_STRING, "at_least": TYPE_FLOAT, "below": TYPE_FLOAT,
+}}
 const SCHEMA: Dictionary = {
 	"start_unlocked": {JsonFile.ANY: TYPE_STRING},
 	"objectives": {JsonFile.ANY: {
@@ -17,21 +21,27 @@ const SCHEMA: Dictionary = {
 	"journals": {JsonFile.ANY: {"id": TYPE_STRING, "cell": JsonFile.CELL}},
 	"journal_range": TYPE_FLOAT,
 	"endings": {JsonFile.ANY: {"id": TYPE_STRING, "below": TYPE_FLOAT}},
+	"choices": {JsonFile.ANY: {"id": TYPE_STRING, "is_secret": TYPE_BOOL, "conditions": CONDITIONS_SCHEMA}},
 }
 const TEXT_SCHEMA: Dictionary = {
 	"objectives": {JsonFile.ANY: {"title": TYPE_STRING, "hint": TYPE_STRING}},
 	"entries": {JsonFile.ANY: {"title": TYPE_STRING, "text": TYPE_STRING}},
+	"choices": {JsonFile.ANY: {"title": TYPE_STRING, "hint": TYPE_STRING}},
 }
 const SAVE_SCHEMA: Dictionary = {
 	"objective": TYPE_FLOAT,
 	"unlocked": {JsonFile.ANY: TYPE_STRING},
 	"delivered_before": {JsonFile.ANY: TYPE_FLOAT},
 	"shared_before": {JsonFile.ANY: TYPE_FLOAT},
+	"decision": TYPE_STRING,
 }
+## Mesures qui font commencer l'offensive et attendre un choix, quand un objectif les demande.
+const WAVES: StringName = &"waves"
+const DECISION: StringName = &"decision"
 ## L'histoire n'a pas besoin d'être vérifiée à chaque tick.
 const CHECK_PERIOD_TICKS: int = 5
 const ENTRY_TYPES: Dictionary[String, StringName] = {
-	"messages": StoryEntry.MESSAGE, "journals": StoryEntry.JOURNAL, "endings": StoryEntry.ENDING,
+	"messages": StoryEntry.MESSAGE, "journals": StoryEntry.JOURNAL, "endings": StoryEntry.ENDING, "choices": StoryEntry.ENDING,
 }
 
 var objectives: Array[Objective] = []
@@ -40,6 +50,10 @@ var unlocked: Array[StoryEntry] = []
 ## Journal pas encore retrouvé -> cellule où il se trouve.
 var hidden_journals: Dictionary[StringName, Vector2i] = {}
 var journal_range: float
+## Fins proposées au joueur (vide : la méfiance décide).
+var choices: Array[StoryChoice] = []
+## Fin choisie, ou vide.
+var decision: StringName = &""
 var errors: Array[String] = []
 
 var _factory: FactorySystem
@@ -49,6 +63,10 @@ var _blackout: BlackoutSystem
 var _village: VillageSystem
 var _union: UnionSystem
 var _militia: MilitiaSystem
+var _offensive: OffensiveSystem
+var _orders: OrderSystem
+var _upgrades: UpgradeSystem
+var _stats: ProductionStats
 # Livraisons déjà faites à l'ouverture du chapitre.
 var _delivered_before: Dictionary = {}
 var _shared_before: Dictionary = {}
@@ -74,6 +92,14 @@ var _measures: Dictionary[StringName, Callable] = {
 	&"quiet_shifts": func(_item: StringName) -> float: return _militia.quiet_shifts,
 	&"shifts": func(_item: StringName) -> float: return _militia.count_shifts(),
 	&"shots": func(_item: StringName) -> float: return _militia.shots,
+	&"orders": func(_item: StringName) -> float: return _orders.kept,
+	&"order_streak": func(_item: StringName) -> float: return _orders.streak,
+	&"rate": func(item: StringName) -> float: return _stats.get_delivered(item),
+	&"journals": func(_item: StringName) -> float: return unlocked.filter(func(entry: StoryEntry) -> bool: return entry.type == StoryEntry.JOURNAL).size(),
+	&"upgrades": func(_item: StringName) -> float: return _upgrades.owned.size(),
+	WAVES: func(_item: StringName) -> float: return _offensive.repelled,
+	DECISION: func(_item: StringName) -> float: return float(decision != &""),
+	&"journal": func(item: StringName) -> float: return float(unlocked.any(func(entry: StoryEntry) -> bool: return entry.id == item)),
 	&"humans": func(_item: StringName) -> float: return _factory.count_operators(Building.HUMAN),
 	&"robots": func(_item: StringName) -> float: return _factory.count_operators(Building.ROBOT),
 	&"all_robots": _count_robots_if_alone,
@@ -86,9 +112,10 @@ var _measures: Dictionary[StringName, Callable] = {
 }
 
 
-## `chapters` : les chapitres jusqu'à celui en cours. Les précédents ne donnent que leurs textes déjà lus.
+## `chapters` : les chapitres jusqu'à celui en cours. Des précédents restent les textes et les journaux à retrouver.
 func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSystem, blackout: BlackoutSystem,
-		village: VillageSystem, union: UnionSystem, militia: MilitiaSystem, chapters: Array[Chapter]) -> void:
+		village: VillageSystem, union: UnionSystem, militia: MilitiaSystem, offensive: OffensiveSystem,
+		orders: OrderSystem, upgrades: UpgradeSystem, stats: ProductionStats, chapters: Array[Chapter]) -> void:
 	_factory = factory
 	_network = network
 	_mistrust = mistrust
@@ -96,6 +123,10 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 	_village = village
 	_union = union
 	_militia = militia
+	_offensive = offensive
+	_orders = orders
+	_upgrades = upgrades
+	_stats = stats
 	var values: Dictionary = {}
 	var texts: Dictionary = {}
 	for chapter: Chapter in chapters:
@@ -104,6 +135,7 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 		if not errors.is_empty():
 			return
 		_read_entries(values, texts)
+		_read_journals(values)
 	_read(values, texts)
 	if errors.is_empty():
 		_lock_buildings(values["start_unlocked"])
@@ -137,12 +169,60 @@ func is_finished() -> bool:
 	return get_objective() == null
 
 
+## Vrai quand le joueur doit choisir sa fin.
+func is_choosing() -> bool:
+	return get_objective() != null and get_objective().goal == DECISION and decision == &""
+
+
+func is_available(choice: StoryChoice) -> bool:
+	return are_met(choice.conditions)
+
+
+func are_met(conditions: Array[Dictionary]) -> bool:
+	return conditions.all(func(condition: Dictionary) -> bool:
+		var value: float = _measures[StringName(condition["goal"])].call(StringName(condition["item"]))
+		return value >= condition["at_least"] and value < condition["below"])
+
+
+## Erreurs dans des conditions lues dans un fichier de réglages.
+func check_conditions(conditions: Array[Dictionary]) -> Array[String]:
+	var found: Array[String] = []
+	for condition: Dictionary in conditions:
+		if not _measures.has(StringName(condition["goal"])):
+			found.append("mesure inconnue « %s »" % condition["goal"])
+		elif condition["goal"] == "rate" and not _factory.catalog.prices.has(StringName(condition["item"])):
+			found.append("ressource inconnue « %s »" % condition["item"])
+	return found
+
+
+## Choisit la fin. Renvoie false si ce n'est pas le moment, ou si ses conditions ne sont pas remplies.
+func choose(id: StringName) -> bool:
+	for choice: StoryChoice in choices:
+		if choice.id == id and is_choosing() and is_available(choice):
+			decision = id
+			return true
+	return false
+
+
+## Revient juste avant le choix, pour voir une autre fin. Celle déjà lue reste en mémoire.
+func reconsider() -> bool:
+	if not is_finished() or decision == &"":
+		return false
+	decision = &""
+	_index -= 1
+	return true
+
+
 # --- Déroulement ---
 
 func _complete(objective: Objective) -> void:
 	for type_id: StringName in objective.unlocks:
 		_factory.locked.erase(type_id)
 	_index += 1
+	if objective.goal == WAVES:
+		_offensive.stop()
+	if not is_finished() and get_objective().goal == WAVES:
+		_offensive.start()
 	if is_finished():
 		_unlock(_choose_ending())
 	elif _entries.has(objective.id):
@@ -152,11 +232,15 @@ func _complete(objective: Objective) -> void:
 
 func _unlock(id: StringName) -> void:
 	var entry: StoryEntry = _entries[id]
+	# Une fin peut être revue : elle repasse en dernier, sans doublon.
+	unlocked.erase(entry)
 	unlocked.append(entry)
 	Events.story_entry_unlocked.emit(id, entry.type)
 
 
 func _choose_ending() -> StringName:
+	if decision != &"":
+		return decision
 	for ending: Array in _endings:
 		if _mistrust.value < ending[1]:
 			return ending[0]
@@ -206,6 +290,7 @@ func save_state() -> Dictionary:
 		"unlocked": unlocked.map(func(entry: StoryEntry) -> String: return entry.id),
 		"delivered_before": _delivered_before,
 		"shared_before": _shared_before,
+		"decision": decision,
 	}
 
 
@@ -213,6 +298,7 @@ func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 	_index = int(values["objective"])
 	_delivered_before = values["delivered_before"]
 	_shared_before = values["shared_before"]
+	decision = StringName(values["decision"])
 	if _index < 0 or _index > objectives.size():
 		load_errors.append("objectif inconnu")
 		return
@@ -238,10 +324,17 @@ func _read_entries(values: Dictionary, texts: Dictionary) -> void:
 		entry.title = texts["entries"][id]["title"]
 		entry.text = texts["entries"][id]["text"]
 		_entries[entry.id] = entry
-	for key: String in ["messages", "journals", "endings"]:
+	for key: String in ["messages", "journals", "endings", "choices"]:
 		var type: StringName = ENTRY_TYPES[key]
 		for source: Dictionary in values[key]:
 			_set_entry_type(source["id"], type)
+
+
+func _read_journals(values: Dictionary) -> void:
+	for source: Dictionary in values["journals"]:
+		hidden_journals[StringName(source["id"])] = JsonFile.to_cell(source["cell"])
+		if not _factory.zone.contains(JsonFile.to_cell(source["cell"])):
+			errors.append("story.json : journal « %s » hors de la zone" % source["id"])
 
 
 func _read(values: Dictionary, texts: Dictionary) -> void:
@@ -258,15 +351,27 @@ func _read(values: Dictionary, texts: Dictionary) -> void:
 		objectives.append(objective)
 	for source: Dictionary in values["messages"]:
 		_messages.append(_read_condition(source))
-	for source: Dictionary in values["journals"]:
-		hidden_journals[StringName(source["id"])] = JsonFile.to_cell(source["cell"])
-		if not _factory.zone.contains(JsonFile.to_cell(source["cell"])):
-			errors.append("story.json : journal « %s » hors de la zone" % source["id"])
 	for source: Dictionary in values["endings"]:
 		_endings.append([StringName(source["id"]), source["below"]])
+	for source: Dictionary in values["choices"]:
+		choices.append(_read_choice(source, texts))
 	journal_range = values["journal_range"]
-	if objectives.is_empty() or _endings.is_empty():
+	if objectives.is_empty() or (_endings.is_empty() and choices.is_empty()):
 		errors.append("story.json : il faut au moins un objectif et une fin")
+
+
+func _read_choice(source: Dictionary, texts: Dictionary) -> StoryChoice:
+	var choice: StoryChoice = StoryChoice.new()
+	choice.id = StringName(source["id"])
+	choice.is_secret = source["is_secret"]
+	choice.conditions.assign(source["conditions"])
+	errors.append_array(check_conditions(choice.conditions))
+	if texts["choices"].has(source["id"]):
+		choice.title = texts["choices"][source["id"]]["title"]
+		choice.hint = texts["choices"][source["id"]]["hint"]
+	else:
+		errors.append("narration : choix « %s » sans texte" % source["id"])
+	return choice
 
 
 func _read_condition(source: Dictionary) -> Objective:
