@@ -27,16 +27,44 @@ aux **animations fluides** et aux **textures cohérentes avec l'univers**. Pas d
 
 ## 2. Direction artistique
 
-**À DÉCIDER** une fois le genre choisi. À remplir ici :
+**Une ruine industrielle reprise par une intelligence froide.** Validée par Delixima le 2026-12-23 ; la fusion de la PR
+vaut accord de Nathalie. Planche complète : `docs/direction-artistique/planche.png`.
 
-- Palette (codes hex) :
-- Style (pixel art, low poly, peint, cel-shading…) :
-- Résolution / densité de pixels de référence :
-- Typographies :
-- Références visuelles (liens) :
-- Ambiance sonore :
+- **Style : réaliste stylisé.** Volumes simples, matières crédibles, peu de détails, tous lisibles depuis la caméra haute.
+- **Règle centrale** : ce que l'IA contrôle devient propre, aligné et éclairé de son blanc froid ; ce qui lui échappe reste
+  rouillé, de travers et chaud. La carte raconte l'histoire.
+- **Palette** :
 
-Tant que ce n'est pas rempli, **aucun asset définitif** n'est produit (prototypes gris acceptés).
+| Couleur | Hex | Usage |
+|---|---|---|
+| Béton | `#8C8A84` | sols, murs, socles |
+| Ombre | `#22262A` | creux, fonds, base de l'interface |
+| Rouille | `#8E4A2A` | ce que l'IA ne tient pas encore |
+| Lampe au sodium | `#E39B3B` | vieilles lampes, côté humain |
+| Verre | `#7FA6A1` | verrières et cadrans, dépolis ou fêlés |
+| Ciel de brume | `#B9BDB8` | brouillard, lointains, texte secondaire |
+| Signal de l'IA | `#E8F1EA` | **réservé à l'IA** : lampes, liserés, messages |
+| Cuivre | `#B06A3E` | câbles |
+| Acier | `#747A7A` | structures, rails, conduites |
+| Tôle peinte | `#66776E` | carrosserie des machines |
+| Caoutchouc | `#2F302F` | tapis des convoyeurs, joints |
+| Braise | `#F0762B` | bouche des fonderies, rien d'autre |
+
+- **Vue réseau** : décor en gris sombre, seuls les câbles sont colorés. Toujours une forme en plus de la couleur :
+  actif `#A9D9B4` (chevrons serrés et rapides), ralenti `#DB912E` (trait haché, blocs lents), coupé `#D0492F` (trait rompu, croix).
+- **Matières** : béton taché, acier rouillé, tôle peinte écaillée, verre dépoli et fêlé, cuivre, caoutchouc nervuré.
+  La rouille coule vers le bas, la poussière se dépose sur le dessus.
+- **Typographies** (licence OFL) : Barlow Condensed (titres, plaques), Atkinson Hyperlegible Next (interface),
+  Atkinson Hyperlegible Mono (voix de l'IA, en texte seul).
+- **Références de style**, une idée chacune, jamais un décor copié :
+  [Frostpunk](https://www.pcgamer.com/heres-some-chilly-frostpunk-concept-art) (vue haute, lumière chaude contre monde froid),
+  [Dishonored 2](https://www.journaldugeek.com/dossier/dossier-dishonored-2-direction-artistique/) (matières simplifiées, silhouettes fortes),
+  [INSIDE](https://blog.playdead.com/articles/the_lighting_of_inside/lighting_of_inside.html) (brume, vides, lumière qui guide).
+- **Interdits** : néon violet, cyan ou halo partout, matériau par défaut, police par défaut, emoji en icône.
+- **Densité de texture** : à fixer avec le premier modèle de machine.
+- **Ambiance sonore** : à décider (piste : bourdonnement rythmé quand l'usine tourne, silence d'une zone coupée).
+
+**Aucun asset définitif** avant la fusion de cette section dans `main` (prototypes gris acceptés).
 
 ## 3. Qui fait quoi (répartition par défaut, modifiable)
 
