@@ -25,6 +25,8 @@ const TEXT_SCHEMA: Dictionary = {
 const SAVE_SCHEMA: Dictionary = {
 	"objective": TYPE_FLOAT,
 	"unlocked": {JsonFile.ANY: TYPE_STRING},
+	"delivered_before": {JsonFile.ANY: TYPE_FLOAT},
+	"shared_before": {JsonFile.ANY: TYPE_FLOAT},
 }
 ## L'histoire n'a pas besoin d'être vérifiée à chaque tick.
 const CHECK_PERIOD_TICKS: int = 5
@@ -46,6 +48,10 @@ var _mistrust: MistrustSystem
 var _blackout: BlackoutSystem
 var _village: VillageSystem
 var _union: UnionSystem
+var _militia: MilitiaSystem
+# Livraisons déjà faites à l'ouverture du chapitre.
+var _delivered_before: Dictionary = {}
+var _shared_before: Dictionary = {}
 var _entries: Dictionary[StringName, StoryEntry] = {}
 var _messages: Array[Objective] = []
 # Fins possibles, de la méfiance la plus basse à la plus haute : [identifiant, méfiance maximale].
@@ -57,11 +63,17 @@ var _measures: Dictionary[StringName, Callable] = {
 	&"linked": _count_linked,
 	&"delivered": func(item: StringName) -> float: return _factory.delivered.get(item, 0),
 	&"shared": func(item: StringName) -> float: return _factory.shared.get(item, 0),
+	&"delivered_here": func(item: StringName) -> float: return _factory.delivered.get(item, 0) - _delivered_before.get(String(item), 0.0),
+	&"shared_here": func(item: StringName) -> float: return _factory.shared.get(item, 0) - _shared_before.get(String(item), 0.0),
 	&"houses": func(_item: StringName) -> float: return _village.count_served(),
 	&"outages": func(_item: StringName) -> float: return _village.outages,
 	&"agreement": func(_item: StringName) -> float: return float(_union.is_signed),
 	&"broken_agreements": func(_item: StringName) -> float: return _union.broken_agreements,
 	&"strikes": func(_item: StringName) -> float: return _union.strikes,
+	&"assaults": func(_item: StringName) -> float: return _militia.assaults,
+	&"quiet_shifts": func(_item: StringName) -> float: return _militia.quiet_shifts,
+	&"shifts": func(_item: StringName) -> float: return _militia.count_shifts(),
+	&"shots": func(_item: StringName) -> float: return _militia.shots,
 	&"humans": func(_item: StringName) -> float: return _factory.count_operators(Building.HUMAN),
 	&"robots": func(_item: StringName) -> float: return _factory.count_operators(Building.ROBOT),
 	&"all_robots": _count_robots_if_alone,
@@ -76,13 +88,14 @@ var _measures: Dictionary[StringName, Callable] = {
 
 ## `chapters` : les chapitres jusqu'à celui en cours. Les précédents ne donnent que leurs textes déjà lus.
 func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSystem, blackout: BlackoutSystem,
-		village: VillageSystem, union: UnionSystem, chapters: Array[Chapter]) -> void:
+		village: VillageSystem, union: UnionSystem, militia: MilitiaSystem, chapters: Array[Chapter]) -> void:
 	_factory = factory
 	_network = network
 	_mistrust = mistrust
 	_blackout = blackout
 	_village = village
 	_union = union
+	_militia = militia
 	var values: Dictionary = {}
 	var texts: Dictionary = {}
 	for chapter: Chapter in chapters:
@@ -191,11 +204,15 @@ func save_state() -> Dictionary:
 	return {
 		"objective": _index,
 		"unlocked": unlocked.map(func(entry: StoryEntry) -> String: return entry.id),
+		"delivered_before": _delivered_before,
+		"shared_before": _shared_before,
 	}
 
 
 func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 	_index = int(values["objective"])
+	_delivered_before = values["delivered_before"]
+	_shared_before = values["shared_before"]
 	if _index < 0 or _index > objectives.size():
 		load_errors.append("objectif inconnu")
 		return
@@ -262,7 +279,7 @@ func _read_condition(source: Dictionary) -> Objective:
 		errors.append("story.json : mesure inconnue « %s »" % objective.goal)
 	if objective.goal == &"linked":
 		_check_building(objective.item)
-	if objective.goal in [&"delivered", &"shared"] and not _factory.catalog.prices.has(objective.item):
+	if objective.goal in [&"delivered", &"shared", &"delivered_here", &"shared_here"] and not _factory.catalog.prices.has(objective.item):
 		errors.append("story.json : ressource inconnue « %s »" % objective.item)
 	return objective
 

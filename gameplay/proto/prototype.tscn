@@ -14,6 +14,7 @@
 [ext_resource type="Resource" path="res://visuels/effets/effects_feel.tres" id="12"]
 
 [ext_resource type="Script" path="res://visuels/personnages/figures_view.gd" id="figures"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_militia_view.gd" id="militia_view"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_story_view.gd" id="story_view"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_menu.gd" id="menu"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_village_view.gd" id="village_view"]
@@ -78,6 +79,9 @@ script = ExtResource("7")
 [node name="Figures" type="Node3D" parent="."]
 script = ExtResource("figures")
 effects_feel = ExtResource("12")
+
+[node name="MilitiaView" type="Node3D" parent="."]
+script = ExtResource("militia_view")
 
 [node name="LogicView" type="Node3D" parent="."]
 script = ExtResource("9")

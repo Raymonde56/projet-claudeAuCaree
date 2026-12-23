@@ -3,6 +3,8 @@ extends TestCase
 
 const TICK: float = 0.1
 const LIMIT_SECONDS: float = 900.0
+## Un joueur attentif répare ce que les habitants cassent, sans être à la seconde.
+const REPAIR_TICKS: int = 100
 const PATH: String = "user://test_village.json"
 
 var _config: SimulationConfig = SimulationConfig.load_from_file()
@@ -72,6 +74,8 @@ func _finish(id: StringName) -> void:
 	for i: int in roundi(LIMIT_SECONDS / TICK):
 		if _game.story.is_finished() or _game.story.get_objective().id != id:
 			return
+		if i % REPAIR_TICKS == 0:
+			_repair_everything()
 		_game.simulation.advance(TICK)
 	check(false, "objectif jamais atteint : %s (%.0f)" % [id, _game.story.get_progress()])
 
@@ -133,7 +137,7 @@ func test_second_chapter_can_be_finished() -> void:
 	_finish(&"village_circuits")
 	check(_game.story.is_finished(), "chapitre terminé")
 	check_equal(_game.story.unlocked.back().type, StoryEntry.ENDING, "la fin est le dernier texte")
-	check_equal(_factory.locked.keys(), [&"workshop"] as Array[StringName], "il ne manque que le chapitre 3")
+	check_equal(_factory.locked.keys(), [&"workshop", &"pylon"] as Array[StringName], "il ne manque que les chapitres suivants")
 
 
 func _wait_credits(amount: int) -> void:
@@ -146,6 +150,9 @@ func _wait_credits(amount: int) -> void:
 func _repair_everything() -> void:
 	for link: NetworkLink in _game.network.links.values():
 		_game.network.repair_link(link.id)
+	for building: Building in _factory.buildings.values():
+		if building.is_broken():
+			_factory.repair_building(building.id)
 
 
 func test_house_calms_then_outage_worries() -> void:
@@ -155,9 +162,9 @@ func test_house_calms_then_outage_worries() -> void:
 	_run(1.0)
 	check_equal(_game.village.count_served(), 2, "deux maisons à portée")
 	_game.mistrust.scar = 0.0
-	_game.mistrust.value = 15.0
+	_game.mistrust.value = 45.0
 	_game.village.step(1, 60.0)
-	check(absf(_game.mistrust.value - 14.5) < 0.001, "0,25 %% par maison et par minute (%.3f)" % _game.mistrust.value)
+	check(absf(_game.mistrust.value - 44.5) < 0.001, "0,25 %% par maison et par minute (%.3f)" % _game.mistrust.value)
 	for link: NetworkLink in _game.network.links.values():
 		if link.from.cell == Vector2i(27, 3) and link.to.type.id == NetworkSystem.CORE or link.from.cell == Vector2i(21, 3):
 			_game.network.cut_link(link.id)
@@ -207,6 +214,16 @@ func test_market_pays_half_and_calms() -> void:
 	check_equal(_factory.shared[&"plate"], 1, "livraison au village comptée")
 
 
+func test_too_many_gifts_become_a_habit() -> void:
+	_open_village()
+	_game.mistrust.scar = 0.0
+	_game.mistrust.value = 50.0
+	for i: int in 30:
+		_factory._deliver(_factory.get_building_at(Vector2i(30, 7)), &"plate")
+	check(absf(_game.mistrust.value - 46.0) < 0.001, "dix cadeaux rassurent, pas trente (%.2f)" % _game.mistrust.value)
+	check_equal(_factory.shared[&"plate"], 30, "tous comptent pour les objectifs")
+
+
 func test_deposits_are_not_interchangeable() -> void:
 	_open_village()
 	_factory.locked.clear()
@@ -243,6 +260,9 @@ func test_first_version_saves_are_upgraded() -> void:
 	values.erase("chapter")
 	values.erase("village")
 	values.erase("union")
+	values.erase("militia")
+	values["story"].erase("delivered_before")
+	values["story"].erase("shared_before")
 	values["factory"].erase("shared")
 	values["version"] = 1
 	var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)

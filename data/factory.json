@@ -60,6 +60,10 @@
 			"kind": "network",
 			"cost": 50
 		},
+		"pylon": {
+			"kind": "network",
+			"cost": 120
+		},
 		"counter": {
 			"kind": "network",
 			"cost": 20
@@ -94,6 +98,11 @@
 			"buildable": false
 		},
 		"hall": {
+			"kind": "network",
+			"cost": 0,
+			"buildable": false
+		},
+		"barracks": {
 			"kind": "network",
 			"cost": 0,
 			"buildable": false

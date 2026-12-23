@@ -1,6 +1,9 @@
 {
 	"calm_per_house_minute": -0.25,
+	"calming_houses": 8,
 	"outage_grace_seconds": 15.0,
 	"outage_mistrust": 2.0,
-	"shared_mistrust": -0.4
+	"shared_mistrust": -0.4,
+	"goodwill_maximum": 10,
+	"goodwill_per_minute": 6
 }

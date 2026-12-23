@@ -1,0 +1,33 @@
+{
+	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "drill", "assembler", "workshop"],
+	"objectives": [
+		{"id": "city_window", "goal": "houses", "item": "", "amount": 15, "unlocks": ["pylon"]},
+		{"id": "first_shift", "goal": "shifts", "item": "", "amount": 1, "unlocks": []},
+		{"id": "city_gifts", "goal": "shared_here", "item": "module", "amount": 10, "unlocks": []},
+		{"id": "city_street", "goal": "houses", "item": "", "amount": 19, "unlocks": []},
+		{"id": "fourth_shift", "goal": "shifts", "item": "", "amount": 4, "unlocks": []},
+		{"id": "whole_city", "goal": "houses", "item": "", "amount": 24, "unlocks": []},
+		{"id": "city_modules", "goal": "delivered_here", "item": "module", "amount": 60, "unlocks": []}
+	],
+	"messages": [
+		{"id": "open_hill", "goal": "always", "item": "", "amount": 1},
+		{"id": "first_assault", "goal": "assaults", "item": "", "amount": 1},
+		{"id": "first_quiet", "goal": "quiet_shifts", "item": "", "amount": 1},
+		{"id": "first_shot", "goal": "shots", "item": "", "amount": 1},
+		{"id": "fifth_assault", "goal": "assaults", "item": "", "amount": 5},
+		{"id": "city_mistrust_60", "goal": "mistrust", "item": "", "amount": 60},
+		{"id": "city_mistrust_85", "goal": "mistrust", "item": "", "amount": 85}
+	],
+	"journals": [
+		{"id": "journal_council", "cell": [61, 5]},
+		{"id": "journal_recruit", "cell": [67, 14]},
+		{"id": "journal_shift", "cell": [46, 16]},
+		{"id": "journal_cellar", "cell": [74, 6]}
+	],
+	"journal_range": 3.5,
+	"endings": [
+		{"id": "city_trusted", "below": 30},
+		{"id": "city_watched", "below": 60},
+		{"id": "city_feared", "below": 101}
+	]
+}

@@ -5,7 +5,7 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 3
+const VERSION: int = 4
 const DEFAULT_PATH: String = "user://partie.json"
 const BACKUP_SUFFIX: String = ".ancienne"
 const TEMP_SUFFIX: String = ".tmp"
@@ -56,6 +56,14 @@ static func _upgrade(values: Dictionary) -> void:
 	# Version 3 : syndicat.
 	if int(values["version"]) < 3:
 		values["union"] = UnionSystem.EMPTY_SAVE.duplicate()
+	# Version 4 : milice, et livraisons comptées depuis le début du chapitre.
+	if int(values["version"]) < 4:
+		values["militia"] = MilitiaSystem.EMPTY_SAVE.duplicate(true)
+		if values.get("story") is Dictionary:
+			values["story"]["delivered_before"] = {}
+			values["story"]["shared_before"] = {}
+		if values.get("village") is Dictionary:
+			values["village"]["goodwill"] = 0.0
 
 
 static func remove(path: String = DEFAULT_PATH) -> void:

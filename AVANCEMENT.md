@@ -25,16 +25,29 @@
 | 2026-12-23 | L'IA s'exprime en texte seul (à valider par Delixima, Issue #6) | Nathalie |
 | 2026-12-23 | Vue réseau : un câble intact mais privé du noyau s'affiche en points gris immobiles | Delixima |
 | 2026-12-23 | Chapitre 2 : la même carte s'agrandit sur un premier village, l'usine reste en place | Nathalie |
+| 2026-12-23 | Enchaîner les étapes sans attendre un feu vert entre deux ; chapitre 4 : la ville et sa milice | Nathalie (ordre), Claude A (règles) |
 | 2026-12-23 | Chapitre 3 : un syndicat qui négocie (grèves, accord, atelier réservé aux ouvriers) | Nathalie |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
 ## Prochaines étapes
 
-1. Rôle B : modèles `house`, `market`, `drill`, `assembler`, `silicon`, `circuit` (Issue #45), `hall`, `workshop`, `module` (Issue #52), interface définitive (écrans provisoires de `gameplay/proto/`), personnages animés.
+1. Rôle B : modèles `house`, `market`, `drill`, `assembler`, `silicon`, `circuit` (Issue #45), `barracks`, `pylon`, `militiaman` (Issue #57), `hall`, `workshop`, `module` (Issue #52), interface définitive (écrans provisoires de `gameplay/proto/`), personnages animés.
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis la ville.
 
 ## Journal
+
+### 2026-12-23 — Claude A (chapitre 4, la ville et sa milice, Issue #57)
+- La carte passe à 76 × 20 cases : une ville de 10 maisons, son marché, une caserne, et des friches au sud avec de nouveaux gisements.
+- Relève de la milice toutes les 50 à 100 s : sous 30 % de méfiance, elle passe ; au-dessus, assaut annoncé 20 s avant, puis 2 à 6 miliciens
+  cassent ce qui est le plus proche. Repasser sous 30 % pendant l'annonce les retient.
+- Pylône (`P`) : repousse la milice à portée. Il consomme 4 d'énergie, et chaque décharge inquiète la ville.
+- Rééquilibrage de la méfiance : chaque nouveau chapitre la relève (+8, +12, +30), les robots l'augmentent un peu chaque minute, la lumière et les
+  livraisons ne la font plus passer sous 18 %, et les cadeaux trop fréquents ne rassurent plus. Au chapitre 3, elle reste entre 20 et 70 % au
+  lieu de 12 % dans la partie jouée par les tests.
+- Sauvegarde en version 4, les précédentes se reprennent. Touche d'essai `O` : appeler la milice.
+- Contient la PR #55 (personnages animés), sur laquelle les miliciens s'appuient.
+- Fichiers du rôle B touchés : `ui/` (noms, menu circulaire, alerte de la milice, aide, icône provisoire) et `AWAITED_MODELS`.
 
 ### 2026-12-23 — Claude A (chapitre 3, la maison du syndicat, Issue #52)
 - La carte s'agrandit à 56 cases : une cité ouvrière de 6 maisons, un second marché, la maison du syndicat.
@@ -55,11 +68,6 @@
 - Provisoire : volumes gris de `gameplay/proto/proto_village_view.gd`, remplacés un par un dès que le modèle du même nom existe.
 - Fichiers du rôle B touchés : `tests/test_machines_view.gd` (liste `AWAITED_MODELS`, à vider au fil des modèles livrés) et `ui/` (maisons éclairées
   sous le bandeau, foreuse et assembleur dans le menu circulaire, avec deux icônes provisoires).
-
-1. Rôle B : interface définitive (écrans provisoires de `gameplay/proto/`), jour qui passe, audio.
-2. Rôle A : équilibrer le chapitre après des essais de vraies personnes, puis la zone suivante.
-
-## Journal
 
 ### 2026-12-23 — Claude B (personnages animés, Issues #50 et #51)
 - `visuels/personnages/` : ouvriers, robots, techniciens et saboteurs. Un appel de dessin par modèle ; la carte graphique anime,
