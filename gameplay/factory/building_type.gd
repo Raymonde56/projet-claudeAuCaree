@@ -2,7 +2,7 @@ class_name BuildingType
 extends RefCounted
 ## Description d'un type de bâtiment, lue dans data/factory.json.
 
-## NETWORK : noyau, relais, générateur ; sans rôle dans la production.
+## NETWORK : noyau, relais, générateur, projecteur ; sans rôle dans la production.
 enum Kind { MACHINE, CONVEYOR, DELIVERY, NETWORK }
 
 const KINDS: Dictionary[String, Kind] = {

@@ -15,6 +15,7 @@ const TYPE_COLORS: Dictionary[StringName, Color] = {
 	&"delivery": Color(0.42, 0.5, 0.45),
 	&"relay": Color(0.46, 0.4, 0.3),
 	&"generator": Color(0.4, 0.42, 0.34),
+	&"floodlight": Color(0.36, 0.37, 0.4),
 	&"core": Color(0.82, 0.85, 0.83),
 }
 const HUMAN_COLOR: Color = Color(0.82, 0.58, 0.3)
@@ -135,6 +136,10 @@ func _make_building(type_id: StringName) -> Node3D:
 		&"generator":
 			body.add_child(_make_mesh(_box(0.85, 0.4, 0.6), color, Vector3(0, 0.2, 0)))
 			body.add_child(_make_mesh(_cylinder(0.22, 0.35), color.lightened(0.2), Vector3(0, 0.55, 0)))
+		&"floodlight":
+			body.add_child(_make_mesh(_box(0.4, 0.1, 0.4), color, Vector3(0, 0.05, 0)))
+			body.add_child(_make_mesh(_cylinder(0.05, 1.3), color, Vector3(0, 0.65, 0)))
+			body.add_child(_make_mesh(_box(0.5, 0.22, 0.3), color.lightened(0.6), Vector3(0, 1.35, 0)))
 		&"core":
 			body.add_child(_make_mesh(_box(0.9, 0.15, 0.9), color.darkened(0.5), Vector3(0, 0.075, 0)))
 			body.add_child(_make_mesh(_box(0.45, 1.3, 0.45), color, Vector3(0, 0.75, 0)))

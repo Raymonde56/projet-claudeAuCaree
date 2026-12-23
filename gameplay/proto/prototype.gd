@@ -13,6 +13,7 @@ const BUILD_ACTIONS: Dictionary[StringName, StringName] = {
 	&"relay": &"build_relay",
 	&"generator": &"build_generator",
 	CABLE: &"build_cable",
+	&"floodlight": &"build_floodlight",
 }
 const THRESHOLD_MESSAGES: Dictionary[int, String] = {
 	20: "Les habitants commencent à parler de l'usine.",
@@ -31,6 +32,7 @@ const NO_CELL: Vector2i = Vector2i(-1, -1)
 @onready var _factory: FactorySystem = SimulationRunner.factory
 @onready var _mistrust: MistrustSystem = SimulationRunner.mistrust
 @onready var _network: NetworkSystem = SimulationRunner.network
+@onready var _sabotage: SabotageSystem = SimulationRunner.sabotage
 var _tool: StringName = &""
 var _rotation: int = 0
 var _last_drag_cell: Vector2i = NO_CELL
@@ -39,6 +41,7 @@ var _cable_start: Building = null
 
 @onready var _view: Node3D = $View
 @onready var _network_view: Node3D = $NetworkView
+@onready var _humans_view: Node3D = $HumansView
 @onready var _camera: Node3D = $CameraPivot
 @onready var _hud: CanvasLayer = $Hud
 
@@ -51,10 +54,14 @@ func _ready() -> void:
 		return
 	_view.setup(_factory)
 	_network_view.setup(_network)
+	_humans_view.setup(_sabotage, _factory, _network)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS)
 	_hud.tool_chosen.connect(_choose_tool)
 	_camera.setup(Vector3(_factory.zone.size.x - 1, 0, _factory.zone.size.y - 1) / 2.0)
 	Events.mistrust_threshold_crossed.connect(_on_threshold_crossed)
+	Events.human_action_started.connect(_on_human_action_started)
+	Events.network_link_changed.connect(_on_link_changed)
+	_sabotage.saboteur_spotted.connect(_hud.show_message.bind("Un saboteur a fui la lumière. Il racontera ce qu'il a vu."))
 	if "--demo" in OS.get_cmdline_user_args():
 		_build_demo()
 
@@ -62,6 +69,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_view.refresh(_simulation.get_interpolation())
 	_network_view.refresh(delta, _simulation.speed)
+	_humans_view.refresh(_simulation.get_interpolation())
 	_hud.show_energy(_network)
 	_hud.show_status(_factory, _mistrust, _simulation.speed)
 	_update_cursor()
@@ -83,8 +91,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_operator(cell)
 	elif event.is_action_pressed("toggle_network_view"):
 		_toggle_network_view()
-	elif event.is_action_pressed("debug_cut_cable"):
-		_cut_cable()
+	elif event.is_action_pressed("debug_saboteur"):
+		_call_saboteur()
 	elif event.is_action_pressed("cancel_tool"):
 		_choose_tool(&"")
 	elif event.is_action_pressed("toggle_pause"):
@@ -127,7 +135,8 @@ func _update_cursor() -> void:
 	var state: StringName = _factory.check_placement(_tool, cell)
 	_view.show_preview(_tool, cell, _rotation, state == FactorySystem.VALID)
 	var target: Building = _network.find_link_target(_tool, cell)
-	_network_view.show_guide(cell, target, _network.get_range(_tool))
+	var reach: float = _sabotage.light_range if _tool == SabotageSystem.FLOODLIGHT else _network.get_range(_tool)
+	_network_view.show_guide(cell, target, reach)
 	if state == FactorySystem.VALID and _network.is_node(_tool) and target == null:
 		state = &"unlinked"
 	_hud.show_hint(_hud.REASONS[state])
@@ -231,8 +240,11 @@ func _guide_cable(building: Building) -> String:
 
 func _use_cable(cell: Vector2i) -> void:
 	var building: Building = _factory.get_building_at(cell)
+	# Un convoyeur ne se câble pas : le clic vise le câble qui passe au-dessus.
+	if building != null and not _network.is_node(building.type.id):
+		building = null
 	if building != null and _cable_start == null:
-		_cable_start = building if _network.is_node(building.type.id) else null
+		_cable_start = building
 	elif building != null:
 		_network.add_link(_cable_start, building)
 		_cable_start = null
@@ -243,12 +255,9 @@ func _use_cable(cell: Vector2i) -> void:
 			_network.repair_link(link.id)
 
 
-func _cut_cable() -> void:
-	var link: NetworkLink = _network_view.find_link_near(_get_cable_point())
-	if link == null:
-		_hud.show_message("Place la souris sur un câble pour le couper.")
-	else:
-		_network.cut_link(link.id)
+func _call_saboteur() -> void:
+	if _sabotage.send_saboteur() == null:
+		_hud.show_message("Aucun câble à couper.")
 
 
 # Point sous la souris, à la hauteur des câbles.
@@ -287,6 +296,15 @@ func _on_threshold_crossed(threshold: float, rising: bool) -> void:
 		_hud.show_message(THRESHOLD_MESSAGES[int(threshold)])
 
 
+func _on_human_action_started(_type: StringName, _cell: Vector2i) -> void:
+	_hud.show_message("Un habitant s'approche des câbles.")
+
+
+func _on_link_changed(_id: int, state: StringName) -> void:
+	if state == NetworkLink.CUT:
+		_hud.show_message("Un câble a été coupé : répare-le avec l'outil câble (%d crédits)." % _network.repair_cost)
+
+
 func _build_demo() -> void:
 	_factory.credits += 1000
 	_factory.place(&"relay", Vector2i(7, 2), 0)
@@ -300,7 +318,9 @@ func _build_demo() -> void:
 	_factory.place(&"extractor", Vector2i(3, 9), 0)
 	_place_line(Vector2i(4, 9), 5, 0)
 	_place_line(Vector2i(9, 9), 5, 3)
-	_factory.set_operator(_factory.get_building_at(Vector2i(9, 4)).id, Building.ROBOT)
+	_factory.place(&"floodlight", Vector2i(8, 6), 0)
+	for cell: Vector2i in [Vector2i(9, 4), Vector2i(3, 4)]:
+		_factory.set_operator(_factory.get_building_at(cell).id, Building.ROBOT)
 
 
 func _place_line(from: Vector2i, count: int, rotation_steps: int) -> void:

@@ -18,6 +18,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"generator": "Générateur",
 	&"core": "Noyau de l'IA",
 	&"cable": "Câble",
+	&"floodlight": "Projecteur",
 	&"metal": "métal",
 	&"plate": "plaques",
 }
@@ -82,11 +83,11 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	_hint = _add_label(bottom)
 	var help: Label = _add_label(bottom)
 	help.modulate.a = 0.75
-	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom   %s : vue réseau   %s : simuler un sabotage" % [
+	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom   %s : vue réseau   %s : appeler un saboteur" % [
 			_key(&"build_rotate"), _key(&"toggle_operator"), _key(&"toggle_pause"), _key(&"cycle_speed"),
 			_key(&"camera_forward"), _key(&"camera_left"), _key(&"camera_back"), _key(&"camera_right"),
 			_key(&"camera_rotate_left"), _key(&"camera_rotate_right"),
-			_key(&"toggle_network_view"), _key(&"debug_cut_cable")]
+			_key(&"toggle_network_view"), _key(&"debug_saboteur")]
 
 
 func _process(delta: float) -> void:
