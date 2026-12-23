@@ -1,0 +1,7 @@
+{
+	"wire_range": 8.0,
+	"sources": {
+		"counter": {"settings": [2, 5, 10, 20, 40], "default": 1},
+		"timer": {"settings": [2, 5, 10, 20, 40], "default": 1}
+	}
+}

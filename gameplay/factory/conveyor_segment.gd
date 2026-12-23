@@ -101,7 +101,7 @@ func get_path_point(position: float) -> Vector2:
 	var index: int = clampi(floori(position / CELL_UNITS), 0, conveyors.size() - 1)
 	var conveyor: Building = conveyors[index]
 	var from_center: float = position / CELL_UNITS - index - 0.5
-	var direction: Vector2i = conveyor.get_direction()
+	var direction: Vector2i = conveyor.get_exit_direction()
 	if from_center < 0.0:
 		direction = _get_entry_direction(index)
 	return Vector2(conveyor.cell) + Vector2(direction) * from_center
@@ -111,7 +111,7 @@ func _get_entry_direction(index: int) -> Vector2i:
 	if index > 0:
 		return conveyors[index - 1].get_direction()
 	if conveyors[0].feeders.size() == 1:
-		return conveyors[0].feeders[0].get_direction()
+		return conveyors[0].feeders[0].get_exit_direction()
 	return conveyors[0].get_direction()
 
 

@@ -19,6 +19,10 @@
 | `network_energy_changed` | A | B (jauge, bourdonnement) | énergie produite, énergie consommée | émis |
 | `zone_power_changed` | A | B (lampes qui s'éteignent, silence) | zone, alimentée ou non | proposé |
 | `delivery_completed` | A | B (retour visuel, son) | id du point, ressource, quantité | émis |
+| `gate_state_changed` | A | B (battant de la porte, son) | id, état (`open`, `closed`, `diverted` = à droite) | émis |
+| `logic_signal_changed` | A | B (voyant, impulsion sur le fil) | id du compteur ou de la minuterie, actif ou non | émis |
+| `logic_wire_changed` | A | B (fil de signal) | id de la porte, id de la source (0 : plus de fil) | émis |
+| `logic_setting_changed` | A | B (affichage du réglage) | id du bloc, seuil en items ou durée en secondes | émis |
 | `mistrust_changed` | A | B (jauge, musique) | `global` (villages plus tard), ancienne et nouvelle valeur en % | émis ; part définitive dans `MistrustSystem.scar` |
 | `mistrust_threshold_crossed` | A | B (alerte, ambiance) | seuil (20, 60, 85), vrai si la méfiance monte | émis |
 | `human_action_started` | A | B (alerte) | type (`sabotage` ; coupure et infiltration plus tard), cellule d'entrée | émis quand un saboteur entre dans la zone |
@@ -45,3 +49,8 @@ Appeler `network.update_network()` avant de lire. Exemple : `gameplay/proto/prot
 Pour les saboteurs : `SimulationRunner.sabotage.saboteurs` (`id`, `state`, `cut_left`) et
 `saboteur.get_position(interpolation)`, en cellules. Projecteurs : bâtiments `floodlight`, allumés si
 `network.is_online(bâtiment)`, portée `sabotage.light_range`. Exemple : `gameplay/proto/proto_humans_view.gd`.
+
+Pour la logique : `SimulationRunner.logic.sources` (compteurs et minuteries : `active`, `get_setting()`), `get_count(source)`
+et `wires` (porte -> source). Une porte (`building.is_gate()`) transporte ses items dans un segment d'une cellule : elle
+apparaît donc dans `factory.segments`. Pour savoir par où sortent les items d'un bâtiment, lire
+`get_exit_direction()` et non `rotation_steps` : une porte déviée sort à sa droite. Exemple : `gameplay/proto/proto_logic_view.gd`.

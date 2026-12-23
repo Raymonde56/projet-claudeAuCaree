@@ -16,6 +16,9 @@ const TYPE_COLORS: Dictionary[StringName, Color] = {
 	&"relay": Color(0.46, 0.4, 0.3),
 	&"generator": Color(0.4, 0.42, 0.34),
 	&"floodlight": Color(0.36, 0.37, 0.4),
+	&"counter": Color(0.34, 0.4, 0.42),
+	&"timer": Color(0.42, 0.37, 0.4),
+	&"gate": Color(0.33, 0.33, 0.32),
 	&"core": Color(0.82, 0.85, 0.83),
 }
 const HUMAN_COLOR: Color = Color(0.82, 0.58, 0.3)
@@ -116,7 +119,7 @@ func _make_building(type_id: StringName) -> Node3D:
 	body.name = "Body"
 	root.add_child(body)
 	match type_id:
-		&"conveyor":
+		&"conveyor", &"gate":
 			body.add_child(_make_mesh(_box(1.0, 0.2, 0.7), color, Vector3(0, 0.1, 0)))
 			root.add_child(_make_arrow(Vector3(0.1, 0.205, 0), color.lightened(0.25)))
 		&"extractor":
@@ -136,6 +139,10 @@ func _make_building(type_id: StringName) -> Node3D:
 		&"generator":
 			body.add_child(_make_mesh(_box(0.85, 0.4, 0.6), color, Vector3(0, 0.2, 0)))
 			body.add_child(_make_mesh(_cylinder(0.22, 0.35), color.lightened(0.2), Vector3(0, 0.55, 0)))
+		&"counter", &"timer":
+			body.add_child(_make_mesh(_box(0.6, 0.45, 0.6), color, Vector3(0, 0.225, 0)))
+			if type_id == &"counter":
+				root.add_child(_make_arrow(Vector3(0.42, 0.06, 0), color.lightened(0.5)))
 		&"floodlight":
 			body.add_child(_make_mesh(_box(0.4, 0.1, 0.4), color, Vector3(0, 0.05, 0)))
 			body.add_child(_make_mesh(_cylinder(0.05, 1.3), color, Vector3(0, 0.65, 0)))

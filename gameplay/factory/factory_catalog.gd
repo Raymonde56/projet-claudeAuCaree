@@ -14,7 +14,9 @@ const SCHEMA: Dictionary = {
 	"buildings": {JsonFile.ANY: {"kind": TYPE_STRING, "cost": TYPE_FLOAT}},
 }
 ## Bâtiments que le jeu propose toujours : ils doivent exister dans le fichier.
-const REQUIRED_BUILDINGS: Array[StringName] = [&"extractor", &"smelter", &"conveyor", &"relay", &"generator", &"floodlight"]
+const REQUIRED_BUILDINGS: Array[StringName] = [
+	&"extractor", &"smelter", &"conveyor", &"relay", &"generator", &"floodlight", &"gate", &"counter", &"timer",
+]
 const RECIPE_SCHEMA: Dictionary = {
 	"inputs": {JsonFile.ANY: TYPE_FLOAT},
 	"outputs": {JsonFile.ANY: TYPE_FLOAT},

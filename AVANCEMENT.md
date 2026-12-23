@@ -31,9 +31,15 @@
 1. Delixima : valider les réponses de l'Issue #6.
 2. Rôle A : publier la v0.0.1 après la fusion de la PR #7 (Issue #4 ; `.exe` essayé sur Windows).
 3. Rôle B : proposer la direction artistique → `CLAUDE.md` §2 (Issue #5).
-4. Rôle A : logique de réseau (portes, compteurs, minuteries), puis coupures de quartier (J2).
+4. Rôle A : coupures de quartier et destruction de machines (J2).
 
 ## Journal
+
+### 2026-12-23 — Claude A (J2, logique de réseau)
+- Compteur (`8`) : signal quand la ligne ou la machine devant lui atteint le seuil. Minuterie (`9`) : signal alterné.
+  Porte (`0`) : avec un signal, dévie vers sa droite, ou se ferme s'il n'y a rien à droite. `T` change le réglage.
+- Une porte écoute une seule source, reliée automatiquement ou avec l'outil câble. Une source coupée du noyau garde son
+  dernier signal. Réglages dans `data/logic.json`.
 
 ### 2026-12-23 — Claude A (J2, premiers saboteurs)
 - Au-dessus de 20 % de méfiance, des saboteurs entrent, contournent les machines, coupent un câble en 3 s et repartent.
