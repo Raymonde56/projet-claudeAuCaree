@@ -37,6 +37,9 @@
 | `pylon_fired` | A | B (arc électrique, son) | id du pylône, id du milicien touché | émis |
 | `offensive_phase_changed` | A | B (lumière, tocsin) | `idle`, `warning` (vague annoncée), `wave` | émis ; dernier chapitre |
 | `offensive_wave_ended` | A | B (alerte, son) | vrai si le noyau a tenu | émis |
+| `order_phase_changed` | A | B (marché, son) | `pause`, `offered` (demande proposée), `accepted` | émis dès qu'un marché est sur la carte |
+| `order_finished` | A | B (livraison fêtée ou déception) | identifiant de la commande, tenue ou manquée | émis |
+| `upgrade_bought` | A | B (noyau qui change, son) | identifiant de l'amélioration | émis |
 | `objective_completed` | A | B (son, retour visuel) | id de l'objectif franchi | émis ; l'objectif suivant est déjà en place dans `SimulationRunner.story` |
 | `story_entry_unlocked` | A | B (lecteur de journaux, message de l'IA) | id du texte, type (`message`, `journal`, `ending` = fin du chapitre) | émis ; le texte est le dernier de `story.unlocked` |
 | `act_changed` | A | B (lumière, musique, titre) | acte | proposé |
@@ -101,6 +104,9 @@ sa place dans `RadialMenu.FAMILIES` et son icône (`ui/outils/render_icons.tscn`
 `data/mistrust.json` et attend trois seuils, un par maison à éveiller. Polices et styles de texte : `ui/theme/theme.tres`, appliqué partout.
 
 Pour le syndicat : `SimulationRunner.union` donne `is_present()`, `phase`, `time_left`, `is_signed`, `quota` et `check_agreement()`.
+
+Pour les commandes : `SimulationRunner.orders` donne `phase`, `time_left`, `offer_id`, `item`, `amount`, `get_progress()`, `get_reward()`,
+`get_text()`. Pour les améliorations du noyau : `SimulationRunner.upgrades` donne `get_offered()`, `owned` et `check_purchase()`.
 
 Pour la milice : `SimulationRunner.militia` donne `is_present()`, `phase`, `warning_left`, `squad` (`Militiaman` : `state`, `building` visé,
 `work_left`), `is_armed(pylône)`, `pylon_range` et `get_shift_left()`. Exemple : `gameplay/proto/proto_militia_view.gd`, qui emprunte

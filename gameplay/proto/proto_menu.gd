@@ -9,6 +9,7 @@ const MENU_WIDTH: float = 480.0
 const READER_SIZE: Vector2 = Vector2(860, 620)
 const DECISION_TEXT: String = "La région est éclairée, l'offensive est terminée. Personne ne décidera à ta place."
 const SECRET_HINT: String = "Au fond, une porte murée. Quelqu'un en a gardé le plan, et elle ne s'ouvre que pour une machine que presque personne ne craint."
+const UPGRADES_SIZE: Vector2 = Vector2(860, 480)
 const END_WIDTH: float = 780.0
 
 # Écran ouvert, ou null.
@@ -102,6 +103,33 @@ func open_decision() -> void:
 	if not knows_secret:
 		ProtoUi.add_label(box, SECRET_HINT, ProtoUi.TEXT_SIZE, ProtoUi.SODIUM)
 	ProtoUi.add_button(box, "Pas encore", close).grab_focus()
+
+
+## Améliorations du noyau, avec leur prix et ce que les habitants en penseront.
+func open_upgrades() -> void:
+	var upgrades: UpgradeSystem = SimulationRunner.upgrades
+	var box: VBoxContainer = _open(ProtoUi.AI_SIGNAL, READER_SIZE.x)
+	ProtoUi.add_label(box, "Améliorer le noyau", ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
+	ProtoUi.add_label(box, "Crédits : %d     Achetées : %d" % [SimulationRunner.factory.credits, upgrades.owned.size()])
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = UPGRADES_SIZE
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	var list: VBoxContainer = ProtoUi.add_box(scroll, 6)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for upgrade: Upgrade in upgrades.get_offered():
+		var state: StringName = upgrades.check_purchase(upgrade)
+		var price: String = "achetée" if state == UpgradeSystem.OWNED else "%d crédits" % upgrade.cost
+		var button: Button = ProtoUi.add_button(list, "%s   %s" % [upgrade.title, price], _buy.bind(upgrade.id))
+		button.disabled = state != UpgradeSystem.VALID
+		var opinion: String = "" if is_zero_approx(upgrade.mistrust) else "   Méfiance : %+d %%" % roundi(upgrade.mistrust)
+		ProtoUi.add_label(list, upgrade.hint + opinion).modulate.a = 0.8
+	ProtoUi.add_button(box, "Fermer", close).grab_focus()
+
+
+func _buy(id: StringName) -> void:
+	if SimulationRunner.upgrades.buy(id):
+		open_upgrades()
 
 
 func _decide(id: StringName) -> void:

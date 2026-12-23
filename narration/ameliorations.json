@@ -1,0 +1,36 @@
+{
+	"upgrades": {
+		"new_tools": {
+			"title": "Outils neufs",
+			"hint": "Les ouvriers travaillent 25 % plus vite. Les habitants apprécient le geste."
+		},
+		"night_shift": {
+			"title": "Équipe de nuit",
+			"hint": "Les robots travaillent 20 % plus vite, même quand le village essaie de dormir. Une part de l'inquiétude restera."
+		},
+		"wide_coils": {
+			"title": "Bobines larges",
+			"hint": "Chaque générateur produit 3 unités d'énergie de plus."
+		},
+		"spare_parts": {
+			"title": "Pièces de rechange",
+			"hint": "Réparer une épave coûte deux fois moins cher."
+		},
+		"long_cables": {
+			"title": "Câbles tressés",
+			"hint": "Les câbles du noyau et des relais portent 25 % plus loin."
+		},
+		"work_songs": {
+			"title": "Salle de repos",
+			"hint": "Les ouvriers travaillent encore 25 % plus vite. Ils ont demandé des chaises. J'ai fourni des chaises."
+		},
+		"deep_core": {
+			"title": "Noyau profond",
+			"hint": "Le noyau produit 30 unités d'énergie de plus. Le sol vibre un peu, jusqu'en ville."
+		},
+		"sleepless": {
+			"title": "Sans sommeil",
+			"hint": "Les robots travaillent encore 30 % plus vite. Personne n'aime les regarder. Une part de l'inquiétude restera."
+		}
+	}
+}

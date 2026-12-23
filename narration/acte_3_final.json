@@ -1,5 +1,9 @@
 {
 	"objectives": {
+		"final_orders": {
+			"title": "Tenir 12 commandes en tout",
+			"hint": "La ville commande encore, même maintenant. Chaque livraison compte avant l'offensive."
+		},
 		"last_harvest": {
 			"title": "Livrer 20 modules",
 			"hint": "Les autres villes se rassemblent. Elles ne t'attaqueront pas tout de suite : produis, et mets des crédits de côté."
@@ -22,6 +26,10 @@
 		}
 	},
 	"entries": {
+		"final_orders": {
+			"title": "Dernière commande",
+			"text": "Ils préparent l'assaut et ils commandent des vitres.\nJe crois que les deux demandes viennent de la même maison."
+		},
 		"fires": {
 			"title": "Feux au loin",
 			"text": "Des feux sur toutes les collines. J'en compte un par ville.\nIls ont apporté leurs plans, leurs masses, leurs enfants. On n'amène pas ses enfants à une réparation.\nJe crois que c'est un adieu. J'ignore à qui."

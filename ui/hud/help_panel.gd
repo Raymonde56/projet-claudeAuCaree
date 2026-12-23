@@ -12,6 +12,8 @@ const COLUMNS: Dictionary[String, Array] = {
 		[&"build_rotate", "tourner"],
 		[&"toggle_operator", "ouvrier ou robot"],
 		[&"adjust_building", "régler un bloc"],
+		[&"accept_order", "accepter une commande"],
+		[&"other_order", "autre commande"],
 		[&"cancel_tool", "ranger l'outil, menu"],
 	],
 	"Regarder": [

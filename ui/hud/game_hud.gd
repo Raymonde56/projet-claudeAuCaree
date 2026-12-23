@@ -124,6 +124,20 @@ func show_union(union: UnionSystem) -> void:
 	_alerts.show_lasting(&"union", text)
 
 
+## Commande des habitants : demande proposée, ou livraison en cours avec son temps restant.
+func show_orders(orders: OrderSystem) -> void:
+	var text: String = ""
+	if orders.phase != OrderSystem.PAUSE:
+		var goods: String = "%d × %s" % [orders.amount, UiTexts.NAMES[orders.item]]
+		if orders.phase == OrderSystem.OFFERED:
+			text = "Commande proposée : %s en %d s, prime de %d crédits%s. %s : accepter   %s : une autre   (%d s)" % [
+					goods, roundi(orders.get_duration()), orders.get_reward(), " (variété)" if orders.is_varied() else "",
+					UiTexts.get_key(&"accept_order"), UiTexts.get_key(&"other_order"), ceili(orders.time_left)]
+		else:
+			text = "Commande au marché : %d / %s, encore %d s" % [orders.get_progress(), goods, ceili(orders.time_left)]
+	_alerts.show_lasting(&"orders", text)
+
+
 ## Rien ne s'affiche tant que la carte n'a pas de caserne.
 func show_militia(militia: MilitiaSystem) -> void:
 	if not militia.is_present():

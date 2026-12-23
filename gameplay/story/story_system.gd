@@ -62,6 +62,8 @@ var _village: VillageSystem
 var _union: UnionSystem
 var _militia: MilitiaSystem
 var _offensive: OffensiveSystem
+var _orders: OrderSystem
+var _upgrades: UpgradeSystem
 # Livraisons déjà faites à l'ouverture du chapitre.
 var _delivered_before: Dictionary = {}
 var _shared_before: Dictionary = {}
@@ -87,6 +89,8 @@ var _measures: Dictionary[StringName, Callable] = {
 	&"quiet_shifts": func(_item: StringName) -> float: return _militia.quiet_shifts,
 	&"shifts": func(_item: StringName) -> float: return _militia.count_shifts(),
 	&"shots": func(_item: StringName) -> float: return _militia.shots,
+	&"orders": func(_item: StringName) -> float: return _orders.kept,
+	&"upgrades": func(_item: StringName) -> float: return _upgrades.owned.size(),
 	WAVES: func(_item: StringName) -> float: return _offensive.repelled,
 	DECISION: func(_item: StringName) -> float: return float(decision != &""),
 	&"journal": func(item: StringName) -> float: return float(unlocked.any(func(entry: StoryEntry) -> bool: return entry.id == item)),
@@ -104,7 +108,8 @@ var _measures: Dictionary[StringName, Callable] = {
 
 ## `chapters` : les chapitres jusqu'à celui en cours. Les précédents ne donnent que leurs textes déjà lus.
 func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSystem, blackout: BlackoutSystem,
-		village: VillageSystem, union: UnionSystem, militia: MilitiaSystem, offensive: OffensiveSystem, chapters: Array[Chapter]) -> void:
+		village: VillageSystem, union: UnionSystem, militia: MilitiaSystem, offensive: OffensiveSystem,
+		orders: OrderSystem, upgrades: UpgradeSystem, chapters: Array[Chapter]) -> void:
 	_factory = factory
 	_network = network
 	_mistrust = mistrust
@@ -113,6 +118,8 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 	_union = union
 	_militia = militia
 	_offensive = offensive
+	_orders = orders
+	_upgrades = upgrades
 	var values: Dictionary = {}
 	var texts: Dictionary = {}
 	for chapter: Chapter in chapters:

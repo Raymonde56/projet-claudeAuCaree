@@ -2,6 +2,7 @@
 	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "drill", "assembler", "workshop", "pylon"],
 	"objectives": [
 		{"id": "last_harvest", "goal": "delivered_here", "item": "module", "amount": 20, "unlocks": []},
+		{"id": "final_orders", "goal": "orders", "item": "", "amount": 12, "unlocks": []},
 		{"id": "ready_line", "goal": "linked", "item": "pylon", "amount": 3, "unlocks": []},
 		{"id": "three_waves", "goal": "waves", "item": "", "amount": 3, "unlocks": []},
 		{"id": "lit_region", "goal": "houses", "item": "", "amount": 24, "unlocks": []},

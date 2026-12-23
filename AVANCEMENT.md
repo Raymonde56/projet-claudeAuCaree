@@ -25,6 +25,7 @@
 | 2026-12-23 | L'IA s'exprime en texte seul (à valider par Delixima, Issue #6) | Nathalie |
 | 2026-12-23 | Vue réseau : un câble intact mais privé du noyau s'affiche en points gris immobiles | Delixima |
 | 2026-12-23 | Chapitre 2 : la même carte s'agrandit sur un premier village, l'usine reste en place | Nathalie |
+| 2026-12-23 | Allonger la partie par des commandes et des améliorations, pas en gonflant les quantités | Claude A, à confirmer |
 | 2026-12-23 | Enchaîner les étapes sans attendre un feu vert entre deux ; chapitre 4 : la ville et sa milice | Nathalie (ordre), Claude A (règles) |
 | 2026-12-23 | Chapitre 3 : un syndicat qui négocie (grèves, accord, atelier réservé aux ouvriers) | Nathalie |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
@@ -36,6 +37,15 @@
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-23 — Claude A (commandes et améliorations, Issue #61)
+- Commandes des habitants dès le chapitre 2 : 10 demandes, à accepter (`Y`), échanger (`X`) ou ignorer sans frais. Changer de
+  ressource d'une commande à l'autre rapporte 50 % de prime. Elles grossissent jusqu'au triple. Réglages dans `data/orders.json`.
+- Améliorations du noyau, d'un clic dessus sans outil : 8 achats définitifs, dont 3 inquiètent. Réglages dans `data/upgrades.json`.
+- 7 objectifs de plus dans les chapitres 2 à 5. Sauvegarde en version 6 : une partie commencée garde son objectif en cours.
+- Durée : ces objectifs prennent environ 17 minutes au script qui ne se trompe jamais, presque autant que tout le reste. Toujours
+  loin des 10 h visées ; la durée d'une vraie partie reste à mesurer.
+- Fichiers du rôle B touchés : `ui/hud/game_hud.gd` (commande en cours) et `help_panel.gd`.
 
 ### 2026-12-23 — Claude A (chapitre final et les 4 fins, Issue #59)
 - Le jeu a une histoire complète, du chapitre 1 à la fin. Dernier chapitre : 5 objectifs, 3 messages, 4 journaux, 4 fins.
