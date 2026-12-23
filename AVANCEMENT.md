@@ -39,7 +39,7 @@
 - Sauvegarde versionnée dans `user://partie.json`, chaque minute et en quittant, avec la précédente en secours.
   Une partie reprise continue comme l'originale (testé, saboteurs et hasard compris).
 - La partie est créée par `gameplay/simulation/game.gd`. `SimulationRunner` n'avance que si une scène de jeu est ouverte.
-- Équilibrage : une livraison ne fait plus baisser la méfiance que de 0,05 % (0,15 avant), sinon aucune menace n'apparaissait.
+- Équilibrage : une livraison ne fait plus baisser la méfiance que de 0,10 % (0,15 avant) : de 70 à 4 % en 12 minutes environ, et les menaces restent (Issue #44).
 - Écrans provisoires dans `gameplay/proto/` : l'interface définitive revient au rôle B. Touches d'essai réservées à la salle d'essai.
 
 ### 2026-12-23 — Claude B (J1, machines et convoyeurs, Issue #27)
@@ -63,6 +63,20 @@
 - Une seule couche de particules par matière pour toute l'usine. 1 921 bâtiments, 20 épaves, 50 câbles coupés : 0,04 ms par image ;
   0,3 ms pendant qu'un quartier s'éteint (processeur, mesuré dans le cloud). Images par seconde à mesurer sur un vrai PC.
 - Fichiers du rôle A touchés : `gameplay/proto/` (nœud Effects, et le voile sombre sort de `proto_district_view.gd`).
+
+### 2026-12-23 — Claude B (J1, machines et convoyeurs, Issue #27)
+- Vrais modèles pour les 11 bâtiments, l'ouvrier, le robot, le minerai et les plaques : `assets/modeles/`, fabriqués par
+  `assets/modeles/source/construire.py` (Blender en Python). Ne pas retoucher un `.glb` à la main : modifier le script.
+- Un seul matériau usé pour tout le décor (`visuels/matieres/`). Palette et réglages dans `factory_materials.gd`.
+- `ControlMap` : l'emprise de l'IA, cellule par cellule. Relié au noyau = propre et blanc froid ; câble coupé = la rouille
+  revient en quelques secondes ; une coupure de quartier ou un noyau arrêté ne fait pas rouiller.
+- États lisibles sans menu : en marche, en attente, ralentie, à l'arrêt, épave (`visuels/machines/machine_look.gd`).
+- Fichiers du rôle A touchés : `gameplay/proto/` (`proto_view.gd` supprimé, lumière de la scène, couleur du disque des projecteurs).
+- Provisoire : ouvrier et robot immobiles, en attendant les personnages animés.
+
+### 2026-12-23 — Claude B (vue réseau, vraie charge, Issue #39)
+- La densité des repères suit l'énergie portée par le câble (`network.get_energy()`, paliers 1, 2, 4, 7), plus le nombre de bâtiments.
+- Le flux montre le courant : il remonte d'un générateur vers le noyau. Un câble qui ne porte rien reste un simple trait.
 
 ### 2026-12-23 — Claude A (J2, infiltration)
 - Dès 60 % de méfiance, un technicien marche vers le noyau et le désactive en 12 s : toute l'usine tourne à 40 % pendant 20 s.

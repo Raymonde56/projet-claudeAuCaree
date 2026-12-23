@@ -45,7 +45,8 @@ func _process(delta: float) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and running:
+	# Un menu ouvert arrête le temps, mais la partie doit être enregistrée quand même.
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_game()
 
 

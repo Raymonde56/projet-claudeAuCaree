@@ -200,3 +200,19 @@ func test_truncated_file_falls_back_to_the_previous_one() -> void:
 	runner.start_sandbox()
 	check(not runner.save_game() and not runner.has_save(), "la salle d'essai n'est pas enregistrée")
 	runner.free()
+
+
+func test_closing_the_window_saves_even_from_a_menu() -> void:
+	var runner: Node = load("res://gameplay/simulation/simulation_runner.gd").new()
+	runner.config = _config
+	runner.save_path = PATH
+	SaveFile.remove(PATH)
+	runner.start_sandbox()
+	runner.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	check(not runner.has_save(), "la salle d'essai n'est pas enregistrée")
+	runner.start_new()
+	runner.running = false
+	runner.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	check(runner.has_save(), "partie enregistrée, menu ouvert")
+	SaveFile.remove(PATH)
+	runner.free()
