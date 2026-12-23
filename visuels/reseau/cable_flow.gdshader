@@ -3,7 +3,8 @@ render_mode unshaded, skip_vertex_transform, depth_test_disabled, cull_disabled,
 // Vue réseau : état et débit d'un câble, sur un ruban qui fait face à la caméra.
 // Chaque état a sa forme (planche de la direction artistique), la couleur ne fait que la confirmer :
 // actif = chevrons, ralenti = trait haché et blocs, coupé = trait rompu, isolé = points immobiles.
-// INSTANCE_CUSTOM : état, repères allumés sur 4 (débit), ouverture de la coupure, rang depuis le noyau.
+// INSTANCE_CUSTOM : état, repères allumés sur 4 (débit), ouverture de la coupure,
+// rang depuis le noyau (négatif, décalé d'un, quand le courant remonte vers le noyau).
 
 #include "res://visuels/reseau/cable_curve.gdshaderinc"
 
@@ -113,7 +114,7 @@ void fragment() {
 	float outline = cover(shape + 0.03, pixel) * 0.75;
 	// Le flux naît et s'efface en douceur aux deux bouts.
 	float ends = smoothstep(0.0, end_fade, min(place.x, cable_length - place.x) - end_margin);
-	float progress = cable.w + place.x / cable_length;
+	float progress = abs(cable.w + place.x / cable_length);
 	float revealed = smoothstep(0.0, 0.35, reveal_front - progress);
 	// Le front de l'ouverture passe comme une onde plus claire.
 	float wave = revealed * (1.0 - smoothstep(0.35, 1.1, reveal_front - progress));
