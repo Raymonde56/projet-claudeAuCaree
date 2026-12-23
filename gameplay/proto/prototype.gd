@@ -23,12 +23,14 @@ var _last_drag_cell: Vector2i = NO_CELL
 var _speed_before_pause: float = 1.0
 
 @onready var _view: Node3D = $View
+@onready var _conveyors: ConveyorsView = $Conveyors
 @onready var _camera: Node3D = $CameraPivot
 @onready var _hud: CanvasLayer = $Hud
 
 
 func _ready() -> void:
 	_view.setup(_factory)
+	_conveyors.setup(_factory)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS)
 	_hud.tool_chosen.connect(_choose_tool)
 	var zone_end: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE)
@@ -39,7 +41,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	_view.refresh(_simulation.get_interpolation())
+	_view.refresh()
+	_conveyors.refresh(_simulation.tick, _simulation.get_interpolation(), _simulation.speed == 0.0)
 	_hud.show_status(_factory, _mistrust, _simulation.speed)
 	_update_cursor()
 

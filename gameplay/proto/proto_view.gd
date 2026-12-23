@@ -1,13 +1,8 @@
 extends Node3D
-## Rendu gris provisoire de l'usine : lit la simulation et interpole, sans jamais la modifier.
+## Rendu gris provisoire des machines : lit la simulation, sans jamais la modifier.
+## Les convoyeurs et leurs items sont dessinés par visuels/convoyeurs/conveyors_view.gd.
 ## Une cellule de la grille mesure 1 mètre.
 
-const ITEM_HEIGHT: float = 0.3
-const MAX_ITEMS: int = 4096
-const ITEM_COLORS: Dictionary[StringName, Color] = {
-	&"metal": Color(0.36, 0.38, 0.4),
-	&"plate": Color(0.88, 0.86, 0.8),
-}
 const TYPE_COLORS: Dictionary[StringName, Color] = {
 	&"extractor": Color(0.5, 0.44, 0.38),
 	&"smelter": Color(0.56, 0.38, 0.3),
@@ -23,7 +18,6 @@ const PULSE_SIZE: float = 0.05
 
 var _factory: FactorySystem
 var _nodes: Dictionary[int, Node3D] = {}
-var _items: MultiMesh = MultiMesh.new()
 var _preview: Node3D
 var _preview_type: StringName
 var _preview_material: StandardMaterial3D = StandardMaterial3D.new()
@@ -32,19 +26,16 @@ var _preview_material: StandardMaterial3D = StandardMaterial3D.new()
 func setup(factory: FactorySystem) -> void:
 	_factory = factory
 	_build_ground()
-	_build_item_mesh()
 	_preview_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	Events.building_placed.connect(func(id: int, _t: StringName, _c: Vector2i, _r: int) -> void: _add_node(id))
 	Events.building_removed.connect(_on_building_removed)
-	Events.building_rotated.connect(func(id: int, steps: int) -> void: _nodes[id].rotation.y = _get_angle(steps))
+	Events.building_rotated.connect(func(id: int, steps: int) -> void: _rotate_node(id, steps))
 	Events.operator_changed.connect(func(id: int, _operator: StringName) -> void: _show_operator(id))
 	for id: int in _factory.buildings:
 		_add_node(id)
 
 
-func refresh(interpolation: float) -> void:
-	_factory.update_layout()
-	_draw_items(interpolation)
+func refresh() -> void:
 	var pulse: float = sin(Time.get_ticks_msec() / 1000.0 * PULSE_SPEED) * PULSE_SIZE
 	for id: int in _nodes:
 		if _factory.buildings[id].is_machine():
@@ -72,12 +63,20 @@ func hide_preview() -> void:
 
 
 func _on_building_removed(id: int, _cause: StringName) -> void:
-	_nodes[id].queue_free()
-	_nodes.erase(id)
+	if _nodes.has(id):
+		_nodes[id].queue_free()
+		_nodes.erase(id)
+
+
+func _rotate_node(id: int, steps: int) -> void:
+	if _nodes.has(id):
+		_nodes[id].rotation.y = _get_angle(steps)
 
 
 func _add_node(id: int) -> void:
 	var building: Building = _factory.buildings[id]
+	if building.is_conveyor():
+		return
 	var node: Node3D = _make_building(building.type.id)
 	node.position = _to_world(Vector2(building.cell))
 	node.rotation.y = _get_angle(building.rotation_steps)
@@ -185,35 +184,6 @@ func _build_ground() -> void:
 	add_child(grid)
 	for cell: Vector2i in _factory.zone.deposits:
 		add_child(_make_mesh(_box(0.94, 0.03, 0.94), Color(0.34, 0.27, 0.22), _to_world(Vector2(cell))))
-
-
-func _build_item_mesh() -> void:
-	var mesh: BoxMesh = _box(0.24, 0.14, 0.24)
-	var material: StandardMaterial3D = _make_material(Color.WHITE)
-	material.vertex_color_use_as_albedo = true
-	mesh.material = material
-	_items.transform_format = MultiMesh.TRANSFORM_3D
-	_items.use_colors = true
-	_items.mesh = mesh
-	_items.instance_count = MAX_ITEMS
-	_items.visible_instance_count = 0
-	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	instance.multimesh = _items
-	add_child(instance)
-
-
-func _draw_items(interpolation: float) -> void:
-	var index: int = 0
-	for segment: ConveyorSegment in _factory.segments:
-		var positions: PackedFloat32Array = segment.get_positions(interpolation)
-		for i: int in positions.size():
-			if index == MAX_ITEMS:
-				break
-			var point: Vector2 = segment.get_path_point(positions[i])
-			_items.set_instance_transform(index, Transform3D(Basis.IDENTITY, _to_world(point) + Vector3(0, ITEM_HEIGHT, 0)))
-			_items.set_instance_color(index, ITEM_COLORS[segment.items[i]])
-			index += 1
-	_items.visible_instance_count = index
 
 
 func _to_world(point: Vector2) -> Vector3:

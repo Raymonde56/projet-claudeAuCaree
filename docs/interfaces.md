@@ -31,4 +31,7 @@ Pour dessiner les items, B **lit** l'usine à chaque image, sans jamais la modif
 - `segment.get_path_point(position)` : point du tracé en cellules, virages compris.
 - Appeler `factory.update_layout()` avant de lire, pour que les constructions faites en pause apparaissent.
 
-Exemple complet : `gameplay/proto/proto_view.gd`.
+- `building.feeders` et `building.next_feeder` : à un croisement, le dernier fournisseur servi est juste avant `next_feeder` ;
+  le rendu s'en sert pour faire entrer l'item du bon côté.
+
+Exemple complet : `visuels/convoyeurs/conveyors_view.gd`.
