@@ -6,8 +6,10 @@
 		{"id": "fair_trade", "goal": "shared", "item": "plate", "amount": 10, "unlocks": ["drill"]},
 		{"id": "first_silicon", "goal": "delivered", "item": "silicon", "amount": 5, "unlocks": ["assembler"]},
 		{"id": "first_circuits", "goal": "delivered", "item": "circuit", "amount": 5, "unlocks": []},
+		{"id": "village_orders", "goal": "orders", "item": "", "amount": 2, "unlocks": []},
 		{"id": "village_shift", "goal": "robots", "item": "", "amount": 6, "unlocks": []},
 		{"id": "whole_village", "goal": "houses", "item": "", "amount": 8, "unlocks": []},
+		{"id": "village_upgrade", "goal": "upgrades", "item": "", "amount": 1, "unlocks": []},
 		{"id": "village_circuits", "goal": "delivered", "item": "circuit", "amount": 50, "unlocks": []}
 	],
 	"messages": [
@@ -29,5 +31,6 @@
 		{"id": "village_trusted", "below": 20},
 		{"id": "village_watched", "below": 60},
 		{"id": "village_feared", "below": 101}
-	]
+	],
+	"choices": []
 }

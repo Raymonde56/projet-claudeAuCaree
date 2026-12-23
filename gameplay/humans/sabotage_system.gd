@@ -83,10 +83,7 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 
 func step(_tick: int, tick_duration: float) -> void:
 	_plan_wave(tick_duration)
-	if _paths_revision != paths.revision:
-		_paths_revision = paths.revision
-		for saboteur: Saboteur in saboteurs:
-			paths.update_path(saboteur)
+	_update_paths()
 	for saboteur: Saboteur in saboteurs.duplicate():
 		saboteur.remember_position()
 		_act(saboteur, tick_duration)
@@ -174,6 +171,14 @@ func _is_targeted(target: RefCounted) -> bool:
 
 # --- Comportement ---
 
+func _update_paths() -> void:
+	if _paths_revision == paths.revision:
+		return
+	_paths_revision = paths.revision
+	for saboteur: Saboteur in saboteurs:
+		paths.update_path(saboteur)
+
+
 func _act(saboteur: Saboteur, tick_duration: float) -> void:
 	if saboteur.state == Saboteur.FLEEING:
 		if saboteur.walk(_flee_speed * tick_duration):
@@ -245,6 +250,12 @@ func _on_building_dropped(building: Building) -> void:
 # --- Sauvegarde ---
 
 func save_state() -> Dictionary:
+	# Le joueur vient peut-être de construire en pause : les trajets sont mis à jour comme au prochain tick.
+	_update_paths()
+	# De même pour une cible qu'il vient de retirer : la sauvegarde ne saurait plus si c'était une machine.
+	for saboteur: Saboteur in saboteurs:
+		if saboteur.state != Saboteur.FLEEING and not _has_target(saboteur):
+			_change_target(saboteur)
 	var saved: Array[Dictionary] = []
 	for saboteur: Saboteur in saboteurs:
 		saved.append({

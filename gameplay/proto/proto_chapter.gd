@@ -18,7 +18,7 @@ func _ready() -> void:
 		return
 	ProtoUi.add_label(column, "Chapitre %d" % SimulationRunner.get_chapter())
 	ProtoUi.add_label(column, SimulationRunner.get_chapter_title(), TITLE_FONT_SIZE, ProtoUi.AI_SIGNAL)
-	ProtoUi.add_label(column, "Ton usine reste en place et continue de produire. La carte s'agrandit vers l'est.")
+	ProtoUi.add_label(column, "Ton usine reste en place et continue de produire. Autour d'elle, tout le monde ne te connaît pas encore : la méfiance remonte.")
 	ProtoUi.add_button(column, "Commencer", _go.bind(GAME_SCENE)).grab_focus()
 
 

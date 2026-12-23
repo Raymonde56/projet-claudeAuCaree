@@ -7,7 +7,7 @@ const MAX_REACH: float = 0.53
 const MAX_TRIANGLES: int = 2500
 ## Chapitre 2 : modèles demandés au rôle B, dessinés en gris par proto_village_view.gd en attendant.
 const AWAITED_MODELS: Array[StringName] = [&"drill", &"assembler", &"house", &"market",
-		&"workshop", &"hall"]
+		&"workshop", &"hall", &"barracks", &"pylon"]
 
 
 func _make_factory() -> FactorySystem:

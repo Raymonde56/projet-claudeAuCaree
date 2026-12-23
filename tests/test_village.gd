@@ -3,6 +3,8 @@ extends TestCase
 
 const TICK: float = 0.1
 const LIMIT_SECONDS: float = 900.0
+## Un joueur attentif répare ce que les habitants cassent, sans être à la seconde.
+const REPAIR_TICKS: int = 100
 const PATH: String = "user://test_village.json"
 
 var _config: SimulationConfig = SimulationConfig.load_from_file()
@@ -72,6 +74,9 @@ func _finish(id: StringName) -> void:
 	for i: int in roundi(LIMIT_SECONDS / TICK):
 		if _game.story.is_finished() or _game.story.get_objective().id != id:
 			return
+		if i % REPAIR_TICKS == 0:
+			_repair_everything()
+			_accept_order()
 		_game.simulation.advance(TICK)
 	check(false, "objectif jamais atteint : %s (%.0f)" % [id, _game.story.get_progress()])
 
@@ -91,6 +96,23 @@ func test_opening_keeps_the_factory() -> void:
 	check_equal(_game.factory.zone.size, Vector2i(40, 14), "taille de la carte")
 	check_equal(_game.story.unlocked.size(), old.story.unlocked.size(), "textes gardés")
 	check_equal(_game.story.get_objective().id, &"first_house", "premier objectif")
+
+
+# Ce joueur n'accepte que ce que sa seule ligne livre au marché.
+func _accept_order() -> void:
+	var has_workshop: bool = _factory.buildings.values().any(func(building: Building) -> bool: return building.type.id == &"workshop")
+	if _game.orders.item == (&"module" if has_workshop else &"circuit"):
+		_game.orders.accept()
+	else:
+		_game.orders.ask_another()
+
+
+# Achète les améliorations les moins chères, sauf celles qui inquiètent.
+func _buy_upgrades(count: int) -> void:
+	for upgrade: Upgrade in _game.upgrades.get_offered():
+		if _game.upgrades.owned.size() < count and upgrade.mistrust <= 0.0 and not upgrade.id in _game.upgrades.owned:
+			_wait_credits(upgrade.cost)
+			check(_game.upgrades.buy(upgrade.id), "amélioration %s" % upgrade.id)
 
 
 func test_second_chapter_can_be_finished() -> void:
@@ -120,6 +142,7 @@ func test_second_chapter_can_be_finished() -> void:
 	_wait_credits(200)
 	_place(&"assembler", Vector2i(33, 6), 2)
 	_finish(&"first_circuits")
+	_finish(&"village_orders")
 	for cell: Vector2i in [Vector2i(9, 9), Vector2i(37, 6), Vector2i(33, 6)]:
 		_wait_credits(60)
 		check(_factory.set_operator(_factory.get_building_at(cell).id, Building.ROBOT), "robot en %s" % cell)
@@ -130,10 +153,12 @@ func test_second_chapter_can_be_finished() -> void:
 	_place(&"relay", Vector2i(33, 10))
 	_repair_everything()
 	_finish(&"whole_village")
+	_buy_upgrades(1)
+	_finish(&"village_upgrade")
 	_finish(&"village_circuits")
 	check(_game.story.is_finished(), "chapitre terminé")
 	check_equal(_game.story.unlocked.back().type, StoryEntry.ENDING, "la fin est le dernier texte")
-	check_equal(_factory.locked.keys(), [&"workshop"] as Array[StringName], "il ne manque que le chapitre 3")
+	check_equal(_factory.locked.keys(), [&"workshop", &"pylon"] as Array[StringName], "il ne manque que les chapitres suivants")
 
 
 func _wait_credits(amount: int) -> void:
@@ -146,6 +171,9 @@ func _wait_credits(amount: int) -> void:
 func _repair_everything() -> void:
 	for link: NetworkLink in _game.network.links.values():
 		_game.network.repair_link(link.id)
+	for building: Building in _factory.buildings.values():
+		if building.is_broken():
+			_factory.repair_building(building.id)
 
 
 func test_house_calms_then_outage_worries() -> void:
@@ -155,9 +183,9 @@ func test_house_calms_then_outage_worries() -> void:
 	_run(1.0)
 	check_equal(_game.village.count_served(), 2, "deux maisons à portée")
 	_game.mistrust.scar = 0.0
-	_game.mistrust.value = 15.0
+	_game.mistrust.value = 45.0
 	_game.village.step(1, 60.0)
-	check(absf(_game.mistrust.value - 14.5) < 0.001, "0,25 %% par maison et par minute (%.3f)" % _game.mistrust.value)
+	check(absf(_game.mistrust.value - 44.5) < 0.001, "0,25 %% par maison et par minute (%.3f)" % _game.mistrust.value)
 	for link: NetworkLink in _game.network.links.values():
 		if link.from.cell == Vector2i(27, 3) and link.to.type.id == NetworkSystem.CORE or link.from.cell == Vector2i(21, 3):
 			_game.network.cut_link(link.id)
@@ -207,6 +235,16 @@ func test_market_pays_half_and_calms() -> void:
 	check_equal(_factory.shared[&"plate"], 1, "livraison au village comptée")
 
 
+func test_too_many_gifts_become_a_habit() -> void:
+	_open_village()
+	_game.mistrust.scar = 0.0
+	_game.mistrust.value = 50.0
+	for i: int in 30:
+		_factory._deliver(_factory.get_building_at(Vector2i(30, 7)), &"plate")
+	check(absf(_game.mistrust.value - 46.0) < 0.001, "dix cadeaux rassurent, pas trente (%.2f)" % _game.mistrust.value)
+	check_equal(_factory.shared[&"plate"], 30, "tous comptent pour les objectifs")
+
+
 func test_deposits_are_not_interchangeable() -> void:
 	_open_village()
 	_factory.locked.clear()
@@ -243,6 +281,11 @@ func test_first_version_saves_are_upgraded() -> void:
 	values.erase("chapter")
 	values.erase("village")
 	values.erase("union")
+	values.erase("militia")
+	values["story"].erase("delivered_before")
+	values["story"].erase("shared_before")
+	values["story"].erase("decision")
+	values.erase("offensive")
 	values["factory"].erase("shared")
 	values["version"] = 1
 	var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)

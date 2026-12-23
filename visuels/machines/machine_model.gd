@@ -8,7 +8,6 @@ const WRECK_HEIGHT: float = 0.78
 const SPIN_UP: float = 2.5
 const LAMP_EASE: float = 10.0
 const HEAT_EASE: float = 2.0
-const FIGURE_PLACE: Vector3 = Vector3(-0.33, 0.08, 0.38)
 const NEGLIGIBLE: float = 0.004
 
 const EMBER_LIGHT: Dictionary[StringName, float] = {&"smelter": 1.5}
@@ -32,7 +31,6 @@ var _type_id: StringName
 var _model: Node3D
 var _moving: Node3D
 var _moving_rest: Vector3
-var _figure: Node3D
 var _meshes: Array[MeshInstance3D] = []
 var _ember_light: OmniLight3D
 var _lamp_light: OmniLight3D
@@ -84,19 +82,6 @@ func show_look(look: MachineLook, sim_delta: float, delta: float, control: float
 		_lamp_light.visible = _lamp_light.light_energy > NEGLIGIBLE
 
 
-## Ouvrier ou robot au poste.
-func show_operator(operator: StringName, material: Material) -> void:
-	if _figure != null:
-		_figure.free()
-	_figure = ModelLibrary.instantiate(&"robot" if operator == Building.ROBOT else &"worker")
-	_figure.position = FIGURE_PLACE
-	_figure.rotation.y = PI / 4.0
-	for mesh: Node in _figure.find_children("*", "MeshInstance3D", true, false):
-		(mesh as MeshInstance3D).material_override = material
-		(mesh as MeshInstance3D).set_instance_shader_parameter(&"power", 1.0)
-	add_child(_figure)
-
-
 static func get_motion(type_id: StringName) -> MachineMotion:
 	if _motions.is_empty():
 		_motions[&"extractor"] = _make_motion(Vector3(0.0, 0.9, 0.0), Vector3(0.0, 0.055, 0.0), 0.45)
@@ -122,8 +107,6 @@ func _set_wreck(target: float) -> void:
 	_wreck = target
 	_model.scale.y = lerpf(1.0, WRECK_HEIGHT, _wreck)
 	_model.rotation.z = WRECK_TILT * _wreck
-	if _figure != null:
-		_figure.visible = _wreck < 0.5
 
 
 # N'écrit que ce qui a changé : la plupart des bâtiments sont stables.

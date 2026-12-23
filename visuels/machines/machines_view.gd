@@ -39,7 +39,6 @@ func setup(factory: FactorySystem, network: NetworkSystem) -> void:
 	Events.building_placed.connect(_on_building_placed)
 	Events.building_removed.connect(_on_building_removed)
 	Events.building_rotated.connect(_on_building_rotated)
-	Events.operator_changed.connect(func(id: int, _operator: StringName) -> void: _show_operator(id))
 	Events.network_link_added.connect(func(_id: int, _from: int, _to: int) -> void: _control_changed = true)
 	Events.network_link_removed.connect(func(_id: int) -> void: _control_changed = true)
 	Events.network_link_changed.connect(func(_id: int, _state: StringName) -> void: _control_changed = true)
@@ -117,13 +116,6 @@ func _add_model(id: int) -> void:
 	model.rotation.y = _get_angle(building.rotation_steps)
 	add_child(model)
 	_models[id] = model
-	_show_operator(id)
-
-
-func _show_operator(id: int) -> void:
-	var building: Building = _factory.buildings[id]
-	if building.is_machine() and _models.has(id):
-		_models[id].show_operator(building.operator, _material)
 
 
 func _make_preview(type_id: StringName) -> Node3D:

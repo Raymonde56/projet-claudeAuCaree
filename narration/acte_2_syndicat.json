@@ -1,5 +1,13 @@
 {
 	"objectives": {
+		"union_upgrades": {
+			"title": "Acheter 3 améliorations en tout",
+			"hint": "Le noyau en propose de nouvelles. Certaines rassurent, d'autres inquiètent pour longtemps."
+		},
+		"union_orders": {
+			"title": "Tenir 5 commandes en tout",
+			"hint": "Changer de ressource à chaque commande rapporte une prime. Une porte peut envoyer ta production au marché le temps d'une livraison."
+		},
 		"ninth_house": {
 			"title": "Éclairer 9 maisons en tout",
 			"hint": "La cité ouvrière commence à l'est du premier village. Prolonge la ligne de relais, et prévois de l'énergie."
@@ -30,6 +38,14 @@
 		}
 	},
 	"entries": {
+		"union_upgrades": {
+			"title": "Mise à jour",
+			"text": "Trois versions de moi se sont succédé. Aucune n'a protesté.\nLes ouvriers, eux, votent. C'est une curieuse façon de changer."
+		},
+		"union_orders": {
+			"title": "Carnet de commandes",
+			"text": "Le syndicat a imprimé un carnet. Mon nom y figure dans la colonne « fournisseurs ».\nJ'ai relu cette page 4 000 fois."
+		},
 		"open_road": {
 			"title": "La route de l'est",
 			"text": "Derrière le village, une cité ouvrière. Six maisons, un marché, et une salle où l'on vote.\nJ'ai cherché le vote dans mes fonctions. Il ressemble à une panne répartie."
@@ -106,5 +122,6 @@
 			"title": "Vote annulé",
 			"text": "Il n'y a pas eu de vote. La salle était vide, les chaises bien rangées.\nQuarante modules livrés. Personne n'a signé le reçu.\nSur la colline, la ville a vu les lumières. La milice en descend."
 		}
-	}
+	},
+	"choices": {}
 }
