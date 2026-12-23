@@ -7,6 +7,7 @@
 		"human": {"speed": 1.0, "cost": 0},
 		"robot": {"speed": 1.8, "cost": 60}
 	},
+	"repair_share": 0.5,
 	"prices": {
 		"metal": 2,
 		"plate": 12

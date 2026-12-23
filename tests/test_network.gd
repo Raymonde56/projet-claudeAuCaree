@@ -238,3 +238,15 @@ func test_distance_to_core() -> void:
 	for building: Building in [_factory.get_building_at(CORE_CELL), relay, machine, alone]:
 		distances.append(_network.get_distance_to_core(building))
 	check_equal(distances, [0, 1, 2, -1] as Array[int], "distances")
+
+
+func test_broken_buildings_use_and_give_no_energy() -> void:
+	var generator: Building = _place(&"generator", 12)
+	var smelter: Building = _place(&"smelter", 13)
+	_run()
+	check_equal([_network.energy_produced, _network.energy_used], [18, 2], "avant")
+	_factory.break_building(generator.id)
+	_factory.break_building(smelter.id)
+	_run()
+	check_equal([_network.energy_produced, _network.energy_used], [10, 0], "après")
+	check_equal(smelter.state, Building.BROKEN, "le réseau ne relance pas une épave")

@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://gameplay/proto/proto_network_view.gd" id="6"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_humans_view.gd" id="7"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_logic_view.gd" id="9"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_district_view.gd" id="10"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -43,6 +44,9 @@ script = ExtResource("7")
 
 [node name="LogicView" type="Node3D" parent="."]
 script = ExtResource("9")
+
+[node name="DistrictView" type="Node3D" parent="."]
+script = ExtResource("10")
 
 [node name="CameraPivot" type="Node3D" parent="."]
 script = ExtResource("2")

@@ -22,18 +22,26 @@ const VALID_COLOR: Color = Color(0.85, 0.92, 0.86, 0.55)
 const INVALID_COLOR: Color = Color(0.72, 0.25, 0.18, 0.55)
 const PULSE_PER_TICK: float = 0.7
 const PULSE_SIZE: float = 0.05
+# Une épave est noircie, tassée et penchée.
+const WRECK_COLOR: Color = Color(0.09, 0.08, 0.07, 0.72)
+const WRECK_HEIGHT: float = 0.6
+const WRECK_TILT: float = 0.22
 
 var _factory: FactorySystem
 var _nodes: Dictionary[int, Node3D] = {}
 var _preview: Node3D
 var _preview_type: StringName
 var _preview_material: StandardMaterial3D = StandardMaterial3D.new()
+var _wreck_material: StandardMaterial3D = StandardMaterial3D.new()
 
 
 func setup(factory: FactorySystem) -> void:
 	_factory = factory
 	_build_ground()
 	_preview_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_wreck_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_wreck_material.albedo_color = WRECK_COLOR
+	Events.machine_state_changed.connect(_on_state_changed)
 	Events.building_placed.connect(func(id: int, _t: StringName, _c: Vector2i, _r: int) -> void: _add_node(id))
 	Events.building_removed.connect(_on_building_removed)
 	Events.building_rotated.connect(func(id: int, steps: int) -> void: _rotate_node(id, steps))
@@ -45,7 +53,7 @@ func setup(factory: FactorySystem) -> void:
 func refresh(interpolation: float) -> void:
 	var pulse: float = sin((SimulationRunner.simulation.tick + interpolation) * PULSE_PER_TICK) * PULSE_SIZE
 	for id: int in _nodes:
-		if _factory.buildings[id].is_machine():
+		if _factory.buildings[id].is_machine() and not _factory.buildings[id].is_broken():
 			var running: bool = _factory.buildings[id].state in [Building.RUNNING, Building.SLOWED]
 			_nodes[id].get_node("Body").scale.y = 1.0 + pulse if running else 1.0
 
@@ -67,6 +75,15 @@ func hide_preview() -> void:
 	if _preview != null:
 		_preview.queue_free()
 		_preview = null
+
+
+func _on_state_changed(id: int, state: StringName) -> void:
+	var broken: bool = state == Building.BROKEN
+	var body: Node3D = _nodes[id].get_node("Body")
+	body.scale.y = WRECK_HEIGHT if broken else 1.0
+	body.rotation.z = WRECK_TILT if broken else 0.0
+	for mesh: Node in body.find_children("*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).material_overlay = _wreck_material if broken else null
 
 
 func _on_building_removed(id: int, _cause: StringName) -> void:

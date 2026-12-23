@@ -161,3 +161,47 @@ func test_same_seed_same_story() -> void:
 		_place(&"relay", Vector2i(12, 10))
 		entries.append(_sabotage.send_saboteur().position)
 	check_equal(entries[0], entries[1], "même graine, même entrée")
+
+
+func test_machines_are_targets_from_sixty_percent() -> void:
+	_place(&"relay", Vector2i(18, 10))
+	_place(&"smelter", Vector2i(20, 10))
+	var actions: Array[StringName] = []
+	var listener: Callable = func(type: StringName, _cell: Vector2i) -> void: actions.append(type)
+	Events.human_action_started.connect(listener)
+	for value: float in [59.0, 60.0]:
+		actions.clear()
+		for i: int in 12000:
+			_mistrust.value = value
+			_step()
+			for building: Building in _factory.buildings.values():
+				_factory.repair_building(building.id)
+			for link: NetworkLink in _network.links.values():
+				_network.repair_link(link.id)
+		check(actions.has(&"sabotage"), "câbles visés à %d %%" % value)
+		check_equal(actions.has(&"destruction"), value >= 60.0, "machines visées à %d %%" % value)
+	Events.human_action_started.disconnect(listener)
+
+
+func test_saboteur_breaks_a_machine() -> void:
+	var smelter: Building = _place(&"smelter", Vector2i(18, 10))
+	var saboteur: Saboteur = _sabotage.send_saboteur(true)
+	while saboteur.state == Saboteur.APPROACHING:
+		_step()
+	check_equal(saboteur.state, Saboteur.BREAKING, "il frappe")
+	_run(4.8)
+	check(not smelter.is_broken(), "la machine tient encore")
+	_run(0.4)
+	check(smelter.is_broken(), "détruite après 5 s")
+	check_equal(saboteur.state, Saboteur.FLEEING, "il repart")
+	check_equal(_count_cut(), 0, "aucun câble coupé")
+	check(_sabotage.send_saboteur(true).building == null, "plus de machine debout : il vise un câble")
+
+
+func test_machine_repaired_or_removed_while_targeted() -> void:
+	var smelter: Building = _place(&"smelter", Vector2i(18, 10))
+	var saboteur: Saboteur = _sabotage.send_saboteur(true)
+	_run(1.0)
+	_factory.remove(smelter.id)
+	_run(0.1)
+	check_equal(saboteur.state, Saboteur.FLEEING, "plus rien à détruire, il repart")

@@ -28,11 +28,16 @@ const STATE_NAMES: Dictionary[StringName, String] = {
 	&"running": "en marche",
 	&"slowed": "ralentie",
 	&"unlinked": "à l'arrêt",
+	&"broken": "détruite",
 }
 const GATE_STATE_NAMES: Dictionary[StringName, String] = {
 	&"open": "ouverte",
 	&"closed": "fermée",
 	&"diverted": "dévie à droite",
+}
+const ACTION_MESSAGES: Dictionary[StringName, String] = {
+	SabotageSystem.CUT_ACTION: "Un habitant s'approche des câbles.",
+	SabotageSystem.BREAK_ACTION: "Un habitant armé d'une masse entre dans l'usine.",
 }
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 
@@ -41,6 +46,7 @@ const NO_CELL: Vector2i = Vector2i(-1, -1)
 @onready var _mistrust: MistrustSystem = SimulationRunner.mistrust
 @onready var _network: NetworkSystem = SimulationRunner.network
 @onready var _sabotage: SabotageSystem = SimulationRunner.sabotage
+@onready var _blackout: BlackoutSystem = SimulationRunner.blackout
 @onready var _logic: LogicSystem = SimulationRunner.logic
 var _tool: StringName = &""
 var _rotation: int = 0
@@ -53,6 +59,7 @@ var _cable_start: Building = null
 @onready var _network_view: Node3D = $NetworkView
 @onready var _humans_view: Node3D = $HumansView
 @onready var _logic_view: Node3D = $LogicView
+@onready var _district_view: Node3D = $DistrictView
 @onready var _camera: Node3D = $CameraPivot
 @onready var _hud: CanvasLayer = $Hud
 
@@ -68,6 +75,7 @@ func _ready() -> void:
 	_network_view.setup(_network)
 	_humans_view.setup(_sabotage, _factory, _network)
 	_logic_view.setup(_logic, _factory)
+	_district_view.setup(_blackout)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS)
 	_hud.tool_chosen.connect(_choose_tool)
 	var zone_end: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE)
@@ -75,6 +83,7 @@ func _ready() -> void:
 	Events.mistrust_threshold_crossed.connect(_on_threshold_crossed)
 	Events.human_action_started.connect(_on_human_action_started)
 	Events.network_link_changed.connect(_on_link_changed)
+	Events.machine_state_changed.connect(_on_machine_state_changed)
 	_sabotage.saboteur_spotted.connect(_hud.show_message.bind("Un saboteur a fui la lumière. Il racontera ce qu'il a vu."))
 	if "--demo" in OS.get_cmdline_user_args():
 		_build_demo()
@@ -86,7 +95,9 @@ func _process(delta: float) -> void:
 	_network_view.refresh(delta, _simulation.speed)
 	_humans_view.refresh(_simulation.get_interpolation())
 	_logic_view.refresh()
+	_district_view.refresh()
 	_hud.show_energy(_network)
+	_hud.show_blackout(_blackout)
 	_hud.show_status(_factory, _mistrust, _simulation.speed)
 	_update_cursor()
 
@@ -97,7 +108,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drag(cell)
 	elif event.is_action_pressed("build_place"):
 		_last_drag_cell = cell
-		_build(cell)
+		if not _repair(cell):
+			_build(cell)
 	elif event.is_action_pressed("build_remove"):
 		_last_drag_cell = cell
 		_demolish(cell)
@@ -112,7 +124,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_network_view"):
 		_toggle_network_view()
 	elif event.is_action_pressed("debug_saboteur"):
-		_call_saboteur()
+		_call_saboteur(false)
+	elif event.is_action_pressed("debug_destroyer"):
+		_call_saboteur(true)
+	elif event.is_action_pressed("debug_blackout"):
+		if not _blackout.start_blackout():
+			_hud.show_message("Aucun quartier à couper pour le moment.")
 	elif event.is_action_pressed("cancel_tool"):
 		_choose_tool(&"")
 	elif event.is_action_pressed("toggle_pause"):
@@ -140,6 +157,10 @@ func _update_cursor() -> void:
 	var cell: Vector2i = _get_mouse_cell()
 	var building: Building = _factory.get_building_at(cell)
 	_network_view.hide_guide()
+	if building != null and building.is_broken() and _cable_start == null:
+		_view.hide_preview()
+		_hud.show_hint("%s : épave   Clic : réparer (%d crédits)" % [_hud.NAMES[building.type.id], _factory.get_repair_cost(building)])
+		return
 	if _tool == CABLE:
 		_view.hide_preview()
 		_hud.show_hint(_guide_cable(building))
@@ -171,7 +192,7 @@ func _describe(building: Building) -> String:
 	if _logic.is_logic(building):
 		text += _describe_logic(building)
 	if _network.is_node(building.type.id):
-		text += "   %s" % ("relié au noyau" if _network.is_online(building) else "non relié au noyau")
+		text += "   %s" % _describe_link(building)
 	if not building.is_machine():
 		return text
 	var robot: bool = building.operator == Building.ROBOT
@@ -181,6 +202,12 @@ func _describe(building: Building) -> String:
 	if not robot:
 		text += "   (robot : %d crédits)" % _factory.catalog.operator_costs[Building.ROBOT]
 	return text
+
+
+func _describe_link(building: Building) -> String:
+	if _network.is_dark(building):
+		return "quartier privé de courant"
+	return "relié au noyau" if _network.is_online(building) else "non relié au noyau"
 
 
 func _describe_logic(building: Building) -> String:
@@ -199,6 +226,16 @@ func _adjust(cell: Vector2i) -> void:
 	var building: Building = _factory.get_building_at(cell)
 	if building != null:
 		_logic.cycle_setting(building)
+
+
+# Un clic sur une épave la répare, quel que soit l'outil. Renvoie true si le clic a servi à cela.
+func _repair(cell: Vector2i) -> bool:
+	var building: Building = _factory.get_building_at(cell)
+	if building == null or not building.is_broken() or _cable_start != null:
+		return false
+	if not _factory.repair_building(building.id):
+		_hud.show_message("Réparer coûte %d crédits." % _factory.get_repair_cost(building))
+	return true
 
 
 func _build(cell: Vector2i) -> void:
@@ -276,7 +313,7 @@ func _rotate(cell: Vector2i) -> void:
 
 func _toggle_operator(cell: Vector2i) -> void:
 	var building: Building = _factory.get_building_at(cell)
-	if building == null or not building.is_machine():
+	if building == null or not building.is_machine() or building.is_broken():
 		return
 	var operator: StringName = Building.HUMAN if building.operator == Building.ROBOT else Building.ROBOT
 	if not _factory.set_operator(building.id, operator):
@@ -343,9 +380,9 @@ func _is_over_cut_cable() -> bool:
 	return link != null and link.state == NetworkLink.CUT
 
 
-func _call_saboteur() -> void:
-	if _sabotage.send_saboteur() == null:
-		_hud.show_message("Aucun câble à couper.")
+func _call_saboteur(wants_machine: bool) -> void:
+	if _sabotage.send_saboteur(wants_machine) == null:
+		_hud.show_message("Rien à saboter.")
 
 
 # Point sous la souris, à la hauteur des câbles.
@@ -384,8 +421,16 @@ func _on_threshold_crossed(threshold: float, rising: bool) -> void:
 		_hud.show_message(THRESHOLD_MESSAGES[int(threshold)])
 
 
-func _on_human_action_started(_type: StringName, _cell: Vector2i) -> void:
-	_hud.show_message("Un habitant s'approche des câbles.")
+func _on_human_action_started(type: StringName, _cell: Vector2i) -> void:
+	if ACTION_MESSAGES.has(type):
+		_hud.show_message(ACTION_MESSAGES[type])
+
+
+func _on_machine_state_changed(id: int, state: StringName) -> void:
+	if state == Building.BROKEN:
+		var building: Building = _factory.buildings[id]
+		_hud.show_message("%s hors service après un sabotage. Clique dessus pour réparer (%d crédits)." % [
+				_hud.NAMES[building.type.id], _factory.get_repair_cost(building)])
 
 
 func _on_link_changed(_id: int, state: StringName) -> void:

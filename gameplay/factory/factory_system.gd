@@ -4,6 +4,8 @@ extends SimulationSystem
 
 signal building_added(building: Building)
 signal building_dropped(building: Building)
+## Un bâtiment vient d'être détruit ou réparé.
+signal building_condition_changed
 signal worker_replaced
 signal worker_rehired
 signal goods_delivered(amount: int)
@@ -88,12 +90,13 @@ func place(type_id: StringName, cell: Vector2i, rotation_steps: int) -> Building
 	return _add_building(type, cell, rotation_steps)
 
 
-## Démonte un bâtiment et rembourse son prix. Les robots ne sont pas remboursés.
+## Démonte un bâtiment et rembourse son prix, moins la réparation pour une épave. Les robots ne sont
+## pas remboursés.
 func remove(id: int) -> bool:
 	var building: Building = buildings.get(id)
 	if building == null or not building.type.buildable:
 		return false
-	credits += building.type.cost
+	credits += building.type.cost - (get_repair_cost(building) if building.is_broken() else 0)
 	buildings.erase(id)
 	_by_cell.erase(building.cell)
 	_machines.erase(building)
@@ -117,7 +120,7 @@ func rotate_building(id: int, rotation_steps: int) -> void:
 ## Remplace l'ouvrier d'une machine par un robot, ou l'inverse. Renvoie false si c'est impossible.
 func set_operator(id: int, operator: StringName) -> bool:
 	var machine: Building = buildings.get(id)
-	if machine == null or not machine.is_machine() or machine.operator == operator:
+	if machine == null or not machine.is_machine() or machine.is_broken() or machine.operator == operator:
 		return false
 	if catalog.operator_costs[operator] > credits:
 		return false
@@ -136,6 +139,34 @@ func set_network_speed(building: Building, speed: float) -> void:
 	building.network_speed = speed
 	if building.is_machine():
 		_update_state(building)
+
+
+## Détruit une machine ou un générateur (sabotage). L'épave garde sa place, ses câbles et son robot,
+## mais perd ses stocks.
+func break_building(id: int) -> void:
+	var building: Building = buildings.get(id)
+	if building == null or building.is_broken():
+		return
+	building.working = false
+	building.progress = 0.0
+	building.stock_in.clear()
+	building.stock_out.clear()
+	_set_state(building, Building.BROKEN)
+	building_condition_changed.emit()
+
+
+## Répare une épave. Renvoie false si le bâtiment est intact ou si les crédits manquent.
+func repair_building(id: int) -> bool:
+	var building: Building = buildings.get(id)
+	if building == null or not building.is_broken() or not spend(get_repair_cost(building)):
+		return false
+	_set_state(building, Building.IDLE)
+	building_condition_changed.emit()
+	return true
+
+
+func get_repair_cost(building: Building) -> int:
+	return ceili(building.type.cost * catalog.repair_share)
 
 
 func spend(amount: int) -> bool:
@@ -379,6 +410,8 @@ func _take_output(feeder: Building, item: StringName) -> int:
 
 
 func _can_accept(consumer: Building, item: StringName) -> bool:
+	if consumer.is_broken():
+		return false
 	match consumer.type.kind:
 		BuildingType.Kind.CONVEYOR:
 			return consumer.segment.has_room()
@@ -404,7 +437,7 @@ func _accept(consumer: Building, item: StringName, entry_move: int) -> void:
 
 
 func _work(machine: Building, tick_duration: float) -> void:
-	if machine.network_speed <= 0.0:
+	if machine.is_broken() or machine.network_speed <= 0.0:
 		return
 	if not machine.working:
 		machine.working = _start_recipe(machine)
@@ -439,14 +472,20 @@ func _start_recipe(machine: Building) -> bool:
 
 
 func _update_state(machine: Building) -> void:
+	if machine.is_broken():
+		return
 	var state: StringName = Building.IDLE
 	if machine.network_speed <= 0.0:
 		state = Building.UNLINKED
 	elif machine.working:
 		state = Building.RUNNING if machine.network_speed >= 1.0 else Building.SLOWED
-	if machine.state != state:
-		machine.state = state
-		Events.machine_state_changed.emit(machine.id, state)
+	_set_state(machine, state)
+
+
+func _set_state(building: Building, state: StringName) -> void:
+	if building.state != state:
+		building.state = state
+		Events.machine_state_changed.emit(building.id, state)
 
 
 func _report_flows() -> void:

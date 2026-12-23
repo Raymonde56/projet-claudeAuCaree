@@ -7,6 +7,9 @@ const SCHEMA: Dictionary = {
 	"size": JsonFile.CELL,
 	"start_credits": TYPE_FLOAT,
 	"deposits": {JsonFile.ANY: JsonFile.CELL},
+	"districts": {JsonFile.ANY: {
+		"id": TYPE_STRING, "name": TYPE_STRING, "cell": JsonFile.CELL, "size": JsonFile.CELL,
+	}},
 	"buildings": {JsonFile.ANY: {"type": TYPE_STRING, "cell": JsonFile.CELL, "rotation": TYPE_FLOAT}},
 }
 
@@ -16,6 +19,8 @@ var start_credits: int
 var deposits: Dictionary[Vector2i, bool] = {}
 ## Bâtiments de départ : {type, cell, rotation}.
 var buildings: Array[Dictionary] = []
+## Quartiers dont les habitants peuvent couper le courant.
+var districts: Array[District] = []
 var errors: Array[String] = []
 
 
@@ -34,11 +39,20 @@ static func load_from_file(path: String = CENTRAL_PATH) -> Zone:
 			"cell": JsonFile.to_cell(entry["cell"]),
 			"rotation": int(entry["rotation"]),
 		})
+	for entry: Dictionary in values["districts"]:
+		zone._read_district(entry)
 	return zone
 
 
 func contains(cell: Vector2i) -> bool:
 	return Rect2i(Vector2i.ZERO, size).has_point(cell)
+
+
+func _read_district(entry: Dictionary) -> void:
+	var area: Rect2i = Rect2i(JsonFile.to_cell(entry["cell"]), JsonFile.to_cell(entry["size"]))
+	if not area.has_area() or not Rect2i(Vector2i.ZERO, size).encloses(area):
+		errors.append("quartier vide ou hors de la zone : %s" % entry["id"])
+	districts.append(District.new(StringName(entry["id"]), entry["name"], area))
 
 
 ## Vérifie que les bâtiments de départ existent dans le catalogue.

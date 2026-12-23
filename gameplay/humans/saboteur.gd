@@ -1,9 +1,10 @@
 class_name Saboteur
 extends RefCounted
-## Un habitant venu couper un câble. Lecture seule en dehors de SabotageSystem.
+## Un habitant venu couper un câble ou détruire une machine. Lecture seule en dehors de SabotageSystem.
 
 const APPROACHING: StringName = &"approaching"
 const CUTTING: StringName = &"cutting"
+const BREAKING: StringName = &"breaking"
 const FLEEING: StringName = &"fleeing"
 ## Sorti de la zone : il n'existe plus dans la simulation.
 const GONE: StringName = &"gone"
@@ -12,11 +13,14 @@ var id: int
 var state: StringName = APPROACHING
 ## Position en cellules.
 var position: Vector2
-## Câble visé.
-var target: NetworkLink
+## Câble visé, ou null.
+var link: NetworkLink
+## Machine ou générateur visé, ou null.
+var building: Building
 ## Cellules restant à parcourir.
 var path: Array[Vector2i] = []
-var cut_left: float = 0.0
+## Secondes de travail avant que le câble ou la machine cède.
+var work_left: float = 0.0
 
 var _previous_position: Vector2
 
