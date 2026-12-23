@@ -54,6 +54,9 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 	_fastest_interval = values["fastest_interval_seconds"]
 	_warning_seconds = values["warning_seconds"]
 	_duration = values["duration_seconds"]
+	for key: String in ["slowest_interval_seconds", "fastest_interval_seconds", "warning_seconds", "duration_seconds"]:
+		if values[key] <= 0.0:
+			errors.append("blackout.json > %s doit être positif" % key)
 
 
 func step(_tick: int, tick_duration: float) -> void:
@@ -80,10 +83,10 @@ func start_blackout() -> bool:
 	return true
 
 
-## Vrai si un générateur en état, câblé, se trouve dans le quartier.
+## Vrai si un générateur en état, relié au noyau par des câbles intacts, se trouve dans le quartier.
 func has_backup(checked: District) -> bool:
 	for building: Building in _factory.buildings.values():
-		if building.type.id == GENERATOR and not building.is_broken() and checked.contains(building.cell) and _is_wired(building):
+		if building.type.id == GENERATOR and not building.is_broken() and checked.contains(building.cell) and _network.is_cabled(building):
 			return true
 	return false
 
@@ -121,7 +124,3 @@ func _update_power() -> void:
 func _is_worth_cutting(candidate: District) -> bool:
 	return _factory.buildings.values().any(func(building: Building) -> bool:
 		return building.type.id != NetworkSystem.CORE and candidate.contains(building.cell) and _network.is_online(building))
-
-
-func _is_wired(building: Building) -> bool:
-	return _network.get_links(building).any(func(link: NetworkLink) -> bool: return link.state != NetworkLink.CUT)

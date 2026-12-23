@@ -48,6 +48,8 @@ var _links_by_building: Dictionary[int, Array] = {}
 var _online: Dictionary[int, int] = {}
 # La même chose sans câble coupé ni quartier éteint : c'est la zone que le réseau garde au ralenti.
 var _planned: Dictionary[int, int] = {}
+# Bâtiments qu'une suite de câbles intacts relie au noyau, même si leur quartier est éteint.
+var _cabled: Dictionary[int, int] = {}
 # Bâtiments qui ont déjà été reliés au noyau (ensemble).
 var _was_online: Dictionary[int, bool] = {}
 # Quartier privé de courant (vide : aucun).
@@ -157,6 +159,11 @@ func set_dark_area(area: Rect2i) -> void:
 	if _dark_area != area:
 		_dark_area = area
 		_mark_changed()
+
+
+## Vrai si des câbles intacts mènent au noyau, sans tenir compte du quartier éteint.
+func is_cabled(building: Building) -> bool:
+	return _cabled.has(building.id)
 
 
 func is_dark(building: Building) -> bool:
@@ -274,14 +281,15 @@ func _mark_changed() -> void:
 # --- Calcul ---
 
 func _find_online() -> void:
-	_online = _explore(false)
-	_planned = _explore(true)
+	_online = _explore(false, false)
+	_cabled = _explore(false, true)
+	_planned = _explore(true, true)
 	for id: int in _online:
 		_was_online[id] = true
 
 
-# Parcourt le réseau depuis le noyau, câble par câble. « Tel que prévu » ignore les coupures.
-func _explore(as_planned: bool) -> Dictionary[int, int]:
+# Parcourt le réseau depuis le noyau, câble par câble.
+func _explore(through_cuts: bool, through_dark: bool) -> Dictionary[int, int]:
 	var distances: Dictionary[int, int] = {}
 	var pending: Array[Building] = []
 	for building: Building in _factory.buildings.values():
@@ -294,7 +302,7 @@ func _explore(as_planned: bool) -> Dictionary[int, int]:
 		next += 1
 		for link: NetworkLink in get_links(building):
 			var other: Building = link.get_other(building)
-			var connected: bool = as_planned or (link.state != NetworkLink.CUT and not is_dark(other))
+			var connected: bool = (through_cuts or link.state != NetworkLink.CUT) and (through_dark or not is_dark(other))
 			if connected and not distances.has(other.id):
 				distances[other.id] = distances[building.id] + 1
 				pending.append(other)

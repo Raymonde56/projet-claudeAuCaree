@@ -316,8 +316,13 @@ func _read(values: Dictionary) -> void:
 	_break_mistrust = values["break_mistrust"]
 	_break_share = values["break_share"]
 	_break_seconds = values["break_seconds"]
+	if _break_share < 0.0 or _break_share > 1.0:
+		errors.append("sabotage.json > break_share doit être entre 0 et 1")
+	for key: String in values:
+		if values[key] is float and values[key] < 0.0:
+			errors.append("sabotage.json > %s ne peut pas être négatif" % key)
 	for type_id: String in values["breakable"]:
 		var type: BuildingType = _factory.catalog.types.get(StringName(type_id))
-		if type == null or not type.kind in [BuildingType.Kind.MACHINE, BuildingType.Kind.NETWORK]:
-			errors.append("sabotage.json > breakable : « %s » n'est pas une machine" % type_id)
+		if type == null or type.id == NetworkSystem.CORE or not type.kind in [BuildingType.Kind.MACHINE, BuildingType.Kind.NETWORK]:
+			errors.append("sabotage.json > breakable : « %s » ne peut pas être détruit" % type_id)
 		_breakable.append(StringName(type_id))

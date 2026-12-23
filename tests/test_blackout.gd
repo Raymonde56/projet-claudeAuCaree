@@ -104,3 +104,19 @@ func test_generator_keeps_the_district_alive() -> void:
 	_network.cut_link(_network.get_links(generator)[0].id)
 	_run(0.3)
 	check_equal(smelter.network_speed, 0.4, "un générateur débranché n'aide pas")
+
+
+func test_isolated_generator_does_not_help() -> void:
+	_place(&"relay", 10)
+	var smelter: Building = _place(&"smelter", 12)
+	var island: Building = _factory.place(&"relay", Vector2i(10, 0), 0)
+	_factory.place(&"generator", Vector2i(12, 0), 0)
+	_run(0.1)
+	for link: NetworkLink in _network.get_links(island):
+		if link.get_other(island).type.id != &"generator":
+			_network.remove_link(link.id)
+	check(not _network.get_links(island).is_empty(), "le générateur reste câblé au relais isolé")
+	_run(0.1)
+	_blackout.start_blackout()
+	_run(11.0)
+	check_equal(smelter.network_speed, 0.4, "un générateur sans lien avec le noyau n'aide pas")

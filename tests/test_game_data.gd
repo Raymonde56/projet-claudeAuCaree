@@ -89,9 +89,23 @@ func test_district_outside_zone() -> void:
 
 func test_unknown_breakable_building() -> void:
 	var values: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SabotageSystem.DEFAULT_PATH))
-	values["breakable"] = ["smelter", "conveyor", "inconnu"]
+	values["breakable"] = ["smelter", "conveyor", "inconnu", "core"]
 	_write(JSON.stringify(values))
-	check_equal(_load_sabotage().size(), 2, "convoyeur et type inconnu refusés")
+	check_equal(_load_sabotage().size(), 3, "convoyeur, type inconnu et noyau refusés")
+	DirAccess.remove_absolute(TEMP_PATH)
+
+
+func test_impossible_threat_values() -> void:
+	var sabotage: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SabotageSystem.DEFAULT_PATH))
+	for change: Array in [["break_share", 3.0], ["break_seconds", -1.0]]:
+		var values: Dictionary = sabotage.duplicate(true)
+		values[change[0]] = change[1]
+		_write(JSON.stringify(values))
+		check_equal(_load_sabotage().size(), 1, change[0])
+	var blackout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BlackoutSystem.DEFAULT_PATH))
+	blackout["duration_seconds"] = -5.0
+	_write(JSON.stringify(blackout))
+	check_equal(_load_blackout().size(), 1, "durée négative")
 	DirAccess.remove_absolute(TEMP_PATH)
 
 
