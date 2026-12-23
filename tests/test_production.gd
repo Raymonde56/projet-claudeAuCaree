@@ -125,3 +125,11 @@ func test_stats_and_challenges_are_saved() -> void:
 		check_equal(copy.stats.get_produced(item), _game.stats.get_produced(item), "produit : %s" % item)
 		check_equal(copy.stats.get_delivered(item), _game.stats.get_delivered(item), "livré : %s" % item)
 	check_equal(copy.challenges.done, [&"old_voices"] as Array[StringName], "défis")
+
+
+# Tout l'argent parti en robots : le noyau récupère de quoi reconstruire une ligne, mais pas davantage.
+func test_nobody_stays_ruined() -> void:
+	_start()
+	_factory.credits = 0
+	_run(300.0)
+	check_equal(_factory.credits, _factory.catalog.salvage_below, "ferraille")

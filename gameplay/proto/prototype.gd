@@ -377,6 +377,8 @@ func _describe(building: Building) -> String:
 
 func _describe_link(building: Building) -> String:
 	if building.type.id == NetworkSystem.CORE:
+		if _network.is_core_enabled() and _factory.credits < _factory.catalog.salvage_below:
+			return "en marche, récupère de la ferraille en attendant mieux"
 		return "en marche" if _network.is_core_enabled() else "arrêté par un technicien"
 	if _network.is_dark(building):
 		return "quartier privé de courant"

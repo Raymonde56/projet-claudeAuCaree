@@ -85,6 +85,8 @@ func step(tick: int, tick_duration: float) -> void:
 		_pull(consumer)
 	for machine: Building in _machines:
 		_work(machine, tick_duration)
+	if credits < catalog.salvage_below and tick % maxi(roundi(catalog.salvage_seconds / tick_duration), 1) == 0:
+		credits += 1
 	if tick % roundi(FLOW_PERIOD_SECONDS / tick_duration) == 0:
 		_report_flows()
 

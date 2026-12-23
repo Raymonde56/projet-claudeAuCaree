@@ -198,3 +198,15 @@ func _upgrade_from_five(old_index: int) -> Game:
 	SaveFile.remove(PATH)
 	check_equal(errors + copy.errors, [] as Array[String], "lecture")
 	return copy
+
+
+func test_streak_restarts_after_a_missed_order() -> void:
+	_start(2)
+	for kept: bool in [true, true, false, true]:
+		_wait_offer()
+		_orders.accept()
+		if kept:
+			_give(_orders.amount)
+		_run(1.0 if kept else _orders.get_duration() + 0.2)
+	check_equal(_orders.kept, 3, "trois tenues")
+	check_equal(_orders.streak, 1, "la série repart de zéro")

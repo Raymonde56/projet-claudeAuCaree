@@ -38,6 +38,14 @@
 
 ## Journal
 
+### 2026-12-23 — Claude A (consolidation avant les essais, v0.12.1)
+- Joueurs aléatoires (sans affichage et dans la vraie scène), et 125 sauvegardes produites par les versions 0.6 à 0.11 : toutes se reprennent.
+- Corrigé : construire ou démonter en pause puis quitter changeait la suite de la partie ; un journal manqué était perdu au chapitre suivant.
+- Plus de blocage possible : sous 120 crédits, le noyau récupère 1 crédit toutes les 2 s ; après une vague qui arrête le noyau, la suivante
+  compte 2 assaillants de moins.
+- Défis « Parole d'usine » (8 commandes d'affilée) et « Bonne nuit » (moins de 20 %) : ils pouvaient devenir impossibles.
+- Sauvegarde en version 8.
+
 ### 2026-12-23 — Claude A (tableau de production et défis, Issue #64)
 - Tableau de production (`Z`) : produit et livré sur la dernière minute, occupation de chaque type de machine et raison de ses attentes
   (il manque une ressource, sortie pleine, sans réseau, à l'arrêt). Le jeu continue derrière.

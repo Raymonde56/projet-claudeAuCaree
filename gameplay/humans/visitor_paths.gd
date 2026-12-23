@@ -47,7 +47,9 @@ func get_area() -> Rect2i:
 
 
 func find_path(from: Vector2, destination: Vector2i) -> Array[Vector2i]:
-	var path: Array[Vector2i] = _grid.get_id_path(Vector2i(from.round()), destination)
+	# Quelqu'un dessiné au ras du bord peut s'arrondir à une cellule hors de la zone.
+	var start: Vector2i = Vector2i(from.round()).clamp(_grid.region.position, _grid.region.end - Vector2i.ONE)
+	var path: Array[Vector2i] = _grid.get_id_path(start, destination)
 	# La première cellule est celle où il se trouve : y revenir le ferait reculer.
 	if path.size() > 1:
 		path.pop_front()

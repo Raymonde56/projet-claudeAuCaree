@@ -18,7 +18,7 @@
 		},
 		"good_night": {
 			"title": "Bonne nuit",
-			"hint": "8 maisons éclairées et moins de 15 % de méfiance."
+			"hint": "8 maisons éclairées et moins de 20 % de méfiance."
 		},
 		"one_minute_market": {
 			"title": "Étal complet",
@@ -34,7 +34,7 @@
 		},
 		"word_kept": {
 			"title": "Parole d'usine",
-			"hint": "8 commandes tenues sans en avoir manqué une seule."
+			"hint": "8 commandes tenues d'affilée, sans en manquer une."
 		},
 		"quiet_hill": {
 			"title": "Colline tranquille",

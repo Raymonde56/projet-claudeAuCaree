@@ -8,5 +8,7 @@
 		{"mistrust": 85.0, "size": 12}
 	],
 	"growth_per_wave": 1,
+	"relief_per_failure": 2,
+	"smallest_wave": 2,
 	"core_share": 0.5
 }

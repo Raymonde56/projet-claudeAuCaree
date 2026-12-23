@@ -3,7 +3,7 @@ extends SimulationSystem
 ## Offensive du dernier chapitre : des vagues venues de tous les bords de la carte visent le noyau.
 ##
 ## Une vague est repoussée quand il n'en reste personne dans la zone et que le noyau n'a pas été arrêté.
-## Sinon, elle ne compte pas et une autre suit. Les miliciens eux-mêmes sont conduits par MilitiaSystem.
+## Sinon, elle ne compte pas et une autre suit, moins nombreuse : un joueur affaibli finit par tenir. Les miliciens eux-mêmes sont conduits par MilitiaSystem.
 
 const ACTION: StringName = &"offensive"
 const DEFAULT_PATH: String = "res://data/offensive.json"
@@ -12,15 +12,17 @@ const SCHEMA: Dictionary = {
 	"warning_seconds": TYPE_FLOAT,
 	"sizes": {JsonFile.ANY: {"mistrust": TYPE_FLOAT, "size": TYPE_FLOAT}},
 	"growth_per_wave": TYPE_FLOAT,
+	"relief_per_failure": TYPE_FLOAT,
+	"smallest_wave": TYPE_FLOAT,
 	"core_share": TYPE_FLOAT,
 }
 const SAVE_SCHEMA: Dictionary = {
 	"phase": TYPE_STRING, "warning_left": TYPE_FLOAT, "repelled": TYPE_FLOAT,
-	"breached": TYPE_BOOL, "random": TYPE_STRING,
+	"breached": TYPE_BOOL, "random": TYPE_STRING, "failures": TYPE_FLOAT,
 }
 ## Contenu d'une sauvegarde faite avant l'arrivée de l'offensive.
 const EMPTY_SAVE: Dictionary = {
-	"phase": "idle", "warning_left": 0.0, "repelled": 0.0, "breached": false, "random": "0",
+	"phase": "idle", "warning_left": 0.0, "repelled": 0.0, "breached": false, "random": "0", "failures": 0.0,
 }
 
 const IDLE: StringName = &"idle"
@@ -33,6 +35,8 @@ var phase: StringName = IDLE
 var warning_left: float = 0.0
 ## Vagues repoussées sans que le noyau s'arrête.
 var repelled: int = 0
+## Vagues qui ont arrêté le noyau depuis la dernière repoussée.
+var failures: int = 0
 var errors: Array[String] = []
 
 var _mistrust: MistrustSystem
@@ -86,7 +90,8 @@ func get_wave_size() -> int:
 	for entry: Dictionary in _values["sizes"]:
 		if _mistrust.value >= entry["mistrust"]:
 			size = maxi(size, int(entry["size"]))
-	return size + int(_values["growth_per_wave"]) * repelled
+	size += int(_values["growth_per_wave"]) * repelled - int(_values["relief_per_failure"]) * failures
+	return maxi(size, int(_values["smallest_wave"]))
 
 
 func _warn(seconds: float) -> void:
@@ -103,8 +108,11 @@ func _send_wave() -> void:
 
 
 func _end_wave() -> void:
-	if not _breached:
+	if _breached:
+		failures += 1
+	else:
 		repelled += 1
+		failures = 0
 	Events.offensive_wave_ended.emit(not _breached)
 	_warn(_values["warning_seconds"])
 
@@ -125,7 +133,7 @@ func _enter(new_phase: StringName) -> void:
 func save_state() -> Dictionary:
 	return {
 		"phase": phase, "warning_left": warning_left, "repelled": repelled,
-		"breached": _breached, "random": str(_random.state),
+		"breached": _breached, "random": str(_random.state), "failures": failures,
 	}
 
 
@@ -137,5 +145,6 @@ func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 	warning_left = maxf(values["warning_left"], 0.0)
 	repelled = maxi(int(values["repelled"]), 0)
 	_breached = values["breached"]
+	failures = maxi(int(values["failures"]), 0)
 	_random.state = String(values["random"]).to_int()
 	_militia.is_mobilized = is_active()

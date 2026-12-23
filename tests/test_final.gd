@@ -184,3 +184,21 @@ func _open_final() -> TestCase:
 	play._game = _game
 	play._factory = _factory
 	return play
+
+
+func test_failed_waves_get_smaller() -> void:
+	_start(10.0)
+	var size: int = _game.offensive.get_wave_size()
+	_game.offensive.failures = 1
+	check_equal(_game.offensive.get_wave_size(), size - 2, "moins nombreux")
+	_game.offensive.failures = 50
+	check_equal(_game.offensive.get_wave_size(), 2, "jamais moins de deux")
+
+
+# Un journal manqué attend toujours à sa place, même plusieurs chapitres plus tard.
+func test_missed_journals_can_still_be_found() -> void:
+	_start(10.0)
+	check(_game.story.hidden_journals.has(&"journal_core"), "journal du chapitre 1")
+	_factory.place(&"relay", Vector2i(13, 3), 0)
+	_run(1.0)
+	check(not _game.story.hidden_journals.has(&"journal_core"), "retrouvé au dernier chapitre")

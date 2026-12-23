@@ -93,7 +93,7 @@ var _measures: Dictionary[StringName, Callable] = {
 	&"shifts": func(_item: StringName) -> float: return _militia.count_shifts(),
 	&"shots": func(_item: StringName) -> float: return _militia.shots,
 	&"orders": func(_item: StringName) -> float: return _orders.kept,
-	&"missed_orders": func(_item: StringName) -> float: return _orders.missed,
+	&"order_streak": func(_item: StringName) -> float: return _orders.streak,
 	&"rate": func(item: StringName) -> float: return _stats.get_delivered(item),
 	&"journals": func(_item: StringName) -> float: return unlocked.filter(func(entry: StoryEntry) -> bool: return entry.type == StoryEntry.JOURNAL).size(),
 	&"upgrades": func(_item: StringName) -> float: return _upgrades.owned.size(),
@@ -112,7 +112,7 @@ var _measures: Dictionary[StringName, Callable] = {
 }
 
 
-## `chapters` : les chapitres jusqu'à celui en cours. Les précédents ne donnent que leurs textes déjà lus.
+## `chapters` : les chapitres jusqu'à celui en cours. Des précédents restent les textes et les journaux à retrouver.
 func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSystem, blackout: BlackoutSystem,
 		village: VillageSystem, union: UnionSystem, militia: MilitiaSystem, offensive: OffensiveSystem,
 		orders: OrderSystem, upgrades: UpgradeSystem, stats: ProductionStats, chapters: Array[Chapter]) -> void:
@@ -135,6 +135,7 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 		if not errors.is_empty():
 			return
 		_read_entries(values, texts)
+		_read_journals(values)
 	_read(values, texts)
 	if errors.is_empty():
 		_lock_buildings(values["start_unlocked"])
@@ -329,6 +330,13 @@ func _read_entries(values: Dictionary, texts: Dictionary) -> void:
 			_set_entry_type(source["id"], type)
 
 
+func _read_journals(values: Dictionary) -> void:
+	for source: Dictionary in values["journals"]:
+		hidden_journals[StringName(source["id"])] = JsonFile.to_cell(source["cell"])
+		if not _factory.zone.contains(JsonFile.to_cell(source["cell"])):
+			errors.append("story.json : journal « %s » hors de la zone" % source["id"])
+
+
 func _read(values: Dictionary, texts: Dictionary) -> void:
 	for source: Dictionary in values["objectives"]:
 		var objective: Objective = _read_condition(source)
@@ -343,10 +351,6 @@ func _read(values: Dictionary, texts: Dictionary) -> void:
 		objectives.append(objective)
 	for source: Dictionary in values["messages"]:
 		_messages.append(_read_condition(source))
-	for source: Dictionary in values["journals"]:
-		hidden_journals[StringName(source["id"])] = JsonFile.to_cell(source["cell"])
-		if not _factory.zone.contains(JsonFile.to_cell(source["cell"])):
-			errors.append("story.json : journal « %s » hors de la zone" % source["id"])
 	for source: Dictionary in values["endings"]:
 		_endings.append([StringName(source["id"]), source["below"]])
 	for source: Dictionary in values["choices"]:

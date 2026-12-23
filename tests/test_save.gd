@@ -216,3 +216,23 @@ func test_closing_the_window_saves_even_from_a_menu() -> void:
 	check(runner.has_save(), "partie enregistrée, menu ouvert")
 	SaveFile.remove(PATH)
 	runner.free()
+
+
+# Le joueur construit et démonte en pause, puis quitte : la reprise doit suivre le même cours.
+func test_changes_made_in_pause_are_saved() -> void:
+	var game: Game = _build_factory()
+	game.mistrust.scar = 90.0
+	game.mistrust.value = 95.0
+	for i: int in 6:
+		_run(game, 9.0)
+		var saboteur: Saboteur = game.sabotage.send_saboteur(true)
+		_run(game, 1.0)
+		if saboteur != null and saboteur.building != null:
+			game.factory.remove(saboteur.building.id)
+		game.factory.place(&"relay", Vector2i(16 + i, 9), 0)
+		var copy: Game = _reload(game)
+		_run(copy, 20.0)
+		_run(game, 20.0)
+		_check_same(copy, game, "pause %d" % i)
+		if not failures.is_empty():
+			return

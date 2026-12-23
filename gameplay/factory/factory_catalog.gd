@@ -12,6 +12,7 @@ const SCHEMA: Dictionary = {
 	},
 	"prices": {JsonFile.ANY: TYPE_FLOAT},
 	"repair_share": TYPE_FLOAT,
+	"salvage": {"below": TYPE_FLOAT, "period_seconds": TYPE_FLOAT},
 	"buildings": {JsonFile.ANY: {"kind": TYPE_STRING, "cost": TYPE_FLOAT}},
 }
 ## Bâtiments que le jeu propose toujours : ils doivent exister dans le fichier.
@@ -32,6 +33,9 @@ var conveyor_units_per_tick: int
 var item_spacing: int
 ## Part du prix d'un bâtiment à payer pour réparer son épave (0 à 1).
 var repair_share: float
+## Sous ce nombre de crédits, le noyau récupère de la ferraille : 1 crédit par période. Personne ne reste bloqué.
+var salvage_below: int
+var salvage_seconds: float
 var errors: Array[String] = []
 
 
@@ -52,6 +56,10 @@ func _read(values: Dictionary) -> void:
 	repair_share = values["repair_share"]
 	if repair_share < 0.0 or repair_share > 1.0:
 		errors.append("factory.json > repair_share doit être entre 0 et 1")
+	salvage_below = int(values["salvage"]["below"])
+	salvage_seconds = values["salvage"]["period_seconds"]
+	if salvage_seconds <= 0.0:
+		errors.append("factory.json > salvage > period_seconds doit être positif")
 	for operator: String in values["operators"]:
 		operator_speeds[StringName(operator)] = values["operators"][operator]["speed"]
 		operator_costs[StringName(operator)] = int(values["operators"][operator]["cost"])

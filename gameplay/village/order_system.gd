@@ -27,12 +27,12 @@ const TEXT_SCHEMA: Dictionary = {"orders": {JsonFile.ANY: {
 const SAVE_SCHEMA: Dictionary = {
 	"phase": TYPE_STRING, "time_left": TYPE_FLOAT, "offer": TYPE_STRING, "amount": TYPE_FLOAT, "before": TYPE_FLOAT,
 	"kept": TYPE_FLOAT, "missed": TYPE_FLOAT, "random": TYPE_STRING,
-	"last_item": TYPE_STRING,
+	"last_item": TYPE_STRING, "streak": TYPE_FLOAT,
 }
 ## Contenu d'une sauvegarde faite avant l'arrivée des commandes.
 const EMPTY_SAVE: Dictionary = {
 	"phase": "pause", "time_left": 20.0, "offer": "", "amount": 0.0, "before": 0.0, "kept": 0.0, "missed": 0.0, "random": "0",
-	"last_item": "",
+	"last_item": "", "streak": 0.0,
 }
 
 const PAUSE: StringName = &"pause"
@@ -50,6 +50,8 @@ var amount: int = 0
 ## Commandes livrées à temps, et commandes acceptées puis manquées.
 var kept: int = 0
 var missed: int = 0
+## Commandes tenues depuis la dernière manquée.
+var streak: int = 0
 ## Ressource de la dernière commande tenue (vide : aucune).
 var last_item: StringName = &""
 var errors: Array[String] = []
@@ -167,10 +169,12 @@ func _propose() -> void:
 func _finish(was_kept: bool) -> void:
 	if was_kept:
 		kept += 1
+		streak += 1
 		_factory.credits += get_reward()
 		last_item = item
 	else:
 		missed += 1
+		streak = 0
 	_mistrust.add(_values["kept_mistrust" if was_kept else "missed_mistrust"])
 	Events.order_finished.emit(offer_id, was_kept)
 	_rest()
@@ -199,7 +203,7 @@ func save_state() -> Dictionary:
 	return {
 		"phase": phase, "time_left": time_left, "offer": offer_id, "amount": amount, "before": _before,
 		"kept": kept, "missed": missed, "random": str(_random.state),
-		"last_item": last_item,
+		"last_item": last_item, "streak": streak,
 	}
 
 
@@ -217,4 +221,5 @@ func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 	kept = maxi(int(values["kept"]), 0)
 	missed = maxi(int(values["missed"]), 0)
 	last_item = StringName(values["last_item"])
+	streak = maxi(int(values["streak"]), 0)
 	_random.state = String(values["random"]).to_int()
