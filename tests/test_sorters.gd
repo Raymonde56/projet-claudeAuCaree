@@ -45,3 +45,15 @@ func test_signs_sit_above_their_side() -> void:
 		var place: Vector3 = SortSigns.get_transform(side, &"metal").origin
 		var flat: Vector3 = Vector3(place.x, 0.0, place.z)
 		check(flat.distance_to(expected[side] * SortSigns.TRAY_DISTANCE) < TOLERANCE, "côté %d : %s" % [side, place])
+
+
+## Le voyant se pose sur le côté bouché, sans dépasser de la cellule.
+func test_jam_light_frames_the_blocked_side() -> void:
+	for is_reader: bool in [false, true]:
+		var mesh: ArrayMesh = JamLight.build(is_reader, null)
+		for side: int in JunctionMesh.SIDES:
+			var box: AABB = JamLight.get_transform(side, is_reader) * mesh.get_aabb()
+			var outward: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, -side * PI / 2.0)
+			check(box.get_center().dot(outward) > 0.3, "voyant loin du côté %d" % side)
+			check(absf(box.position.x) <= HALF_CELL + TOLERANCE and box.end.x <= HALF_CELL + TOLERANCE, "dépasse : %s" % box)
+			check(absf(box.position.z) <= HALF_CELL + TOLERANCE and box.end.z <= HALF_CELL + TOLERANCE, "dépasse : %s" % box)

@@ -26,15 +26,23 @@
 | 2026-12-23 | Vue réseau : un câble intact mais privé du noyau s'affiche en points gris immobiles | Delixima |
 | 2026-12-23 | Chapitre 2 : la même carte s'agrandit sur un premier village, l'usine reste en place | Nathalie |
 | 2026-12-23 | Chapitre 3 : un syndicat qui négocie (grèves, accord, atelier réservé aux ouvriers) | Nathalie |
+| 2026-12-23 | Convoyeurs : fusionneurs, répartiteurs et trieurs à construire (double, triple) ; virages simples automatiques. Logique à valider par Nathalie (Issue #62) | Delixima |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
 ## Prochaines étapes
 
-1. Rôle B : modèles `house`, `market`, `drill`, `assembler`, `silicon`, `circuit` (Issue #45), `hall`, `workshop`, `module` (Issue #52), interface définitive (écrans provisoires de `gameplay/proto/`), personnages animés.
+1. Rôle B : modèles `house`, `market`, `drill`, `assembler` (Issue #45), `hall`, `workshop` (Issue #52), interface définitive (écrans provisoires de `gameplay/proto/`), personnages animés.
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis la ville.
 
 ## Journal
+
+### 2026-12-24 — Claude B (fusionneurs, répartiteurs, trieurs : modèles, Issue #62)
+- Demande de Delixima : des pièces à construire quand des tapis se rejoignent ou se séparent, au lieu d'une fusion implicite par le côté.
+- Huit modèles d'une case (double et triple ; simples et trieurs), leurs tapis, rouleaux et galets orientables, leurs icônes.
+- Chevron sortant : sortie. Chevron rentrant ou côté bas : entrée. Plateau au milieu du portique : ressource triée. Cadre orange qui bat : côté coincé.
+- Modèles `silicon`, `circuit` et `module` livrés, retirés de `AWAITED_MODELS`.
+- Pas encore constructibles : la logique attend l'avis du rôle A dans l'Issue #62. Rien n'est branché dans `ConveyorsView`.
 
 ### 2026-12-23 — Claude A (chapitre 3, la maison du syndicat, Issue #52)
 - La carte s'agrandit à 56 cases : une cité ouvrière de 6 maisons, un second marché, la maison du syndicat.
