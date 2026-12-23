@@ -8,7 +8,8 @@ const MARKER_COLORS: Dictionary[StringName, Color] = {
 	&"breaking": Color(0.8, 0.22, 0.16),
 	&"fleeing": Color(0.75, 0.76, 0.74),
 }
-const LIGHT_COLOR: Color = Color(0.98, 0.9, 0.68, 0.22)
+# Le blanc froid de l'IA, à peine posé sur le sol.
+const LIGHT_COLOR: Color = Color(0.91, 0.95, 0.92, 0.09)
 const LIGHT_HEIGHT: float = 0.02
 const MARKER_HEIGHT: float = 1.25
 const CROUCH: float = 0.7

@@ -43,6 +43,11 @@ Pour dessiner les items, B **lit** l'usine à chaque image, sans jamais la modif
 
 Exemple complet : `visuels/convoyeurs/conveyors_view.gd`.
 
+Pour les machines : `visuels/machines/machines_view.gd` lit `building.state`, `building.operator`, `building.network_speed`
+et `network.is_cabled(bâtiment)`. Un nouveau bâtiment ou une nouvelle ressource dans `data/factory.json` demande un modèle
+`assets/modeles/<identifiant>.glb` (un test le vérifie). Entre visuels : `MachinesView.control_map` dit ce que l'IA tient, et
+`MachinesView.set_lamp_level(id, niveau)` baisse les lampes d'un bâtiment (0 = éteintes) sans changer son état.
+
 Pour la vue réseau : `SimulationRunner.network.links` (câbles : `from`, `to`, `state`), `is_online(bâtiment)`,
 `get_energy_ratio()` (vitesse du réseau, de 0 à 1), et `find_link_target(type, cellule)` pour l'aperçu du futur câble.
 `get_distance_to_core(bâtiment)` donne le sens du courant : du plus petit au plus grand (-1 : non relié).

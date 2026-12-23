@@ -61,7 +61,8 @@ vaut accord de Nathalie. Planche complète : `docs/direction-artistique/planche.
   [Dishonored 2](https://www.journaldugeek.com/dossier/dossier-dishonored-2-direction-artistique/) (matières simplifiées, silhouettes fortes),
   [INSIDE](https://blog.playdead.com/articles/the_lighting_of_inside/lighting_of_inside.html) (brume, vides, lumière qui guide).
 - **Interdits** : néon violet, cyan ou halo partout, matériau par défaut, police par défaut, emoji en icône.
-- **Densité de texture** : à fixer avec le premier modèle de machine.
+- **Densité de texture** : environ 450 pixels par mètre. Une seule matière usée pour tout le décor (`visuels/matieres/`),
+  choisie face par face avec UV.x ; pas de texture propre à chaque modèle.
 - **Ambiance sonore** : à décider (piste : bourdonnement rythmé quand l'usine tourne, silence d'une zone coupée).
 
 **Aucun asset définitif** avant la fusion de cette section dans `main` (prototypes gris acceptés).

@@ -54,7 +54,7 @@ var _last_drag_cell: Vector2i = NO_CELL
 var _speed_before_pause: float = 1.0
 var _cable_start: Building = null
 
-@onready var _view: Node3D = $View
+@onready var _view: MachinesView = $View
 @onready var _conveyors: ConveyorsView = $Conveyors
 @onready var _network_view: Node3D = $NetworkView
 @onready var _humans_view: Node3D = $HumansView
@@ -70,8 +70,8 @@ func _ready() -> void:
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
-	_view.setup(_factory)
-	_conveyors.setup(_factory)
+	_view.setup(_factory, _network)
+	_conveyors.setup(_factory, _view.control_map)
 	_network_view.setup(_network)
 	_humans_view.setup(_sabotage, _factory, _network)
 	_logic_view.setup(_logic, _factory)
@@ -90,7 +90,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_view.refresh(_simulation.get_interpolation())
+	_view.refresh((_simulation.tick + _simulation.get_interpolation()) * _simulation.tick_duration, delta)
 	_conveyors.refresh(_simulation.tick, _simulation.get_interpolation())
 	_network_view.refresh(delta, _simulation.speed)
 	_humans_view.refresh(_simulation.get_interpolation())
