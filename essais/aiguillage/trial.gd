@@ -73,7 +73,9 @@ func _process(delta: float) -> void:
 	_view.refresh()
 	var cell: Vector2i = _get_mouse_cell()
 	var is_busy: bool = _menu.is_open() or _panel.visible
-	if is_busy or _tool in [&"", RadialMenu.DEMOLISH]:
+	# Sur une pièce identique déjà posée, pas de voile rouge : un clic la règle.
+	var is_same: bool = _floor.pieces.has(cell) and _floor.pieces[cell].id == _tool
+	if is_busy or is_same or _tool in [&"", RadialMenu.DEMOLISH]:
 		_view.hide_preview()
 	else:
 		_view.show_preview(_tool, cell, _steps, _floor.can_place(_tool, cell))
