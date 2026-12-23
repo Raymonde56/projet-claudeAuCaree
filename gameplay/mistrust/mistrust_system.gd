@@ -19,6 +19,7 @@ const SCHEMA: Dictionary = {
 	"saboteur_spotted": TYPE_FLOAT,
 	"technician_dismissed": TYPE_FLOAT,
 }
+const SAVE_SCHEMA: Dictionary = {"value": TYPE_FLOAT, "scar": TYPE_FLOAT, "haste_left": TYPE_FLOAT}
 const SCOPE: StringName = &"global"
 const MAXIMUM: float = 100.0
 
@@ -88,6 +89,16 @@ func on_saboteur_spotted() -> void:
 
 func on_technician_dismissed() -> void:
 	_change(_technician_dismissed)
+
+
+func save_state() -> Dictionary:
+	return {"value": value, "scar": scar, "haste_left": _haste_left}
+
+
+func load_state(values: Dictionary) -> void:
+	scar = clampf(values["scar"], 0.0, MAXIMUM)
+	value = clampf(values["value"], scar, MAXIMUM)
+	_haste_left = maxf(values["haste_left"], 0.0)
 
 
 func _change(amount: float) -> void:

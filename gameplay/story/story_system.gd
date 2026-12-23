@@ -1,0 +1,263 @@
+class_name StorySystem
+extends SimulationSystem
+## Histoire d'un acte : objectifs enchaînés, messages de l'IA, journaux que le réseau retrouve, et fin.
+##
+## Les conditions sont dans data/story.json, les textes dans narration/.
+
+const DEFAULT_PATH: String = "res://data/story.json"
+const TEXT_PATH: String = "res://narration/acte_1.json"
+const CONDITION_SCHEMA: Dictionary = {
+	"id": TYPE_STRING, "goal": TYPE_STRING, "item": TYPE_STRING, "amount": TYPE_FLOAT,
+}
+const SCHEMA: Dictionary = {
+	"start_unlocked": {JsonFile.ANY: TYPE_STRING},
+	"objectives": {JsonFile.ANY: {
+		"id": TYPE_STRING, "goal": TYPE_STRING, "item": TYPE_STRING, "amount": TYPE_FLOAT,
+		"unlocks": {JsonFile.ANY: TYPE_STRING},
+	}},
+	"messages": {JsonFile.ANY: CONDITION_SCHEMA},
+	"journals": {JsonFile.ANY: {"id": TYPE_STRING, "cell": JsonFile.CELL}},
+	"journal_range": TYPE_FLOAT,
+	"endings": {JsonFile.ANY: {"id": TYPE_STRING, "below": TYPE_FLOAT}},
+}
+const TEXT_SCHEMA: Dictionary = {
+	"objectives": {JsonFile.ANY: {"title": TYPE_STRING, "hint": TYPE_STRING}},
+	"entries": {JsonFile.ANY: {"title": TYPE_STRING, "text": TYPE_STRING}},
+}
+const SAVE_SCHEMA: Dictionary = {
+	"objective": TYPE_FLOAT,
+	"unlocked": {JsonFile.ANY: TYPE_STRING},
+}
+## L'histoire n'a pas besoin d'être vérifiée à chaque tick.
+const CHECK_PERIOD_TICKS: int = 5
+
+var objectives: Array[Objective] = []
+## Textes déjà lus ou reçus, du plus ancien au plus récent.
+var unlocked: Array[StoryEntry] = []
+## Journal pas encore retrouvé -> cellule où il se trouve.
+var hidden_journals: Dictionary[StringName, Vector2i] = {}
+var journal_range: float
+var errors: Array[String] = []
+
+var _factory: FactorySystem
+var _network: NetworkSystem
+var _mistrust: MistrustSystem
+var _blackout: BlackoutSystem
+var _entries: Dictionary[StringName, StoryEntry] = {}
+var _messages: Array[Objective] = []
+# Fins possibles, de la méfiance la plus basse à la plus haute : [identifiant, méfiance maximale].
+var _endings: Array[Array] = []
+var _index: int = 0
+# Mesure -> fonction(objet) -> valeur actuelle.
+var _measures: Dictionary[StringName, Callable] = {
+	&"always": func(_item: StringName) -> float: return 1.0,
+	&"linked": _count_linked,
+	&"delivered": func(item: StringName) -> float: return _factory.delivered.get(item, 0),
+	&"robots": func(_item: StringName) -> float: return _factory.count_operators(Building.ROBOT),
+	&"all_robots": _count_robots_if_alone,
+	&"energy": func(_item: StringName) -> float: return _network.energy_produced,
+	&"mistrust": func(_item: StringName) -> float: return _mistrust.value,
+	&"cut_cables": _count_cut_cables,
+	&"wrecks": _count_wrecks,
+	&"blackout": func(_item: StringName) -> float: return float(_blackout.is_dark),
+	&"core_down": func(_item: StringName) -> float: return float(not _network.is_core_enabled()),
+}
+
+
+func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSystem, blackout: BlackoutSystem,
+		path: String = DEFAULT_PATH, text_path: String = TEXT_PATH) -> void:
+	_factory = factory
+	_network = network
+	_mistrust = mistrust
+	_blackout = blackout
+	var values: Dictionary = JsonFile.load_dictionary(path, SCHEMA, errors)
+	var texts: Dictionary = JsonFile.load_dictionary(text_path, TEXT_SCHEMA, errors)
+	if errors.is_empty():
+		_read(values, texts)
+	if errors.is_empty():
+		_lock_buildings(values["start_unlocked"])
+
+
+func step(tick: int, _tick_duration: float) -> void:
+	if tick % CHECK_PERIOD_TICKS != 0:
+		return
+	for message: Objective in _messages.duplicate():
+		if _measure(message) >= message.amount:
+			_messages.erase(message)
+			_unlock(message.id)
+	_find_journals()
+	var objective: Objective = get_objective()
+	if objective != null and _measure(objective) >= objective.amount:
+		_complete(objective)
+
+
+## Objectif en cours, ou null une fois l'acte terminé.
+func get_objective() -> Objective:
+	return objectives[_index] if _index < objectives.size() else null
+
+
+## Avancement de l'objectif en cours, de 0 à sa quantité.
+func get_progress() -> float:
+	var objective: Objective = get_objective()
+	return 0.0 if objective == null else clampf(_measure(objective), 0.0, objective.amount)
+
+
+func is_finished() -> bool:
+	return get_objective() == null
+
+
+# --- Déroulement ---
+
+func _complete(objective: Objective) -> void:
+	for type_id: StringName in objective.unlocks:
+		_factory.locked.erase(type_id)
+	_index += 1
+	if is_finished():
+		_unlock(_choose_ending())
+	elif _entries.has(objective.id):
+		_unlock(objective.id)
+	Events.objective_completed.emit(objective.id)
+
+
+func _unlock(id: StringName) -> void:
+	var entry: StoryEntry = _entries[id]
+	unlocked.append(entry)
+	Events.story_entry_unlocked.emit(id, entry.type)
+
+
+func _choose_ending() -> StringName:
+	for ending: Array in _endings:
+		if _mistrust.value < ending[1]:
+			return ending[0]
+	return _endings.back()[0]
+
+
+# Un journal est lu dès que le réseau passe assez près : un bâtiment relié au noyau, à portée.
+func _find_journals() -> void:
+	for id: StringName in hidden_journals.keys():
+		var cell: Vector2 = hidden_journals[id]
+		for building: Building in _factory.buildings.values():
+			var is_near: bool = cell.distance_to(building.cell) <= journal_range
+			if is_near and building.type.id != NetworkSystem.CORE and _network.is_online(building):
+				hidden_journals.erase(id)
+				_unlock(id)
+				break
+
+
+# --- Mesures ---
+
+func _measure(objective: Objective) -> float:
+	return _measures[objective.goal].call(objective.item)
+
+
+func _count_linked(type_id: StringName) -> float:
+	return _factory.buildings.values().filter(func(building: Building) -> bool:
+		return building.type.id == type_id and not building.is_broken() and _network.is_online(building)).size()
+
+
+func _count_robots_if_alone(_item: StringName) -> float:
+	return 0 if _factory.count_operators(Building.HUMAN) > 0 else _factory.count_operators(Building.ROBOT)
+
+
+func _count_cut_cables(_item: StringName) -> float:
+	return _network.links.values().filter(func(link: NetworkLink) -> bool: return link.state == NetworkLink.CUT).size()
+
+
+func _count_wrecks(_item: StringName) -> float:
+	return _factory.buildings.values().filter(func(building: Building) -> bool: return building.is_broken()).size()
+
+
+# --- Sauvegarde ---
+
+func save_state() -> Dictionary:
+	return {
+		"objective": _index,
+		"unlocked": unlocked.map(func(entry: StoryEntry) -> String: return entry.id),
+	}
+
+
+func load_state(values: Dictionary, load_errors: Array[String]) -> void:
+	_index = int(values["objective"])
+	if _index < 0 or _index > objectives.size():
+		load_errors.append("objectif inconnu")
+		return
+	for i: int in _index:
+		for type_id: StringName in objectives[i].unlocks:
+			_factory.locked.erase(type_id)
+	for id: String in values["unlocked"]:
+		if not _entries.has(StringName(id)):
+			load_errors.append("texte inconnu : %s" % id)
+			return
+		unlocked.append(_entries[StringName(id)])
+		hidden_journals.erase(StringName(id))
+		_messages = _messages.filter(func(message: Objective) -> bool: return message.id != StringName(id))
+
+
+# --- Lecture des fichiers ---
+
+func _read(values: Dictionary, texts: Dictionary) -> void:
+	for id: String in texts["entries"]:
+		var entry: StoryEntry = StoryEntry.new()
+		entry.id = StringName(id)
+		entry.type = StoryEntry.MESSAGE
+		entry.title = texts["entries"][id]["title"]
+		entry.text = texts["entries"][id]["text"]
+		_entries[entry.id] = entry
+	for source: Dictionary in values["objectives"]:
+		var objective: Objective = _read_condition(source)
+		for type_id: String in source["unlocks"]:
+			objective.unlocks.append(StringName(type_id))
+			_check_building(type_id)
+		if texts["objectives"].has(source["id"]):
+			objective.title = texts["objectives"][source["id"]]["title"]
+			objective.hint = texts["objectives"][source["id"]]["hint"]
+		else:
+			errors.append("narration : objectif « %s » sans texte" % source["id"])
+		objectives.append(objective)
+	for source: Dictionary in values["messages"]:
+		_messages.append(_read_condition(source))
+		_set_entry_type(source["id"], StoryEntry.MESSAGE)
+	for source: Dictionary in values["journals"]:
+		hidden_journals[StringName(source["id"])] = JsonFile.to_cell(source["cell"])
+		_set_entry_type(source["id"], StoryEntry.JOURNAL)
+		if not _factory.zone.contains(JsonFile.to_cell(source["cell"])):
+			errors.append("story.json : journal « %s » hors de la zone" % source["id"])
+	for source: Dictionary in values["endings"]:
+		_endings.append([StringName(source["id"]), source["below"]])
+		_set_entry_type(source["id"], StoryEntry.ENDING)
+	journal_range = values["journal_range"]
+	if objectives.is_empty() or _endings.is_empty():
+		errors.append("story.json : il faut au moins un objectif et une fin")
+
+
+func _read_condition(source: Dictionary) -> Objective:
+	var objective: Objective = Objective.new()
+	objective.id = StringName(source["id"])
+	objective.goal = StringName(source["goal"])
+	objective.item = StringName(source["item"])
+	objective.amount = source["amount"]
+	if not _measures.has(objective.goal):
+		errors.append("story.json : mesure inconnue « %s »" % objective.goal)
+	if objective.goal == &"linked":
+		_check_building(objective.item)
+	if objective.goal == &"delivered" and not _factory.catalog.prices.has(objective.item):
+		errors.append("story.json : ressource inconnue « %s »" % objective.item)
+	return objective
+
+
+func _check_building(type_id: String) -> void:
+	if not _factory.catalog.types.has(StringName(type_id)):
+		errors.append("story.json : bâtiment inconnu « %s »" % type_id)
+
+
+func _set_entry_type(id: String, type: StringName) -> void:
+	if _entries.has(StringName(id)):
+		_entries[StringName(id)].type = type
+	else:
+		errors.append("narration : « %s » n'a pas de texte" % id)
+
+
+func _lock_buildings(start_unlocked: Array) -> void:
+	for type: BuildingType in _factory.catalog.types.values():
+		if type.buildable and not start_unlocked.has(String(type.id)):
+			_factory.locked[type.id] = true

@@ -36,6 +36,10 @@ func setup(sabotage: SabotageSystem, infiltration: InfiltrationSystem, factory: 
 	Events.building_removed.connect(_on_building_removed)
 	for id: int in _factory.buildings:
 		_add_light(id)
+	for saboteur: Saboteur in _sabotage.saboteurs:
+		_on_state_changed(saboteur.id, saboteur.state)
+	if _infiltration.technician != null:
+		_on_state_changed(_infiltration.technician.id, _infiltration.technician.state)
 	_core_shade = _make_core_shade()
 	add_child(_core_shade)
 

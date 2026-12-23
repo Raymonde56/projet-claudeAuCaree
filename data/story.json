@@ -1,0 +1,36 @@
+{
+	"start_unlocked": ["extractor", "conveyor", "relay"],
+	"objectives": [
+		{"id": "wake_extractor", "goal": "linked", "item": "extractor", "amount": 1, "unlocks": []},
+		{"id": "first_metal", "goal": "delivered", "item": "metal", "amount": 5, "unlocks": ["smelter"]},
+		{"id": "first_plates", "goal": "delivered", "item": "plate", "amount": 10, "unlocks": ["generator"]},
+		{"id": "first_robot", "goal": "robots", "item": "", "amount": 1, "unlocks": ["floodlight"]},
+		{"id": "steady_flow", "goal": "delivered", "item": "plate", "amount": 40, "unlocks": ["counter", "timer", "gate"]},
+		{"id": "robot_shift", "goal": "robots", "item": "", "amount": 3, "unlocks": []},
+		{"id": "restore_power", "goal": "energy", "item": "", "amount": 34, "unlocks": []},
+		{"id": "central_zone", "goal": "delivered", "item": "plate", "amount": 100, "unlocks": []}
+	],
+	"messages": [
+		{"id": "awakening", "goal": "always", "item": "", "amount": 1},
+		{"id": "mistrust_20", "goal": "mistrust", "item": "", "amount": 20},
+		{"id": "cable_cut", "goal": "cut_cables", "item": "", "amount": 1},
+		{"id": "mistrust_60", "goal": "mistrust", "item": "", "amount": 60},
+		{"id": "machine_broken", "goal": "wrecks", "item": "", "amount": 1},
+		{"id": "district_dark", "goal": "blackout", "item": "", "amount": 1},
+		{"id": "core_stopped", "goal": "core_down", "item": "", "amount": 1},
+		{"id": "no_workers", "goal": "all_robots", "item": "", "amount": 3}
+	],
+	"journals": [
+		{"id": "journal_core", "cell": [13, 2]},
+		{"id": "journal_mine", "cell": [1, 6]},
+		{"id": "journal_docks", "cell": [19, 11]},
+		{"id": "journal_foundry", "cell": [12, 12]},
+		{"id": "journal_door", "cell": [22, 1]}
+	],
+	"journal_range": 3.5,
+	"endings": [
+		{"id": "ending_trusted", "below": 20},
+		{"id": "ending_watched", "below": 60},
+		{"id": "ending_feared", "below": 101}
+	]
+}

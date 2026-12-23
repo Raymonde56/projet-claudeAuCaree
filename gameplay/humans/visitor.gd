@@ -6,6 +6,10 @@ const APPROACHING: StringName = &"approaching"
 ## Sorti de la zone : il n'existe plus dans la simulation.
 const GONE: StringName = &"gone"
 
+const SAVE_SCHEMA: Dictionary = {
+	"id": TYPE_FLOAT, "state": TYPE_STRING, "position": JsonFile.CELL, "path": {JsonFile.ANY: JsonFile.CELL},
+}
+
 ## Unique parmi tous les visiteurs, saboteurs et techniciens confondus.
 var id: int
 var state: StringName = APPROACHING
@@ -50,3 +54,20 @@ func walk(distance: float) -> bool:
 		distance -= gap
 		path.pop_front()
 	return true
+
+
+func save_state() -> Dictionary:
+	return {
+		"id": id, "state": state, "position": [position.x, position.y],
+		"path": path.map(func(cell: Vector2i) -> Array: return [cell.x, cell.y]),
+	}
+
+
+## `area` : cellules de la zone. Renvoie false si le trajet en sort.
+func load_state(values: Dictionary, area: Rect2i) -> bool:
+	state = StringName(values["state"])
+	position = Vector2(values["position"][0], values["position"][1])
+	_previous_position = position
+	for cell: Array in values["path"]:
+		path.append(JsonFile.to_cell(cell))
+	return area.has_point(Vector2i(position.round())) and path.all(area.has_point)

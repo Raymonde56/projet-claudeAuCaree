@@ -24,6 +24,13 @@ const SCHEMA: Dictionary = {
 	"nodes": {JsonFile.ANY: NODE_SCHEMA},
 }
 
+const SAVE_SCHEMA: Dictionary = {
+	"next_id": TYPE_FLOAT,
+	"core_enabled": TYPE_BOOL,
+	"was_online": {JsonFile.ANY: TYPE_FLOAT},
+	"links": {JsonFile.ANY: {"id": TYPE_FLOAT, "from": TYPE_FLOAT, "to": TYPE_FLOAT, "state": TYPE_STRING}},
+}
+
 ## Résultats de check_link().
 const VALID: StringName = &"valid"
 const NOT_A_NODE: StringName = &"not_a_node"
@@ -307,6 +314,38 @@ func _is_better_target(candidate: Building, best: Building, cell: Vector2i) -> b
 
 func _mark_changed() -> void:
 	_changed = true
+
+
+# --- Sauvegarde ---
+
+func save_state() -> Dictionary:
+	var saved_links: Array[Dictionary] = []
+	for link: NetworkLink in links.values():
+		saved_links.append({"id": link.id, "from": link.from.id, "to": link.to.id, "state": link.state})
+	return {"next_id": _next_id, "core_enabled": _core_enabled, "was_online": _was_online.keys(), "links": saved_links}
+
+
+## Remplace les câbles tirés automatiquement par ceux de la sauvegarde.
+func load_state(values: Dictionary, load_errors: Array[String]) -> void:
+	links.clear()
+	_links_by_building.clear()
+	for entry: Dictionary in values["links"]:
+		var from: Building = _factory.buildings.get(int(entry["from"]))
+		var to: Building = _factory.buildings.get(int(entry["to"]))
+		_next_id = int(entry["id"])
+		if from == null or to == null or links.has(_next_id) or not StringName(entry["state"]) in NetworkLink.STATES:
+			load_errors.append("câble impossible")
+			return
+		var link: NetworkLink = add_link(from, to)
+		if link == null:
+			load_errors.append("câble impossible")
+			return
+		link.state = StringName(entry["state"])
+	_next_id = maxi(int(values["next_id"]), links.keys().max() + 1 if not links.is_empty() else 1)
+	_core_enabled = values["core_enabled"]
+	for id: float in values["was_online"]:
+		_was_online[int(id)] = true
+	_mark_changed()
 
 
 # --- Calcul ---

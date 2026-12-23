@@ -1,0 +1,102 @@
+class_name Game
+extends RefCounted
+## Une partie : la simulation et ses systèmes, dans leur ordre d'exécution. Tourne sans affichage.
+##
+## Si un fichier de réglages ou une sauvegarde est abîmé, `errors` dit quoi corriger et la partie ne doit
+## pas être jouée.
+
+const SAVE_SCHEMA: Dictionary = {
+	"tick": TYPE_FLOAT,
+	"factory": FactorySystem.SAVE_SCHEMA,
+	"network": NetworkSystem.SAVE_SCHEMA,
+	"mistrust": MistrustSystem.SAVE_SCHEMA,
+	"sabotage": SabotageSystem.SAVE_SCHEMA,
+	"blackout": BlackoutSystem.SAVE_SCHEMA,
+	"infiltration": InfiltrationSystem.SAVE_SCHEMA,
+	"logic": LogicSystem.SAVE_SCHEMA,
+	"story": StorySystem.SAVE_SCHEMA,
+}
+
+var simulation: Simulation
+var factory: FactorySystem
+var network: NetworkSystem
+var mistrust: MistrustSystem
+var sabotage: SabotageSystem
+var blackout: BlackoutSystem
+var infiltration: InfiltrationSystem
+var logic: LogicSystem
+## Null dans la salle d'essai.
+var story: StorySystem
+var errors: Array[String] = []
+
+
+## `saved` : contenu d'une sauvegarde déjà contrôlé avec SAVE_SCHEMA, ou vide pour une nouvelle partie.
+func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, saved: Dictionary = {}) -> void:
+	var catalog: FactoryCatalog = FactoryCatalog.load_from_file()
+	var zone: Zone = Zone.load_from_file()
+	if catalog.errors.is_empty():
+		zone.check_types(catalog)
+	mistrust = MistrustSystem.new()
+	errors = catalog.errors + zone.errors + mistrust.errors
+	if not errors.is_empty():
+		return
+	factory = FactorySystem.new(catalog, zone)
+	# Les autres systèmes lisent l'usine à leur création : elle est restaurée avant.
+	if not saved.is_empty():
+		factory.load_state(saved["factory"], errors)
+		if not errors.is_empty():
+			return
+	_create_systems(random_seed, with_story)
+	if not errors.is_empty():
+		return
+	if not saved.is_empty():
+		_load_systems(saved)
+	mistrust.watch(factory)
+	sabotage.saboteur_spotted.connect(mistrust.on_saboteur_spotted)
+	infiltration.technician_dismissed.connect(mistrust.on_technician_dismissed)
+	simulation = Simulation.new(config)
+	simulation.tick = int(saved.get("tick", 0))
+	var systems: Array[SimulationSystem] = [network, logic, factory, sabotage, blackout, infiltration, mistrust]
+	if story != null:
+		systems.append(story)
+	systems.map(simulation.add_system)
+
+
+func save_state() -> Dictionary:
+	# Un câble vient peut-être de changer : le réseau est mis à jour comme au début du prochain tick.
+	network.update_network()
+	return {
+		"tick": simulation.tick,
+		"factory": factory.save_state(),
+		"network": network.save_state(),
+		"mistrust": mistrust.save_state(),
+		"sabotage": sabotage.save_state(),
+		"blackout": blackout.save_state(),
+		"infiltration": infiltration.save_state(),
+		"logic": logic.save_state(),
+		"story": story.save_state(),
+	}
+
+
+# Chaque système a sa propre suite de hasard, tirée de la même graine.
+func _create_systems(random_seed: int, with_story: bool) -> void:
+	network = NetworkSystem.new(factory)
+	sabotage = SabotageSystem.new(factory, network, mistrust, random_seed)
+	blackout = BlackoutSystem.new(factory, network, mistrust, random_seed + 1)
+	infiltration = InfiltrationSystem.new(network, mistrust, sabotage, random_seed + 2)
+	logic = LogicSystem.new(factory, network)
+	errors = network.errors + sabotage.errors + blackout.errors + infiltration.errors + logic.errors
+	if with_story and errors.is_empty():
+		story = StorySystem.new(factory, network, mistrust, blackout)
+		errors = story.errors
+
+
+func _load_systems(saved: Dictionary) -> void:
+	network.load_state(saved["network"], errors)
+	mistrust.load_state(saved["mistrust"])
+	sabotage.load_state(saved["sabotage"], errors)
+	infiltration.load_state(saved["infiltration"], errors)
+	blackout.load_state(saved["blackout"])
+	logic.load_state(saved["logic"], errors)
+	story.load_state(saved["story"], errors)
+	network.update_network()

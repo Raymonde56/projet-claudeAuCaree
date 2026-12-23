@@ -1,10 +1,17 @@
 extends Node
-## Fait avancer la simulation à chaque image. Seul lien entre le moteur et la simulation.
+## Garde la partie en cours et la fait avancer à chaque image. Seul lien entre le moteur et la simulation.
 ##
 ## Si un fichier de réglages est abîmé, rien ne démarre et `errors` dit quoi corriger : une usine
 ## sans bâtiments ni recettes n'aurait pas de valeurs de secours sensées.
 
+const AUTOSAVE_SECONDS: float = 60.0
+
 var config: SimulationConfig
+## Le temps ne passe que pendant qu'une scène de jeu est affichée.
+var running: bool = false
+var errors: Array[String] = []
+var save_path: String = SaveFile.DEFAULT_PATH
+
 var simulation: Simulation
 var factory: FactorySystem
 var network: NetworkSystem
@@ -13,61 +20,91 @@ var sabotage: SabotageSystem
 var blackout: BlackoutSystem
 var infiltration: InfiltrationSystem
 var logic: LogicSystem
-var errors: Array[String] = []
+var story: StorySystem
+
+var _game: Game
+var _autosave_left: float = AUTOSAVE_SECONDS
 
 
 func _ready() -> void:
 	config = SimulationConfig.load_from_file()
 	for error: String in config.errors:
 		push_error("Réglages de la simulation : %s" % error)
-	errors = _start_game()
+	start_sandbox()
 	for error: String in errors:
 		push_error("Réglages du jeu : %s" % error)
 
 
 func _process(delta: float) -> void:
-	if is_ready():
-		simulation.advance(delta)
+	if not running or not is_ready():
+		return
+	simulation.advance(delta)
+	_autosave_left -= delta
+	if _autosave_left <= 0.0:
+		save_game()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and running:
+		save_game()
 
 
 func is_ready() -> bool:
 	return simulation != null
 
 
-func _start_game() -> Array[String]:
-	var catalog: FactoryCatalog = FactoryCatalog.load_from_file()
-	var zone: Zone = Zone.load_from_file()
-	if catalog.errors.is_empty():
-		zone.check_types(catalog)
-	var new_mistrust: MistrustSystem = MistrustSystem.new()
-	var found: Array[String] = catalog.errors + zone.errors + new_mistrust.errors
-	if not found.is_empty():
-		return found
-	var new_factory: FactorySystem = FactorySystem.new(catalog, zone)
-	var new_network: NetworkSystem = NetworkSystem.new(new_factory)
-	var new_sabotage: SabotageSystem = SabotageSystem.new(new_factory, new_network, new_mistrust, randi())
-	var new_blackout: BlackoutSystem = BlackoutSystem.new(new_factory, new_network, new_mistrust, randi())
-	var new_infiltration: InfiltrationSystem = InfiltrationSystem.new(new_network, new_mistrust, new_sabotage, randi())
-	var new_logic: LogicSystem = LogicSystem.new(new_factory, new_network)
-	found = new_network.errors + new_sabotage.errors + new_blackout.errors + new_infiltration.errors + new_logic.errors
-	if not found.is_empty():
-		return found
-	factory = new_factory
-	network = new_network
-	mistrust = new_mistrust
-	mistrust.watch(factory)
-	sabotage = new_sabotage
-	blackout = new_blackout
-	infiltration = new_infiltration
-	infiltration.technician_dismissed.connect(mistrust.on_technician_dismissed)
-	logic = new_logic
-	sabotage.saboteur_spotted.connect(mistrust.on_saboteur_spotted)
-	simulation = Simulation.new(config)
-	simulation.add_system(network)
-	simulation.add_system(logic)
-	simulation.add_system(factory)
-	simulation.add_system(sabotage)
-	simulation.add_system(blackout)
-	simulation.add_system(infiltration)
-	simulation.add_system(mistrust)
-	return found
+# --- Parties ---
+# À appeler quand aucune vue n'affiche l'ancienne partie : elles gardent des références vers elle.
+
+func start_new() -> void:
+	_use(Game.new(config, randi()))
+
+
+## Salle d'essai : tout est débloqué, sans histoire ni sauvegarde.
+func start_sandbox() -> void:
+	_use(Game.new(config, randi(), false))
+
+
+func has_save() -> bool:
+	return SaveFile.exists(save_path)
+
+
+## Reprend la dernière partie, ou la précédente si le fichier est abîmé. Renvoie false si aucune des
+## deux n'est lisible : la partie en cours ne change pas.
+func start_saved() -> bool:
+	for path: String in [save_path, save_path + SaveFile.BACKUP_SUFFIX]:
+		if not FileAccess.file_exists(path):
+			continue
+		var found: Array[String] = []
+		var values: Dictionary = SaveFile.read(path, Game.SAVE_SCHEMA, found)
+		if found.is_empty():
+			var game: Game = Game.new(config, randi(), true, values)
+			found = game.errors
+			if found.is_empty():
+				_use(game)
+				return true
+		push_warning("Sauvegarde illisible : %s" % ", ".join(found))
+	return false
+
+
+## Renvoie false si la partie n'a pas pu être écrite. La salle d'essai n'est jamais enregistrée.
+func save_game() -> bool:
+	_autosave_left = AUTOSAVE_SECONDS
+	return story != null and SaveFile.write(_game.save_state(), save_path)
+
+
+func _use(game: Game) -> void:
+	errors = game.errors
+	if not errors.is_empty():
+		return
+	_game = game
+	simulation = game.simulation
+	factory = game.factory
+	network = game.network
+	mistrust = game.mistrust
+	sabotage = game.sabotage
+	blackout = game.blackout
+	infiltration = game.infiltration
+	logic = game.logic
+	story = game.story
+	_autosave_left = AUTOSAVE_SECONDS

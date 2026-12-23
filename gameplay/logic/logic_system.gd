@@ -12,6 +12,10 @@ const SCHEMA: Dictionary = {
 	"sources": {"counter": SOURCE_SCHEMA, "timer": SOURCE_SCHEMA},
 }
 const NO_SOURCE: int = 0
+const SAVE_SCHEMA: Dictionary = {
+	"sources": {JsonFile.ANY: {"id": TYPE_FLOAT, "active": TYPE_BOOL, "setting": TYPE_FLOAT, "elapsed": TYPE_FLOAT}},
+	"wires": {JsonFile.ANY: {"gate": TYPE_FLOAT, "source": TYPE_FLOAT}},
+}
 
 ## Résultats de check_wire().
 const VALID: StringName = &"valid"
@@ -186,6 +190,38 @@ func _get_pair(first: Building, second: Building) -> Array[Building]:
 	if sources.has(second.id) and first.is_gate():
 		return [second, first]
 	return []
+
+
+# --- Sauvegarde ---
+
+func save_state() -> Dictionary:
+	var saved_sources: Array[Dictionary] = []
+	for source: LogicSource in sources.values():
+		saved_sources.append({
+			"id": source.building.id, "active": source.active, "setting": source.setting_index, "elapsed": source.elapsed,
+		})
+	var saved_wires: Array[Dictionary] = []
+	for gate_id: int in wires:
+		saved_wires.append({"gate": gate_id, "source": wires[gate_id]})
+	return {"sources": saved_sources, "wires": saved_wires}
+
+
+func load_state(values: Dictionary, load_errors: Array[String]) -> void:
+	for entry: Dictionary in values["sources"]:
+		var source: LogicSource = sources.get(int(entry["id"]))
+		var setting: int = int(entry["setting"])
+		if source == null or setting < 0 or setting >= source.settings.size():
+			load_errors.append("compteur ou minuterie impossible")
+			return
+		source.active = entry["active"]
+		source.setting_index = setting
+		source.elapsed = maxf(entry["elapsed"], 0.0)
+	wires.clear()
+	for entry: Dictionary in values["wires"]:
+		if not _gates.has(int(entry["gate"])) or not sources.has(int(entry["source"])):
+			load_errors.append("fil de signal impossible")
+			return
+		wires[int(entry["gate"])] = int(entry["source"])
 
 
 func _read(values: Dictionary) -> void:

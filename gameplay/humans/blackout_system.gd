@@ -13,6 +13,10 @@ const SCHEMA: Dictionary = {
 	"warning_seconds": TYPE_FLOAT,
 	"duration_seconds": TYPE_FLOAT,
 }
+const SAVE_SCHEMA: Dictionary = {
+	"phase": TYPE_FLOAT, "district": TYPE_STRING, "time_left": TYPE_FLOAT, "progress": TYPE_FLOAT, "random": TYPE_STRING,
+	"dark": TYPE_BOOL,
+}
 const ACTION: StringName = &"blackout"
 const GENERATOR: StringName = &"generator"
 
@@ -124,3 +128,28 @@ func _update_power() -> void:
 func _is_worth_cutting(candidate: District) -> bool:
 	return _factory.buildings.values().any(func(building: Building) -> bool:
 		return building.type.id != NetworkSystem.CORE and candidate.contains(building.cell) and _network.is_online(building))
+
+
+# --- Sauvegarde ---
+
+func save_state() -> Dictionary:
+	return {
+		"phase": phase, "district": district.id if district != null else &"",
+		"time_left": time_left, "progress": _progress, "random": str(_random.state),
+		"dark": is_dark,
+	}
+
+
+func load_state(values: Dictionary) -> void:
+	_progress = clampf(values["progress"], 0.0, 1.0)
+	_random.state = String(values["random"]).to_int()
+	for candidate: District in _factory.zone.districts:
+		if candidate.id == StringName(values["district"]):
+			district = candidate
+	# Un quartier disparu des réglages : la coupure est simplement oubliée.
+	if district == null:
+		return
+	phase = Phase.BLACKOUT if int(values["phase"]) == Phase.BLACKOUT else Phase.WARNING
+	time_left = clampf(values["time_left"], 0.0, maxf(_warning_seconds, _duration))
+	is_dark = values["dark"]
+	_network.set_dark_area(district.area if is_dark else Rect2i())

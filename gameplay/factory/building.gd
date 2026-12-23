@@ -15,6 +15,7 @@ const BROKEN: StringName = &"broken"
 const OPEN: StringName = &"open"
 const CLOSED: StringName = &"closed"
 const DIVERTED: StringName = &"diverted"
+const STATES: Array[StringName] = [IDLE, RUNNING, SLOWED, UNLINKED, BROKEN, OPEN, CLOSED, DIVERTED]
 
 var id: int
 var type: BuildingType
@@ -71,3 +72,35 @@ func is_conveyor() -> bool:
 
 func is_gate() -> bool:
 	return type.kind == BuildingType.Kind.GATE
+
+
+func save_state() -> Dictionary:
+	return {
+		"id": id, "type": type.id, "cell": [cell.x, cell.y], "rotation": rotation_steps,
+		"operator": operator, "state": state, "working": working, "progress": progress,
+		"network_speed": network_speed, "stock_in": stock_in, "stock_out": stock_out,
+		"next_feeder": next_feeder, "signal_active": signal_active, "diverted": diverted,
+	}
+
+
+## Renvoie false si l'état n'a pas de sens.
+func load_state(values: Dictionary, catalog: FactoryCatalog) -> bool:
+	operator = StringName(values["operator"])
+	state = StringName(values["state"])
+	if not catalog.operator_speeds.has(operator) or not state in STATES:
+		return false
+	working = values["working"]
+	progress = maxf(values["progress"], 0.0)
+	network_speed = clampf(values["network_speed"], 0.0, 1.0)
+	next_feeder = maxi(int(values["next_feeder"]), 0)
+	signal_active = values["signal_active"]
+	diverted = values["diverted"]
+	return _load_stock(values["stock_in"], stock_in, catalog) and _load_stock(values["stock_out"], stock_out, catalog)
+
+
+func _load_stock(values: Dictionary, stock: Dictionary[StringName, int], catalog: FactoryCatalog) -> bool:
+	for item: String in values:
+		if not catalog.prices.has(StringName(item)):
+			return false
+		stock[StringName(item)] = maxi(int(values[item]), 0)
+	return true

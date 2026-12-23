@@ -7,7 +7,7 @@
 	"haste_window_seconds": 45.0,
 	"haste_multiplier": 1.5,
 	"worker_rehired": -4.0,
-	"goods_delivered": -0.15,
+	"goods_delivered": -0.05,
 	"saboteur_spotted": 1.5,
 	"technician_dismissed": 4.0
 }

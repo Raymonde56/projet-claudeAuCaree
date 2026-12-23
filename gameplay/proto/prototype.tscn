@@ -11,6 +11,9 @@
 [ext_resource type="Script" path="res://gameplay/proto/proto_logic_view.gd" id="9"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_district_view.gd" id="10"]
 
+[ext_resource type="Script" path="res://gameplay/proto/proto_story_view.gd" id="11"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_menu.gd" id="12"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.45, 0.46, 0.46, 1)
@@ -57,3 +60,10 @@ fov = 45.0
 
 [node name="Hud" type="CanvasLayer" parent="."]
 script = ExtResource("4")
+
+[node name="StoryView" type="CanvasLayer" parent="."]
+script = ExtResource("11")
+
+[node name="Menu" type="CanvasLayer" parent="."]
+layer = 10
+script = ExtResource("12")

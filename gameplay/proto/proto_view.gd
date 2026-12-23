@@ -107,6 +107,9 @@ func _add_node(id: int) -> void:
 	add_child(node)
 	_nodes[id] = node
 	_show_operator(id)
+	# Une partie reprise peut contenir des épaves.
+	if building.is_broken():
+		_on_state_changed(id, building.state)
 
 
 func _show_operator(id: int) -> void:
