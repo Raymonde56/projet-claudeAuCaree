@@ -48,6 +48,8 @@ func setup(factory: FactorySystem) -> void:
 
 ## À appeler à chaque image, après la simulation.
 func refresh(tick: int, interpolation: float) -> void:
+	if tick != _last_tick and _has_turned_gate():
+		_layout_changed = true
 	var rebuilt: bool = _layout_changed
 	if _layout_changed:
 		_layout_changed = false
@@ -69,6 +71,16 @@ func count_items() -> int:
 
 
 # --- Tracé ---
+
+# Une porte qui dévie n'émet aucun signal de construction. On compare sa sortie plutôt que d'écouter
+# `gate_state_changed` : une porte fermée qui se vide change de sortie sans changer d'état.
+func _has_turned_gate() -> bool:
+	for line: ConveyorLine in _lines:
+		var first: Building = line.segment.conveyors[0]
+		if first.is_gate() and line.belts[0].exit_steps != ConveyorLine.get_exit_steps(first):
+			return true
+	return false
+
 
 func _rebuild_lines() -> void:
 	var old_lines: Dictionary[int, ConveyorLine] = {}
@@ -100,7 +112,7 @@ func _rebuild_lines() -> void:
 func _add_belt(belt: ConveyorBelt, conveyor: Building) -> void:
 	var turn: int = belt.entry.x
 	belt.batch = _belt_batches[turn]
-	belt.slot = belt.batch.add(conveyor.cell, conveyor.get_direction(), Vector4(belt.offset, float(belt.moving), turn, 0.0))
+	belt.slot = belt.batch.add(conveyor.cell, conveyor.get_exit_direction(), Vector4(belt.offset, float(belt.moving), turn, 0.0))
 
 
 # --- Images ---
@@ -146,7 +158,7 @@ func _draw_items(line: ConveyorLine, before: PackedFloat32Array, after: PackedFl
 			rank = 0
 		var path: Vector2i = belt.paths[rank] if belt.tracked else belt.entry
 		var moved: float = (after[i] - before[i]) / ConveyorSegment.CELL_UNITS
-		_get_item_batch(items[i]).add(conveyors[cell].cell, conveyors[cell].get_direction(),
+		_get_item_batch(items[i]).add(conveyors[cell].cell, conveyors[cell].get_exit_direction(),
 				Vector4(after[i] / ConveyorSegment.CELL_UNITS - cell, moved, path.x, path.y))
 
 

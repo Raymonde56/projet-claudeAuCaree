@@ -179,6 +179,49 @@ func test_items_stay_continuous_while_building_on_a_corner() -> void:
 	view.free()
 
 
+## Une porte qui dévie change de tracé sans signal de construction : son tapis tourne et les items suivent.
+func test_gate_belt_turns_with_its_exit() -> void:
+	var factory: FactorySystem = _make()
+	factory.place(&"extractor", Vector2i(0, 5), EAST)
+	_line(factory, Vector2i(1, 5), 3, EAST)
+	var gate: Building = factory.place(&"gate", Vector2i(4, 5), EAST)
+	_line(factory, Vector2i(5, 5), 6, EAST)
+	_line(factory, Vector2i(4, 6), 6, SOUTH)
+	var view: ConveyorsView = ConveyorsView.new()
+	view.setup(factory)
+	var turns: Dictionary[StringName, int] = {}
+	for tick: int in range(1, 110):
+		view.refresh(tick - 1, 1.0)
+		var before: Array[Vector2] = _get_drawn_points(view, 1.0)
+		if tick == 45:
+			factory.set_gate_signal(gate, true)
+		elif tick == 80:
+			factory.set_gate_signal(gate, false)
+		factory.step(tick, TICK)
+		view.refresh(tick, 0.0)
+		_check_close(before, _get_drawn_points(view, 0.0), CELL_CHANGE_TOLERANCE, "tick %d" % tick)
+		turns[gate.state] = view._belts[gate.id].entry.x
+	check_equal(turns, {Building.OPEN: 0, Building.DIVERTED: 1} as Dictionary[StringName, int], "virage du tapis selon l'état")
+	check(factory.get_building_at(Vector2i(4, 7)).segment.total_out + factory.count_items(factory.get_building_at(Vector2i(4, 7))) > 0, "aucun item dévié")
+	view.free()
+
+
+## Une porte fermée qui se vide change de sortie sans changer d'état : le tapis doit suivre quand même.
+func test_closed_gate_belt_follows_its_exit() -> void:
+	var factory: FactorySystem = _make()
+	var gate: Building = factory.place(&"gate", Vector2i(4, 5), EAST)
+	var view: ConveyorsView = ConveyorsView.new()
+	view.setup(factory)
+	gate.state = Building.CLOSED
+	gate.diverted = true
+	view.refresh(1, 0.0)
+	check_equal(view._belts[gate.id].exit_steps, SOUTH, "sortie déviée")
+	gate.diverted = false
+	view.refresh(2, 0.0)
+	check_equal(view._belts[gate.id].exit_steps, EAST, "sortie tout droit")
+	view.free()
+
+
 func _make_corner(factory: FactorySystem) -> ConveyorsView:
 	factory.place(&"extractor", Vector2i(0, 5), EAST)
 	_line(factory, Vector2i(1, 5), 3, EAST)

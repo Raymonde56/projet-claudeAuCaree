@@ -2,6 +2,8 @@ class_name FactorySystem
 extends SimulationSystem
 ## Usine d'une zone : grille, construction, machines, convoyeurs, livraisons et crédits.
 
+signal building_added(building: Building)
+signal building_dropped(building: Building)
 signal worker_replaced
 signal worker_rehired
 signal goods_delivered(amount: int)
@@ -26,6 +28,7 @@ var delivered: Dictionary[StringName, int] = {}
 
 var _by_cell: Dictionary[Vector2i, Building] = {}
 var _machines: Array[Building] = []
+var _gates: Array[Building] = []
 # Bâtiments qui reçoivent des items : entrées de segment, machines, points de livraison.
 var _consumers: Array[Building] = []
 var _next_id: int = 1
@@ -44,6 +47,8 @@ func _init(factory_catalog: FactoryCatalog, factory_zone: Zone) -> void:
 
 func step(tick: int, tick_duration: float) -> void:
 	update_layout()
+	for gate: Building in _gates:
+		_update_gate(gate)
 	for segment: ConveyorSegment in segments:
 		segment.advance()
 	for consumer: Building in _consumers:
@@ -92,7 +97,9 @@ func remove(id: int) -> bool:
 	buildings.erase(id)
 	_by_cell.erase(building.cell)
 	_machines.erase(building)
+	_gates.erase(building)
 	_layout_changed = true
+	building_dropped.emit(building)
 	Events.building_removed.emit(id, &"player")
 	return true
 
@@ -124,6 +131,36 @@ func set_operator(id: int, operator: StringName) -> bool:
 	return true
 
 
+## Vitesse accordée par le réseau de contrôle (0 à 1).
+func set_network_speed(building: Building, speed: float) -> void:
+	building.network_speed = speed
+	if building.is_machine():
+		_update_state(building)
+
+
+func spend(amount: int) -> bool:
+	if amount > credits:
+		return false
+	credits -= amount
+	return true
+
+
+## Signal reçu par une porte. Elle change de sortie dès que ses items sont passés.
+func set_gate_signal(gate: Building, active: bool) -> void:
+	gate.signal_active = active
+
+
+## Quantité d'items sur la ligne d'un convoyeur, ou dans les stocks d'une machine.
+func count_items(building: Building) -> int:
+	if building.is_conveyor():
+		return building.segment.items.size() if building.segment != null else 0
+	var total: int = 0
+	for stock: Dictionary[StringName, int] in [building.stock_in, building.stock_out]:
+		for amount: int in stock.values():
+			total += amount
+	return total
+
+
 func count_operators(operator: StringName) -> int:
 	var count: int = 0
 	for machine: Building in _machines:
@@ -143,8 +180,12 @@ func _add_building(type: BuildingType, cell: Vector2i, rotation_steps: int) -> B
 	_by_cell[cell] = building
 	if building.is_machine():
 		_machines.append(building)
+	if building.is_gate():
+		_gates.append(building)
+		building.state = Building.OPEN
 	_layout_changed = true
 	Events.building_placed.emit(building.id, type.id, cell, building.rotation_steps)
+	building_added.emit(building)
 	return building
 
 
@@ -167,13 +208,19 @@ func update_layout() -> void:
 
 
 func _get_target(building: Building) -> Building:
-	if building.type.kind == BuildingType.Kind.DELIVERY:
+	return _get_target_toward(building, building.get_direction())
+
+
+func _get_target_toward(building: Building, direction: Vector2i) -> Building:
+	if not building.is_machine() and not building.is_conveyor():
 		return null
-	var target: Building = _by_cell.get(building.cell + building.get_direction())
-	if target == null or target.type.kind == BuildingType.Kind.DELIVERY:
+	var target: Building = _by_cell.get(building.cell + direction)
+	if target == null or target.type.kind == BuildingType.Kind.NETWORK:
+		return null
+	if target.type.kind == BuildingType.Kind.DELIVERY:
 		return target
 	# Deux bâtiments face à face ne s'alimentent pas.
-	return null if target.get_direction() == -building.get_direction() else target
+	return null if target.get_direction() == -direction else target
 
 
 func _link_feeders() -> void:
@@ -183,6 +230,11 @@ func _link_feeders() -> void:
 		var target: Building = _get_target(building)
 		if target != null:
 			target.feeders.append(building)
+	for gate: Building in _gates:
+		var side: Building = _get_target_toward(gate, gate.get_side_direction())
+		gate.has_side_exit = side != null
+		if side != null:
+			side.feeders.append(gate)
 
 
 # Un segment dont le tracé n'a pas changé est gardé tel quel, avec son identifiant et son compteur.
@@ -221,8 +273,11 @@ func _build_segments() -> void:
 			_trace_segment(conveyor)
 
 
+# Une porte occupe toujours un segment à elle seule.
 func _continues_previous(conveyor: Building) -> bool:
-	return conveyor.feeders.size() == 1 and conveyor.feeders[0].is_conveyor()
+	if conveyor.is_gate() or conveyor.feeders.size() != 1:
+		return false
+	return conveyor.feeders[0].is_conveyor() and not conveyor.feeders[0].is_gate()
 
 
 func _trace_segment(start: Building) -> void:
@@ -264,6 +319,30 @@ func _restore_items(into: Array[ConveyorSegment], items_by_conveyor: Dictionary[
 				segment.restore_item(item, index * ConveyorSegment.CELL_UNITS + offset, last_move)
 
 
+# --- Portes ---
+
+# Une porte ne change de sortie qu'une fois vide, pour que ses items ne sautent pas de côté. Un item
+# resté au bout est bloqué par la suite de la ligne : il part alors avec la nouvelle sortie.
+func _update_gate(gate: Building) -> void:
+	var wanted: bool = _wants_side_exit(gate)
+	if gate.diverted != wanted and (gate.segment.items.is_empty() or gate.segment.has_item_at_exit()):
+		gate.diverted = wanted
+	var state: StringName = Building.DIVERTED if gate.diverted else Building.OPEN
+	if gate.signal_active and not gate.has_side_exit:
+		state = Building.CLOSED
+	if gate.state != state:
+		gate.state = state
+		Events.gate_state_changed.emit(gate.id, state)
+
+
+func _wants_side_exit(gate: Building) -> bool:
+	return gate.signal_active and gate.has_side_exit
+
+
+func _is_gate_ready(gate: Building) -> bool:
+	return gate.state != Building.CLOSED and gate.diverted == _wants_side_exit(gate)
+
+
 # --- Production ---
 
 # Un receveur sert ses fournisseurs à tour de rôle, pour qu'aucun ne soit bloqué par les autres.
@@ -273,14 +352,16 @@ func _pull(consumer: Building) -> void:
 	for offset: int in count:
 		var index: int = (first + offset) % count
 		var feeder: Building = consumer.feeders[index]
-		var item: StringName = _peek_output(feeder)
+		var item: StringName = _peek_output(feeder, consumer)
 		if item == &"" or not _can_accept(consumer, item):
 			continue
 		_accept(consumer, item, _take_output(feeder, item))
 		consumer.next_feeder = (index + 1) % count
 
 
-func _peek_output(feeder: Building) -> StringName:
+func _peek_output(feeder: Building, consumer: Building) -> StringName:
+	if feeder.is_gate() and feeder.cell + feeder.get_exit_direction() != consumer.cell:
+		return &""
 	if feeder.is_conveyor():
 		return feeder.segment.items[0] if feeder.segment.has_item_at_exit() else &""
 	for item: StringName in feeder.stock_out:
@@ -301,6 +382,8 @@ func _can_accept(consumer: Building, item: StringName) -> bool:
 	match consumer.type.kind:
 		BuildingType.Kind.CONVEYOR:
 			return consumer.segment.has_room()
+		BuildingType.Kind.GATE:
+			return _is_gate_ready(consumer) and consumer.segment.has_room()
 		BuildingType.Kind.DELIVERY:
 			return catalog.prices.has(item)
 	var needed: int = consumer.type.inputs.get(item, 0)
@@ -309,7 +392,7 @@ func _can_accept(consumer: Building, item: StringName) -> bool:
 
 func _accept(consumer: Building, item: StringName, entry_move: int) -> void:
 	match consumer.type.kind:
-		BuildingType.Kind.CONVEYOR:
+		BuildingType.Kind.CONVEYOR, BuildingType.Kind.GATE:
 			consumer.segment.push_back(item, entry_move)
 		BuildingType.Kind.DELIVERY:
 			credits += catalog.prices[item]
@@ -321,18 +404,26 @@ func _accept(consumer: Building, item: StringName, entry_move: int) -> void:
 
 
 func _work(machine: Building, tick_duration: float) -> void:
-	if machine.state != Building.RUNNING and not _start_recipe(machine):
+	if machine.network_speed <= 0.0:
 		return
+	if not machine.working:
+		machine.working = _start_recipe(machine)
+	if machine.working:
+		_advance_recipe(machine, tick_duration)
+	_update_state(machine)
+
+
+func _advance_recipe(machine: Building, tick_duration: float) -> void:
 	var recipe_ticks: float = machine.type.recipe_seconds / tick_duration
-	machine.progress += catalog.operator_speeds[machine.operator]
+	machine.progress += catalog.operator_speeds[machine.operator] * machine.network_speed
 	if machine.progress < recipe_ticks:
 		return
 	machine.progress -= recipe_ticks
 	for item: StringName in machine.type.outputs:
 		machine.stock_out[item] = machine.stock_out.get(item, 0) + machine.type.outputs[item]
-	if not _start_recipe(machine):
+	machine.working = _start_recipe(machine)
+	if not machine.working:
 		machine.progress = 0.0
-		_set_state(machine, Building.IDLE)
 
 
 func _start_recipe(machine: Building) -> bool:
@@ -344,11 +435,15 @@ func _start_recipe(machine: Building) -> bool:
 			return false
 	for item: StringName in machine.type.inputs:
 		machine.stock_in[item] -= machine.type.inputs[item]
-	_set_state(machine, Building.RUNNING)
 	return true
 
 
-func _set_state(machine: Building, state: StringName) -> void:
+func _update_state(machine: Building) -> void:
+	var state: StringName = Building.IDLE
+	if machine.network_speed <= 0.0:
+		state = Building.UNLINKED
+	elif machine.working:
+		state = Building.RUNNING if machine.network_speed >= 1.0 else Building.SLOWED
 	if machine.state != state:
 		machine.state = state
 		Events.machine_state_changed.emit(machine.id, state)

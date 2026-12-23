@@ -28,10 +28,15 @@ func _init(source: ConveyorSegment, line_belts: Array[ConveyorBelt]) -> void:
 	for i: int in belts.size():
 		var conveyor: Building = segment.conveyors[i]
 		if i > 0:
-			entry = Vector2i(ConveyorPath.get_turn(segment.conveyors[i - 1].rotation_steps, conveyor.rotation_steps), entry.x)
-		belts[i].set_layout(conveyor.rotation_steps, entry, i == 0 and is_junction())
+			entry = Vector2i(_get_turn(segment.conveyors[i - 1], conveyor), entry.x)
+		belts[i].set_layout(get_exit_steps(conveyor), entry, i == 0 and is_junction())
 		if belts[i].tracked:
 			_tracked.append(i)
+
+
+## Sortie d'un convoyeur en quarts de tour. Celle d'une porte change quand elle dévie.
+static func get_exit_steps(conveyor: Building) -> int:
+	return Building.DIRECTIONS.find(conveyor.get_exit_direction())
 
 
 ## Reprend le compte des arrivées si la simulation a gardé le même segment : un item a pu y entrer
@@ -107,8 +112,18 @@ func _get_only_feeder() -> Building:
 
 
 func _get_entry(feeder: Building) -> Vector2i:
-	var turn: int = ConveyorPath.get_turn(feeder.rotation_steps, segment.conveyors[0].rotation_steps)
+	var first: Building = segment.conveyors[0]
 	var previous_turn: int = 0
 	if feeder.is_conveyor() and feeder.feeders.size() == 1:
-		previous_turn = ConveyorPath.get_turn(feeder.feeders[0].rotation_steps, feeder.rotation_steps)
-	return Vector2i(turn, previous_turn)
+		previous_turn = ConveyorPath.get_turn(_get_steps_between(feeder.feeders[0], feeder), _get_steps_between(feeder, first))
+	return Vector2i(_get_turn(feeder, first), previous_turn)
+
+
+# Virage d'un item qui vient de `feeder`. La position des cellules suffit : une porte a pu changer
+# de sortie depuis que l'item l'a quittée.
+static func _get_turn(feeder: Building, conveyor: Building) -> int:
+	return ConveyorPath.get_turn(_get_steps_between(feeder, conveyor), get_exit_steps(conveyor))
+
+
+static func _get_steps_between(from: Building, to: Building) -> int:
+	return Building.DIRECTIONS.find(to.cell - from.cell)

@@ -1,0 +1,240 @@
+extends TestCase
+
+const TICK: float = 0.1
+const CORE_CELL: Vector2i = Vector2i(10, 5)
+
+var _factory: FactorySystem
+var _network: NetworkSystem
+
+
+func _init() -> void:
+	var zone: Zone = Zone.new()
+	zone.size = Vector2i(60, 20)
+	zone.start_credits = 100000
+	for y: int in 20:
+		for x: int in 60:
+			zone.deposits[Vector2i(x, y)] = true
+	zone.buildings.append({"type": &"core", "cell": CORE_CELL, "rotation": 0})
+	_factory = FactorySystem.new(FactoryCatalog.load_from_file(), zone)
+	_network = NetworkSystem.new(_factory)
+
+
+func _place(type_id: StringName, x: int, y: int = 5) -> Building:
+	return _factory.place(type_id, Vector2i(x, y), 0)
+
+
+func _run(ticks: int = 1) -> void:
+	for i: int in ticks:
+		_network.step(i + 1, TICK)
+		_factory.step(i + 1, TICK)
+
+
+func test_project_data_is_valid() -> void:
+	check_equal(_network.errors, [] as Array[String], "network.json")
+	for type: BuildingType in _factory.catalog.types.values():
+		if type.kind == BuildingType.Kind.MACHINE or type.kind == BuildingType.Kind.NETWORK:
+			check(_network.is_node(type.id), "%s absent de network.json" % type.id)
+
+
+func test_machine_near_core_is_linked() -> void:
+	var machine: Building = _place(&"extractor", 13)
+	_run()
+	check_equal(_network.links.size(), 1, "câble automatique")
+	check_equal(machine.state, Building.RUNNING, "machine reliée")
+	check_equal(_network.links.values()[0].state, NetworkLink.ACTIVE, "câble actif")
+
+
+func test_machine_out_of_range_does_not_work() -> void:
+	var machine: Building = _place(&"extractor", 20)
+	_run(100)
+	check_equal(machine.state, Building.UNLINKED, "machine non reliée")
+	check(machine.stock_out.is_empty(), "elle ne produit rien")
+
+
+func test_relay_extends_the_network_and_adopts_machines() -> void:
+	var machine: Building = _place(&"extractor", 20)
+	_place(&"relay", 15)
+	_run()
+	check(_network.is_online(machine), "le relais relie la machine déjà posée")
+	check_equal(machine.state, Building.RUNNING, "elle démarre")
+
+
+func test_machines_cannot_link_together() -> void:
+	var first: Building = _place(&"extractor", 30)
+	var second: Building = _place(&"extractor", 31)
+	check_equal(_network.links.size(), 0, "aucun câble automatique")
+	check_equal(_network.check_link(first, second), NetworkSystem.NO_RELAY, "refus")
+
+
+func test_cut_slows_without_stopping() -> void:
+	_place(&"relay", 15)
+	var machine: Building = _place(&"extractor", 20)
+	_run()
+	var trunk: NetworkLink = _network.find_link(_factory.get_building_at(CORE_CELL), _factory.get_building_at(Vector2i(15, 5)))
+	_network.cut_link(trunk.id)
+	_run()
+	check_equal(trunk.state, NetworkLink.CUT, "câble coupé")
+	check_equal(_network.get_links(machine)[0].state, NetworkLink.ISOLATED, "câble en aval isolé")
+	check_equal(machine.state, Building.SLOWED, "machine ralentie")
+	check(machine.network_speed > 0.0 and machine.network_speed < 1.0, "vitesse réduite")
+	var credits: int = _factory.credits
+	check(_network.repair_link(trunk.id), "réparation")
+	check_equal(_factory.credits, credits - _network.repair_cost, "réparation payée")
+	check(not _network.repair_link(trunk.id), "déjà réparé")
+	_run()
+	check_equal(machine.state, Building.RUNNING, "retour à la pleine vitesse")
+
+
+func test_second_path_survives_a_cut() -> void:
+	var north: Building = _place(&"relay", 14, 3)
+	var south: Building = _place(&"relay", 14, 7)
+	var machine: Building = _place(&"extractor", 19)
+	for relay: Building in [north, south]:
+		if _network.find_link(relay, machine) == null:
+			check(_network.add_link(relay, machine) != null, "deuxième câble")
+	_run()
+	_network.cut_link(_network.get_links(machine)[0].id)
+	_run()
+	check_equal(machine.state, Building.RUNNING, "l'autre chemin suffit")
+
+
+func test_overload_slows_everything() -> void:
+	var machines: Array[Building] = []
+	# Le noyau produit 10 : quatre fonderies à 2, puis un relais à 1 et deux fonderies de plus.
+	for y: int in [2, 4, 6, 8]:
+		machines.append(_place(&"smelter", 12, y))
+	_run()
+	check_equal(_network.get_energy_ratio(), 1.0, "assez d'énergie")
+	_place(&"relay", 8)
+	for y: int in [3, 7]:
+		machines.append(_place(&"smelter", 7, y))
+	_run()
+	check_equal([_network.energy_produced, _network.energy_used], [10, 13], "énergie")
+	check(is_equal_approx(machines[0].network_speed, 10.0 / 13.0), "tout le réseau ralentit")
+	check_equal(_network.links.values()[0].state, NetworkLink.SLOWED, "câbles ralentis")
+	_place(&"generator", 9, 8)
+	_run()
+	check_equal(machines[0].network_speed, 1.0, "le générateur rétablit la vitesse")
+
+
+func test_robots_use_more_energy() -> void:
+	var machine: Building = _place(&"extractor", 12)
+	_run()
+	var before: int = _network.energy_used
+	_factory.set_operator(machine.id, Building.ROBOT)
+	_run()
+	check_equal(_network.energy_used, before + 1, "énergie du robot")
+
+
+func test_link_limits() -> void:
+	var far: Building = _place(&"relay", 40)
+	var core: Building = _factory.get_building_at(CORE_CELL)
+	check_equal(_network.check_link(core, far), NetworkSystem.TOO_FAR, "trop loin")
+	check_equal(_network.check_link(core, core), NetworkSystem.NOT_A_NODE, "soi-même")
+	for i: int in 8:
+		_place(&"extractor", 8 + i % 4, 3 if i < 4 else 7)
+	check_equal(_network.get_links(core).size(), 8, "noyau plein")
+	var extra: Building = _place(&"extractor", 12, 5)
+	check_equal(_network.check_link(core, extra), NetworkSystem.FULL, "plus de place")
+
+
+func test_removed_buildings_leave_no_cable() -> void:
+	var relay: Building = _place(&"relay", 15)
+	var machine: Building = _place(&"extractor", 20)
+	_run()
+	_factory.remove(relay.id)
+	_run()
+	check_equal(_network.links.size(), 0, "câbles retirés")
+	check_equal(machine.state, Building.UNLINKED, "sans câble, la machine s'arrête")
+
+
+## Compare l'état du réseau à un parcours recalculé de zéro, après des modifications au hasard.
+func test_random_changes_stay_consistent() -> void:
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	random.seed = 11
+	for i: int in 400:
+		var cell: Vector2i = Vector2i(random.randi_range(0, 30), random.randi_range(0, 12))
+		var existing: Building = _factory.get_building_at(cell)
+		if existing != null:
+			_factory.remove(existing.id)
+		else:
+			_factory.place([&"relay", &"extractor", &"generator"][random.randi_range(0, 2)], cell, 0)
+		if not _network.links.is_empty():
+			var link: NetworkLink = _network.links.values()[random.randi_range(0, _network.links.size() - 1)]
+			if random.randf() < 0.5:
+				_network.cut_link(link.id)
+			else:
+				_network.repair_link(link.id)
+		_run()
+		var expected: Dictionary[int, bool] = _reach_core()
+		for building: Building in _factory.buildings.values():
+			check(_network.is_online(building) == expected.has(building.id), "étape %d, bâtiment %d" % [i, building.id])
+			check(_network.get_links(building).size() <= 8, "trop de câbles")
+
+
+func _reach_core() -> Dictionary[int, bool]:
+	var reached: Dictionary[int, bool] = {_factory.get_building_at(CORE_CELL).id: true}
+	var grew: bool = true
+	while grew:
+		grew = false
+		for link: NetworkLink in _network.links.values():
+			if link.state != NetworkLink.CUT and reached.has(link.from.id) != reached.has(link.to.id):
+				reached[link.from.id] = true
+				reached[link.to.id] = true
+				grew = true
+	return reached
+
+
+func test_isolated_link_is_told_apart_from_overload() -> void:
+	var states: Dictionary[int, StringName] = {}
+	Events.network_link_changed.connect(func(id: int, state: StringName) -> void: states[id] = state)
+	_place(&"relay", 15)
+	var machine: Building = _place(&"extractor", 20)
+	for y: int in [2, 4, 6, 8]:
+		_place(&"smelter", 12, y)
+	_place(&"smelter", 8, 4)
+	_run()
+	var link: NetworkLink = _network.get_links(machine)[0]
+	check_equal(states[link.id], NetworkLink.SLOWED, "surcharge annoncée dès le premier tick")
+	_network.cut_link(_network.find_link(_factory.get_building_at(CORE_CELL), _factory.get_building_at(Vector2i(15, 5))).id)
+	_run()
+	check_equal(states[link.id], NetworkLink.ISOLATED, "isolement annoncé pendant une surcharge")
+
+
+func test_player_cannot_keep_a_free_zone() -> void:
+	var relay: Building = _place(&"relay", 15)
+	var machine: Building = _place(&"extractor", 20)
+	_run()
+	var trunk: NetworkLink = _network.find_link(_factory.get_building_at(CORE_CELL), relay)
+	check(_network.discard_link(trunk.id), "câble retiré")
+	_run()
+	check_equal(machine.state, Building.UNLINKED, "zone débranchée par le joueur : à l'arrêt")
+
+
+func test_cut_cable_cannot_be_replaced_for_free() -> void:
+	var relay: Building = _place(&"relay", 15)
+	_run()
+	var link: NetworkLink = _network.get_links(relay)[0]
+	var credits: int = _factory.credits
+	_network.cut_link(link.id)
+	_factory.credits = 0
+	check(not _network.discard_link(link.id), "refusé sans crédits")
+	_factory.credits = credits
+	check(_network.discard_link(link.id), "retiré")
+	check_equal(_factory.credits, credits - _network.repair_cost, "retrait payé")
+	_network.add_link(_factory.get_building_at(CORE_CELL), relay)
+	_network.cut_link(_network.get_links(relay)[0].id)
+	credits = _factory.credits
+	_factory.remove(relay.id)
+	check_equal(_factory.credits, credits + relay.type.cost - _network.repair_cost, "démontage payé aussi")
+
+
+func test_distance_to_core() -> void:
+	var relay: Building = _place(&"relay", 15)
+	var machine: Building = _place(&"extractor", 20)
+	var alone: Building = _place(&"extractor", 40)
+	_run()
+	var distances: Array[int] = []
+	for building: Building in [_factory.get_building_at(CORE_CELL), relay, machine, alone]:
+		distances.append(_network.get_distance_to_core(building))
+	check_equal(distances, [0, 1, 2, -1] as Array[int], "distances")

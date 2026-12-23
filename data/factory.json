@@ -27,6 +27,35 @@
 			"kind": "conveyor",
 			"cost": 2
 		},
+		"relay": {
+			"kind": "network",
+			"cost": 25
+		},
+		"generator": {
+			"kind": "network",
+			"cost": 80
+		},
+		"floodlight": {
+			"kind": "network",
+			"cost": 50
+		},
+		"counter": {
+			"kind": "network",
+			"cost": 20
+		},
+		"timer": {
+			"kind": "network",
+			"cost": 20
+		},
+		"gate": {
+			"kind": "gate",
+			"cost": 10
+		},
+		"core": {
+			"kind": "network",
+			"cost": 0,
+			"buildable": false
+		},
 		"delivery": {
 			"kind": "delivery",
 			"cost": 0,

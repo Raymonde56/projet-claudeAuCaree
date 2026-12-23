@@ -19,7 +19,7 @@ var total_out: int = 0
 
 var _speed: int
 var _spacing: int
-# Écart de chaque item avec le précédent ; pour le premier, avec la sortie.
+# Écart de chaque item avec le précédent, en plus de l'espacement ; pour le premier, avec la sortie.
 var _gaps: PackedInt32Array = []
 # Position du dernier item depuis l'entrée. Peut être négative juste après une fusion de convoyeurs.
 var _tail: int = 0
@@ -41,7 +41,8 @@ func advance() -> void:
 	var ahead: int = 0
 	for i: int in items.size():
 		var free: int = _gaps[i] + ahead
-		var move: int = mini(_speed, free)
+		# Négatif si deux items sont trop serrés après un raccord : le second attend, il ne recule pas.
+		var move: int = clampi(free, 0, _speed)
 		_gaps[i] = free - move
 		ahead = move
 		if move == _speed:
@@ -81,7 +82,7 @@ func push_back(item: StringName, entry_move: int = 0) -> void:
 ## Remet un item à sa place après un changement de tracé, sans jamais en perdre.
 ## `last_move` est son déplacement au dernier tick, pour que le rendu ne saute pas.
 func restore_item(item: StringName, position: int, last_move: int) -> void:
-	_append_at(item, position if items.is_empty() else mini(position, _tail - _spacing))
+	_append_at(item, position if items.is_empty() else mini(position, _tail))
 	_moves.append(last_move)
 
 
@@ -100,7 +101,7 @@ func get_path_point(position: float) -> Vector2:
 	var index: int = clampi(floori(position / CELL_UNITS), 0, conveyors.size() - 1)
 	var conveyor: Building = conveyors[index]
 	var from_center: float = position / CELL_UNITS - index - 0.5
-	var direction: Vector2i = conveyor.get_direction()
+	var direction: Vector2i = conveyor.get_exit_direction()
 	if from_center < 0.0:
 		direction = _get_entry_direction(index)
 	return Vector2(conveyor.cell) + Vector2(direction) * from_center
@@ -110,7 +111,7 @@ func _get_entry_direction(index: int) -> Vector2i:
 	if index > 0:
 		return conveyors[index - 1].get_direction()
 	if conveyors[0].feeders.size() == 1:
-		return conveyors[0].feeders[0].get_direction()
+		return conveyors[0].feeders[0].get_exit_direction()
 	return conveyors[0].get_direction()
 
 

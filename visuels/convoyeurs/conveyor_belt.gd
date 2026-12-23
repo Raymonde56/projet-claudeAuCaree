@@ -11,22 +11,23 @@ var offset: float = 0.0
 var moving: bool = true
 ## Trajet normal d'un item dans cette cellule : (virage, virage de la cellule précédente).
 var entry: Vector2i = Vector2i.ZERO
+## Sortie dessinée, en quarts de tour.
+var exit_steps: int = NOT_PLACED
 ## Vrai si le trajet de chaque item est retenu : croisement, ou tracé modifié sous des items.
 var tracked: bool = false
 ## Trajets retenus, du premier item de la cellule au dernier.
 var paths: Array[Vector2i] = []
 
-var _rotation_steps: int = NOT_PLACED
 # Trajet des items déjà présents quand le suivi a commencé, tant qu'ils n'ont pas été comptés.
 var _older_entry: Vector2i = Vector2i.ZERO
 var _older_pending: bool = false
 
 
 ## Donne le nouveau tracé. Les items déjà dans la cellule finissent le trajet qu'ils avaient commencé.
-func set_layout(rotation_steps: int, new_entry: Vector2i, is_junction: bool) -> void:
-	if rotation_steps != _rotation_steps:
+func set_layout(new_exit_steps: int, new_entry: Vector2i, is_junction: bool) -> void:
+	if new_exit_steps != exit_steps:
 		# Tapis neuf ou tourné : l'ancien trajet n'a plus de sens.
-		_rotation_steps = rotation_steps
+		exit_steps = new_exit_steps
 		paths = []
 		tracked = is_junction
 		_older_entry = new_entry

@@ -7,6 +7,12 @@ const HUMAN: StringName = &"human"
 const ROBOT: StringName = &"robot"
 const IDLE: StringName = &"idle"
 const RUNNING: StringName = &"running"
+const SLOWED: StringName = &"slowed"
+const UNLINKED: StringName = &"unlinked"
+## États d'une porte : elle laisse passer tout droit, ne prend plus rien, ou dévie vers sa droite.
+const OPEN: StringName = &"open"
+const CLOSED: StringName = &"closed"
+const DIVERTED: StringName = &"diverted"
 
 var id: int
 var type: BuildingType
@@ -15,6 +21,10 @@ var cell: Vector2i
 var rotation_steps: int
 var operator: StringName = HUMAN
 var state: StringName = IDLE
+## Une recette est en cours (elle peut attendre, si la machine n'est pas reliée).
+var working: bool = false
+## Part de sa vitesse que le réseau accorde à la machine : 0 = arrêt, 1 = pleine vitesse.
+var network_speed: float = 1.0
 var stock_in: Dictionary[StringName, int] = {}
 var stock_out: Dictionary[StringName, int] = {}
 ## Avancement de la recette en cours, en ticks de travail d'un humain.
@@ -24,15 +34,34 @@ var feeders: Array[Building] = []
 var next_feeder: int = 0
 ## Segment qui contient ce convoyeur (null pour les autres bâtiments).
 var segment: ConveyorSegment
+## Porte : signal reçu, et sortie actuelle (vrai = à droite). La sortie suit le signal avec un léger retard.
+var signal_active: bool = false
+var diverted: bool = false
+## Porte : un bâtiment peut recevoir les items à sa droite.
+var has_side_exit: bool = false
 
 
 func get_direction() -> Vector2i:
 	return DIRECTIONS[rotation_steps]
 
 
+## Direction de sortie des items : celle du bâtiment, sauf pour une porte qui dévie.
+func get_exit_direction() -> Vector2i:
+	return get_side_direction() if diverted else get_direction()
+
+
+func get_side_direction() -> Vector2i:
+	return DIRECTIONS[(rotation_steps + 1) % DIRECTIONS.size()]
+
+
 func is_machine() -> bool:
 	return type.kind == BuildingType.Kind.MACHINE
 
 
+## Vrai aussi pour une porte, qui transporte des items sur sa cellule.
 func is_conveyor() -> bool:
-	return type.kind == BuildingType.Kind.CONVEYOR
+	return type.kind == BuildingType.Kind.CONVEYOR or is_gate()
+
+
+func is_gate() -> bool:
+	return type.kind == BuildingType.Kind.GATE
