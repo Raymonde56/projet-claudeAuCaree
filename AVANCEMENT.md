@@ -33,9 +33,21 @@
 ## Prochaines étapes
 
 1. Rôle B : modèles `house`, `market`, `drill`, `assembler`, `silicon`, `circuit` (Issue #45), `barracks`, `pylon`, `militiaman` (Issue #57), `hall`, `workshop`, `module` (Issue #52), interface définitive (écrans provisoires de `gameplay/proto/`), personnages animés.
-2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis la ville.
+2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-23 — Claude A (chapitre final et les 4 fins, Issue #59)
+- Le jeu a une histoire complète, du chapitre 1 à la fin. Dernier chapitre : 5 objectifs, 3 messages, 4 journaux, 4 fins.
+- Offensive : trois vagues annoncées, venues de tous les bords ; la moitié marche sur le noyau. Une vague qui l'arrête ne compte pas. Leur
+  nombre dépend de la méfiance. Réglages dans `data/offensive.json`, touche d'essai `U`.
+- Fins au choix, d'un clic sur le noyau : domination et effondrement toujours ouvertes ; coexistence avec l'accord signé et moins de 60 % ;
+  porte D avec son plan retrouvé et moins de 20 %. On peut revenir au choix pour voir les autres.
+- Les habitants ne reprochent plus une panne due à l'arrêt du noyau, et au plus 4 maisons à la fois se plaignent d'une même panne :
+  avec 24 maisons, un seul relais cassé ajoutait 48 % de méfiance.
+- Sauvegarde en version 5, les précédentes se reprennent.
+- À surveiller : durée réelle d'une partie (visée : 10 h). Le jeu entier prend environ 20 minutes à un script qui ne se trompe jamais.
+- Fichiers du rôle B touchés : `ui/hud/game_hud.gd` et `help_panel.gd` (offensive).
 
 ### 2026-12-23 — Claude A (chapitre 4, la ville et sa milice, Issue #57)
 - La carte passe à 76 × 20 cases : une ville de 10 maisons, son marché, une caserne, et des friches au sud avec de nouveaux gisements.

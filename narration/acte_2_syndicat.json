@@ -106,5 +106,6 @@
 			"title": "Vote annulé",
 			"text": "Il n'y a pas eu de vote. La salle était vide, les chaises bien rangées.\nQuarante modules livrés. Personne n'a signé le reçu.\nSur la colline, la ville a vu les lumières. La milice en descend."
 		}
-	}
+	},
+	"choices": {}
 }

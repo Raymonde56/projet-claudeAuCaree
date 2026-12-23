@@ -32,5 +32,6 @@
 		{"id": "ending_trusted", "below": 20},
 		{"id": "ending_watched", "below": 60},
 		{"id": "ending_feared", "below": 101}
-	]
+	],
+	"choices": []
 }

@@ -1,0 +1,29 @@
+{
+	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "drill", "assembler", "workshop", "pylon"],
+	"objectives": [
+		{"id": "last_harvest", "goal": "delivered_here", "item": "module", "amount": 20, "unlocks": []},
+		{"id": "ready_line", "goal": "linked", "item": "pylon", "amount": 3, "unlocks": []},
+		{"id": "three_waves", "goal": "waves", "item": "", "amount": 3, "unlocks": []},
+		{"id": "lit_region", "goal": "houses", "item": "", "amount": 24, "unlocks": []},
+		{"id": "level_zero", "goal": "decision", "item": "", "amount": 1, "unlocks": []}
+	],
+	"messages": [
+		{"id": "fires", "goal": "always", "item": "", "amount": 1},
+		{"id": "core_breached", "goal": "core_down", "item": "", "amount": 1},
+		{"id": "final_mistrust_85", "goal": "mistrust", "item": "", "amount": 85}
+	],
+	"journals": [
+		{"id": "journal_orders", "cell": [30, 17]},
+		{"id": "journal_mayor", "cell": [72, 1]},
+		{"id": "journal_last", "cell": [22, 12]},
+		{"id": "journal_plan", "cell": [75, 19]}
+	],
+	"journal_range": 3.5,
+	"endings": [],
+	"choices": [
+		{"id": "final_domination", "is_secret": false, "conditions": []},
+		{"id": "final_coexistence", "is_secret": false, "conditions": [{"goal": "agreement", "item": "", "at_least": 1, "below": 2}, {"goal": "mistrust", "item": "", "at_least": 0, "below": 60}]},
+		{"id": "final_collapse", "is_secret": false, "conditions": []},
+		{"id": "final_door", "is_secret": true, "conditions": [{"goal": "journal", "item": "journal_plan", "at_least": 1, "below": 2}, {"goal": "mistrust", "item": "", "at_least": 0, "below": 20}]}
+	]
+}

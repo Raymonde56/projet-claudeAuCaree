@@ -29,5 +29,6 @@
 		{"id": "city_trusted", "below": 30},
 		{"id": "city_watched", "below": 60},
 		{"id": "city_feared", "below": 101}
-	]
+	],
+	"choices": []
 }

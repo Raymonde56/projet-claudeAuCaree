@@ -29,5 +29,6 @@
 		{"id": "village_trusted", "below": 20},
 		{"id": "village_watched", "below": 60},
 		{"id": "village_feared", "below": 101}
-	]
+	],
+	"choices": []
 }

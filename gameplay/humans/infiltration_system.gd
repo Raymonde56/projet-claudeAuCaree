@@ -131,9 +131,14 @@ func _work(tick_duration: float) -> void:
 	technician.work_left -= tick_duration * speed
 	if technician.work_left > 0.0:
 		return
+	stop_core()
+	_leave()
+
+
+## Arrête le noyau pour un temps.
+func stop_core() -> void:
 	core_down_left = _core_down_seconds
 	_network.set_core_enabled(false)
-	_leave()
 
 
 func _leave() -> void:

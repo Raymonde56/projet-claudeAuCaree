@@ -28,5 +28,6 @@
 		{"id": "union_trusted", "below": 20},
 		{"id": "union_watched", "below": 60},
 		{"id": "union_feared", "below": 101}
-	]
+	],
+	"choices": []
 }

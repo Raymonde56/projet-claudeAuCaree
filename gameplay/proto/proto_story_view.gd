@@ -57,7 +57,7 @@ func refresh() -> void:
 func _show_finished() -> void:
 	_objective_title.text = "Chapitre terminé"
 	var can_continue: bool = SimulationRunner.has_next_chapter()
-	_objective_hint.text = "Ouvre le menu (Échap) pour passer au chapitre suivant." if can_continue else "La suite arrive. L'usine peut continuer de tourner."
+	_objective_hint.text = "Ouvre le menu (Échap) pour passer au chapitre suivant." if can_continue else "C'était la fin de l'histoire. L'usine peut continuer de tourner."
 
 
 func _process(delta: float) -> void:

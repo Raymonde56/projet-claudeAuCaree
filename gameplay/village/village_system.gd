@@ -14,6 +14,7 @@ const SCHEMA: Dictionary = {
 	"calming_houses": TYPE_FLOAT,
 	"outage_grace_seconds": TYPE_FLOAT,
 	"outage_mistrust": TYPE_FLOAT,
+	"blaming_houses": TYPE_FLOAT,
 	"shared_mistrust": TYPE_FLOAT,
 	"goodwill_maximum": TYPE_FLOAT,
 	"goodwill_per_minute": TYPE_FLOAT,
@@ -50,6 +51,7 @@ var _goodwill_maximum: float
 var _goodwill_per_second: float
 var _grace: float
 var _outage_mistrust: float
+var _blaming_houses: int
 var _shared_mistrust: float
 
 
@@ -67,6 +69,7 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 	goodwill = _goodwill_maximum
 	_grace = values["outage_grace_seconds"]
 	_outage_mistrust = values["outage_mistrust"]
+	_blaming_houses = int(values["blaming_houses"])
 	_shared_mistrust = values["shared_mistrust"]
 	for building: Building in factory.buildings.values():
 		if building.type.id == HOUSE:
@@ -101,15 +104,23 @@ func _update_house(house: Building, tick_duration: float) -> void:
 	if _states[house.id] == SERVED:
 		_grace_left[house.id] = _grace
 		_set_state(house, OUTAGE)
-	# Les habitants ne reprochent pas la coupure qu'ils ont décidée.
-	if _states[house.id] != OUTAGE or _network.is_dark(house) or _grace_left[house.id] <= 0.0:
+	# Les habitants ne reprochent pas la coupure qu'ils ont décidée, ni l'arrêt du noyau.
+	var is_their_doing: bool = _network.is_dark(house) or not _network.is_core_enabled()
+	if _states[house.id] != OUTAGE or is_their_doing or _grace_left[house.id] <= 0.0:
 		return
 	_grace_left[house.id] -= tick_duration
 	if _grace_left[house.id] <= 0.0:
 		_grace_left[house.id] = 0.0
 		outages += 1
-		_mistrust.add(_outage_mistrust)
+		# Une même panne n'empire pas sans fin : au-delà de quelques maisons, c'est toujours la même colère.
+		if _count_blaming() <= _blaming_houses:
+			_mistrust.add(_outage_mistrust)
 		Events.house_outage_blamed.emit(house.id)
+
+
+func _count_blaming() -> int:
+	return _houses.filter(func(house: Building) -> bool:
+		return _states[house.id] == OUTAGE and _grace_left[house.id] <= 0.0).size()
 
 
 func _set_state(house: Building, state: StringName) -> void:

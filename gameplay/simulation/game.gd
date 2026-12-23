@@ -18,6 +18,7 @@ const SAVE_SCHEMA: Dictionary = {
 	"village": VillageSystem.SAVE_SCHEMA,
 	"union": UnionSystem.SAVE_SCHEMA,
 	"militia": MilitiaSystem.SAVE_SCHEMA,
+	"offensive": OffensiveSystem.SAVE_SCHEMA,
 	"story": StorySystem.SAVE_SCHEMA,
 }
 
@@ -32,6 +33,7 @@ var logic: LogicSystem
 var village: VillageSystem
 var union: UnionSystem
 var militia: MilitiaSystem
+var offensive: OffensiveSystem
 ## Null dans la salle d'essai.
 var story: StorySystem
 ## Numéro du chapitre en cours, à partir de 1.
@@ -73,7 +75,7 @@ func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, 
 	infiltration.technician_dismissed.connect(mistrust.on_technician_dismissed)
 	simulation = Simulation.new(config)
 	simulation.tick = int(saved.get("tick", 0))
-	var systems: Array[SimulationSystem] = [network, logic, factory, sabotage, blackout, infiltration, militia, village, union, mistrust]
+	var systems: Array[SimulationSystem] = [network, logic, factory, sabotage, blackout, infiltration, militia, offensive, village, union, mistrust]
 	if story != null:
 		systems.append(story)
 	systems.map(simulation.add_system)
@@ -111,6 +113,7 @@ func save_state() -> Dictionary:
 		"village": village.save_state(),
 		"union": union.save_state(),
 		"militia": militia.save_state(),
+		"offensive": offensive.save_state(),
 		"story": story.save_state(),
 	}
 
@@ -125,9 +128,10 @@ func _create_systems(random_seed: int, with_story: bool) -> void:
 	village = VillageSystem.new(factory, network, mistrust)
 	union = UnionSystem.new(factory, mistrust)
 	militia = MilitiaSystem.new(factory, network, mistrust, sabotage.paths)
-	errors = network.errors + sabotage.errors + blackout.errors + infiltration.errors + logic.errors + village.errors + union.errors + militia.errors
+	offensive = OffensiveSystem.new(mistrust, militia, infiltration, random_seed + 3)
+	errors = network.errors + sabotage.errors + blackout.errors + infiltration.errors + logic.errors + village.errors + union.errors + militia.errors + offensive.errors
 	if with_story and errors.is_empty():
-		story = StorySystem.new(factory, network, mistrust, blackout, village, union, militia, chapters.slice(0, chapter))
+		story = StorySystem.new(factory, network, mistrust, blackout, village, union, militia, offensive, chapters.slice(0, chapter))
 		errors = story.errors
 
 
@@ -141,5 +145,6 @@ func _load_systems(saved: Dictionary) -> void:
 	village.load_state(saved["village"], errors)
 	union.load_state(saved["union"], errors)
 	militia.load_state(saved["militia"], errors)
+	offensive.load_state(saved["offensive"], errors)
 	story.load_state(saved["story"], errors)
 	network.update_network()

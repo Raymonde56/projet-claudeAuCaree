@@ -6,6 +6,9 @@ extends SimulationSystem
 ## assaut est annoncé, puis un groupe descend casser ce qu'il trouve de plus proche. La lumière ne l'arrête
 ## pas. Un pylône relié au noyau repousse les miliciens à portée, et chaque décharge inquiète la ville.
 
+## Un assaillant a arrêté le noyau.
+signal core_reached
+
 const BARRACKS: StringName = &"barracks"
 const PYLON: StringName = &"pylon"
 const ACTION: StringName = &"assault"
@@ -26,6 +29,8 @@ const SCHEMA: Dictionary = {
 	"pylon_range": TYPE_FLOAT,
 	"pylon_reload_seconds": TYPE_FLOAT,
 	"shot_mistrust": TYPE_FLOAT,
+	"outsider_shot_mistrust": TYPE_FLOAT,
+	"core_work_seconds": TYPE_FLOAT,
 	"pylon_unease_per_minute": TYPE_FLOAT,
 }
 const SAVE_SCHEMA: Dictionary = {
@@ -33,7 +38,7 @@ const SAVE_SCHEMA: Dictionary = {
 	"assaults": TYPE_FLOAT, "quiet_shifts": TYPE_FLOAT, "shots": TYPE_FLOAT, "repelled": TYPE_FLOAT,
 	"squad": {JsonFile.ANY: {
 		"visitor": Visitor.SAVE_SCHEMA, "work_left": TYPE_FLOAT, "building": TYPE_FLOAT,
-		"breaks_left": TYPE_FLOAT, "nerve": TYPE_FLOAT,
+		"breaks_left": TYPE_FLOAT, "nerve": TYPE_FLOAT, "is_outsider": TYPE_BOOL, "aims_core": TYPE_BOOL,
 	}},
 	"pylons": {JsonFile.ANY: {"id": TYPE_FLOAT, "reload_left": TYPE_FLOAT}},
 }
@@ -63,6 +68,8 @@ var shots: int = 0
 ## Miliciens repliés sous les décharges.
 var repelled: int = 0
 var pylon_range: float
+## Vrai pendant l'offensive : la caserne ne lance plus ses propres assauts.
+var is_mobilized: bool = false
 var errors: Array[String] = []
 
 var _factory: FactorySystem
@@ -156,6 +163,8 @@ func announce_assault() -> bool:
 # --- Déroulement ---
 
 func _watch(tick_duration: float) -> void:
+	if is_mobilized:
+		return
 	_progress += tick_duration / _get_interval()
 	if _progress < 1.0:
 		return
@@ -167,7 +176,7 @@ func _watch(tick_duration: float) -> void:
 
 # Tant que le groupe n'est pas parti, une ville calmée peut encore le retenir.
 func _warn(tick_duration: float) -> void:
-	if is_calm():
+	if is_calm() or is_mobilized:
 		_end_quietly()
 		return
 	warning_left = maxf(warning_left - tick_duration, 0.0)
@@ -186,12 +195,25 @@ func _end_quietly() -> void:
 func _send_squad() -> void:
 	_enter(ASSAULT)
 	for i: int in get_squad_size():
-		var man: Militiaman = Militiaman.new(_paths.take_id(), _paths.get_free_cell_near(_barracks.cell))
-		man.breaks_left = int(_values["breaks_per_man"])
-		man.nerve = int(_values["nerve"])
-		squad.append(man)
-		_choose_target(man)
-		Events.human_state_changed.emit(man.id, man.state)
+		_add_man(_paths.get_free_cell_near(_barracks.cell), false, false)
+
+
+## Fait entrer des assaillants par les bords de la zone. Les `core_count` premiers visent le noyau.
+func send_outsiders(count: int, core_count: int, random: RandomNumberGenerator) -> void:
+	_enter(ASSAULT)
+	for i: int in count:
+		_add_man(_paths.find_entry(random, func(_point: Vector2) -> bool: return false), true, i < core_count)
+
+
+func _add_man(cell: Vector2i, is_outsider: bool, aims_core: bool) -> void:
+	var man: Militiaman = Militiaman.new(_paths.take_id(), cell)
+	man.is_outsider = is_outsider
+	man.aims_core = aims_core
+	man.breaks_left = int(_values["breaks_per_man"])
+	man.nerve = int(_values["nerve"])
+	squad.append(man)
+	_choose_target(man)
+	Events.human_state_changed.emit(man.id, man.state)
 
 
 func _fight(tick_duration: float) -> void:
@@ -204,7 +226,9 @@ func _fight(tick_duration: float) -> void:
 		man.remember_position()
 		_act(man, tick_duration * _get_pace(man))
 	_fire_pylons(tick_duration)
-	if squad.is_empty():
+	if squad.is_empty() and is_mobilized:
+		_enter(WATCH)
+	elif squad.is_empty():
 		assaults += 1
 		_progress = 0.0
 		_enter(WATCH)
@@ -227,13 +251,17 @@ func _act(man: Militiaman, seconds: float) -> void:
 	elif man.state == Militiaman.BREAKING:
 		_break(man, seconds)
 	elif man.walk(distance):
-		man.work_left = _values["break_seconds"]
+		man.work_left = _values["core_work_seconds"] if man.aims_core else _values["break_seconds"]
 		man.set_state(Militiaman.BREAKING)
 
 
 func _break(man: Militiaman, seconds: float) -> void:
 	man.work_left -= seconds
 	if man.work_left > 0.0:
+		return
+	if man.aims_core:
+		core_reached.emit()
+		_retreat(man)
 		return
 	_factory.break_building(man.building.id)
 	man.breaks_left -= 1
@@ -242,12 +270,15 @@ func _break(man: Militiaman, seconds: float) -> void:
 
 # Le bâtiment debout le plus proche que personne d'autre ne vise. Sans cible, il rentre.
 func _choose_target(man: Militiaman) -> void:
-	man.building = null
-	if man.breaks_left > 0:
+	man.building = _network.get_core() if man.aims_core else null
+	if man.building == null and man.breaks_left > 0:
 		for building: Building in _factory.buildings.values():
 			if building.type.id in _breakable and not building.is_broken() and not _is_targeted(building):
 				if man.building == null or _is_nearer(man, building, man.building):
 					man.building = building
+	if man.building == null and man.is_outsider and man.breaks_left > 0:
+		man.aims_core = true
+		man.building = _network.get_core()
 	if man.building == null:
 		_retreat(man)
 		return
@@ -257,7 +288,10 @@ func _choose_target(man: Militiaman) -> void:
 
 func _retreat(man: Militiaman) -> void:
 	man.building = null
-	man.path = _paths.find_path(man.position, _paths.get_free_cell_near(_barracks.cell))
+	if man.is_outsider:
+		man.path = _paths.find_path_out(man.position)
+	else:
+		man.path = _paths.find_path(man.position, _paths.get_free_cell_near(_barracks.cell))
 	man.set_state(Militiaman.RETREATING)
 
 
@@ -322,7 +356,7 @@ func _find_nearest_man(pylon: Building) -> Militiaman:
 func _shoot(pylon: Building, man: Militiaman) -> void:
 	shots += 1
 	man.nerve -= 1
-	_mistrust.add(_values["shot_mistrust"])
+	_mistrust.add(_values["outsider_shot_mistrust" if man.is_outsider else "shot_mistrust"])
 	Events.pylon_fired.emit(pylon.id, man.id)
 	if man.nerve <= 0:
 		repelled += 1
@@ -361,6 +395,7 @@ func save_state() -> Dictionary:
 			"visitor": man.save_state(), "work_left": man.work_left,
 			"building": man.building.id if man.building != null else NO_TARGET,
 			"breaks_left": man.breaks_left, "nerve": man.nerve,
+			"is_outsider": man.is_outsider, "aims_core": man.aims_core,
 		}),
 		"pylons": _reload_left.keys().map(func(id: int) -> Dictionary: return {"id": id, "reload_left": _reload_left[id]}),
 	}
@@ -389,6 +424,8 @@ func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 		man.work_left = entry["work_left"]
 		man.breaks_left = int(entry["breaks_left"])
 		man.nerve = int(entry["nerve"])
+		man.is_outsider = entry["is_outsider"]
+		man.aims_core = entry["aims_core"]
 		# Une cible disparue est gérée comme en jeu : il en choisit une autre.
 		man.building = _factory.buildings.get(int(entry["building"]))
 		squad.append(man)

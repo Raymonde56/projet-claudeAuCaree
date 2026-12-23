@@ -23,6 +23,7 @@ var logic: LogicSystem
 var village: VillageSystem
 var union: UnionSystem
 var militia: MilitiaSystem
+var offensive: OffensiveSystem
 var story: StorySystem
 
 var _game: Game
@@ -134,5 +135,6 @@ func _use(game: Game) -> void:
 	village = game.village
 	union = game.union
 	militia = game.militia
+	offensive = game.offensive
 	story = game.story
 	_autosave_left = AUTOSAVE_SECONDS

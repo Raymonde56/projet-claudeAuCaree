@@ -5,7 +5,7 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 4
+const VERSION: int = 5
 const DEFAULT_PATH: String = "user://partie.json"
 const BACKUP_SUFFIX: String = ".ancienne"
 const TEMP_SUFFIX: String = ".tmp"
@@ -64,6 +64,15 @@ static func _upgrade(values: Dictionary) -> void:
 			values["story"]["shared_before"] = {}
 		if values.get("village") is Dictionary:
 			values["village"]["goodwill"] = 0.0
+	# Version 5 : offensive et choix de la fin.
+	if int(values["version"]) < 5:
+		values["offensive"] = OffensiveSystem.EMPTY_SAVE.duplicate()
+		if values.get("story") is Dictionary:
+			values["story"]["decision"] = ""
+		if values.get("militia") is Dictionary:
+			for man: Dictionary in values["militia"]["squad"]:
+				man["is_outsider"] = false
+				man["aims_core"] = false
 
 
 static func remove(path: String = DEFAULT_PATH) -> void:

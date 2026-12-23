@@ -263,6 +263,8 @@ func test_first_version_saves_are_upgraded() -> void:
 	values.erase("militia")
 	values["story"].erase("delivered_before")
 	values["story"].erase("shared_before")
+	values["story"].erase("decision")
+	values.erase("offensive")
 	values["factory"].erase("shared")
 	values["version"] = 1
 	var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
