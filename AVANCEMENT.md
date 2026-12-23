@@ -35,13 +35,14 @@
 
 ## Journal
 
-### 2026-12-23 — Claude B (J1, convoyeurs)
+### 2026-12-23 — Claude B (J1, convoyeurs, Issue #13)
 - `visuels/convoyeurs/` : tapis et items animés par shader, un seul appel de dessin par modèle, virages arrondis.
   Le processeur ne relit les items qu'à chaque tick. Un tapis bloqué par la sortie s'arrête : le bouchon se voit.
 - Aux croisements, l'item entre du côté d'où il vient. Formes et couleurs grises provisoires.
-- Banc d'essai de 2 000 items : `res://tests/bench_conveyors.tscn`. Images par seconde à mesurer sur un vrai PC.
+- Banc d'essai de 2 000 items : `res://tests/bench_conveyors.tscn`. 2 070 items : 3,4 ms par tick, 0,03 ms entre deux ticks
+  (processeur, mesuré dans le cloud). Images par seconde à mesurer sur un vrai PC.
 - Fichiers du rôle A touchés : `gameplay/proto/` (le dessin des convoyeurs et des items en sort).
-### 2026-12-23 — Claude B (J1, caméra)
+### 2026-12-23 — Claude B (J1, caméra, Issue #12)
 - Caméra orbitale dans `visuels/camera/` : accélération, inertie, zoom vers le curseur, approche d'un bâtiment (C), retour en douceur
   dans la zone. Réglages dans `camera_feel.tres`. Elle remplace `gameplay/proto/proto_camera.gd`.
 - Nouvelles actions InputMap, remappables : `camera_drag_orbit` (bouton du milieu), `camera_drag_pan` (Maj + bouton du milieu),

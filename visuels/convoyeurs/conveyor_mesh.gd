@@ -29,8 +29,7 @@ static func _add_slice(belt: SurfaceTool, frame: SurfaceTool, turn: int, from: f
 	var right_from: Vector3 = _get_edge(turn, from, 1.0)
 	var left_to: Vector3 = _get_edge(turn, to, -1.0)
 	var right_to: Vector3 = _get_edge(turn, to, 1.0)
-	_add_quad(belt, [left_from, left_to, right_to, right_from], Vector3.UP,
-			[Vector2(0, from), Vector2(0, to), Vector2(1, to), Vector2(1, from)])
+	_add_quad(belt, [left_from, left_to, right_to, right_from], Vector3.UP)
 	_add_wall(frame, left_from, left_to, left_from - right_from)
 	_add_wall(frame, right_from, right_to, right_from - left_from)
 
@@ -50,11 +49,11 @@ static func _get_edge(turn: int, progress: float, side: float) -> Vector3:
 
 static func _add_wall(builder: SurfaceTool, from: Vector3, to: Vector3, outward: Vector3) -> void:
 	var down: Vector3 = Vector3.DOWN * HEIGHT
-	_add_quad(builder, [from, to, to + down, from + down], outward, [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+	_add_quad(builder, [from, to, to + down, from + down], outward)
 
 
 # Godot montre la face dont les sommets tournent dans le sens horaire : on les inverse au besoin.
-static func _add_quad(builder: SurfaceTool, corners: Array[Vector3], outward: Vector3, uvs: Array[Vector2]) -> void:
+static func _add_quad(builder: SurfaceTool, corners: Array[Vector3], outward: Vector3) -> void:
 	var normal: Vector3 = (corners[2] - corners[0]).cross(corners[1] - corners[0]).normalized()
 	var order: Array[int] = [0, 1, 2, 0, 2, 3]
 	if normal.dot(outward) < 0.0:
@@ -62,5 +61,4 @@ static func _add_quad(builder: SurfaceTool, corners: Array[Vector3], outward: Ve
 		order.reverse()
 	for index: int in order:
 		builder.set_normal(normal)
-		builder.set_uv(uvs[index])
 		builder.add_vertex(corners[index])

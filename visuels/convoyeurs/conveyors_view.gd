@@ -99,7 +99,8 @@ func _rebuild_lines() -> void:
 			var conveyor: Building = segment.conveyors[i]
 			var belt: Belt = old_belts.get(conveyor.id, Belt.new())
 			belt.batch = _belt_batches[line.turns[i]]
-			belt.slot = belt.batch.add(conveyor.cell, conveyor.get_direction(), Vector4(belt.offset, float(belt.moving), 0.0, 0.0))
+			belt.slot = belt.batch.add(conveyor.cell, conveyor.get_direction(),
+					Vector4(belt.offset, float(belt.moving), line.turns[i], 0.0))
 			_belts[conveyor.id] = belt
 	_belts_changed = true
 

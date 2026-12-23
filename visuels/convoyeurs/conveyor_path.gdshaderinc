@@ -11,6 +11,15 @@ vec3 sample_cell(float progress, float turn) {
 	return vec3(HALF_CELL * (1.0 - cos(angle)), HALF_CELL * turn * (1.0 - sin(angle)), -turn * (QUARTER_TURN - angle));
 }
 
+// Inverse de sample_cell : avancée dans la cellule, puis écart au centre du tapis.
+vec2 locate_on_path(vec2 point, float turn) {
+	if (abs(turn) < 0.5) {
+		return vec2(point.x + HALF_CELL, point.y);
+	}
+	vec2 from_center = point - vec2(HALF_CELL, HALF_CELL * turn);
+	return vec2(atan(-turn * from_center.y, -from_center.x) / QUARTER_TURN, length(from_center) - HALF_CELL);
+}
+
 vec2 rotate_heading(vec2 point, float heading) {
 	float c = cos(heading);
 	float s = sin(heading);
