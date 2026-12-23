@@ -10,6 +10,8 @@ const WRECK_HEIGHT: float = 0.35
 const TOP_HEIGHT: float = 0.75
 const HIT_FLASH: float = 0.25
 const ECHO_FLASH: float = 0.35
+## Marge, en secondes : sans elle, une erreur d'arrondi montre le coup un tick après que la masse a touché.
+const HIT_MARGIN: float = 0.05
 
 var _feel: EffectsFeel
 var _factory: FactorySystem
@@ -104,7 +106,7 @@ func _show_hits() -> void:
 		if saboteur.state != Saboteur.BREAKING or saboteur.building == null:
 			_hits.erase(saboteur.id)
 			continue
-		var hit: int = floori(saboteur.work_left / _feel.hit_interval)
+		var hit: int = floori(maxf(saboteur.work_left - HIT_MARGIN, 0.0) / _feel.hit_interval)
 		if _hits.get(saboteur.id, hit) != hit:
 			_hit(saboteur)
 		_hits[saboteur.id] = hit

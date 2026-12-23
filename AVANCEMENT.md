@@ -40,7 +40,10 @@
 - `visuels/personnages/` : ouvriers, robots, techniciens et saboteurs. Un appel de dessin par modèle ; la carte graphique anime,
   le processeur n'écrit que les changements. 2 000 personnages : moins de 2 ms de processeur par image (mesuré dans le cloud,
   `res://tests/bench_figures.tscn`). Images par seconde à mesurer sur un vrai PC.
-- Modèles en volumes continus, avec visage, mains et articulations souples (deux membres par sommet) : 5 000 triangles au plus.
+- Modèles en volumes continus, avec visage et articulations souples (deux membres par sommet) : 6 000 triangles au plus.
+- Bras et mains : épaule, coude, poignet, paume, doigts et pouce articulés (26 membres). Les doigts se ferment sur ce qui est tenu ;
+  un test vérifie chaque prise et l'angle des poignets sur toutes les images, un autre que le tournevis touche le noyau.
+- Étincelles des coups de masse : elles tombaient un tick après le contact (arrondi), corrigé dans `machine_effects.gd`.
 - Poste de travail : un pupitre à levier (`console.glb`) par machine tenue, le robot reprend le même levier. Chacun choisit une place
   dégagée, sans traverser machine, tapis, câble ni pupitre ; un test le vérifie dans des usines tirées au hasard.
 - Trajets des visiteurs (`gameplay/humans/`, rôle A, Issue #56) : ils contournent les machines et franchissent les tapis tout droit.

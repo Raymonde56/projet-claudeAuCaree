@@ -3,9 +3,17 @@ extends TestCase
 
 const TICK: float = 0.1
 const AREA: AABB = AABB(Vector3.ZERO, Vector3(40.0, 3.0, 40.0))
-const MAX_TRIANGLES: int = 5000
+const MAX_TRIANGLES: int = 6000
 ## Plus grand déplacement d'une articulation entre deux images de l'atlas, en mètres. Le coup de masse fait exception.
 const MAX_JUMP: float = 0.1
+## Au-delà, un poignet ou un avant-bras se casse.
+const MAX_WRIST_BEND: float = deg_to_rad(65.0)
+const MAX_WRIST_TWIST: float = deg_to_rad(125.0)
+## Comme GRIP dans assets/modeles/source/construire.py.
+const HANDLE_RADIUS: float = 0.009
+## Longueur du tournevis depuis la prise, puis rayon extérieur des bobines du noyau (assets/modeles/source/construire.py).
+const SCREWDRIVER: float = 0.105
+const COIL_RADIUS: float = 0.336
 const MODELS: Array[StringName] = [&"worker", &"robot", &"technician", &"saboteur", &"console"]
 
 var _factory: FactorySystem
@@ -110,23 +118,66 @@ func test_planted_foot_does_not_slide() -> void:
 		check(absf(first - last) < 0.004, "%s : le pied posé glisse de %.3f m" % [FigureClips.Clip.keys()[clip], absf(first - last)])
 
 
-func test_hands_reach_what_they_hold() -> void:
+func test_hands_hold_without_breaking_a_wrist() -> void:
 	for clip: FigureClips.Clip in FigureClips.Clip.values():
 		if FigureClips.is_robot(clip):
 			continue
-		var worst: float = 0.0
-		for frame: int in range(0, PoseAtlas.FRAMES, 4):
+		var gap: float = 0.0
+		var slant: float = 0.0
+		var bend: float = 0.0
+		var twist: float = 0.0
+		for frame: int in PoseAtlas.FRAMES:
 			var phase: float = float(frame) / PoseAtlas.FRAMES
 			var pose: FigurePose = FigureClips.pose_human(clip, phase)
 			var parts: Array[Transform3D] = _solve(clip, phase)
-			var torso: Transform3D = parts[FigureRig.Part.TORSO]
 			for side: int in 2:
 				var forearm: Transform3D = parts[FigureRig.Part.FOREARM_L if side == 0 else FigureRig.Part.FOREARM_R]
-				var hand: Vector3 = pose.hand_l if side == 0 else pose.hand_r
+				var hand: Transform3D = parts[FigureRig.Part.HAND_L if side == 0 else FigureRig.Part.HAND_R]
+				var target: Vector3 = pose.hand_l if side == 0 else pose.hand_r
+				var bar: Vector3 = (pose.thumb_l if side == 0 else pose.thumb_r).normalized()
 				if pose.hands_follow_torso:
-					hand = torso * (hand - FigureRig.JOINTS[FigureRig.Part.TORSO])
-				worst = maxf(worst, hand.distance_to(forearm * Vector3(0.0, -FigureRig.FOREARM, 0.0)))
-		check(worst < 0.02, "%s : une main à %.3f m de sa prise" % [FigureClips.Clip.keys()[clip], worst])
+					target = pose.get_torso() * (target - FigureRig.JOINTS[FigureRig.Part.TORSO])
+				var palm: float = 1.0 if side == 0 else -1.0
+				gap = maxf(gap, target.distance_to(hand * Vector3(0.0, -FigureRig.GRIP.x, FigureRig.GRIP.y * palm)))
+				if (pose.grip_l if side == 0 else pose.grip_r) >= 1.0:
+					slant = maxf(slant, hand.basis.x.angle_to(bar))
+				bend = maxf(bend, hand.basis.y.angle_to(forearm.basis.y))
+				twist = maxf(twist, 2.0 * absf(forearm.basis.x.signed_angle_to(hand.basis.x.slide(forearm.basis.y), forearm.basis.y)))
+		var name: String = FigureClips.Clip.keys()[clip]
+		check(gap < 0.004, "%s : une main à %.3f m de sa prise" % [name, gap])
+		check(slant < FigureRig.GRIP_TILT + 0.01, "%s : manche en travers du poing, %.0f°" % [name, rad_to_deg(slant)])
+		check(bend < MAX_WRIST_BEND, "%s : poignet plié de %.0f°" % [name, rad_to_deg(bend)])
+		check(twist < MAX_WRIST_TWIST, "%s : avant-bras tordu de %.0f°" % [name, rad_to_deg(twist)])
+
+
+# Les doigts entourent le manche et le touchent, sans y entrer de plus de deux millimètres.
+func test_closed_hand_wraps_the_handle() -> void:
+	var parts: Array[Transform3D] = _solve(FigureClips.Clip.CUT, 0.0)
+	var arrays: Array = ModelLibrary.get_mesh(&"saboteur").surface_get_arrays(0)
+	var hand: Transform3D = parts[FigureRig.Part.HAND_R]
+	var closest: float = 1.0
+	var around: Array[bool] = [false, false, false, false]
+	for i: int in arrays[Mesh.ARRAY_VERTEX].size():
+		var part: int = floori(arrays[Mesh.ARRAY_TEX_UV][i].y)
+		if part < FigureRig.Part.HAND_R or part > FigureRig.Part.THUMB_TIP_R:
+			continue
+		var point: Vector3 = hand.affine_inverse() * _get_vertex(arrays, i, parts) - Vector3(0.0, -FigureRig.GRIP.x, -FigureRig.GRIP.y)
+		var flat: Vector2 = Vector2(point.y, point.z)
+		closest = minf(closest, flat.length())
+		if flat.length() < HANDLE_RADIUS + 0.004:
+			around[wrapi(roundi(flat.angle() / (PI / 2.0)), 0, 4)] = true
+	check(closest > HANDLE_RADIUS - 0.0025, "la main entre dans le manche : %.4f" % closest)
+	check(not around.has(false), "un côté du manche n'est pas tenu : %s" % [around])
+
+
+func _get_vertex(arrays: Array, index: int, parts: Array[Transform3D]) -> Vector3:
+	var rest: Vector3 = arrays[Mesh.ARRAY_VERTEX][index]
+	var part: int = floori(arrays[Mesh.ARRAY_TEX_UV][index].y)
+	var second: Vector2 = arrays[Mesh.ARRAY_TEX_UV2][index]
+	var point: Vector3 = parts[part] * (rest - FigureRig.JOINTS[part])
+	if second.y > 0.01:
+		point = point.lerp(parts[floori(second.x)] * (rest - FigureRig.JOINTS[floori(second.x)]), second.y)
+	return point
 
 
 func test_robot_holds_the_lever() -> void:
@@ -135,6 +186,14 @@ func test_robot_holds_the_lever() -> void:
 		var bar: Vector3 = parts[FigureRig.Part.TOOL_A] * Vector3(0.0, FigureClips.LEVER_LENGTH, 0.0)
 		var claw: Vector3 = parts[FigureRig.RobotPart.CLAW] * Vector3(0.0, -FigureRig.CLAW_LENGTH, 0.0)
 		check(bar.distance_to(claw) < 0.005, "pince à %.3f m du levier" % bar.distance_to(claw))
+
+
+func test_screwdriver_reaches_the_core() -> void:
+	for frame: int in 24:
+		var pose: FigurePose = FigureClips.pose_human(FigureClips.Clip.REPAIR, frame / 24.0)
+		var tip: Vector3 = (pose.tool_b + pose.tool_b_turn.y * SCREWDRIVER) * VisitorsView.SIZE
+		var gap: float = Vector2(WorkStance.CORE_DISTANCE - tip.x, tip.z).length() - COIL_RADIUS
+		check(absf(gap) < 0.02, "pointe à %.3f m des bobines" % gap)
 
 
 # Tous les sommets, comme dans personnage.gdshader : rien sous le sol, rien dans le pupitre.
@@ -160,11 +219,7 @@ func test_bodies_stay_above_ground_and_out_of_the_console() -> void:
 					var part: int = floori(arrays[Mesh.ARRAY_TEX_UV][i].y)
 					if hidden.get(part, false):
 						continue
-					var rest: Vector3 = arrays[Mesh.ARRAY_VERTEX][i]
-					var point: Vector3 = parts[part] * (rest - FigureRig.JOINTS[part])
-					var second: Vector2 = arrays[Mesh.ARRAY_TEX_UV2][i]
-					if second.y > 0.01:
-						point = point.lerp(parts[floori(second.x)] * (rest - FigureRig.JOINTS[floori(second.x)]), second.y)
+					var point: Vector3 = _get_vertex(arrays, i, parts)
 					lowest = minf(lowest, point.y)
 					inside += int(model_id == &"worker" and clip != FigureClips.Clip.TRUDGE and desk.has_point(point))
 			check(lowest > -0.006, "%s : %.3f m sous le sol" % [FigureClips.Clip.keys()[clip], -lowest])

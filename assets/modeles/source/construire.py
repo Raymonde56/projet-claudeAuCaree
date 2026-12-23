@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
 from forme import (CLOTH, CONCRETE, COPPER, COVERALL, EMBER, ENAMEL, GLASS, HOOD, ORE, PAINT, RUBBER, SCARF, SHADOW,
@@ -18,7 +18,7 @@ from forme import (CLOTH, CONCRETE, COPPER, COVERALL, EMBER, ENAMEL, GLASS, HOOD
 
 OUT = Path(__file__).parent.parent
 BUDGET = 2500  # triangles par bâtiment
-FIGURE_BUDGET = 5000  # une silhouette humaine
+FIGURE_BUDGET = 6000  # une silhouette humaine
 
 
 def signal_strip(s, center, length, axis="x"):
@@ -280,10 +280,17 @@ def core():
  TOOL_B, TOOL_C) = range(16)
 SIDES = ((-1, ARM_L, FOREARM_L, THIGH_L, SHIN_L, FOOT_L), (1, ARM_R, FOREARM_R, THIGH_R, SHIN_R, FOOT_R))
 # Écarts des membres, comme dans FigureRig.JOINTS.
-SHOULDER, HIP = 0.078, 0.036
+SHOULDER, HIP = 0.072, 0.036
 # Articulations des outils : levier et pupitre dans FigureRig.JOINTS, le reste est tenu en main.
+# Mains, mêmes mesures que FigureRig : poignet, base des doigts, première phalange, pouce (vers le pouce, les doigts, la paume).
+HANDS = {-1: range(16, 21), 1: range(21, 26)}
+WRIST = 0.275
+KNUCKLE, KNUCKLE_N, FINGER = 0.034, 0.002, 0.028
+THUMB_AT, THUMB_WAY, THUMB = (0.013, 0.0078, 0.004), Vector((0.62, 0.75, 0.2)).normalized(), 0.024
 TOOL_A_AT = (0.22, 0.16)
 TOOL_B_AT = (0.22, 0.0)
+# Rayon de tout ce qu'une main tient.
+GRIP = 0.009
 SKIN_ANGLE = math.radians(48)
 
 
@@ -315,31 +322,59 @@ def legs(s, trousers, boots, girth=1.0, sole=SHADOW):
         s.loft(sole, [(0.0, 0.021, z, 0.053, 0.027), (0.009, 0.021, z, 0.054, 0.028)], sides=14, square=2.8)
 
 
-def arms(s, sleeve, hand, cuff, wide=1.0):
-    """Bras et mains : le poing est à demi fermé, il tient un manche ou pend naturellement."""
+def arms(s, sleeve, hand, cuff, wide=1.0, glove=False):
+    """Bras : épaule ronde, coude marqué, avant-bras qui s'affine jusqu'au poignet, puis la main."""
     for side, arm, forearm, *_ in SIDES:
         z = side * SHOULDER
+        out = lambda d: z + side * d
         s.part = arm
-        s.loft(sleeve, [(0.503, 0, z * 0.78, 0.016, 0.014), (0.497, 0, z * 0.9, 0.029, 0.022),
-                        (0.478, 0, z, 0.036 * wide, 0.030 * wide), (0.45, 0, z * 1.03, 0.035 * wide, 0.030 * wide),
-                        (0.41, 0, z, 0.030 * wide, 0.027 * wide, 0.04), (0.388, 0, z, 0.028, 0.026, 0.25),
-                        (0.37, -0.002, z, 0.028, 0.026, 0.5), (0.352, 0, z, 0.028, 0.026, 0.75),
-                        (0.33, 0, z, 0.028, 0.026, 1), (0.295, 0, z, 0.024, 0.022, 1),
-                        (0.284, 0, z, 0.024, 0.022, 1)], forearm, sides=10)
-        s.part = forearm
-        s.loft(cuff, [(0.292, 0, z, 0.025, 0.023), (0.289, 0, z, 0.028, 0.026), (0.277, 0, z, 0.028, 0.026),
-                      (0.274, 0, z, 0.022, 0.020)], sides=10)
-        # Dos de la main, quatre doigts repliés vers la paume, pouce devant.
-        inward = -side
-        s.loft(hand, [(0.280, 0, z, 0.014, 0.013), (0.268, 0.001, z, 0.018, 0.013), (0.252, 0.002, z - inward * 0.003, 0.022, 0.012),
-                      (0.232, 0.002, z - inward * 0.003, 0.022, 0.012), (0.226, 0.002, z - inward * 0.002, 0.017, 0.009)],
-               sides=10, square=2.6)
-        for i in range(4):
-            x = 0.0185 - i * 0.0112
-            low = 0.223 + abs(i - 1) * 0.0015
-            s.box(hand, (x, low + 0.004, z + inward * 0.006), (0.0100, 0.019, 0.026), 0.004 if i in (0, 3) else 0.0)
-            s.box(hand, (x, low + 0.016, z + inward * 0.017), (0.0096, 0.024, 0.011), 0.003 if i in (0, 3) else 0.0)
-        s.rod(hand, (0.018, 0.262, z + inward * 0.004), (0.026, 0.243, z + inward * 0.016), 0.0072, 0.0062, sides=6)
+        s.loft(sleeve, [(0.5035, 0, out(-0.014), 0.012, 0.011), (0.4995, 0, out(-0.009), 0.0225, 0.0195),
+                        (0.490, 0, out(-0.003), 0.0285 * wide, 0.0245 * wide), (0.475, 0, out(0.001), 0.0310 * wide, 0.0270 * wide),
+                        (0.455, 0.001, out(0.001), 0.0295 * wide, 0.0260 * wide), (0.432, 0.002, z, 0.0268 * wide, 0.0240 * wide),
+                        (0.408, 0.001, z, 0.0245 * wide, 0.0225 * wide, 0.05), (0.388, -0.001, z, 0.0232, 0.0220, 0.25),
+                        (0.370, -0.003, z, 0.0238, 0.0220, 0.5), (0.353, -0.001, z, 0.0240, 0.0220, 0.75),
+                        (0.335, 0.001, z, 0.0242 * wide, 0.0218 * wide, 0.96), (0.315, 0.001, z, 0.0222, 0.0200, 1),
+                        (0.300 if glove else 0.296, 0, z, 0.0195, 0.0175, 1), (0.297 if glove else 0.286, 0, z, 0.0185, 0.0165, 1)], forearm, sides=12)
+        if not glove:
+            s.part = forearm
+            s.loft(cuff, [(0.301, 0, z, 0.0195, 0.0175), (0.299, 0, z, 0.0222, 0.0200), (0.284, 0, z, 0.0215, 0.0192),
+                          (0.282, 0, z, 0.0165, 0.0145)], sides=12)
+        _hand(s, side, forearm, hand, glove)
+
+
+def _hand(s, side, forearm, skin, glove):
+    """Main ouverte, doigts tendus vers le bas, paume vers le corps, pouce devant. FigureRig la ferme sur ce qu'elle tient."""
+    palm, fingers, tips, thumb, thumb_tip = HANDS[side]
+    z = side * SHOULDER
+    fat = 1.1 if glove else 1.0
+    # Repère de la main : `t` vers le pouce, `f` vers les doigts, `n` vers la paume.
+    at = lambda f, t, n: (WRIST - f, t, z - side * n)
+    s.part = palm
+    if glove:  # manchette évasée par-dessus la manche
+        s.loft(skin, [(0.307, 0, z, 0.0215, 0.0195, (forearm, 1)), (0.306, 0, z, 0.0245, 0.0222, (forearm, 1)),
+                      (0.292, 0, z, 0.0220, 0.0198, (forearm, 1)), (0.280, 0, z, 0.0172, 0.0145, (forearm, 0.6)),
+                      (0.268, 0, z, 0.0160, 0.0110, (forearm, 0.1))], sides=12)
+    s.loft(skin, [(*at(-0.018, 0, 0), 0.0130, 0.0110, (forearm, 1)), (*at(-0.006, 0, 0), 0.0130, 0.0105, (forearm, 0.7)),
+                  (*at(0.003, 0.0005, 0), 0.0145 * fat, 0.0098 * fat, (forearm, 0.2)), (*at(0.012, 0.0005, 0.0005), 0.0175 * fat, 0.0092 * fat),
+                  (*at(0.024, 0, 0), 0.0190 * fat, 0.0080 * fat), (*at(0.034, -0.0005, 0), 0.0185 * fat, 0.0068 * fat),
+                  (*at(0.0375, -0.0005, 0.0005), 0.0165 * fat, 0.0045 * fat)], sides=12, square=2.6)
+    # Quatre doigts : l'index, le majeur, l'annulaire, l'auriculaire.
+    s.part = fingers
+    for t, long, wide in ((0.0139, 0.96, 1.0), (0.0047, 1.04, 1.03), (-0.0045, 0.98, 1.0), (-0.0133, 0.80, 0.9)):
+        r = 0.0053 * wide * fat
+        end = FINGER + 0.0185 * long
+        rings = [(-0.004, 0.8, (palm, 1)), (0.0, 1.03, (palm, 0.5)), (0.006, 1.0, (palm, 0.05)), (0.018, 0.94, (tips, 0.08)),
+                 (FINGER - 0.003, 0.99, (tips, 0.3)), (FINGER + 0.003, 0.97, (tips, 0.7)), (FINGER + 0.009, 0.90, (tips, 1)),
+                 (end - 0.003, 0.76, (tips, 1)), (end, 0.36, (tips, 1))]
+        s.loft(skin, [(*at(KNUCKLE + d, t, KNUCKLE_N), r * k, r * k, share) for d, k, share in rings], sides=6)
+    s.part = thumb
+    lean = Matrix.Translation((THUMB_AT[0], WRIST - THUMB_AT[1], z - side * THUMB_AT[2])) @ \
+        Vector((0, -1, 0)).rotation_difference(Vector((THUMB_WAY[0], -THUMB_WAY[1], -side * THUMB_WAY[2]))).to_matrix().to_4x4()
+    r = 0.0060 * fat
+    s.loft(skin, [(0.008, 0, 0, r * 0.9, r * 0.8, (palm, 1)), (0.0, 0, 0, r * 1.45, r * 1.3, (palm, 0.6)), (-0.009, 0, 0, r * 1.25, r * 1.12, (palm, 0.1)),
+                  (0.004 - THUMB, 0, 0, r, r * 0.95, (thumb_tip, 0.25)), (-0.004 - THUMB, 0, 0, r * 1.02, r * 0.95, (thumb_tip, 0.75)),
+                  (-0.012 - THUMB, 0, 0, r * 0.94, r * 0.84, (thumb_tip, 1)), (-0.0175 - THUMB, 0, 0, r * 0.66, r * 0.6, (thumb_tip, 1)),
+                  (-0.0195 - THUMB, 0, 0, r * 0.3, r * 0.3, (thumb_tip, 1))], sides=8, matrix=lean)
 
 
 def head(s, brow=SHADOW, hair=None):
@@ -382,8 +417,8 @@ def torso(s, jacket, girth=1.0, paint=None, hem=None):
                     (0.314, 0, 0, 0.057 * g, 0.075 * g, 0.3), (0.335, 0, 0, 0.053 * g, 0.070 * g, 0.6),
                     (0.355, 0, 0, 0.052 * g, 0.069 * g, 0.9), (0.380, 0.001, 0, 0.055 * g, 0.073 * g, 1),
                     (0.402, 0.002, 0, 0.058 * g, 0.077 * g, 1), (0.435, 0.003, 0, 0.060 * g, 0.081 * g, 1),
-                    (0.465, 0.001, 0, 0.056 * g, 0.080 * g, 1), (0.488, -0.002, 0, 0.044 * g, 0.066 * g, 1),
-                    (0.503, -0.003, 0, 0.031, 0.040, 1), (0.508, -0.003, 0, 0.026, 0.028, 1)],
+                    (0.465, 0.001, 0, 0.056 * g, 0.080 * g, 1), (0.488, -0.002, 0, 0.045 * g, 0.071 * g, 1),
+                    (0.503, -0.003, 0, 0.032, 0.044, 1), (0.508, -0.003, 0, 0.026, 0.028, 1)],
            TORSO, sides=20, square=2.5, paint=paint)
     # Col.
     s.part = TORSO
@@ -398,7 +433,7 @@ def worker():
     # Bande autour du buste et deux bretelles, prises dans la veste.
     straps = {3, 7, 13, 17}
     torso(s, CLOTH, paint=lambda i, k: SODIUM if i == 5 or (i in (6, 7, 8, 9) and k in straps) else None)
-    arms(s, CLOTH, SCARF, CLOTH)
+    arms(s, CLOTH, SCARF, CLOTH, glove=True)
     s.part = TORSO
     for z in (-1, 1):
         s.box(CLOTH, (0.0565, 0.366, z * 0.033), (0.010, 0.022, 0.028), 0.003)
@@ -428,8 +463,8 @@ def console():
     s.part = TOOL_A
     x, y = TOOL_A_AT
     s.rod(STEEL, (x, y - 0.012, 0), (x, y + 0.2, 0), 0.0095, 0.0075, sides=8)
-    s.rod(RUBBER, (x, y + 0.2, -0.062), (x, y + 0.2, 0.062), 0.0105, sides=8)
-    for z in (-0.064, 0.064):
+    s.rod(RUBBER, (x, y + 0.2, -0.066), (x, y + 0.2, 0.066), GRIP, sides=10)
+    for z in (-0.068, 0.068):
         s.rod(SODIUM, (x, y + 0.2, z - 0.004), (x, y + 0.2, z + 0.004), 0.0135, sides=8)
     s.rod(STEEL, (x, y, -0.014), (x, y, 0.014), 0.018, sides=10)
     return [(s, None)]
@@ -459,10 +494,10 @@ def technician():
     for side in (-1, 1):
         s.box(COPPER, (x + side * 0.036, y - 0.06, 0.0255), (0.012, 0.022, 0.006), 0.002)
         s.rod(RUBBER, (x + side * 0.034, y - 0.036, 0), (x + side * 0.026, y - 0.002, 0), 0.0045, sides=6)
-    s.rod(RUBBER, (x - 0.028, y, 0), (x + 0.028, y, 0), 0.0055, sides=6)
+    s.rod(RUBBER, (x - 0.028, y, 0), (x + 0.028, y, 0), GRIP, sides=8)
     s.part = TOOL_B  # tournevis
     x, y = TOOL_B_AT
-    s.rod(SODIUM, (x, y - 0.024, 0), (x, y + 0.028, 0), 0.0095, sides=8)
+    s.rod(SODIUM, (x, y - 0.026, 0), (x, y + 0.028, 0), GRIP, sides=8)
     s.rod(STEEL, (x, y + 0.028, 0), (x, y + 0.105, 0), 0.0042, sides=6)
     return [(s, None)]
 
@@ -492,7 +527,7 @@ def saboteur():
         s.box(SCARF, (-0.060, 0.455, z), (0.008, 0.072, 0.017), 0.003, tilt=-6, roll=tilt)
     s.part = TOOL_A  # coupe-boulon : la tête et un manche ; l'autre manche se referme (TOOL_C)
     x, y = TOOL_A_AT
-    handle = lambda z: (s.rod(SCARF, (x, y - 0.035, z * 0.052), (x, y + 0.035, z * 0.038), 0.0095, 0.0085, sides=8),
+    handle = lambda z: (s.rod(SCARF, (x, y - 0.035, z * 0.052), (x, y + 0.035, z * 0.038), GRIP, sides=8),
                         s.rod(STEEL, (x, y + 0.03, z * 0.039), (x, y + 0.150, z * 0.010), 0.0065, sides=6))
     handle(-1)
     s.box(STEEL, (x, y + 0.158, 0), (0.020, 0.044, 0.034), 0.004)
@@ -504,8 +539,8 @@ def saboteur():
     handle(1)
     s.part = TOOL_B  # masse, tenue par le manche
     x, y = TOOL_B_AT
-    s.rod(COPPER, (x, y - 0.115, 0), (x, y + 0.2, 0), 0.0095, 0.0085, sides=8)
-    s.rod(SCARF, (x, y - 0.118, 0), (x, y - 0.075, 0), 0.0115, sides=8)
+    s.rod(COPPER, (x, y - 0.115, 0), (x, y + 0.2, 0), GRIP, sides=8)
+    s.rod(SCARF, (x, y - 0.123, 0), (x, y - 0.115, 0), 0.0115, sides=8)
     s.box(STEEL, (x, y + 0.2, 0), (0.120, 0.052, 0.052), 0.010)
     for end in (-1, 1):
         s.box(STEEL, (x + end * 0.056, y + 0.2, 0), (0.016, 0.060, 0.060), 0.006)

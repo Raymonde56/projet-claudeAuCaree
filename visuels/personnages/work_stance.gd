@@ -24,7 +24,7 @@ const OFF_CENTER_COST: float = 6.0
 const BODY_HALF: float = 0.15
 ## Distances au centre de la machine, puis du noyau.
 const REFUGE: float = 1.65
-const CORE_DISTANCE: float = 0.71
+const CORE_DISTANCE: float = 0.68
 
 var place: Vector2
 var facing: Vector2

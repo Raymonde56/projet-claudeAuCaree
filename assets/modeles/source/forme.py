@@ -43,7 +43,7 @@ class Shape:
     def loft(self, material, rings, second=None, sides=14, square=2.0, paint=None, matrix=None):
         """Corps continu : des anneaux empilés le long de Y, bouts fermés.
 
-        Anneau : (y, centre x, centre z, demi-largeur x, demi-largeur z[, part du membre `second`]).
+        Anneau : (y, centre x, centre z, demi-largeur x, demi-largeur z[, part du membre `second`, ou (membre, part)]).
         `square` : 2 = ellipse, plus = coins plus carrés. `paint(anneau, colonne)` : autre matière pour une face, ou None.
         La colonne 0 regarde +X, puis on tourne vers +Z."""
         matrix = matrix or Matrix.Identity(4)
@@ -55,7 +55,8 @@ class Shape:
                 c, d = math.cos(a), math.sin(a)
                 v = self.bm.verts.new(matrix @ Vector((cx + rx * math.copysign(abs(c) ** (2 / square), c), y,
                                                       cz + rz * math.copysign(abs(d) ** (2 / square), d))))
-                weights[v] = weight[0] if weight else 0.0
+                share = weight[0] if weight else 0.0
+                weights[v] = share if isinstance(share, tuple) else (self.part if second is None else second, share)
                 loop.append(v)
             loops.append(loop)
         made = [(self.bm.faces.new(loops[0]), material), (self.bm.faces.new(loops[-1]), material)]
@@ -67,7 +68,7 @@ class Shape:
                 made.append((face, (paint(i, k) if paint else None) or material))
         for face, chosen in made:
             for loop in face.loops:
-                self._write(loop, chosen, self.part, self.part if second is None else second, weights[loop.vert])
+                self._write(loop, chosen, self.part, *weights[loop.vert])
 
     def box(self, material, center, size, bevel=0.015, top=(1.0, 1.0), turn=0.0, tilt=0.0, roll=0.0):
         """Boîte chanfreinée. `top` : échelle du dessus. Angles en degrés (Y, puis Z, puis X)."""

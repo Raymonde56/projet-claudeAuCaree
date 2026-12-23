@@ -43,7 +43,7 @@ static func _bake() -> Image:
 				data[index + 4] = place.x
 				data[index + 5] = place.y
 				data[index + 6] = place.z
-				data[index + 7] = 1.0 if part < FigureRig.Part.TOOL_A else scales[part - FigureRig.Part.TOOL_A]
+				data[index + 7] = 1.0 if part < FigureRig.Part.TOOL_A or part > FigureRig.Part.TOOL_C else scales[part - FigureRig.Part.TOOL_A]
 				index += 8
 	return Image.create_from_data(FigureRig.PART_COUNT * TEXELS_PER_PART, clips.size() * FRAMES, false,
 			Image.FORMAT_RGBAF, data.to_byte_array())

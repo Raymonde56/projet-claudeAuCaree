@@ -69,8 +69,9 @@ technicien partagent la même suite d'identifiants et `get_position(interpolatio
 
 Pour les personnages : `visuels/personnages/figures_view.gd` les dessine tous. Un nouveau personnage demande un modèle dont chaque
 sommet porte son membre dans UV.y, le membre voisin et sa part dans UV2 (`body()` dans `assets/modeles/source/construire.py`), et ses
-mouvements dans `figure_clips.gd`. `footing.gd` donne l'emprise des machines, des tapis et des câbles ; `work_stance.gd` y choisit une
-place dégagée. L'ouvrier remplacé qui s'en va à pied n'existe qu'à l'écran : `sabotage.paths.find_path_out()` lui donne son chemin.
+mouvements dans `figure_clips.gd`. Pour une main : position de la prise (`hand_l`), direction du pouce le long du manche (`thumb_l`), des
+doigts (`point_l`) et fermeture de 0 à 1 (`grip_l`) ; tout ce qui est tenu a un rayon de 9 mm (`GRIP`).
+`footing.gd` donne l'emprise des machines, des tapis et des câbles ; `work_stance.gd` y choisit une place dégagée. L'ouvrier remplacé qui s'en va à pied n'existe qu'à l'écran : `sabotage.paths.find_path_out()` lui donne son chemin.
 `FiguresView.visitors.get_hit_point(id)` donne le point réellement frappé par une masse, pour les étincelles.
 
 Pour les coupures : `SimulationRunner.blackout` (`phase`, `district`, `time_left`, `is_dark`), `has_backup(quartier)` et

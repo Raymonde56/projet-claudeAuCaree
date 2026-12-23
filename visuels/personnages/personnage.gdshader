@@ -6,7 +6,7 @@ shader_type spatial;
 // COLOR           : phase figée du mouvement précédent, nuance du vêtement, lampe (0 à 1).
 
 const int MATERIAL_COUNT = 17;
-const int PART_COUNT = 16;
+const int PART_COUNT = 26;
 const int SIGNAL = 7;
 const int CLOTH = 12;
 const int COVERALL = 14;

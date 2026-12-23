@@ -3,26 +3,43 @@ extends RefCounted
 ## Membres des personnages et calcul d'une pose. Un membre : une articulation, une rotation. La peau plie entre deux membres.
 ## Le personnage regarde vers +X, sa droite est vers +Z. Mêmes numéros que assets/modeles/source/construire.py.
 
-enum Part { PELVIS, TORSO, HEAD, ARM_L, FOREARM_L, ARM_R, FOREARM_R, THIGH_L, SHIN_L, THIGH_R, SHIN_R, FOOT_L, FOOT_R, TOOL_A, TOOL_B, TOOL_C }
+enum Part { PELVIS, TORSO, HEAD, ARM_L, FOREARM_L, ARM_R, FOREARM_R, THIGH_L, SHIN_L, THIGH_R, SHIN_R, FOOT_L, FOOT_R, TOOL_A, TOOL_B, TOOL_C,
+	HAND_L, FINGERS_L, TIPS_L, THUMB_L, THUMB_TIP_L, HAND_R, FINGERS_R, TIPS_R, THUMB_R, THUMB_TIP_R }
 enum RobotPart { BASE, TURRET, UPPER, FORE, CLAW }
 
-const PART_COUNT: int = 16
+const PART_COUNT: int = 26
 ## Articulations au repos, en mètres. Au poste, TOOL_A est le levier du pupitre et TOOL_B son pied.
 const JOINTS: Array[Vector3] = [
 	Vector3(0.0, 0.31, 0.0), Vector3(0.0, 0.335, 0.0), Vector3(0.0, 0.505, 0.0),
-	Vector3(0.0, 0.475, -0.078), Vector3(0.0, 0.37, -0.078), Vector3(0.0, 0.475, 0.078), Vector3(0.0, 0.37, 0.078),
+	Vector3(0.0, 0.475, -0.072), Vector3(0.0, 0.37, -0.072), Vector3(0.0, 0.475, 0.072), Vector3(0.0, 0.37, 0.072),
 	Vector3(0.0, 0.3, -0.036), Vector3(0.0, 0.165, -0.036), Vector3(0.0, 0.3, 0.036), Vector3(0.0, 0.165, 0.036),
 	Vector3(0.0, 0.03, -0.036), Vector3(0.0, 0.03, 0.036),
 	Vector3(0.22, 0.16, 0.0), Vector3(0.22, 0.0, 0.0), Vector3(0.22, 0.32, 0.0),
+	Vector3(0.0, 0.275, -0.072), Vector3(0.0, 0.241, -0.070), Vector3(0.0, 0.213, -0.070), Vector3(0.013, 0.2672, -0.068), Vector3(0.0280, 0.2491, -0.0632),
+	Vector3(0.0, 0.275, 0.072), Vector3(0.0, 0.241, 0.070), Vector3(0.0, 0.213, 0.070), Vector3(0.013, 0.2672, 0.068), Vector3(0.0280, 0.2491, 0.0632),
 ]
 const ROBOT_JOINTS: Array[Vector3] = [
 	Vector3.ZERO, Vector3(0.0, 0.05, 0.0), Vector3(0.0, 0.18, 0.0), Vector3(-0.05, 0.4, 0.0), Vector3(0.16, 0.42, 0.0),
 	Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO,
 	Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO,
+	Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO,
+	Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO,
 ]
 const UPPER_ARM: float = 0.105
-## Du coude au creux du poing.
-const FOREARM: float = 0.13
+## Du coude au poignet.
+const FOREARM: float = 0.095
+## Du poignet à l'axe de ce qui est tenu : vers les doigts, puis vers la paume.
+const GRIP: Vector2 = Vector2(0.0215, 0.0165)
+## Dans un poing, un manche peut se tenir un peu en biais, en radians : le poignet se casse moins.
+const GRIP_TILT: float = 0.35
+## Poing fermé : pli de la base des doigts, puis de leur milieu.
+const CURL: Vector2 = Vector2(1.4, 1.72)
+## Pouce, dans le repère de la main (vers le pouce, vers les doigts, vers la paume) : tendu, puis refermé, phalange par phalange.
+const THUMB_OPEN: Vector3 = Vector3(0.62, 0.75, 0.2)
+const THUMB_SHUT: Array[Vector3] = [Vector3(0.36, 0.02, 0.92), Vector3(-0.1, 0.9, 0.42)]
+## L'épaule monte avec le bras.
+const SHRUG: float = 0.014
+const ARM_PASSES: int = 6
 const THIGH: float = 0.135
 const SHIN: float = 0.135
 ## Du sol au sommet du casque.
@@ -42,25 +59,80 @@ static func turn(lean: float, twist: float = 0.0, side: float = 0.0) -> Basis:
 ## Remplit `parts` (un Transform3D par membre) à partir de quelques réglages : bassin, dos, tête, pieds, mains, outils.
 static func solve(pose: FigurePose, parts: Array[Transform3D]) -> void:
 	var hips: Transform3D = Transform3D(pose.hips_turn, JOINTS[Part.PELVIS] + pose.hips)
-	var torso: Transform3D = hips * Transform3D(pose.torso, JOINTS[Part.TORSO] - JOINTS[Part.PELVIS])
+	var torso: Transform3D = pose.get_torso()
 	parts[Part.PELVIS] = hips
 	parts[Part.TORSO] = torso
-	parts[Part.HEAD] = torso * Transform3D(pose.head, JOINTS[Part.HEAD] - JOINTS[Part.TORSO])
+	parts[Part.HEAD] = pose.get_head()
 	var forward: Vector3 = hips.basis.x
 	_solve_leg(parts, Part.THIGH_L, Part.FOOT_L, hips, pose.foot_l, pose.toe_l, forward)
 	_solve_leg(parts, Part.THIGH_R, Part.FOOT_R, hips, pose.foot_r, pose.toe_r, forward)
 	parts[Part.TOOL_A] = Transform3D(pose.tool_a_turn, pose.tool_a)
 	parts[Part.TOOL_B] = Transform3D(pose.tool_b_turn, pose.tool_b)
-	parts[Part.TOOL_C] = parts[Part.TOOL_A] * Transform3D(Basis(Vector3.RIGHT, pose.tool_c_close), JOINTS[Part.TOOL_C] - JOINTS[Part.TOOL_A])
+	parts[Part.TOOL_C] = pose.get_tool_c()
 	for side: int in 2:
-		var arm: Part = Part.ARM_L if side == 0 else Part.ARM_R
-		var shoulder: Vector3 = torso * (JOINTS[arm] - JOINTS[Part.TORSO])
-		var hand: Vector3 = pose.hand_l if side == 0 else pose.hand_r
-		if pose.hands_follow_torso:
-			hand = torso * (hand - JOINTS[Part.TORSO])
-		var outward: Vector3 = torso.basis.z * (-1.0 if side == 0 else 1.0)
-		var elbow: Vector3 = (-torso.basis.x + outward * pose.elbows_out - torso.basis.y * 0.4).normalized()
-		_solve_limb(parts, arm, shoulder, hand, UPPER_ARM, FOREARM, elbow, -1.0)
+		_solve_arm(parts, pose, side, torso)
+
+
+# L'avant-bras cherche le poignet, le poignet dépend de la prise, et la prise de l'avant-bras : quelques passes suffisent.
+static func _solve_arm(parts: Array[Transform3D], pose: FigurePose, side: int, torso: Transform3D) -> void:
+	var arm: Part = Part.ARM_L if side == 0 else Part.ARM_R
+	var outward: float = -1.0 if side == 0 else 1.0
+	var place: Vector3 = pose.hand_l if side == 0 else pose.hand_r
+	var thumb: Vector3 = pose.thumb_l if side == 0 else pose.thumb_r
+	var point: Vector3 = pose.point_l if side == 0 else pose.point_r
+	var closed: float = pose.grip_l if side == 0 else pose.grip_r
+	if pose.hands_follow_torso:
+		place = torso * (place - JOINTS[Part.TORSO])
+		thumb = torso.basis * thumb
+		point = torso.basis * point
+	thumb = thumb.normalized()
+	var shoulder: Vector3 = torso * (JOINTS[arm] - JOINTS[Part.TORSO])
+	shoulder += torso.basis.y * SHRUG * smoothstep(-0.2, 1.0, (place - shoulder).normalized().dot(torso.basis.y))
+	var elbow: Vector3 = (-torso.basis.x * pose.elbows_back + torso.basis.z * outward * pose.elbows_out - torso.basis.y * 0.4).normalized()
+	var forearm: Vector3 = (place - shoulder).normalized()
+	var hand: Basis = Basis.IDENTITY
+	for i: int in ARM_PASSES:
+		var fingers: Vector3 = forearm if point.is_zero_approx() else point.normalized()
+		if closed >= 1.0:
+			fingers = _wrap(fingers, thumb)
+		hand = _aim(-fingers, thumb)
+		var wrist: Vector3 = place - fingers * GRIP.x + hand.z * outward * GRIP.y
+		wrist = _solve_limb(parts, arm, shoulder, wrist, UPPER_ARM, FOREARM, elbow, -1.0)
+		var way: Vector3 = (wrist - parts[arm + 1].origin).normalized()
+		forearm = way if i == 0 else (forearm + way).normalized()
+	# L'avant-bras prend la moitié de la torsion : la manche ne s'étrangle ni au coude ni au poignet.
+	var lower: Basis = parts[arm + 1].basis
+	var across: Vector3 = hand.x - lower.y * hand.x.dot(lower.y)
+	parts[arm + 1].basis = Basis(lower.y, 0.5 * lower.x.signed_angle_to(across, lower.y)) * lower
+	_close_hand(parts, side, Transform3D(hand, parts[arm + 1] * Vector3(0.0, -FOREARM, 0.0)), closed)
+
+
+# Direction des doigts autour d'un manche : en travers, au plus près de l'avant-bras.
+static func _wrap(forearm: Vector3, bar: Vector3) -> Vector3:
+	var across: Vector3 = (forearm - bar * forearm.dot(bar)).normalized()
+	var tilt: float = clampf(asin(clampf(forearm.dot(bar), -1.0, 1.0)), -GRIP_TILT, GRIP_TILT)
+	return across * cos(tilt) + bar * sin(tilt)
+
+
+# `closed` : 0 = main plate, 0,35 = au repos, 1 = poing serré sur un manche.
+static func _close_hand(parts: Array[Transform3D], side: int, hand: Transform3D, closed: float) -> void:
+	var first: int = Part.HAND_L if side == 0 else Part.HAND_R
+	var palm: float = 1.0 if side == 0 else -1.0
+	parts[first] = hand
+	var fingers: Transform3D = hand * Transform3D(Basis(Vector3.RIGHT, -palm * CURL.x * closed), JOINTS[first + 1] - JOINTS[first])
+	parts[first + 1] = fingers
+	parts[first + 2] = fingers * Transform3D(Basis(Vector3.RIGHT, -palm * CURL.y * closed), JOINTS[first + 2] - JOINTS[first + 1])
+	var open: Vector3 = _in_hand(THUMB_OPEN, palm)
+	var turns: Array[Quaternion] = []
+	for shut: Vector3 in THUMB_SHUT:
+		turns.append(Quaternion.IDENTITY.slerp(Quaternion(open, _in_hand(shut, palm)), minf(closed, 1.0)))
+	var thumb: Transform3D = hand * Transform3D(Basis(turns[0]), JOINTS[first + 3] - JOINTS[first])
+	parts[first + 3] = thumb
+	parts[first + 4] = Transform3D(hand.basis * Basis(turns[1]), thumb * (JOINTS[first + 4] - JOINTS[first + 3]))
+
+
+static func _in_hand(way: Vector3, palm: float) -> Vector3:
+	return Vector3(way.x, -way.y, way.z * palm).normalized()
 
 
 static func _solve_leg(parts: Array[Transform3D], thigh: Part, foot: Part, hips: Transform3D, place: Vector3, toe: float, forward: Vector3) -> void:
