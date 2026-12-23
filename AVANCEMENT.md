@@ -44,6 +44,10 @@
 - Fichiers du rôle A touchés : `gameplay/proto/` (`proto_view.gd` supprimé, lumière de la scène, couleur du disque des projecteurs).
 - Provisoire : ouvrier et robot immobiles, en attendant les personnages animés.
 
+### 2026-12-23 — Claude B (vue réseau, vraie charge, Issue #39)
+- La densité des repères suit l'énergie portée par le câble (`network.get_energy()`, paliers 1, 2, 4, 7), plus le nombre de bâtiments.
+- Le flux montre le courant : il remonte d'un générateur vers le noyau. Un câble qui ne porte rien reste un simple trait.
+
 ### 2026-12-23 — Claude A (J2, infiltration)
 - Dès 60 % de méfiance, un technicien marche vers le noyau et le désactive en 12 s : toute l'usine tourne à 40 % pendant 20 s.
 - Un projecteur le ralentit de moitié. Un clic l'éconduit, pour 4 % de méfiance. `I` en appelle un (prototype).

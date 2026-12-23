@@ -19,8 +19,8 @@ const STATE_CODES: Dictionary[StringName, int] = {
 	NetworkLink.ISOLATED: 2,
 	NetworkLink.CUT: 3,
 }
-## Bâtiments servis à partir desquels un repère de plus s'allume, sur les quatre d'un train.
-const LOAD_STEPS: Array[int] = [2, 4, 7]
+## Énergie portée à partir de laquelle un repère de plus s'allume, sur les quatre d'un train.
+const LOAD_STEPS: Array[int] = [1, 2, 4, 7]
 ## Les repères vont par quatre : l'avancée se répète à ce rythme.
 const TRAIN: float = 4.0
 ## Repères par seconde à pleine énergie.
@@ -80,6 +80,8 @@ func setup(network: NetworkSystem, zone_size: Vector2i) -> void:
 	Events.network_link_added.connect(func(_id: int, _from: int, _to: int) -> void: _changed = true)
 	Events.network_link_removed.connect(func(_id: int) -> void: _changed = true)
 	Events.network_link_changed.connect(func(_id: int, _state: StringName) -> void: _changed = true)
+	Events.network_energy_changed.connect(func(_produced: int, _used: int) -> void: _changed = true)
+	Events.operator_changed.connect(func(_id: int, _operator: StringName) -> void: _changed = true)
 	# Un câble déjà coupé au chargement s'affiche ouvert, sans rejouer la rupture.
 	for link: NetworkLink in network.links.values():
 		if link.state == NetworkLink.CUT:
@@ -140,11 +142,11 @@ func hide_guide() -> void:
 	(_guide.mesh as ImmediateMesh).clear_surfaces()
 
 
-## Repères allumés dans un train de quatre, selon le nombre de bâtiments servis.
-static func get_density(served: int) -> int:
-	var density: int = 1
+## Repères allumés dans un train de quatre, selon l'énergie portée. Aucun si le câble ne porte rien.
+static func get_density(energy: int) -> int:
+	var density: int = 0
 	for step: int in LOAD_STEPS:
-		if served >= step:
+		if energy >= step:
 			density += 1
 	return density
 
@@ -158,13 +160,17 @@ func _rebuild() -> void:
 	for batch: CableBatch in [_copper, _flow, _marks]:
 		batch.clear()
 	for link: NetworkLink in _network.links.values():
-		var source: Building = NetworkLoad.get_source(_network, link)
+		var near: Building = load.get_near_end(link)
+		var source: Building = link.get_other(near) if load.flows_to_core(link) else near
 		var start: Vector3 = _get_end(source)
 		var span: Vector3 = _get_end(link.get_other(source)) - start
-		var distance: int = _network.get_distance_to_core(source)
+		var distance: int = _network.get_distance_to_core(near)
 		# Ce qui n'est plus relié au noyau s'affiche en dernier.
 		var rank: int = distance if distance >= 0 else _depth
-		var custom: Vector4 = Vector4(STATE_CODES[link.state], get_density(load.served[link.id]), _get_opening(link), rank)
+		# Négatif quand le courant remonte : le shader ouvre alors la vue par l'autre bout du câble.
+		if source != near:
+			rank = -rank - 1
+		var custom: Vector4 = Vector4(STATE_CODES[link.state], get_density(load.get_amount(link)), _get_opening(link), rank)
 		_slots[link.id] = Vector2i(_flow.count, _marks.count)
 		_copper.add(start, span, custom)
 		_flow.add(start, span, custom)
