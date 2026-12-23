@@ -252,7 +252,8 @@ func _demolish(cell: Vector2i) -> void:
 	if _tool == CABLE:
 		var link: NetworkLink = _network_view.find_link_near(_get_cable_point())
 		if link != null:
-			_network.remove_link(link.id)
+			if not _network.discard_link(link.id):
+				_hud.show_message("Retirer un câble coupé coûte %d crédits." % _network.repair_cost)
 		return
 	var building: Building = _factory.get_building_at(cell)
 	if building != null:
@@ -288,6 +289,8 @@ func _guide_cable(building: Building) -> String:
 	if _cable_start != null:
 		_network_view.show_guide(_cable_start.cell, null, _network.get_range(_cable_start.type.id))
 		return "Choisis le deuxième bâtiment"
+	if building != null and _network.is_node(building.type.id):
+		return "Clic : tirer un câble depuis ce bâtiment"
 	var link: NetworkLink = _network_view.find_link_near(_get_cable_point())
 	if link != null and link.state == NetworkLink.CUT:
 		return "Clic : réparer ce câble (%d crédits)" % _network.repair_cost

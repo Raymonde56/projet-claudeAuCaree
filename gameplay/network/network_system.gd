@@ -44,8 +44,11 @@ var _rules: Dictionary[StringName, NodeRules] = {}
 var _cut_speed: float
 var _robot_energy: int
 var _links_by_building: Dictionary[int, Array] = {}
-# Bâtiments actuellement reliés au noyau, et ceux qui l'ont déjà été (ensembles).
-var _online: Dictionary[int, bool] = {}
+# Bâtiments reliés au noyau -> nombre de câbles qui les en séparent.
+var _online: Dictionary[int, int] = {}
+# La même chose si aucun câble n'était coupé : c'est la zone que le réseau garde au ralenti.
+var _planned: Dictionary[int, int] = {}
+# Bâtiments qui ont déjà été reliés au noyau (ensemble).
 var _was_online: Dictionary[int, bool] = {}
 var _next_id: int = 1
 var _changed: bool = true
@@ -57,6 +60,9 @@ func _init(factory: FactorySystem, path: String = DEFAULT_PATH) -> void:
 	if not errors.is_empty():
 		return
 	_read(values)
+	_check_rules()
+	if not errors.is_empty():
+		return
 	factory.building_added.connect(_on_building_added)
 	factory.building_dropped.connect(_on_building_dropped)
 	factory.worker_replaced.connect(_mark_changed)
@@ -91,6 +97,12 @@ func get_range(type_id: StringName) -> float:
 
 func is_online(building: Building) -> bool:
 	return _online.has(building.id)
+
+
+## Nombre de câbles entre un bâtiment et le noyau, ou -1 s'il n'est pas relié. Le courant va du plus
+## petit au plus grand.
+func get_distance_to_core(building: Building) -> int:
+	return _online.get(building.id, -1)
 
 
 func get_links(building: Building) -> Array[NetworkLink]:
@@ -166,6 +178,16 @@ func remove_link(id: int) -> void:
 	Events.network_link_removed.emit(id)
 
 
+## Retrait d'un câble par le joueur. Un câble coupé coûte autant à retirer qu'à réparer, sinon il
+## suffirait de le remplacer. Renvoie false si les crédits manquent.
+func discard_link(id: int) -> bool:
+	var link: NetworkLink = links.get(id)
+	if link == null or (link.state == NetworkLink.CUT and not _factory.spend(repair_cost)):
+		return false
+	remove_link(id)
+	return true
+
+
 ## Coupe un câble (sabotage). Il reste en place et peut être réparé.
 func cut_link(id: int) -> void:
 	var link: NetworkLink = links.get(id)
@@ -179,7 +201,7 @@ func repair_link(id: int) -> bool:
 	var link: NetworkLink = links.get(id)
 	if link == null or link.state != NetworkLink.CUT or not _factory.spend(repair_cost):
 		return false
-	_set_link_state(link, NetworkLink.SLOWED)
+	_set_link_state(link, NetworkLink.ISOLATED)
 	_mark_changed()
 	return true
 
@@ -197,6 +219,9 @@ func _on_building_added(building: Building) -> void:
 
 func _on_building_dropped(building: Building) -> void:
 	for link: NetworkLink in get_links(building):
+		# Démonter le bâtiment ne permet pas non plus d'éviter la réparation.
+		if link.state == NetworkLink.CUT:
+			_factory.spend(mini(repair_cost, _factory.credits))
 		remove_link(link.id)
 	_links_by_building.erase(building.id)
 	_was_online.erase(building.id)
@@ -235,20 +260,30 @@ func _mark_changed() -> void:
 # --- Calcul ---
 
 func _find_online() -> void:
-	_online.clear()
+	_online = _explore(false)
+	_planned = _explore(true)
+	for id: int in _online:
+		_was_online[id] = true
+
+
+# Parcourt le réseau depuis le noyau, câble par câble.
+func _explore(through_cuts: bool) -> Dictionary[int, int]:
+	var distances: Dictionary[int, int] = {}
 	var pending: Array[Building] = []
 	for building: Building in _factory.buildings.values():
 		if building.type.id == CORE:
-			_online[building.id] = true
+			distances[building.id] = 0
 			pending.append(building)
-	while not pending.is_empty():
-		var building: Building = pending.pop_back()
+	var next: int = 0
+	while next < pending.size():
+		var building: Building = pending[next]
+		next += 1
 		for link: NetworkLink in get_links(building):
 			var other: Building = link.get_other(building)
-			if link.state != NetworkLink.CUT and not _online.has(other.id):
-				_online[other.id] = true
+			if (through_cuts or link.state != NetworkLink.CUT) and not distances.has(other.id):
+				distances[other.id] = distances[building.id] + 1
 				pending.append(other)
-	_was_online.merge(_online)
+	return distances
 
 
 func _measure_energy() -> void:
@@ -271,8 +306,8 @@ func _apply_states() -> void:
 	var ratio: float = get_energy_ratio()
 	for link: NetworkLink in links.values():
 		if link.state != NetworkLink.CUT:
-			var active: bool = is_online(link.from) and ratio >= 1.0
-			_set_link_state(link, NetworkLink.ACTIVE if active else NetworkLink.SLOWED)
+			var state: StringName = NetworkLink.ACTIVE if ratio >= 1.0 else NetworkLink.SLOWED
+			_set_link_state(link, state if is_online(link.from) else NetworkLink.ISOLATED)
 	for building: Building in _factory.buildings.values():
 		if is_node(building.type.id):
 			_factory.set_network_speed(building, _get_speed(building, ratio))
@@ -281,8 +316,9 @@ func _apply_states() -> void:
 func _get_speed(building: Building, ratio: float) -> float:
 	if is_online(building):
 		return ratio
-	if _was_online.has(building.id) and not get_links(building).is_empty():
-		return _cut_speed
+	# Seule une coupure laisse la zone au ralenti : retirer soi-même un câble l'arrête.
+	if _was_online.has(building.id) and _planned.has(building.id):
+		return minf(_cut_speed, ratio)
 	return 0.0
 
 
@@ -303,3 +339,11 @@ func _read(values: Dictionary) -> void:
 		rules.max_links = int(entry["max_links"])
 		rules.energy = int(entry["energy"])
 		_rules[StringName(type_id)] = rules
+
+
+# Une machine sans règle tournerait sans réseau, et le noyau est lu à chaque calcul.
+func _check_rules() -> void:
+	for type: BuildingType in _factory.catalog.types.values():
+		var needs_rules: bool = type.kind in [BuildingType.Kind.MACHINE, BuildingType.Kind.NETWORK]
+		if needs_rules and not is_node(type.id):
+			errors.append("network.json > nodes > %s est absent" % type.id)
