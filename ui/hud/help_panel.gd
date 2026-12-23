@@ -18,6 +18,7 @@ const COLUMNS: Dictionary[String, Array] = {
 	],
 	"Regarder": [
 		[&"toggle_network_view", "vue réseau"],
+		[&"toggle_production", "production, défis"],
 		[&"camera_focus", "approcher un bâtiment"],
 		[&"camera_drag_orbit", "tourner la vue"],
 		[&"camera_zoom_in", "zoom"],

@@ -38,6 +38,13 @@
 
 ## Journal
 
+### 2026-12-23 — Claude A (tableau de production et défis, Issue #64)
+- Tableau de production (`Z`) : produit et livré sur la dernière minute, occupation de chaque type de machine et raison de ses attentes
+  (il manque une ressource, sortie pleine, sans réseau, à l'arrêt). Le jeu continue derrière.
+- 13 défis facultatifs, de 30 plaques par minute à 60 modules par minute, avec une prime. Réglages dans `data/challenges.json`.
+- Sauvegarde en version 7. Écran provisoire dans `gameplay/proto/proto_production_view.gd`.
+- Fichiers du rôle B touchés : `ui/hud/game_hud.gd` et `help_panel.gd` (nouvelle touche).
+
 ### 2026-12-23 — Claude A (commandes et améliorations, Issue #61)
 - Commandes des habitants dès le chapitre 2 : 10 demandes, à accepter (`Y`), échanger (`X`) ou ignorer sans frais. Changer de
   ressource d'une commande à l'autre rapporte 50 % de prime. Elles grossissent jusqu'au triple. Réglages dans `data/orders.json`.

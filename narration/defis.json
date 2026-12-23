@@ -1,0 +1,56 @@
+{
+	"challenges": {
+		"plate_rhythm": {
+			"title": "30 plaques par minute",
+			"hint": "Livre 30 plaques en une minute, au point de livraison ou au marché."
+		},
+		"mixed_crew": {
+			"title": "Équipe mixte",
+			"hint": "3 robots et 3 ouvriers au travail, avec moins de 25 % de méfiance."
+		},
+		"old_voices": {
+			"title": "Vieilles voix",
+			"hint": "Retrouve 5 journaux en tout : ton réseau doit passer près des lanternes."
+		},
+		"circuit_rhythm": {
+			"title": "25 circuits par minute",
+			"hint": "Deux ressources à équilibrer. Regarde laquelle manque aux assembleurs."
+		},
+		"good_night": {
+			"title": "Bonne nuit",
+			"hint": "8 maisons éclairées et moins de 15 % de méfiance."
+		},
+		"one_minute_market": {
+			"title": "Étal complet",
+			"hint": "En une même minute : 20 plaques, 10 siliciums et 10 circuits livrés."
+		},
+		"module_rhythm": {
+			"title": "15 modules par minute",
+			"hint": "Un seul atelier n'y suffit pas, et aucun robot ne sait le tenir."
+		},
+		"full_house": {
+			"title": "Plein emploi",
+			"hint": "12 machines tenues par des ouvriers, avec l'accord signé."
+		},
+		"word_kept": {
+			"title": "Parole d'usine",
+			"hint": "8 commandes tenues sans en avoir manqué une seule."
+		},
+		"quiet_hill": {
+			"title": "Colline tranquille",
+			"hint": "6 relèves de la milice sans assaut et 20 maisons éclairées."
+		},
+		"great_rhythm": {
+			"title": "30 modules par minute",
+			"hint": "La région entière doit nourrir tes ateliers."
+		},
+		"all_voices": {
+			"title": "Toutes les voix",
+			"hint": "Retrouve les 21 journaux."
+		},
+		"perfect_machine": {
+			"title": "La machine parfaite",
+			"hint": "60 modules en une minute. Un par seconde."
+		}
+	}
+}

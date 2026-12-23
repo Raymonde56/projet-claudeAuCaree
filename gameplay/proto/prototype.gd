@@ -97,6 +97,7 @@ var _cable_start: Building = null
 @onready var _camera: Node3D = $CameraPivot
 @onready var _hud: GameHud = $Hud
 @onready var _story_view: CanvasLayer = $StoryView
+@onready var _production_view: CanvasLayer = $ProductionView
 @onready var _menu: CanvasLayer = $Menu
 
 
@@ -120,8 +121,10 @@ func _ready() -> void:
 	if _story != null:
 		_story_view.setup(_story, _menu, self, UiTexts.get_key(&"toggle_operator"))
 		Events.objective_completed.connect(_on_objective_completed)
+		Events.challenge_completed.connect(_on_challenge_completed)
 	else:
 		_story_view.set_process(false)
+	_production_view.setup(SimulationRunner.stats, _factory.catalog, SimulationRunner.challenges)
 	_effects.lamp_level_changed.connect(_view.set_lamp_level)
 	_effects.setup(_factory, _network, _sabotage, _blackout)
 	_hud.tool_chosen.connect(_choose_tool)
@@ -199,6 +202,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_operator(cell)
 	elif event.is_action_pressed("accept_order"):
 		_accept_order()
+	elif event.is_action_pressed("toggle_production"):
+		_production_view.toggle()
+		_hud.close_help()
 	elif event.is_action_pressed("other_order"):
 		_orders.ask_another()
 	elif event.is_action_pressed("camera_focus"):
@@ -212,6 +218,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hud.open_build_menu()
 	elif event.is_action_pressed("toggle_help"):
 		_hud.toggle_help()
+		_production_view.hide()
 	elif event.is_action_pressed("open_memory"):
 		if _story != null:
 			_menu.open_memory()
@@ -644,6 +651,11 @@ func _on_objective_completed(id: StringName) -> void:
 		if objective.id == id and not objective.unlocks.is_empty():
 			var names: Array = objective.unlocks.map(func(type_id: StringName) -> String: return UiTexts.NAMES[type_id])
 			_hud.show_message("Débloqué : %s." % ", ".join(names))
+
+
+func _on_challenge_completed(id: StringName) -> void:
+	var challenge: Challenge = SimulationRunner.challenges.find(id)
+	_hud.show_message("Défi réussi : %s. Prime : %d crédits." % [challenge.title, challenge.reward])
 
 
 func _on_threshold_crossed(threshold: float, rising: bool) -> void:

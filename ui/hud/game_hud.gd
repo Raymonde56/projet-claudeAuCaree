@@ -197,6 +197,10 @@ func toggle_help() -> void:
 	_help.visible = not _help.visible
 
 
+func close_help() -> void:
+	_help.hide()
+
+
 func open_build_menu() -> void:
 	_menu.open(_menu.get_global_mouse_position())
 
@@ -231,6 +235,7 @@ func _add_reminder(parent: Node) -> void:
 	panel.add_child(row)
 	KeyHint.add_to(row, &"build_menu", "construire")
 	KeyHint.add_to(row, &"toggle_network_view", "réseau")
+	KeyHint.add_to(row, &"toggle_production", "production")
 	KeyHint.add_to(row, &"toggle_help", "commandes")
 
 
