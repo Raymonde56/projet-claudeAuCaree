@@ -7,6 +7,8 @@ const HUMAN: StringName = &"human"
 const ROBOT: StringName = &"robot"
 const IDLE: StringName = &"idle"
 const RUNNING: StringName = &"running"
+const SLOWED: StringName = &"slowed"
+const UNLINKED: StringName = &"unlinked"
 
 var id: int
 var type: BuildingType
@@ -15,6 +17,10 @@ var cell: Vector2i
 var rotation_steps: int
 var operator: StringName = HUMAN
 var state: StringName = IDLE
+## Une recette est en cours (elle peut attendre, si la machine n'est pas reliée).
+var working: bool = false
+## Part de sa vitesse que le réseau accorde à la machine : 0 = arrêt, 1 = pleine vitesse.
+var network_speed: float = 1.0
 var stock_in: Dictionary[StringName, int] = {}
 var stock_out: Dictionary[StringName, int] = {}
 ## Avancement de la recette en cours, en ticks de travail d'un humain.

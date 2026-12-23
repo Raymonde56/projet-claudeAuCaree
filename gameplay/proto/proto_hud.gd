@@ -14,6 +14,10 @@ const NAMES: Dictionary[StringName, String] = {
 	&"smelter": "Fonderie",
 	&"conveyor": "Convoyeur",
 	&"delivery": "Point de livraison",
+	&"relay": "Relais",
+	&"generator": "Générateur",
+	&"core": "Noyau de l'IA",
+	&"cable": "Câble",
 	&"metal": "métal",
 	&"plate": "plaques",
 }
@@ -23,6 +27,12 @@ const REASONS: Dictionary[StringName, String] = {
 	&"occupied": "Emplacement occupé",
 	&"no_deposit": "À placer sur un gisement (dalles brunes)",
 	&"too_expensive": "Pas assez de crédits",
+	&"unlinked": "Hors de portée du réseau : il faut un relais plus près",
+	&"not_a_node": "Ce bâtiment ne se branche pas au réseau",
+	&"no_relay": "Un câble part toujours du noyau ou d'un relais",
+	&"too_far": "Trop loin pour un seul câble",
+	&"full": "Plus de branchement libre",
+	&"already_linked": "Déjà reliés",
 }
 
 var _status: Label
@@ -31,6 +41,7 @@ var _mistrust_bar: ProgressBar
 var _bar_fill: StyleBoxFlat = StyleBoxFlat.new()
 var _hint: Label
 var _message: Label
+var _energy_label: Label
 var _message_left: float = 0.0
 var _buttons: Dictionary[StringName, Button] = {}
 
@@ -42,6 +53,7 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	add_child(root)
 	var top: VBoxContainer = _add_panel(root, Control.PRESET_TOP_LEFT)
 	_status = _add_label(top)
+	_energy_label = _add_label(top)
 	_mistrust_label = _add_label(top)
 	_mistrust_bar = ProgressBar.new()
 	_mistrust_bar.custom_minimum_size = Vector2(380, 12)
@@ -61,17 +73,20 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 		button.toggle_mode = true
 		button.focus_mode = Control.FOCUS_NONE
 		button.add_theme_font_size_override("font_size", FONT_SIZE)
-		button.text = "%s  %s (%d)" % [_key(build_actions[type_id]), NAMES[type_id], catalog.types[type_id].cost]
+		button.text = "%s  %s" % [_key(build_actions[type_id]), NAMES[type_id]]
+		if catalog.types.has(type_id):
+			button.text += " (%d)" % catalog.types[type_id].cost
 		button.pressed.connect(func() -> void: tool_chosen.emit(type_id))
 		row.add_child(button)
 		_buttons[type_id] = button
 	_hint = _add_label(bottom)
 	var help: Label = _add_label(bottom)
 	help.modulate.a = 0.75
-	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom" % [
+	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom   %s : vue réseau   %s : simuler un sabotage" % [
 			_key(&"build_rotate"), _key(&"toggle_operator"), _key(&"toggle_pause"), _key(&"cycle_speed"),
 			_key(&"camera_forward"), _key(&"camera_left"), _key(&"camera_back"), _key(&"camera_right"),
-			_key(&"camera_rotate_left"), _key(&"camera_rotate_right")]
+			_key(&"camera_rotate_left"), _key(&"camera_rotate_right"),
+			_key(&"toggle_network_view"), _key(&"debug_cut_cable")]
 
 
 func _process(delta: float) -> void:
@@ -90,13 +105,21 @@ func show_status(factory: FactorySystem, mistrust: MistrustSystem, speed: float)
 	_bar_fill.bg_color = WARM_COLOR.lerp(DANGER_COLOR, clampf(mistrust.value / 85.0, 0.0, 1.0))
 
 
+func show_energy(network: NetworkSystem) -> void:
+	_energy_label.text = "Énergie : %d / %d" % [network.energy_used, network.energy_produced]
+	var overloaded: bool = network.get_energy_ratio() < 1.0
+	if overloaded:
+		_energy_label.text += "   Surcharge : le réseau tourne à %d %%" % roundi(network.get_energy_ratio() * 100.0)
+	_energy_label.add_theme_color_override("font_color", WARM_COLOR if overloaded else TEXT_COLOR)
+
+
 func show_tool(selected: StringName) -> void:
 	for type_id: StringName in _buttons:
 		_buttons[type_id].set_pressed_no_signal(type_id == selected)
 
 
 func show_hint(text: String) -> void:
-	_hint.text = text if text != "" else "Relie un extracteur à la fonderie, puis au point de livraison."
+	_hint.text = text if text != "" else "Relie un extracteur à la fonderie, puis au point de livraison. Chaque machine doit être câblée au noyau."
 
 
 func show_message(text: String) -> void:

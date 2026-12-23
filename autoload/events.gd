@@ -15,6 +15,9 @@ signal build_preview_changed(type: StringName, cell: Vector2i, state: StringName
 # Production et réseau
 signal machine_state_changed(id: int, state: StringName)
 signal flow_updated(segment_id: int, items_per_second: float, item_count: int)
+signal network_link_added(link_id: int, from_id: int, to_id: int)
+signal network_link_removed(link_id: int)
+signal network_energy_changed(produced: int, used: int)
 signal network_link_changed(link_id: int, state: StringName)
 signal zone_power_changed(zone: StringName, powered: bool)
 signal delivery_completed(point_id: int, resource: StringName, amount: int)

@@ -2,6 +2,8 @@ class_name FactorySystem
 extends SimulationSystem
 ## Usine d'une zone : grille, construction, machines, convoyeurs, livraisons et crédits.
 
+signal building_added(building: Building)
+signal building_dropped(building: Building)
 signal worker_replaced
 signal worker_rehired
 signal goods_delivered(amount: int)
@@ -93,6 +95,7 @@ func remove(id: int) -> bool:
 	_by_cell.erase(building.cell)
 	_machines.erase(building)
 	_layout_changed = true
+	building_dropped.emit(building)
 	Events.building_removed.emit(id, &"player")
 	return true
 
@@ -124,6 +127,20 @@ func set_operator(id: int, operator: StringName) -> bool:
 	return true
 
 
+## Vitesse accordée par le réseau de contrôle (0 à 1).
+func set_network_speed(building: Building, speed: float) -> void:
+	building.network_speed = speed
+	if building.is_machine():
+		_update_state(building)
+
+
+func spend(amount: int) -> bool:
+	if amount > credits:
+		return false
+	credits -= amount
+	return true
+
+
 func count_operators(operator: StringName) -> int:
 	var count: int = 0
 	for machine: Building in _machines:
@@ -145,6 +162,7 @@ func _add_building(type: BuildingType, cell: Vector2i, rotation_steps: int) -> B
 		_machines.append(building)
 	_layout_changed = true
 	Events.building_placed.emit(building.id, type.id, cell, building.rotation_steps)
+	building_added.emit(building)
 	return building
 
 
@@ -169,10 +187,12 @@ func update_layout() -> void:
 
 
 func _get_target(building: Building) -> Building:
-	if building.type.kind == BuildingType.Kind.DELIVERY:
+	if not building.is_machine() and not building.is_conveyor():
 		return null
 	var target: Building = _by_cell.get(building.cell + building.get_direction())
-	if target == null or target.type.kind == BuildingType.Kind.DELIVERY:
+	if target == null or target.type.kind == BuildingType.Kind.NETWORK:
+		return null
+	if target.type.kind == BuildingType.Kind.DELIVERY:
 		return target
 	# Deux bâtiments face à face ne s'alimentent pas.
 	return null if target.get_direction() == -building.get_direction() else target
@@ -302,18 +322,26 @@ func _accept(consumer: Building, item: StringName, entry_move: int) -> void:
 
 
 func _work(machine: Building, tick_duration: float) -> void:
-	if machine.state != Building.RUNNING and not _start_recipe(machine):
+	if machine.network_speed <= 0.0:
 		return
+	if not machine.working:
+		machine.working = _start_recipe(machine)
+	if machine.working:
+		_advance_recipe(machine, tick_duration)
+	_update_state(machine)
+
+
+func _advance_recipe(machine: Building, tick_duration: float) -> void:
 	var recipe_ticks: float = machine.type.recipe_seconds / tick_duration
-	machine.progress += catalog.operator_speeds[machine.operator]
+	machine.progress += catalog.operator_speeds[machine.operator] * machine.network_speed
 	if machine.progress < recipe_ticks:
 		return
 	machine.progress -= recipe_ticks
 	for item: StringName in machine.type.outputs:
 		machine.stock_out[item] = machine.stock_out.get(item, 0) + machine.type.outputs[item]
-	if not _start_recipe(machine):
+	machine.working = _start_recipe(machine)
+	if not machine.working:
 		machine.progress = 0.0
-		_set_state(machine, Building.IDLE)
 
 
 func _start_recipe(machine: Building) -> bool:
@@ -325,11 +353,15 @@ func _start_recipe(machine: Building) -> bool:
 			return false
 	for item: StringName in machine.type.inputs:
 		machine.stock_in[item] -= machine.type.inputs[item]
-	_set_state(machine, Building.RUNNING)
 	return true
 
 
-func _set_state(machine: Building, state: StringName) -> void:
+func _update_state(machine: Building) -> void:
+	var state: StringName = Building.IDLE
+	if machine.network_speed <= 0.0:
+		state = Building.UNLINKED
+	elif machine.working:
+		state = Building.RUNNING if machine.network_speed >= 1.0 else Building.SLOWED
 	if machine.state != state:
 		machine.state = state
 		Events.machine_state_changed.emit(machine.id, state)

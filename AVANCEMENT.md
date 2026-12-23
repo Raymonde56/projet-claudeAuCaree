@@ -5,7 +5,7 @@
 
 ## État actuel
 
-- Phase : **J1, prototype** (production et méfiance faites ; réseau de contrôle à venir)
+- Phase : **J1, prototype** (production, méfiance et réseau de contrôle faits côté A)
 - Version jouable : salle grise, à lancer depuis Godot (F5)
 - Page publiée : https://raymonde56.github.io/projet-claudeAuCaree/ (page d'attente)
 
@@ -31,9 +31,14 @@
 1. Delixima : valider les réponses de l'Issue #6.
 2. Rôle A : publier la v0.0.1 après la fusion de la PR #7 (Issue #4 ; `.exe` essayé sur Windows).
 3. Rôle B : proposer la direction artistique → `CLAUDE.md` §2 (Issue #5).
-4. Rôle A : réseau de contrôle (câbles, relais, zones ralenties) et vue réseau de base.
+4. Rôle A : logique de réseau (portes, compteurs, minuteries), puis premiers saboteurs (J2).
 
 ## Journal
+
+### 2026-12-23 — Claude A (J1, deuxième partie)
+- Réseau de contrôle : noyau, relais, générateur, câbles automatiques ou tirés à la main, portée et branchements limités.
+- Jamais reliée, une machine est à l'arrêt ; isolée par une coupure, elle tourne à 40 % ; en surcharge, tout le réseau ralentit.
+- Vue réseau de base (`N`) : trait plein, pointillés ou croix, en plus des couleurs. `K` simule un sabotage (prototype seulement).
 
 ### 2026-12-23 — Claude A (J1, première partie)
 - Grille, extracteur, fonderie, convoyeurs par segments, livraison contre crédits. Réglages dans `data/`.
