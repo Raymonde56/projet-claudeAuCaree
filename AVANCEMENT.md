@@ -35,6 +35,9 @@
 
 ## Journal
 
+### 2026-12-23 — Claude A (relecture de la PR #24)
+- Un générateur ne protège son quartier que si des câbles intacts le relient au noyau. Réglages impossibles refusés au démarrage.
+
 ### 2026-12-23 — Claude A (J2, coupures et destruction)
 - Dès 60 % de méfiance, un saboteur sur deux détruit une machine ou un générateur. L'épave bloque la ligne ; un clic la répare
   pour la moitié du prix. La démonter coûte autant.

@@ -233,7 +233,9 @@ func _repair(cell: Vector2i) -> bool:
 	var building: Building = _factory.get_building_at(cell)
 	if building == null or not building.is_broken() or _cable_start != null:
 		return false
-	if not _factory.repair_building(building.id):
+	if _factory.repair_building(building.id):
+		_hud.show_message("%s : de nouveau en état." % _hud.NAMES[building.type.id])
+	else:
 		_hud.show_message("Réparer coûte %d crédits." % _factory.get_repair_cost(building))
 	return true
 
