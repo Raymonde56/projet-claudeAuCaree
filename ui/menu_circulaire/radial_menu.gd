@@ -132,10 +132,11 @@ func open(point: Vector2) -> void:
 	if visible:
 		return
 	var reach: Rect2 = _get_reach()
-	position = point.clamp(-reach.position, get_viewport_rect().size - reach.end)
+	var center: Vector2 = point.clamp(-reach.position, get_viewport_rect().size - reach.end)
+	position = center
 	# Près d'un bord, la couronne se décale : la souris la suit, sinon une case serait déjà visée.
-	if not position.is_equal_approx(point):
-		get_viewport().warp_mouse(get_viewport().get_screen_transform() * position)
+	if not center.is_equal_approx(point):
+		get_viewport().warp_mouse(center)
 	_hovered = RadialLayout.NONE
 	_close_ring()
 	_ring_opening = 0.0
