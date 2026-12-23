@@ -13,7 +13,16 @@ const CABLE: StringName = &"cable"
 const SUBJECTS: Array[StringName] = [
 	&"extractor", &"smelter", &"conveyor", &"gate", &"relay", &"generator", CABLE, &"floodlight", &"counter", &"timer",
 	&"plate", &"worker", &"robot", &"merger_2", &"merger_3", &"splitter_2", &"splitter_3",
+	&"sort_merger_2", &"sort_merger_3", &"sort_splitter_2", &"sort_splitter_3",
+	&"metal", &"silicon", &"circuit", &"module", SortSigns.REST, SortSigns.CLOSED,
 ]
+## Ressources posées sur les flèches d'un trieur, une par côté trié.
+const SORTED_SAMPLES: Array[StringName] = [&"metal", &"silicon", &"circuit"]
+const SAMPLE_DISTANCE: float = 0.4
+const SAMPLE_SIZE: float = 1.25
+## Tourne les signes d'un trieur face à la caméra : une croix, et trois points à l'horizontale.
+const SIGN_TURN: float = 128.0
+const SORT_PREFIX: String = "sort_"
 ## Entrées des fusionneurs, sorties des répartiteurs (côtés de JunctionMesh).
 const MERGER_INPUTS: Dictionary[StringName, Array] = {
 	&"merger_2": [JunctionMesh.LEFT, JunctionMesh.RIGHT],
@@ -94,7 +103,7 @@ func _shoot(subject: StringName) -> void:
 	_viewport.add_child(model)
 	var camera: Camera3D = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	var angles: Vector2 = FLOW_ANGLES if MERGER_INPUTS.has(subject) or SPLITTER_OUTPUTS.has(subject) else VIEW_ANGLES
+	var angles: Vector2 = FLOW_ANGLES if _is_junction(subject) or subject in [SortSigns.REST, SortSigns.CLOSED] else VIEW_ANGLES
 	camera.rotation_degrees = Vector3(angles.x, angles.y, 0.0)
 	_viewport.add_child(camera)
 	_frame(camera, model)
@@ -118,17 +127,24 @@ func _make_subject(subject: StringName) -> Node3D:
 		root.add_child(ModelLibrary.instantiate(subject))
 	if subject in [&"conveyor", &"gate"]:
 		_add_part(root, ConveyorMesh.build(0, null, null))
-	if MERGER_INPUTS.has(subject):
+	if subject in [SortSigns.REST, SortSigns.CLOSED]:
+		root.rotation_degrees.y = SIGN_TURN
+	var piece: StringName = _get_plain_piece(subject)
+	if MERGER_INPUTS.has(piece):
 		var inputs: Array[int] = []
-		inputs.assign(MERGER_INPUTS[subject])
+		inputs.assign(MERGER_INPUTS[piece])
 		_add_part(root, JunctionMesh.build_merger(inputs, null, null))
 		_add_flow(root, inputs, [JunctionMesh.FRONT])
-	if SPLITTER_OUTPUTS.has(subject):
+		if piece != subject:
+			_add_samples(root, inputs)
+	if SPLITTER_OUTPUTS.has(piece):
 		var outputs: Array[int] = []
-		outputs.assign(SPLITTER_OUTPUTS[subject])
+		outputs.assign(SPLITTER_OUTPUTS[piece])
 		_add_part(root, JunctionMesh.build_splitter(outputs, null, null))
 		_add_part(root, JunctionMesh.build_wheels(null))
 		_add_flow(root, [JunctionMesh.BACK], outputs)
+		if piece != subject:
+			_add_samples(root, outputs)
 	if subject == &"conveyor":
 		for place: float in CARGO:
 			var ore: Node3D = ModelLibrary.instantiate(&"metal")
@@ -139,6 +155,24 @@ func _make_subject(subject: StringName) -> Node3D:
 		(mesh as MeshInstance3D).set_instance_shader_parameter(&"power", 1.0)
 		(mesh as MeshInstance3D).set_instance_shader_parameter(&"heat", 1.0)
 	return root
+
+
+static func _is_junction(subject: StringName) -> bool:
+	return MERGER_INPUTS.has(_get_plain_piece(subject)) or SPLITTER_OUTPUTS.has(_get_plain_piece(subject))
+
+
+# Un trieur a la forme de la pièce simple du même nom.
+static func _get_plain_piece(subject: StringName) -> StringName:
+	return StringName(String(subject).trim_prefix(SORT_PREFIX))
+
+
+func _add_samples(root: Node3D, sides: Array[int]) -> void:
+	for i: int in sides.size():
+		var sample: Node3D = ModelLibrary.instantiate(SORTED_SAMPLES[i])
+		var outward: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, -sides[i] * PI / 2.0)
+		sample.position = outward * SAMPLE_DISTANCE + Vector3.UP * (FLOW_HEIGHT + FLOW_SIZE.y / 2.0)
+		sample.scale = Vector3.ONE * SAMPLE_SIZE
+		root.add_child(sample)
 
 
 func _add_flow(root: Node3D, inputs: Array[int], outputs: Array[int]) -> void:
