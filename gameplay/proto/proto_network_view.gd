@@ -1,13 +1,14 @@
 extends Node3D
 ## Câbles et vue réseau provisoires. La version définitive (shaders, impulsions) est au rôle B.
 ##
-## L'état se lit à la forme autant qu'à la couleur : trait plein = actif, pointillés = ralenti,
+## L'état se lit à la forme autant qu'à la couleur : trait plein = actif, tirets = surchargé, points = isolé,
 ## câble interrompu par une croix = coupé.
 
 const CABLE_HEIGHT: float = 0.75
 const CABLE_WIDTH: float = 0.05
 const CABLE_WIDTH_NETWORK: float = 0.11
 const DASH_LENGTH: float = 0.35
+const DOT_LENGTH: float = 0.12
 const CUT_GAP: float = 0.7
 const PULSES_PER_CELL: float = 0.5
 const PULSE_CELLS_PER_SECOND: float = 2.0
@@ -18,6 +19,7 @@ const DULL_COLOR: Color = Color(0.16, 0.16, 0.17)
 const STATE_COLORS: Dictionary[StringName, Color] = {
 	&"active": Color(0.42, 0.72, 0.42),
 	&"slowed": Color(0.9, 0.58, 0.2),
+	&"isolated": Color(0.55, 0.57, 0.6),
 	&"cut": Color(0.8, 0.22, 0.16),
 }
 const PREVIEW_COLOR: Color = Color(0.91, 0.94, 0.92)
@@ -122,11 +124,12 @@ func _draw_cable(id: int) -> void:
 		_add_piece(cable, 0.0, stub, width, color)
 		_add_piece(cable, length - stub, stub, width, color)
 		_add_cross(cable, length / 2.0, color)
-	elif enabled and link.state == NetworkLink.SLOWED:
+	elif enabled and link.state != NetworkLink.ACTIVE:
+		var dash: float = DASH_LENGTH if link.state == NetworkLink.SLOWED else DOT_LENGTH
 		var offset: float = 0.0
 		while offset < length:
-			_add_piece(cable, offset, minf(DASH_LENGTH, length - offset), width, color)
-			offset += DASH_LENGTH * 2.0
+			_add_piece(cable, offset, minf(dash, length - offset), width, color)
+			offset += dash * 2.0
 	else:
 		_add_piece(cable, 0.0, length, width, color)
 

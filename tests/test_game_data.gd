@@ -73,3 +73,13 @@ func test_missing_building() -> void:
 	_write(JSON.stringify(values))
 	check_equal(FactoryCatalog.load_from_file(TEMP_PATH).errors.size(), 1, "extracteur absent")
 	DirAccess.remove_absolute(TEMP_PATH)
+
+
+func test_missing_network_rules() -> void:
+	var original: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(NetworkSystem.DEFAULT_PATH))
+	for type_id: String in ["core", "extractor"]:
+		var values: Dictionary = original.duplicate(true)
+		values["nodes"].erase(type_id)
+		_write(JSON.stringify(values))
+		check_equal(_load_network().size(), 1, "%s absent" % type_id)
+	DirAccess.remove_absolute(TEMP_PATH)

@@ -11,11 +11,11 @@
 | `building_rotated` | A | B (rotation) | id, quarts de tour | émis |
 | `operator_changed` | A | B (ouvrier ou robot au poste) | id de la machine, `human` ou `robot` | émis |
 | `build_preview_changed` | A | B (fantôme, ligne réseau) | type, cellule, état | proposé ; `FactorySystem.check_placement()` donne déjà l'état : `valid`, `out_of_zone`, `occupied`, `no_deposit`, `too_expensive` |
-| `machine_state_changed` | A | B (animation, son, lumière) | id, état (`idle`, `running`, `slowed`, `unlinked` = jamais reliée) | émis |
+| `machine_state_changed` | A | B (animation, son, lumière) | id, état (`idle`, `running`, `slowed`, `unlinked` = à l'arrêt : jamais reliée, ou câble retiré par le joueur) | émis |
 | `flow_updated` | A | B (vue réseau) | id du segment, items sortis par seconde, nombre d'items | émis une fois par seconde |
 | `network_link_added` | A | B (câble qui se tend) | id du câble, id des deux bâtiments | émis |
 | `network_link_removed` | A | B (câble retiré) | id du câble | émis |
-| `network_link_changed` | A | B (vue réseau, grésillement) | id du câble, état (`active`, `slowed`, `cut`) | émis |
+| `network_link_changed` | A | B (vue réseau, grésillement) | id du câble, état (`active`, `slowed` = surcharge, `isolated` = plus relié au noyau, `cut`) | émis ; un câble naît `isolated`, son premier état suit au tick suivant |
 | `network_energy_changed` | A | B (jauge, bourdonnement) | énergie produite, énergie consommée | émis |
 | `zone_power_changed` | A | B (lampes qui s'éteignent, silence) | zone, alimentée ou non | proposé |
 | `delivery_completed` | A | B (retour visuel, son) | id du point, ressource, quantité | émis |
@@ -39,6 +39,7 @@ Exemple complet : `gameplay/proto/proto_view.gd`.
 
 Pour la vue réseau : `SimulationRunner.network.links` (câbles : `from`, `to`, `state`), `is_online(bâtiment)`,
 `get_energy_ratio()` (vitesse du réseau, de 0 à 1), et `find_link_target(type, cellule)` pour l'aperçu du futur câble.
+`get_distance_to_core(bâtiment)` donne le sens du courant : du plus petit au plus grand (-1 : non relié).
 Appeler `network.update_network()` avant de lire. Exemple : `gameplay/proto/proto_network_view.gd`.
 
 Pour les saboteurs : `SimulationRunner.sabotage.saboteurs` (`id`, `state`, `cut_left`) et
