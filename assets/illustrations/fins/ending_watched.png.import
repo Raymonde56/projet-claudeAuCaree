@@ -3,23 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c71l4xq54q6e4"
-path.bptc="res://.godot/imported/ending_watched.png-6d23448b55a50a8b4b47f0b5ac3aba81.bptc.ctex"
+path="res://.godot/imported/ending_watched.png-6d23448b55a50a8b4b47f0b5ac3aba81.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/illustrations/fins/ending_watched.png"
-dest_files=["res://.godot/imported/ending_watched.png-6d23448b55a50a8b4b47f0b5ac3aba81.bptc.ctex"]
+dest_files=["res://.godot/imported/ending_watched.png-6d23448b55a50a8b4b47f0b5ac3aba81.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=true
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.72
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

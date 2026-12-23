@@ -9,6 +9,7 @@ var _config: SimulationConfig = SimulationConfig.load_from_file()
 var _game: Game
 var _factory: FactorySystem
 var _union: UnionSystem
+var _play: TestCase
 
 
 # Salle d'essai avec des machines à l'arrêt : seul le nombre d'ouvriers et de robots compte ici.
@@ -184,7 +185,7 @@ func test_third_chapter_can_be_finished() -> void:
 	play._finish(&"both_villages")
 	play._finish(&"union_modules")
 	check(_game.story.is_finished(), "chapitre terminé")
-	check(_factory.locked.is_empty(), "tout est débloqué")
+	check_equal(_factory.locked.keys(), [&"pylon"] as Array[StringName], "il ne manque que le chapitre 4")
 	check(_union.is_signed, "accord tenu")
 	check_equal(play.failures, PackedStringArray(), "partie")
 
@@ -209,5 +210,6 @@ func _open_union() -> TestCase:
 	check_equal(next.errors, [] as Array[String], "ouverture")
 	play._game = next
 	play._factory = next.factory
+	_play = play
 	_use(next)
 	return play

@@ -3,7 +3,7 @@ extends RefCounted
 ## Palette et matières de la direction artistique (CLAUDE.md §2), dans un seul endroit.
 
 ## Numéro écrit dans UV.x par assets/modeles/source/forme.py : garder le même ordre.
-enum Id { CONCRETE, STEEL, PAINT, RUBBER, COPPER, ENAMEL, GLASS, SIGNAL, EMBER, ORE, SHADOW, SODIUM, CLOTH, SKIN }
+enum Id { CONCRETE, STEEL, PAINT, RUBBER, COPPER, ENAMEL, GLASS, SIGNAL, EMBER, ORE, SHADOW, SODIUM, CLOTH, SKIN, COVERALL, HOOD, SCARF }
 
 const RUST: Color = Color("8e4a2a")
 const SODIUM_LAMP: Color = Color("e39b3b")
@@ -31,6 +31,9 @@ const TABLE: Dictionary[int, Array] = {
 	Id.SODIUM: [Color("e39b3b"), Color("e39b3b"), 0.0, 0.5, 0.5, 0.0],
 	Id.CLOTH: [Color("5b5a50"), Color("5b5a50"), 0.0, 0.95, 0.95, 0.0],
 	Id.SKIN: [Color("b98a6a"), Color("b98a6a"), 0.0, 0.7, 0.7, 0.0],
+	Id.COVERALL: [Color("b9b29c"), Color("b9b29c"), 0.0, 0.9, 0.9, 0.0],
+	Id.HOOD: [Color("34302e"), Color("34302e"), 0.0, 0.95, 0.95, 0.0],
+	Id.SCARF: [Color("8e4a2a"), Color("8e4a2a"), 0.0, 0.9, 0.9, 0.0],
 }
 
 

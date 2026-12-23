@@ -124,6 +124,24 @@ func show_union(union: UnionSystem) -> void:
 	_alerts.show_lasting(&"union", text)
 
 
+## Rien ne s'affiche tant que la carte n'a pas de caserne.
+func show_militia(militia: MilitiaSystem) -> void:
+	if not militia.is_present():
+		return
+	var state: String = "Relève de la milice dans %d s : " % ceili(militia.get_shift_left())
+	var threshold: int = roundi(militia.get_threshold())
+	state += "sans assaut (méfiance sous %d %%)" % threshold if militia.is_calm() else "assaut (méfiance au-dessus de %d %%)" % threshold
+	if militia.phase != MilitiaSystem.WATCH:
+		state = "Relève de la milice suspendue"
+	_village_text.text += "\n" + state
+	var alert: String = ""
+	if militia.phase == MilitiaSystem.WARNING:
+		alert = "La milice descend dans %d s. Repasse sous %d %% de méfiance pour la retenir." % [ceili(militia.warning_left), threshold]
+	elif militia.phase == MilitiaSystem.ASSAULT:
+		alert = "Assaut de la milice : %d dans la zone" % militia.squad.size()
+	_alerts.show_lasting(&"militia", alert)
+
+
 func show_infiltration(infiltration: InfiltrationSystem) -> void:
 	var technician: Technician = infiltration.technician
 	var text: String = ""

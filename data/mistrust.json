@@ -7,6 +7,8 @@
 	"haste_window_seconds": 45.0,
 	"haste_multiplier": 1.5,
 	"worker_rehired": -4.0,
+	"robot_unease_per_minute": 0.12,
+	"habit_floor": 18.0,
 	"goods_delivered": -0.1,
 	"saboteur_spotted": 1.5,
 	"technician_dismissed": 4.0
