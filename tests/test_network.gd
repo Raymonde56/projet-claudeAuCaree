@@ -250,3 +250,14 @@ func test_broken_buildings_use_and_give_no_energy() -> void:
 	_run()
 	check_equal([_network.energy_produced, _network.energy_used], [10, 0], "après")
 	check_equal(smelter.state, Building.BROKEN, "le réseau ne relance pas une épave")
+
+
+func test_energy_of_each_building() -> void:
+	var smelter: Building = _place(&"smelter", 13)
+	var generator: Building = _place(&"generator", 12)
+	check_equal([_network.get_energy(smelter), _network.get_energy(generator)], [-2, 8], "consommée et produite")
+	_factory.set_operator(smelter.id, Building.ROBOT)
+	check_equal(_network.get_energy(smelter), -3, "le robot compte")
+	_factory.break_building(smelter.id)
+	check_equal(_network.get_energy(smelter), 0, "une épave ne consomme rien")
+	check_equal(_network.get_energy(_place(&"conveyor", 20)), 0, "un convoyeur non plus")
