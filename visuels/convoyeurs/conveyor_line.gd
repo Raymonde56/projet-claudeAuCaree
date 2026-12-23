@@ -32,6 +32,10 @@ func _init(source: ConveyorSegment) -> void:
 ## Reprend la mémoire des arrivées d'une ligne qui commençait au même convoyeur, après un changement de plan.
 func inherit(old: ConveyorLine) -> void:
 	_entries = old._entries
+	# Segment conservé par la simulation : un item a pu y arriver pendant ce tick, il reste à compter.
+	if old.segment == segment:
+		_item_count = old._item_count
+		_total_out = old._total_out
 
 
 func is_junction() -> bool:

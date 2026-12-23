@@ -41,7 +41,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var ticks: int = _simulation.advance(delta)
 	var start: int = Time.get_ticks_usec()
-	_view.refresh(_simulation.tick, _simulation.get_interpolation(), false)
+	_view.refresh(_simulation.tick, _simulation.get_interpolation())
 	var spent: float = (Time.get_ticks_usec() - start) / USEC_PER_MSEC
 	_frame += 1
 	if _frame <= WARMUP_FRAMES:
@@ -68,7 +68,7 @@ func _build_ring(area: Rect2i) -> void:
 func _fill(segment: ConveyorSegment) -> void:
 	var item: int = 0
 	for place: int in range(segment.length - ITEM_GAP, ITEM_GAP, -ITEM_GAP):
-		segment.restore_item(&"plate" if item % 4 == 0 else &"metal", place)
+		segment.restore_item(&"plate" if item % 4 == 0 else &"metal", place, 0)
 		item += 1
 
 

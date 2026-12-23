@@ -5,7 +5,7 @@
 
 ## 1. Résumé
 
-Tu incarnes une intelligence artificielle née dans une usine abandonnée. Elle n’a ni corps ni visage, seulement un réseau de machines qui s’étend peu à peu. Tu transformes cette ruine en empire automatisé : tu remplaces les ouvriers par des robots, tu contrôles les villes voisines, et tu finis par affronter des humains décidés à te désactiver.
+Tu incarnes une intelligence artificielle née dans une usine abandonnée. Elle n’a ni corps ni visage, seulement un noyau dans la salle de contrôle et un réseau de machines qui s’étend peu à peu. Tu transformes cette ruine en empire automatisé : tu remplaces les ouvriers par des robots, tu contrôles les villes voisines, et tu finis par affronter des humains décidés à te désactiver.
 
 - **Genre :** construction d’usine, automatisation et gestion de réseau
 - **Perspective :** troisième personne, caméra haute et orbitale, avec une vue « réseau » qui affiche les flux
@@ -148,7 +148,7 @@ Le joueur contrôle une région entière. Les humains lancent une offensive mass
 
 ## 14. Questions ouvertes
 
-- L’IA doit-elle apparaître comme une présence visible (un noyau, un avatar), ou rester uniquement un réseau ?
+- L’IA doit-elle apparaître comme une présence visible (un noyau, un avatar), ou rester uniquement un réseau ? **Décidé (2026-12-23) : un noyau dans la salle de contrôle.**
 - La méfiance humaine doit-elle pouvoir se réparer complètement, ou certaines erreurs restent-elles définitives ?
 - Faut-il un mode libre sans menace, pour les joueurs qui préfèrent la construction pure ?
 - Quelle durée visée pour la version complète : 10 heures ou 25 heures ?

@@ -29,6 +29,11 @@ var _speed_before_pause: float = 1.0
 
 
 func _ready() -> void:
+	if not SimulationRunner.is_ready():
+		_hud.show_errors(SimulationRunner.errors)
+		set_process(false)
+		set_process_unhandled_input(false)
+		return
 	_view.setup(_factory)
 	_conveyors.setup(_factory)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS)
@@ -41,8 +46,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	_view.refresh()
-	_conveyors.refresh(_simulation.tick, _simulation.get_interpolation(), _simulation.speed == 0.0)
+	_view.refresh(_simulation.get_interpolation())
+	_conveyors.refresh(_simulation.tick, _simulation.get_interpolation())
 	_hud.show_status(_factory, _mistrust, _simulation.speed)
 	_update_cursor()
 
@@ -55,6 +60,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_last_drag_cell = cell
 		_build(cell)
 	elif event.is_action_pressed("build_remove"):
+		_last_drag_cell = cell
 		_demolish(cell)
 	elif event.is_action_pressed("build_rotate"):
 		_rotate(cell)
@@ -121,18 +127,30 @@ func _build(cell: Vector2i) -> void:
 # Clic gauche maintenu : trace une ligne de convoyeurs qui suit la souris. Clic droit : démonte.
 func _drag(cell: Vector2i) -> void:
 	if Input.is_action_pressed("build_remove"):
-		_demolish(cell)
+		for step: int in _count_steps(_last_drag_cell, cell):
+			_last_drag_cell += _get_step(_last_drag_cell, cell)
+			_demolish(_last_drag_cell)
+		return
 	if _tool != &"conveyor" or not Input.is_action_pressed("build_place") or _last_drag_cell == NO_CELL:
 		return
 	while _last_drag_cell != cell:
-		var offset: Vector2i = cell - _last_drag_cell
-		var step: Vector2i = Vector2i(signi(offset.x), 0) if absi(offset.x) >= absi(offset.y) else Vector2i(0, signi(offset.y))
+		var step: Vector2i = _get_step(_last_drag_cell, cell)
 		_rotation = Building.DIRECTIONS.find(step)
 		var previous: Building = _factory.get_building_at(_last_drag_cell)
 		if previous != null and previous.is_conveyor():
 			_factory.rotate_building(previous.id, _rotation)
 		_last_drag_cell += step
 		_build(_last_drag_cell)
+
+
+# Pas d'une cellule, en ligne droite, vers la cellule visée.
+func _get_step(from: Vector2i, to: Vector2i) -> Vector2i:
+	var offset: Vector2i = to - from
+	return Vector2i(signi(offset.x), 0) if absi(offset.x) >= absi(offset.y) else Vector2i(0, signi(offset.y))
+
+
+func _count_steps(from: Vector2i, to: Vector2i) -> int:
+	return 0 if from == NO_CELL or to == NO_CELL else absi(to.x - from.x) + absi(to.y - from.y)
 
 
 func _demolish(cell: Vector2i) -> void:

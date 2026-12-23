@@ -55,15 +55,13 @@ func setup(factory: FactorySystem) -> void:
 
 
 ## À appeler à chaque image, après la simulation.
-func refresh(tick: int, interpolation: float, paused: bool) -> void:
+func refresh(tick: int, interpolation: float) -> void:
 	var rebuilt: bool = _layout_changed
 	if _layout_changed:
 		_layout_changed = false
 		_factory.update_layout()
 		_rebuild_lines()
-	# Un nouveau tracé efface les déplacements du tick en cours : relire les items avant le tick
-	# suivant les ferait sursauter. En pause, il n'y a pas de tick suivant à attendre.
-	if tick != _last_tick or (rebuilt and paused):
+	if rebuilt or tick != _last_tick:
 		_redraw(tick)
 	_commit_belts()
 	_belt_material.set_shader_parameter("belt_phase", _get_phase(tick, interpolation))

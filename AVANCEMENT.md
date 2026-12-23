@@ -42,12 +42,14 @@
 - Banc d'essai de 2 000 items : `res://tests/bench_conveyors.tscn`. 2 070 items : 3,4 ms par tick, 0,03 ms entre deux ticks
   (processeur, mesuré dans le cloud). Images par seconde à mesurer sur un vrai PC.
 - Fichiers du rôle A touchés : `gameplay/proto/` (le dessin des convoyeurs et des items en sort).
+
 ### 2026-12-23 — Claude B (J1, caméra, Issue #12)
 - Caméra orbitale dans `visuels/camera/` : accélération, inertie, zoom vers le curseur, approche d'un bâtiment (C), retour en douceur
   dans la zone. Réglages dans `camera_feel.tres`. Elle remplace `gameplay/proto/proto_camera.gd`.
 - Nouvelles actions InputMap, remappables : `camera_drag_orbit` (bouton du milieu), `camera_drag_pan` (Maj + bouton du milieu),
   `camera_tilt_up` et `camera_tilt_down` (Page haut, Page bas), `camera_focus` (C).
 - Fichiers du rôle A touchés : scène, script et aide du prototype (`gameplay/proto/`).
+
 ### 2026-12-23 — Claude A (J1, première partie)
 - Grille, extracteur, fonderie, convoyeurs par segments, livraison contre crédits. Réglages dans `data/`.
 - Ouvriers remplaçables par des robots (plus rapides) ; méfiance avec part définitive et seuils 20, 60, 85 %.
