@@ -56,6 +56,8 @@ func refresh(interpolation: float) -> void:
 func _place(visitor: Visitor, interpolation: float) -> void:
 	var point: Vector2 = visitor.get_position(interpolation)
 	_figures[visitor.id].position = Vector3(point.x, 0.0, point.y)
+
+
 func show_network_colors(enabled: bool) -> void:
 	_light_material.albedo_color = LIGHT_COLOR_NETWORK if enabled else LIGHT_COLOR
 

@@ -75,10 +75,8 @@ func _ready() -> void:
 		return
 	_view.setup(_factory)
 	_conveyors.setup(_factory)
-	_network_view.setup(_network)
 	_humans_view.setup(_sabotage, _infiltration, _factory, _network)
 	_network_view.setup(_network, _factory.zone.size)
-	_humans_view.setup(_sabotage, _factory, _network)
 	_logic_view.setup(_logic, _factory)
 	_district_view.setup(_blackout)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS)
