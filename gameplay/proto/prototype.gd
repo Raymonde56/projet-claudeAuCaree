@@ -79,6 +79,7 @@ var _cable_start: Building = null
 @onready var _conveyors: ConveyorsView = $Conveyors
 @onready var _network_view: NetworkView = $NetworkView
 @onready var _humans_view: Node3D = $HumansView
+@onready var _figures: FiguresView = $Figures
 @onready var _logic_view: Node3D = $LogicView
 @onready var _village_view: Node3D = $VillageView
 @onready var _district_view: Node3D = $DistrictView
@@ -99,6 +100,7 @@ func _ready() -> void:
 	_view.setup(_factory, _network)
 	_conveyors.setup(_factory, _view.control_map)
 	_humans_view.setup(_sabotage, _infiltration, _factory, _network)
+	_figures.setup(_factory, _network, _sabotage, _infiltration)
 	_network_view.setup(_network, _factory.zone.size)
 	_logic_view.setup(_logic, _factory)
 	_district_view.setup(_blackout)
@@ -137,7 +139,8 @@ func _process(delta: float) -> void:
 	_view.refresh((_simulation.tick + _simulation.get_interpolation()) * _simulation.tick_duration, delta)
 	_conveyors.refresh(_simulation.tick, _simulation.get_interpolation())
 	_network_view.refresh(delta, shown_speed)
-	_humans_view.refresh(_simulation.get_interpolation())
+	_humans_view.refresh()
+	_figures.refresh(_simulation)
 	_logic_view.refresh()
 	_district_view.refresh()
 	_village_view.refresh(_simulation.get_interpolation())

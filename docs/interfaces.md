@@ -62,10 +62,14 @@ Appeler `network.update_network()` avant de lire. Exemple : `visuels/reseau/netw
 
 Pour les saboteurs : `SimulationRunner.sabotage.saboteurs` (`id`, `state`, `work_left`, `link` ou `building` visé) et
 `saboteur.get_position(interpolation)`, en cellules. Projecteurs : bâtiments `floodlight`, allumés si
-`network.is_online(bâtiment)`, portée `sabotage.light_range`. Exemple : `gameplay/proto/proto_humans_view.gd`.
+`network.is_online(bâtiment)`, portée `sabotage.light_range`. Exemple : `visuels/personnages/visitors_view.gd`.
 
 Pour l'infiltration : `SimulationRunner.infiltration` (`technician` ou null, `get_work_progress()`, `core_down_left`). Saboteurs et
 technicien partagent la même suite d'identifiants et `get_position(interpolation)` (classe `Visitor`).
+
+Pour les personnages : `visuels/personnages/figures_view.gd` les dessine tous. Un nouveau personnage demande un modèle dont chaque face
+porte son membre dans UV.y (`body()` dans `assets/modeles/source/construire.py`) et ses mouvements dans `figure_clips.gd`. L'ouvrier
+remplacé qui s'en va à pied n'existe qu'à l'écran : `sabotage.paths.find_path_out()` lui donne son chemin.
 
 Pour les coupures : `SimulationRunner.blackout` (`phase`, `district`, `time_left`, `is_dark`), `has_backup(quartier)` et
 `network.is_dark(bâtiment)`. Un quartier a un `area` en cellules. Exemple : `gameplay/proto/proto_district_view.gd`.

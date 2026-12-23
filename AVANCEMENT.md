@@ -56,6 +56,20 @@
 - Fichiers du rôle B touchés : `tests/test_machines_view.gd` (liste `AWAITED_MODELS`, à vider au fil des modèles livrés) et `ui/` (maisons éclairées
   sous le bandeau, foreuse et assembleur dans le menu circulaire, avec deux icônes provisoires).
 
+1. Rôle B : interface définitive (écrans provisoires de `gameplay/proto/`), jour qui passe, audio.
+2. Rôle A : équilibrer le chapitre après des essais de vraies personnes, puis la zone suivante.
+
+## Journal
+
+### 2026-12-23 — Claude B (personnages animés, Issues #50 et #51)
+- `visuels/personnages/` : ouvriers, robots, techniciens et saboteurs. Un appel de dessin par modèle ; la carte graphique anime,
+  le processeur n'écrit que les changements. 2 000 personnages : moins de 2 ms de processeur par image (mesuré dans le cloud,
+  `res://tests/bench_figures.tscn`). Images par seconde à mesurer sur un vrai PC.
+- Mouvements écrits en poses clés dans `figure_clips.gd`, sans fichier d'animation. Les foulées suivent la distance, les coups de
+  masse tombent avec les étincelles.
+- Ouvrier : travaille, attend, s'inquiète (coupure, casse, saboteur proche, voisin remplacé). Remplacé par un robot, il part à pied.
+- Fichiers du rôle A touchés : `gameplay/proto/` (les gélules sortent de `proto_humans_view.gd`, ombres du soleil plus proches des pieds).
+
 ### 2026-12-23 — Claude B (interface, Issues #46 et #47)
 - `ui/hud/` : bandeau, alertes, aide (F1) et jauge de méfiance : un village dont les fenêtres s'allument, une maison par seuil.
   Dès 20 %, des silhouettes suivent le curseur. Il remplace `gameplay/proto/proto_hud.gd`.
