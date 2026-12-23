@@ -35,6 +35,10 @@
 			"kind": "network",
 			"cost": 80
 		},
+		"floodlight": {
+			"kind": "network",
+			"cost": 50
+		},
 		"core": {
 			"kind": "network",
 			"cost": 0,

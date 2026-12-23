@@ -21,7 +21,8 @@
 | `delivery_completed` | A | B (retour visuel, son) | id du point, ressource, quantité | émis |
 | `mistrust_changed` | A | B (jauge, musique) | `global` (villages plus tard), ancienne et nouvelle valeur en % | émis ; part définitive dans `MistrustSystem.scar` |
 | `mistrust_threshold_crossed` | A | B (alerte, ambiance) | seuil (20, 60, 85), vrai si la méfiance monte | émis |
-| `human_action_started` | A | B (alerte, animation du personnage) | type (sabotage, coupure, infiltration), position | proposé |
+| `human_action_started` | A | B (alerte) | type (`sabotage` ; coupure et infiltration plus tard), cellule d'entrée | émis quand un saboteur entre dans la zone |
+| `human_state_changed` | A | B (animation du personnage) | id, état (`approaching`, `cutting`, `fleeing`, `gone`) | émis ; à `gone`, retirer le personnage |
 | `story_entry_unlocked` | A | B (lecteur de journaux, message de l'IA) | id du texte, type (journal, message) | proposé |
 | `act_changed` | A | B (lumière, musique, titre) | acte | proposé |
 
@@ -40,3 +41,7 @@ Pour la vue réseau : `SimulationRunner.network.links` (câbles : `from`, `to`, 
 `get_energy_ratio()` (vitesse du réseau, de 0 à 1), et `find_link_target(type, cellule)` pour l'aperçu du futur câble.
 `get_distance_to_core(bâtiment)` donne le sens du courant : du plus petit au plus grand (-1 : non relié).
 Appeler `network.update_network()` avant de lire. Exemple : `gameplay/proto/proto_network_view.gd`.
+
+Pour les saboteurs : `SimulationRunner.sabotage.saboteurs` (`id`, `state`, `cut_left`) et
+`saboteur.get_position(interpolation)`, en cellules. Projecteurs : bâtiments `floodlight`, allumés si
+`network.is_online(bâtiment)`, portée `sabotage.light_range`. Exemple : `gameplay/proto/proto_humans_view.gd`.

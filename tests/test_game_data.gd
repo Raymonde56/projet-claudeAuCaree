@@ -31,6 +31,11 @@ func _load_network() -> Array:
 	return NetworkSystem.new(factory, TEMP_PATH).errors
 
 
+func _load_sabotage() -> Array:
+	var factory: FactorySystem = FactorySystem.new(FactoryCatalog.load_from_file(), Zone.load_from_file())
+	return SabotageSystem.new(factory, NetworkSystem.new(factory), MistrustSystem.new(), 1, TEMP_PATH).errors
+
+
 ## Retire ou remplace chaque valeur des vrais fichiers, une par une.
 func test_each_value_is_checked() -> void:
 	var loaders: Dictionary[String, Callable] = {
@@ -38,6 +43,7 @@ func test_each_value_is_checked() -> void:
 		Zone.CENTRAL_PATH: func() -> Array: return Zone.load_from_file(TEMP_PATH).errors,
 		MistrustSystem.DEFAULT_PATH: func() -> Array: return MistrustSystem.new(TEMP_PATH).errors,
 		NetworkSystem.DEFAULT_PATH: _load_network,
+		SabotageSystem.DEFAULT_PATH: _load_sabotage,
 	}
 	for path: String in loaders:
 		var original: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -58,6 +64,14 @@ func test_damaged_recipe() -> void:
 	values["buildings"]["extractor"]["kind"] = "inconnu"
 	_write(JSON.stringify(values))
 	check_equal(FactoryCatalog.load_from_file(TEMP_PATH).errors.size(), 2, "recette absente et type inconnu")
+	DirAccess.remove_absolute(TEMP_PATH)
+
+
+func test_missing_building() -> void:
+	var values: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FactoryCatalog.DEFAULT_PATH))
+	values["buildings"].erase("extractor")
+	_write(JSON.stringify(values))
+	check_equal(FactoryCatalog.load_from_file(TEMP_PATH).errors.size(), 1, "extracteur absent")
 	DirAccess.remove_absolute(TEMP_PATH)
 
 

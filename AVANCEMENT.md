@@ -31,9 +31,19 @@
 1. Delixima : valider les réponses de l'Issue #6.
 2. Rôle A : publier la v0.0.1 après la fusion de la PR #7 (Issue #4 ; `.exe` essayé sur Windows).
 3. Rôle B : proposer la direction artistique → `CLAUDE.md` §2 (Issue #5).
-4. Rôle A : logique de réseau (portes, compteurs, minuteries), puis premiers saboteurs (J2).
+4. Rôle A : logique de réseau (portes, compteurs, minuteries), puis coupures de quartier (J2).
 
 ## Journal
+
+### 2026-12-23 — Claude A (J2, premiers saboteurs)
+- Au-dessus de 20 % de méfiance, des saboteurs entrent, contournent les machines, coupent un câble en 3 s et repartent.
+  Ils viennent plus souvent, puis à 2 (60 %) ou 3 (85 %). Réglages dans `data/sabotage.json`.
+- Projecteur (`7`) : relié au noyau, il fait fuir qui passe dans sa lumière, mais chaque fuite ajoute 1,5 % de méfiance.
+- `K` appelle un saboteur (prototype seulement). La destruction de machines viendra plus tard.
+
+### 2026-12-23 — Claude A (relecture de la PR #9)
+- Segments de convoyeurs conservés quand on construit ailleurs, réglages contrôlés clé par clé au démarrage,
+  part définitive de la méfiance plafonnée à 15 % pour les remplacements d'ouvriers.
 
 ### 2026-12-23 — Claude A (relecture de la PR #11)
 - Câble `isolated` (plus relié au noyau) distinct de `slowed` (surcharge). Retirer un câble coupé coûte autant que le réparer.
