@@ -11,6 +11,7 @@ const SCHEMA: Dictionary = {
 		"robot": {"speed": TYPE_FLOAT, "cost": TYPE_FLOAT},
 	},
 	"prices": {JsonFile.ANY: TYPE_FLOAT},
+	"repair_share": TYPE_FLOAT,
 	"buildings": {JsonFile.ANY: {"kind": TYPE_STRING, "cost": TYPE_FLOAT}},
 }
 ## Bâtiments que le jeu propose toujours : ils doivent exister dans le fichier.
@@ -29,6 +30,8 @@ var operator_speeds: Dictionary[StringName, float] = {}
 var operator_costs: Dictionary[StringName, int] = {}
 var conveyor_units_per_tick: int
 var item_spacing: int
+## Part du prix d'un bâtiment à payer pour réparer son épave (0 à 1).
+var repair_share: float
 var errors: Array[String] = []
 
 
@@ -46,6 +49,9 @@ func _read(values: Dictionary) -> void:
 	# Sans cela, l'item suivant n'arrive pas pile au bout du convoyeur et le débit baisse.
 	if conveyor_units_per_tick < 1 or item_spacing < 1 or item_spacing % conveyor_units_per_tick != 0:
 		errors.append("conveyor.item_spacing doit être un multiple positif de units_per_tick")
+	repair_share = values["repair_share"]
+	if repair_share < 0.0 or repair_share > 1.0:
+		errors.append("factory.json > repair_share doit être entre 0 et 1")
 	for operator: String in values["operators"]:
 		operator_speeds[StringName(operator)] = values["operators"][operator]["speed"]
 		operator_costs[StringName(operator)] = int(values["operators"][operator]["cost"])

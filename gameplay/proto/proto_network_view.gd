@@ -168,7 +168,7 @@ func _draw_pulses() -> void:
 	var index: int = 0
 	if enabled:
 		for link: NetworkLink in _network.links.values():
-			if link.state == NetworkLink.CUT or not _network.is_online(link.from):
+			if link.state in [NetworkLink.CUT, NetworkLink.ISOLATED]:
 				continue
 			var start: Vector3 = _get_end(link.from)
 			var end: Vector3 = _get_end(link.to)

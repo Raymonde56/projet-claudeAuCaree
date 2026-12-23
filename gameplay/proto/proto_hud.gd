@@ -46,6 +46,7 @@ var _bar_fill: StyleBoxFlat = StyleBoxFlat.new()
 var _hint: Label
 var _message: Label
 var _energy_label: Label
+var _blackout_label: Label
 var _message_left: float = 0.0
 var _buttons: Dictionary[StringName, Button] = {}
 
@@ -58,6 +59,8 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	var top: VBoxContainer = _add_panel(root, Control.PRESET_TOP_LEFT)
 	_status = _add_label(top)
 	_energy_label = _add_label(top)
+	_blackout_label = _add_label(top)
+	_blackout_label.add_theme_color_override("font_color", WARM_COLOR)
 	_mistrust_label = _add_label(top)
 	_mistrust_bar = ProgressBar.new()
 	_mistrust_bar.custom_minimum_size = Vector2(380, 12)
@@ -86,11 +89,12 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	_hint = _add_label(bottom)
 	var help: Label = _add_label(bottom)
 	help.modulate.a = 0.75
-	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom   %s : vue réseau   %s : régler un bloc   %s : appeler un saboteur" % [
+	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom   %s : vue réseau   %s : régler un bloc   \nPour essayer : %s : couper un câble   %s : détruire une machine   %s : coupure de quartier" % [
 			get_key(&"build_rotate"), get_key(&"toggle_operator"), get_key(&"toggle_pause"), get_key(&"cycle_speed"),
 			get_key(&"camera_forward"), get_key(&"camera_left"), get_key(&"camera_back"), get_key(&"camera_right"),
 			get_key(&"camera_rotate_left"), get_key(&"camera_rotate_right"),
-			get_key(&"toggle_network_view"), get_key(&"adjust_building"), get_key(&"debug_saboteur")]
+			get_key(&"toggle_network_view"), get_key(&"adjust_building"), get_key(&"debug_saboteur"),
+			get_key(&"debug_destroyer"), get_key(&"debug_blackout")]
 
 
 func _process(delta: float) -> void:
@@ -125,6 +129,21 @@ func show_energy(network: NetworkSystem) -> void:
 	if overloaded:
 		_energy_label.text += "   Surcharge : le réseau tourne à %d %%" % roundi(network.get_energy_ratio() * 100.0)
 	_energy_label.add_theme_color_override("font_color", WARM_COLOR if overloaded else TEXT_COLOR)
+
+
+func show_blackout(blackout: BlackoutSystem) -> void:
+	_blackout_label.visible = blackout.district != null
+	if blackout.district == null:
+		return
+	var seconds: int = ceili(blackout.time_left)
+	var place: String = blackout.district.display_name
+	if blackout.phase == BlackoutSystem.Phase.WARNING:
+		_blackout_label.text = "%s : coupure de courant dans %d s." % [place, seconds]
+		_blackout_label.text += " Le générateur tiendra." if blackout.has_backup(blackout.district) else " Un générateur dans ce quartier l'éviterait."
+	elif blackout.is_dark:
+		_blackout_label.text = "%s : plus de courant, retour dans %d s" % [place, seconds]
+	else:
+		_blackout_label.text = "%s : coupure en cours, le générateur tient (%d s)" % [place, seconds]
 
 
 func show_tool(selected: StringName) -> void:

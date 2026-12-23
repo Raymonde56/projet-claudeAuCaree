@@ -46,10 +46,12 @@ var _robot_energy: int
 var _links_by_building: Dictionary[int, Array] = {}
 # Bâtiments reliés au noyau -> nombre de câbles qui les en séparent.
 var _online: Dictionary[int, int] = {}
-# La même chose si aucun câble n'était coupé : c'est la zone que le réseau garde au ralenti.
+# La même chose sans câble coupé ni quartier éteint : c'est la zone que le réseau garde au ralenti.
 var _planned: Dictionary[int, int] = {}
 # Bâtiments qui ont déjà été reliés au noyau (ensemble).
 var _was_online: Dictionary[int, bool] = {}
+# Quartier privé de courant (vide : aucun).
+var _dark_area: Rect2i = Rect2i()
 var _next_id: int = 1
 var _changed: bool = true
 
@@ -67,6 +69,7 @@ func _init(factory: FactorySystem, path: String = DEFAULT_PATH) -> void:
 	factory.building_dropped.connect(_on_building_dropped)
 	factory.worker_replaced.connect(_mark_changed)
 	factory.worker_rehired.connect(_mark_changed)
+	factory.building_condition_changed.connect(_mark_changed)
 	for building: Building in factory.buildings.values():
 		_on_building_added(building)
 
@@ -147,6 +150,17 @@ func find_link(from: Building, to: Building) -> NetworkLink:
 		if link.get_other(from) == to:
 			return link
 	return null
+
+
+## Prive de courant les bâtiments de cette partie de la zone, sauf le noyau. Un rectangle vide rétablit tout.
+func set_dark_area(area: Rect2i) -> void:
+	if _dark_area != area:
+		_dark_area = area
+		_mark_changed()
+
+
+func is_dark(building: Building) -> bool:
+	return building.type.id != CORE and _dark_area.has_point(building.cell)
 
 
 # --- Câblage ---
@@ -266,8 +280,8 @@ func _find_online() -> void:
 		_was_online[id] = true
 
 
-# Parcourt le réseau depuis le noyau, câble par câble.
-func _explore(through_cuts: bool) -> Dictionary[int, int]:
+# Parcourt le réseau depuis le noyau, câble par câble. « Tel que prévu » ignore les coupures.
+func _explore(as_planned: bool) -> Dictionary[int, int]:
 	var distances: Dictionary[int, int] = {}
 	var pending: Array[Building] = []
 	for building: Building in _factory.buildings.values():
@@ -280,7 +294,8 @@ func _explore(through_cuts: bool) -> Dictionary[int, int]:
 		next += 1
 		for link: NetworkLink in get_links(building):
 			var other: Building = link.get_other(building)
-			if (through_cuts or link.state != NetworkLink.CUT) and not distances.has(other.id):
+			var connected: bool = as_planned or (link.state != NetworkLink.CUT and not is_dark(other))
+			if connected and not distances.has(other.id):
 				distances[other.id] = distances[building.id] + 1
 				pending.append(other)
 	return distances
@@ -291,6 +306,8 @@ func _measure_energy() -> void:
 	var used: int = 0
 	for id: int in _online:
 		var building: Building = _factory.buildings[id]
+		if building.is_broken():
+			continue
 		var energy: int = _rules[building.type.id].energy
 		if building.is_machine() and building.operator == Building.ROBOT:
 			energy -= _robot_energy
@@ -307,7 +324,7 @@ func _apply_states() -> void:
 	for link: NetworkLink in links.values():
 		if link.state != NetworkLink.CUT:
 			var state: StringName = NetworkLink.ACTIVE if ratio >= 1.0 else NetworkLink.SLOWED
-			_set_link_state(link, state if is_online(link.from) else NetworkLink.ISOLATED)
+			_set_link_state(link, state if is_online(link.from) and is_online(link.to) else NetworkLink.ISOLATED)
 	for building: Building in _factory.buildings.values():
 		if is_node(building.type.id):
 			_factory.set_network_speed(building, _get_speed(building, ratio))

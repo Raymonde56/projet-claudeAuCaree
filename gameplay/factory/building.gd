@@ -9,6 +9,8 @@ const IDLE: StringName = &"idle"
 const RUNNING: StringName = &"running"
 const SLOWED: StringName = &"slowed"
 const UNLINKED: StringName = &"unlinked"
+## Épave laissée par un saboteur (machine ou générateur) : elle ne fait plus rien avant d'être réparée.
+const BROKEN: StringName = &"broken"
 ## États d'une porte : elle laisse passer tout droit, ne prend plus rien, ou dévie vers sa droite.
 const OPEN: StringName = &"open"
 const CLOSED: StringName = &"closed"
@@ -52,6 +54,10 @@ func get_exit_direction() -> Vector2i:
 
 func get_side_direction() -> Vector2i:
 	return DIRECTIONS[(rotation_steps + 1) % DIRECTIONS.size()]
+
+
+func is_broken() -> bool:
+	return state == BROKEN
 
 
 func is_machine() -> bool:

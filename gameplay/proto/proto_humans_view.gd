@@ -5,6 +5,7 @@ const BODY_COLOR: Color = Color(0.24, 0.2, 0.18)
 const MARKER_COLORS: Dictionary[StringName, Color] = {
 	&"approaching": Color(0.9, 0.58, 0.2),
 	&"cutting": Color(0.8, 0.22, 0.16),
+	&"breaking": Color(0.8, 0.22, 0.16),
 	&"fleeing": Color(0.75, 0.76, 0.74),
 }
 const LIGHT_COLOR: Color = Color(0.98, 0.9, 0.68, 0.22)
@@ -48,7 +49,7 @@ func _on_state_changed(id: int, state: StringName) -> void:
 		add_child(_figures[id])
 	var marker: MeshInstance3D = _figures[id].get_node("Marker")
 	(marker.material_override as StandardMaterial3D).albedo_color = MARKER_COLORS[state]
-	(_figures[id].get_node("Body") as Node3D).scale.y = CROUCH if state == Saboteur.CUTTING else 1.0
+	(_figures[id].get_node("Body") as Node3D).scale.y = CROUCH if state in [Saboteur.CUTTING, Saboteur.BREAKING] else 1.0
 
 
 func _on_building_removed(id: int, _cause: StringName) -> void:

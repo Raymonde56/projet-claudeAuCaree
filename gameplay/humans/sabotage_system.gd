@@ -1,6 +1,7 @@
 class_name SabotageSystem
 extends SimulationSystem
-## Saboteurs : quand la méfiance monte, des habitants entrent dans la zone pour couper des câbles.
+## Saboteurs : quand la méfiance monte, des habitants entrent dans la zone pour couper des câbles,
+## puis pour détruire des machines.
 ##
 ## Un projecteur relié au noyau fait fuir ceux qu'il éclaire, mais ils racontent ce qu'ils ont vu.
 
@@ -14,9 +15,14 @@ const SCHEMA: Dictionary = {
 	"walk_cells_per_second": TYPE_FLOAT,
 	"flee_cells_per_second": TYPE_FLOAT,
 	"cut_seconds": TYPE_FLOAT,
+	"break_mistrust": TYPE_FLOAT,
+	"break_share": TYPE_FLOAT,
+	"break_seconds": TYPE_FLOAT,
+	"breakable": {JsonFile.ANY: TYPE_STRING},
 	"light_range": TYPE_FLOAT,
 }
-const ACTION: StringName = &"sabotage"
+const CUT_ACTION: StringName = &"sabotage"
+const BREAK_ACTION: StringName = &"destruction"
 const FLOODLIGHT: StringName = &"floodlight"
 ## Un saboteur contourne les bâtiments, et ne les enjambe que s'il est cerné.
 const BUILDING_WEIGHT: float = 30.0
@@ -43,6 +49,11 @@ var _fastest_interval: float
 var _walk_speed: float
 var _flee_speed: float
 var _cut_seconds: float
+# À partir de cette méfiance, une part des saboteurs vise une machine.
+var _break_mistrust: float
+var _break_share: float
+var _break_seconds: float
+var _breakable: Array[StringName] = []
 # Avancement vers la prochaine arrivée, de 0 à 1.
 var _progress: float = 0.0
 var _next_id: int = 1
@@ -58,6 +69,8 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 	if not errors.is_empty():
 		return
 	_read(values)
+	if not errors.is_empty():
+		return
 	_build_grid()
 	factory.building_added.connect(_on_building_added)
 	factory.building_dropped.connect(_on_building_dropped)
@@ -75,17 +88,16 @@ func step(_tick: int, tick_duration: float) -> void:
 		_act(saboteur, tick_duration)
 
 
-## Fait entrer un saboteur par le bord de la zone. Renvoie null s'il n'a aucun câble à couper.
-func send_saboteur() -> Saboteur:
-	var target: NetworkLink = _choose_target()
-	if target == null:
-		return null
+## Fait entrer un saboteur par le bord de la zone. Il vise une machine si demandé et s'il en reste
+## une debout, sinon un câble. Renvoie null s'il n'a rien à saboter.
+func send_saboteur(wants_machine: bool = false) -> Saboteur:
 	var saboteur: Saboteur = Saboteur.new(_next_id, _choose_entry())
+	if not _choose_target(saboteur, wants_machine):
+		return null
 	_next_id += 1
-	saboteur.target = target
-	saboteur.path = _find_path(saboteur, _get_cut_cell(target))
 	saboteurs.append(saboteur)
-	Events.human_action_started.emit(ACTION, Vector2i(saboteur.position))
+	var action: StringName = CUT_ACTION if saboteur.building == null else BREAK_ACTION
+	Events.human_action_started.emit(action, Vector2i(saboteur.position))
 	Events.human_state_changed.emit(saboteur.id, saboteur.state)
 	return saboteur
 
@@ -118,7 +130,7 @@ func _plan_wave(tick_duration: float) -> void:
 		return
 	_progress = 0.0
 	for i: int in size:
-		send_saboteur()
+		send_saboteur(_mistrust.value >= _break_mistrust and _random.randf() < _break_share)
 
 
 func _get_interval() -> float:
@@ -126,8 +138,26 @@ func _get_interval() -> float:
 	return remap(_mistrust.value, first_threshold, MistrustSystem.MAXIMUM, _slowest_interval, _fastest_interval)
 
 
+func _choose_target(saboteur: Saboteur, wants_machine: bool) -> bool:
+	saboteur.building = _choose_building() if wants_machine else null
+	saboteur.link = _choose_link() if saboteur.building == null else null
+	if not _has_target(saboteur):
+		return false
+	saboteur.path = _find_path(saboteur, _get_free_cell_near(_get_target_point(saboteur)))
+	return true
+
+
+# Machine debout, prise au hasard parmi celles que personne d'autre ne vise.
+func _choose_building() -> Building:
+	var choices: Array[Building] = []
+	for building: Building in _factory.buildings.values():
+		if building.type.id in _breakable and not building.is_broken() and not _is_targeted(building):
+			choices.append(building)
+	return null if choices.is_empty() else choices[_random.randi_range(0, choices.size() - 1)]
+
+
 # Câble intact, pris au hasard parmi ceux que personne d'autre ne vise.
-func _choose_target() -> NetworkLink:
+func _choose_link() -> NetworkLink:
 	var choices: Array[NetworkLink] = []
 	for link: NetworkLink in _network.links.values():
 		if link.state != NetworkLink.CUT and not _is_targeted(link):
@@ -135,8 +165,8 @@ func _choose_target() -> NetworkLink:
 	return null if choices.is_empty() else choices[_random.randi_range(0, choices.size() - 1)]
 
 
-func _is_targeted(link: NetworkLink) -> bool:
-	return saboteurs.any(func(other: Saboteur) -> bool: return other.target == link)
+func _is_targeted(target: RefCounted) -> bool:
+	return saboteurs.any(func(other: Saboteur) -> bool: return other.link == target or other.building == target)
 
 
 func _choose_entry() -> Vector2i:
@@ -159,40 +189,47 @@ func _act(saboteur: Saboteur, tick_duration: float) -> void:
 	if is_lit(saboteur.position):
 		_flee(saboteur)
 		saboteur_spotted.emit()
-	elif not _is_cuttable(saboteur.target):
+	elif not _has_target(saboteur):
 		_change_target(saboteur)
-	elif saboteur.state == Saboteur.CUTTING:
-		_cut(saboteur, tick_duration)
+	elif saboteur.state != Saboteur.APPROACHING:
+		_sabotage(saboteur, tick_duration)
 	elif saboteur.walk(_walk_speed * tick_duration):
-		saboteur.cut_left = _cut_seconds
-		_set_state(saboteur, Saboteur.CUTTING)
+		var cuts: bool = saboteur.building == null
+		saboteur.work_left = _cut_seconds if cuts else _break_seconds
+		_set_state(saboteur, Saboteur.CUTTING if cuts else Saboteur.BREAKING)
 
 
-func _cut(saboteur: Saboteur, tick_duration: float) -> void:
-	saboteur.cut_left -= tick_duration
-	if saboteur.cut_left <= 0.0:
-		_network.cut_link(saboteur.target.id)
-		_flee(saboteur)
-
-
-# Le joueur a retiré le câble visé, ou il est déjà coupé.
-func _change_target(saboteur: Saboteur) -> void:
-	saboteur.target = _choose_target()
-	if saboteur.target == null:
-		_flee(saboteur)
+func _sabotage(saboteur: Saboteur, tick_duration: float) -> void:
+	saboteur.work_left -= tick_duration
+	if saboteur.work_left > 0.0:
 		return
-	saboteur.path = _find_path(saboteur, _get_cut_cell(saboteur.target))
-	_set_state(saboteur, Saboteur.APPROACHING)
+	if saboteur.building != null:
+		_factory.break_building(saboteur.building.id)
+	else:
+		_network.cut_link(saboteur.link.id)
+	_flee(saboteur)
+
+
+# Le joueur a retiré ce qu'il visait, ou quelqu'un l'a déjà saboté.
+func _change_target(saboteur: Saboteur) -> void:
+	if _choose_target(saboteur, saboteur.building != null):
+		_set_state(saboteur, Saboteur.APPROACHING)
+	else:
+		_flee(saboteur)
 
 
 func _flee(saboteur: Saboteur) -> void:
-	saboteur.target = null
+	saboteur.link = null
+	saboteur.building = null
 	saboteur.path = _find_path(saboteur, _get_nearest(_border, saboteur.position))
 	_set_state(saboteur, Saboteur.FLEEING)
 
 
-func _is_cuttable(link: NetworkLink) -> bool:
-	return _network.links.has(link.id) and link.state != NetworkLink.CUT
+func _has_target(saboteur: Saboteur) -> bool:
+	if saboteur.building != null:
+		return _factory.buildings.has(saboteur.building.id) and not saboteur.building.is_broken()
+	var link: NetworkLink = saboteur.link
+	return link != null and _network.links.has(link.id) and link.state != NetworkLink.CUT
 
 
 func _set_state(saboteur: Saboteur, state: StringName) -> void:
@@ -203,17 +240,22 @@ func _set_state(saboteur: Saboteur, state: StringName) -> void:
 
 # --- Trajets ---
 
-# Cellule libre la plus proche du milieu du câble.
-func _get_cut_cell(link: NetworkLink) -> Vector2i:
-	var middle: Vector2 = Vector2(link.from.cell + link.to.cell) / 2.0
-	var center: Vector2i = Vector2i(middle.round())
+# Machine visée, ou milieu du câble visé.
+func _get_target_point(saboteur: Saboteur) -> Vector2:
+	if saboteur.building != null:
+		return Vector2(saboteur.building.cell)
+	return Vector2(saboteur.link.from.cell + saboteur.link.to.cell) / 2.0
+
+
+func _get_free_cell_near(point: Vector2) -> Vector2i:
+	var center: Vector2i = Vector2i(point.round())
 	var free: Array[Vector2i] = []
 	for y: int in range(-1, 2):
 		for x: int in range(-1, 2):
 			var cell: Vector2i = center + Vector2i(x, y)
 			if _factory.zone.contains(cell) and _factory.get_building_at(cell) == null:
 				free.append(cell)
-	return center if free.is_empty() else _get_nearest(free, middle)
+	return center if free.is_empty() else _get_nearest(free, point)
 
 
 func _get_nearest(cells: Array[Vector2i], point: Vector2) -> Vector2i:
@@ -271,3 +313,11 @@ func _read(values: Dictionary) -> void:
 	_flee_speed = values["flee_cells_per_second"]
 	_cut_seconds = values["cut_seconds"]
 	light_range = values["light_range"]
+	_break_mistrust = values["break_mistrust"]
+	_break_share = values["break_share"]
+	_break_seconds = values["break_seconds"]
+	for type_id: String in values["breakable"]:
+		var type: BuildingType = _factory.catalog.types.get(StringName(type_id))
+		if type == null or not type.kind in [BuildingType.Kind.MACHINE, BuildingType.Kind.NETWORK]:
+			errors.append("sabotage.json > breakable : « %s » n'est pas une machine" % type_id)
+		_breakable.append(StringName(type_id))

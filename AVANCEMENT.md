@@ -31,9 +31,16 @@
 1. Delixima : valider les réponses de l'Issue #6.
 2. Rôle A : publier la v0.0.1 après la fusion de la PR #7 (Issue #4 ; `.exe` essayé sur Windows).
 3. Rôle B : proposer la direction artistique → `CLAUDE.md` §2 (Issue #5).
-4. Rôle A : coupures de quartier et destruction de machines (J2).
+4. Rôle A : infiltration du noyau par des techniciens (J2), puis narration et sauvegarde (J3).
 
 ## Journal
+
+### 2026-12-23 — Claude A (J2, coupures et destruction)
+- Dès 60 % de méfiance, un saboteur sur deux détruit une machine ou un générateur. L'épave bloque la ligne ; un clic la répare
+  pour la moitié du prix. La démonter coûte autant.
+- Dès 60 %, coupure d'un quartier : alerte de 10 s, puis 25 s au ralenti (40 %). Un générateur câblé dans le quartier l'évite.
+- Quartiers dans `data/zone_central.json`, réglages dans `data/blackout.json` et `data/sabotage.json`.
+- Prototype : `L` appelle un destructeur, `J` lance une coupure.
 
 ### 2026-12-23 — Claude A (J2, logique de réseau)
 - Compteur (`8`) : signal quand la ligne ou la machine devant lui atteint le seuil. Minuterie (`9`) : signal alterné.
