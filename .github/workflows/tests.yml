@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - name: Installer Godot
         run: |
           curl -sSLO "https://github.com/godotengine/godot/releases/download/4.8-stable/$GODOT_ZIP"

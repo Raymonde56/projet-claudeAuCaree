@@ -1,0 +1,193 @@
+class_name MachinesView
+extends Node3D
+## Dessine le sol, les gisements et tous les bâtiments sauf les convoyeurs. Lit la simulation, sans la modifier.
+## Une cellule de la grille mesure 1 mètre.
+
+const VALID_COLOR: Color = Color(0.85, 0.92, 0.86, 0.55)
+const INVALID_COLOR: Color = Color(0.72, 0.25, 0.18, 0.55)
+const ARROW_SIZE: Vector3 = Vector3(0.3, 0.2, 0.02)
+const ARROW_PLACE: Vector3 = Vector3(0.62, 0.3, 0.0)
+## Emprise à partir de laquelle une porte est tenue par l'IA.
+const HELD: float = 0.5
+## Sol visible autour de la zone, en cellules.
+const GROUND_BORDER: float = 60.0
+
+## Emprise de l'IA, partagée avec la vue des convoyeurs.
+var control_map: ControlMap
+
+var _factory: FactorySystem
+var _network: NetworkSystem
+var _models: Dictionary[int, MachineModel] = {}
+var _material: ShaderMaterial
+var _control_changed: bool = true
+var _last_time: float = 0.0
+var _clock: float = 0.0
+var _preview: Node3D
+var _preview_type: StringName
+var _preview_material: StandardMaterial3D = StandardMaterial3D.new()
+
+
+func setup(factory: FactorySystem, network: NetworkSystem) -> void:
+	_factory = factory
+	_network = network
+	control_map = ControlMap.new(factory.zone.size)
+	_material = FactoryMaterials.make_object_material()
+	control_map.apply_to(_material)
+	_preview_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_build_ground()
+	_build_deposits()
+	Events.building_placed.connect(_on_building_placed)
+	Events.building_removed.connect(_on_building_removed)
+	Events.building_rotated.connect(_on_building_rotated)
+	Events.operator_changed.connect(func(id: int, _operator: StringName) -> void: _show_operator(id))
+	Events.network_link_added.connect(func(_id: int, _from: int, _to: int) -> void: _control_changed = true)
+	Events.network_link_removed.connect(func(_id: int) -> void: _control_changed = true)
+	Events.network_link_changed.connect(func(_id: int, _state: StringName) -> void: _control_changed = true)
+	for id: int in _factory.buildings:
+		_add_model(id)
+
+
+## À appeler à chaque image, après la simulation. `game_time` : secondes de jeu. `delta` : secondes réelles.
+func refresh(game_time: float, delta: float) -> void:
+	_network.update_network()
+	if _control_changed:
+		_control_changed = false
+		control_map.update_targets(_factory, _network)
+	control_map.advance(delta)
+	var game_delta: float = maxf(game_time - _last_time, 0.0)
+	_last_time = game_time
+	_clock += delta
+	for id: int in _models:
+		var building: Building = _factory.buildings[id]
+		var operator_speed: float = _factory.catalog.operator_speeds.get(building.operator, 1.0)
+		var control: float = control_map.get_value(building.cell)
+		# Une porte n'a pas de câble : elle suit le terrain où elle est posée.
+		var held: bool = control > HELD if building.is_gate() else _network.is_cabled(building)
+		var look: MachineLook = MachineLook.read(building, held and _network.is_core_enabled(), operator_speed, _clock)
+		_models[id].show_look(look, game_delta, delta, control)
+
+
+## Intensité des lampes d'un bâtiment, de 0 (éteintes) à 1, en plus de son état. Pour les effets de coupure.
+func set_lamp_level(id: int, level: float) -> void:
+	if _models.has(id):
+		_models[id].lamp_level = clampf(level, 0.0, 1.0)
+
+
+func show_preview(type_id: StringName, cell: Vector2i, rotation_steps: int, valid: bool) -> void:
+	if _preview == null or _preview_type != type_id:
+		hide_preview()
+		_preview = _make_preview(type_id)
+		_preview_type = type_id
+		add_child(_preview)
+	_preview_material.albedo_color = VALID_COLOR if valid else INVALID_COLOR
+	_preview.position = _to_world(cell)
+	_preview.rotation.y = _get_angle(rotation_steps)
+
+
+func hide_preview() -> void:
+	if _preview != null:
+		_preview.queue_free()
+		_preview = null
+
+
+func _on_building_placed(id: int, _type: StringName, _cell: Vector2i, _steps: int) -> void:
+	_control_changed = true
+	_add_model(id)
+
+
+func _on_building_removed(id: int, _cause: StringName) -> void:
+	_control_changed = true
+	if _models.has(id):
+		_models[id].queue_free()
+		_models.erase(id)
+
+
+func _on_building_rotated(id: int, steps: int) -> void:
+	if _models.has(id):
+		_models[id].rotation.y = _get_angle(steps)
+
+
+func _add_model(id: int) -> void:
+	var building: Building = _factory.buildings[id]
+	# Un convoyeur est dessiné par ConveyorsView ; une porte ajoute son portique au tapis.
+	if not ModelLibrary.has_model(building.type.id):
+		return
+	var model: MachineModel = MachineModel.new(building.type.id, _material)
+	model.position = _to_world(building.cell)
+	model.rotation.y = _get_angle(building.rotation_steps)
+	add_child(model)
+	_models[id] = model
+	_show_operator(id)
+
+
+func _show_operator(id: int) -> void:
+	var building: Building = _factory.buildings[id]
+	if building.is_machine() and _models.has(id):
+		_models[id].show_operator(building.operator, _material)
+
+
+func _make_preview(type_id: StringName) -> Node3D:
+	var root: Node3D = Node3D.new()
+	if ModelLibrary.has_model(type_id):
+		root.add_child(ModelLibrary.instantiate(type_id))
+	if type_id in [&"conveyor", &"gate"]:
+		var belt: MeshInstance3D = MeshInstance3D.new()
+		belt.mesh = ConveyorMesh.build(0, null, null)
+		root.add_child(belt)
+	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"counter"]:
+		root.add_child(_make_arrow())
+	for mesh: Node in root.find_children("*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).material_override = _preview_material
+		(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return root
+
+
+# Pointe vers la sortie, le temps de choisir l'orientation.
+func _make_arrow() -> MeshInstance3D:
+	var prism: PrismMesh = PrismMesh.new()
+	prism.size = ARROW_SIZE
+	var arrow: MeshInstance3D = MeshInstance3D.new()
+	arrow.mesh = prism
+	arrow.position = ARROW_PLACE
+	arrow.rotation = Vector3(-PI / 2.0, -PI / 2.0, 0.0)
+	return arrow
+
+
+func _build_ground() -> void:
+	var material: ShaderMaterial = FactoryMaterials.make_ground_material()
+	control_map.apply_to(material)
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(_factory.zone.size) + Vector2.ONE * GROUND_BORDER * 2.0
+	var ground: MeshInstance3D = MeshInstance3D.new()
+	ground.mesh = plane
+	ground.material_override = material
+	var center: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE) / 2.0
+	ground.position = Vector3(center.x, 0.0, center.y)
+	add_child(ground)
+
+
+func _build_deposits() -> void:
+	var rocks: MultiMesh = MultiMesh.new()
+	rocks.transform_format = MultiMesh.TRANSFORM_3D
+	rocks.mesh = ModelLibrary.get_mesh(&"deposit")
+	rocks.instance_count = _factory.zone.deposits.size()
+	var index: int = 0
+	for cell: Vector2i in _factory.zone.deposits:
+		# Quart de tour tiré de la cellule : le même modèle ne se répète pas à l'œil.
+		var turn: Basis = Basis(Vector3.UP, _get_angle(posmod(cell.x * 3 + cell.y * 5, 4)))
+		rocks.set_instance_transform(index, Transform3D(turn, _to_world(cell)))
+		index += 1
+	var material: ShaderMaterial = FactoryMaterials.make_tiled_material()
+	control_map.apply_to(material)
+	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	instance.multimesh = rocks
+	instance.material_override = material
+	add_child(instance)
+
+
+func _to_world(cell: Vector2i) -> Vector3:
+	return Vector3(cell.x, 0.0, cell.y)
+
+
+func _get_angle(rotation_steps: int) -> float:
+	return -rotation_steps * PI / 2.0

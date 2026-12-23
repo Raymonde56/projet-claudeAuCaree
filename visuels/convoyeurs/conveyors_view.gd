@@ -3,14 +3,12 @@ extends Node3D
 ## Dessine tous les convoyeurs et leurs items, sans un nœud par objet.
 ##
 ## Les positions ne sont relues qu'à chaque tick ; entre deux ticks, seuls deux réglages de shader changent.
-## Prototype gris : formes et couleurs provisoires, en attendant la direction artistique.
+## Les matières viennent de FactoryMaterials, l'emprise de l'IA de ControlMap.
 
 const BELT_SHADER: Shader = preload("res://visuels/convoyeurs/conveyor_belt.gdshader")
 const ITEM_SHADER: Shader = preload("res://visuels/convoyeurs/conveyor_item.gdshader")
-const FRAME_COLOR: Color = Color(0.21, 0.22, 0.23)
-const METAL_COLOR: Color = Color(0.5, 0.52, 0.54)
-const PLATE_COLOR: Color = Color(0.88, 0.86, 0.8)
-const UNKNOWN_COLOR: Color = Color(0.7, 0.7, 0.7)
+## Côté du cube affiché pour une ressource qui n'a pas encore de modèle.
+const UNKNOWN_ITEM_SIZE: float = 0.2
 const TURNS: Array[int] = [-1, 0, 1]
 const VIEW_HEIGHT: float = 2.0
 const NEVER: int = -1
@@ -18,7 +16,8 @@ const NEVER: int = -1
 
 var _factory: FactorySystem
 var _area: AABB
-var _belt_material: ShaderMaterial = ShaderMaterial.new()
+var _control_map: ControlMap
+var _belt_material: ShaderMaterial
 var _item_materials: Array[ShaderMaterial] = []
 ## Virage -> lot de convoyeurs.
 var _belt_batches: Dictionary[int, InstanceBatch] = {}
@@ -32,13 +31,13 @@ var _belts_changed: bool = false
 var _last_tick: int = NEVER
 
 
-func setup(factory: FactorySystem) -> void:
+## Sans `control_map`, tout reste usé.
+func setup(factory: FactorySystem, control_map: ControlMap = null) -> void:
 	_factory = factory
 	_area = AABB(Vector3(-1.0, 0.0, -1.0), Vector3(factory.zone.size.x + 1.0, VIEW_HEIGHT, factory.zone.size.y + 1.0))
-	_belt_material.shader = BELT_SHADER
-	var frame_material: StandardMaterial3D = StandardMaterial3D.new()
-	frame_material.albedo_color = FRAME_COLOR
-	frame_material.roughness = 0.85
+	_control_map = control_map
+	_belt_material = _connect_control(FactoryMaterials.make(BELT_SHADER))
+	var frame_material: ShaderMaterial = _connect_control(FactoryMaterials.make_tiled_material())
 	for turn: int in TURNS:
 		_belt_batches[turn] = _add_batch(ConveyorMesh.build(turn, _belt_material, frame_material))
 	Events.building_placed.connect(func(_id: int, _type: StringName, _cell: Vector2i, _steps: int) -> void: _layout_changed = true)
@@ -185,7 +184,7 @@ func _get_phase(tick: int, interpolation: float) -> float:
 	return fposmod((tick - 1 + interpolation) * speed, 1.0)
 
 
-# --- Modèles gris ---
+# --- Modèles ---
 
 func _get_item_batch(item: StringName) -> InstanceBatch:
 	if not _item_batches.has(item):
@@ -193,36 +192,29 @@ func _get_item_batch(item: StringName) -> InstanceBatch:
 	return _item_batches[item]
 
 
-func _make_item_mesh(item: StringName) -> Mesh:
-	match item:
-		&"metal":
-			var lump: SphereMesh = SphereMesh.new()
-			lump.radius = 0.13
-			lump.height = 0.2
-			lump.radial_segments = 6
-			lump.rings = 2
-			return _finish_item(lump, 0.1, METAL_COLOR)
-		&"plate":
-			return _finish_item(_make_box(Vector3(0.28, 0.05, 0.22)), 0.025, PLATE_COLOR)
-	return _finish_item(_make_box(Vector3(0.2, 0.2, 0.2)), 0.1, UNKNOWN_COLOR)
-
-
-func _make_box(size: Vector3) -> BoxMesh:
-	var box: BoxMesh = BoxMesh.new()
-	box.size = size
-	return box
-
-
 # Pose le modèle sur le tapis : son origine reste au sol, sur le tracé.
-func _finish_item(source: PrimitiveMesh, half_height: float, color: Color) -> ArrayMesh:
-	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = ITEM_SHADER
-	material.set_shader_parameter("item_color", color)
+func _make_item_mesh(item: StringName) -> Mesh:
+	var source: Mesh
+	var lift: float = ConveyorMesh.HEIGHT
+	if ModelLibrary.has_model(item):
+		source = ModelLibrary.get_mesh(item)
+	else:
+		var box: BoxMesh = BoxMesh.new()
+		box.size = Vector3.ONE * UNKNOWN_ITEM_SIZE
+		source = box
+		lift += UNKNOWN_ITEM_SIZE / 2.0
+	var material: ShaderMaterial = _connect_control(FactoryMaterials.make(ITEM_SHADER))
 	_item_materials.append(material)
 	var builder: SurfaceTool = SurfaceTool.new()
-	builder.append_from(source, 0, Transform3D(Basis.IDENTITY, Vector3.UP * (ConveyorMesh.HEIGHT + half_height)))
+	builder.append_from(source, 0, Transform3D(Basis.IDENTITY, Vector3.UP * lift))
 	builder.set_material(material)
 	return builder.commit()
+
+
+func _connect_control(material: ShaderMaterial) -> ShaderMaterial:
+	if _control_map != null:
+		_control_map.apply_to(material)
+	return material
 
 
 func _add_batch(mesh: Mesh) -> InstanceBatch:
