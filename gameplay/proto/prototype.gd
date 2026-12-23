@@ -65,6 +65,7 @@ var _cable_start: Building = null
 @onready var _humans_view: Node3D = $HumansView
 @onready var _logic_view: Node3D = $LogicView
 @onready var _district_view: Node3D = $DistrictView
+@onready var _effects: ThreatEffects = $Effects
 @onready var _camera: Node3D = $CameraPivot
 @onready var _hud: CanvasLayer = $Hud
 @onready var _story_view: CanvasLayer = $StoryView
@@ -90,6 +91,8 @@ func _ready() -> void:
 		Events.objective_completed.connect(_on_objective_completed)
 	else:
 		_story_view.set_process(false)
+	_effects.lamp_level_changed.connect(_view.set_lamp_level)
+	_effects.setup(_factory, _network, _sabotage, _blackout)
 	_hud.tool_chosen.connect(_choose_tool)
 	var zone_end: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE)
 	_camera.setup(Vector3(zone_end.x, 0.0, zone_end.y) / 2.0, Rect2(Vector2.ZERO, zone_end))
@@ -109,15 +112,18 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	# Un menu ouvert arrête aussi les effets.
+	var shown_speed: float = _simulation.speed if SimulationRunner.running else 0.0
 	_view.refresh((_simulation.tick + _simulation.get_interpolation()) * _simulation.tick_duration, delta)
 	_conveyors.refresh(_simulation.tick, _simulation.get_interpolation())
-	_network_view.refresh(delta, _simulation.speed)
+	_network_view.refresh(delta, shown_speed)
 	_humans_view.refresh(_simulation.get_interpolation())
 	_logic_view.refresh()
 	_district_view.refresh()
 	_hud.show_locked(_factory.locked)
 	if _story != null:
 		_story_view.refresh()
+	_effects.refresh(delta, shown_speed)
 	_hud.show_energy(_network)
 	_hud.show_blackout(_blackout)
 	_hud.show_infiltration(_infiltration)

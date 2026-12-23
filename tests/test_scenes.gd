@@ -23,3 +23,14 @@ func _get_root_script(state: SceneState) -> GDScript:
 		if state.get_node_property_name(0, i) == &"script":
 			return state.get_node_property_value(0, i) as GDScript
 	return null
+
+
+# Une fusion peut donner le même numéro à deux ressources : un nœud reçoit alors le script d'un autre.
+func test_resource_ids_are_unique() -> void:
+	var pattern: RegEx = RegEx.create_from_string("\\[ext_resource[^\\n]* id=\"([^\"]+)\"\\]")
+	for path: String in GAME_SCENES:
+		var seen: Dictionary[String, bool] = {}
+		for found: RegExMatch in pattern.search_all(FileAccess.get_file_as_string(path)):
+			check(not seen.has(found.get_string(1)), "%s : numéro %s utilisé deux fois" % [path, found.get_string(1)])
+			seen[found.get_string(1)] = true
+		check(not seen.is_empty(), "%s ne contient aucune ressource" % path)

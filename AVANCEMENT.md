@@ -23,14 +23,14 @@
 | 2026-12-23 | Durée visée : 10 heures | Nathalie |
 | 2026-12-23 | Style : réaliste stylisé (à valider par Delixima, Issue #6) | Nathalie |
 | 2026-12-23 | L'IA s'exprime en texte seul (à valider par Delixima, Issue #6) | Nathalie |
+| 2026-12-23 | Vue réseau : un câble intact mais privé du noyau s'affiche en points gris immobiles | Delixima |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
 ## Prochaines étapes
 
-1. Delixima : valider les réponses de l'Issue #6.
-2. Rôle B : habiller les machines et les convoyeurs (Issue #27), vue réseau définitive (Issue #28).
-3. Rôle A : équilibrer le chapitre après des essais de vraies personnes, puis la zone suivante.
+1. Rôle B : interface définitive (écrans provisoires de `gameplay/proto/`), personnages animés.
+2. Rôle A : équilibrer le chapitre après des essais de vraies personnes, puis la zone suivante.
 
 ## Journal
 
@@ -56,6 +56,14 @@
 - La densité des repères suit l'énergie portée par le câble (`network.get_energy()`, paliers 1, 2, 4, 7), plus le nombre de bâtiments.
 - Le flux montre le courant : il remonte d'un générateur vers le noyau. Un câble qui ne porte rien reste un simple trait.
 
+### 2026-12-23 — Claude B (effets des menaces, Issues #30, #31, #32)
+- `visuels/effets/` : coups de masse, casse, épave et réparation ; câble coupé qui grésille ; quartier qui s'éteint lampe par lampe,
+  bâtiments compris, après des vacillements pendant l'alerte. Réglages dans `effects_feel.gd` et `effects_feel.tres`.
+- `ThreatEffects.lamp_level_changed(bâtiment, niveau)` pilote les lampes des modèles pendant une coupure.
+- Une seule couche de particules par matière pour toute l'usine. 1 921 bâtiments, 20 épaves, 50 câbles coupés : 0,04 ms par image ;
+  0,3 ms pendant qu'un quartier s'éteint (processeur, mesuré dans le cloud). Images par seconde à mesurer sur un vrai PC.
+- Fichiers du rôle A touchés : `gameplay/proto/` (nœud Effects, et le voile sombre sort de `proto_district_view.gd`).
+
 ### 2026-12-23 — Claude A (J2, infiltration)
 - Dès 60 % de méfiance, un technicien marche vers le noyau et le désactive en 12 s : toute l'usine tourne à 40 % pendant 20 s.
 - Un projecteur le ralentit de moitié. Un clic l'éconduit, pour 4 % de méfiance. `I` en appelle un (prototype).
@@ -65,7 +73,7 @@
 ### 2026-12-23 — Claude B (J1, vue réseau, Issue #28)
 - `visuels/reseau/` remplace `gameplay/proto/proto_network_view.gd` : câbles en cuivre, flux animés par shader, trois lots de dessin.
 - Vue réseau (`N`) : elle s'ouvre depuis le noyau, le décor passe en gris par un post-traitement, sans toucher aux matériaux.
-  Actif : chevrons. Ralenti : trait haché et blocs. Coupé : trait rompu et croix. Isolé : points gris immobiles (absent du §2, à valider).
+  Actif : chevrons. Ralenti : trait haché et blocs. Coupé : trait rompu et croix. Isolé : points gris immobiles.
 - Densité des repères : nombre de bâtiments servis par le câble (paliers 2, 4, 7). Vitesse : énergie disponible.
   L'énergie par bâtiment n'est pas lisible depuis les visuels : un accès dans `NetworkSystem` permettrait de compter l'énergie.
 - Fichiers du rôle A touchés : `gameplay/proto/` (scène, script, disque des projecteurs en gris dans la vue réseau).

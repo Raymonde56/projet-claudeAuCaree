@@ -51,7 +51,8 @@ vaut accord de Nathalie. Planche complète : `docs/direction-artistique/planche.
 | Braise | `#F0762B` | bouche des fonderies, rien d'autre |
 
 - **Vue réseau** : décor en gris sombre, seuls les câbles sont colorés. Toujours une forme en plus de la couleur :
-  actif `#A9D9B4` (chevrons serrés et rapides), ralenti `#DB912E` (trait haché, blocs lents), coupé `#D0492F` (trait rompu, croix).
+  actif `#A9D9B4` (chevrons serrés et rapides), ralenti `#DB912E` (trait haché, blocs lents), coupé `#D0492F` (trait rompu, croix),
+  isolé `#B9BDB8` (points immobiles : câble intact, mais privé du noyau).
 - **Matières** : béton taché, acier rouillé, tôle peinte écaillée, verre dépoli et fêlé, cuivre, caoutchouc nervuré.
   La rouille coule vers le bas, la poussière se dépose sur le dessus.
 - **Typographies** (licence OFL) : Barlow Condensed (titres, plaques), Atkinson Hyperlegible Next (interface),

@@ -10,9 +10,11 @@
 [ext_resource type="Script" path="res://gameplay/proto/proto_humans_view.gd" id="7"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_logic_view.gd" id="9"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_district_view.gd" id="10"]
+[ext_resource type="Script" path="res://visuels/effets/threat_effects.gd" id="11"]
+[ext_resource type="Resource" path="res://visuels/effets/effects_feel.tres" id="12"]
 
-[ext_resource type="Script" path="res://gameplay/proto/proto_story_view.gd" id="11"]
-[ext_resource type="Script" path="res://gameplay/proto/proto_menu.gd" id="12"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_story_view.gd" id="story_view"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_menu.gd" id="menu"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
 sky_top_color = Color(0.725, 0.741, 0.722, 1)
@@ -75,6 +77,10 @@ script = ExtResource("9")
 [node name="DistrictView" type="Node3D" parent="."]
 script = ExtResource("10")
 
+[node name="Effects" type="Node3D" parent="."]
+script = ExtResource("11")
+feel = ExtResource("12")
+
 [node name="CameraPivot" type="Node3D" parent="."]
 script = ExtResource("2")
 feel = ExtResource("5")
@@ -86,8 +92,8 @@ fov = 45.0
 script = ExtResource("4")
 
 [node name="StoryView" type="CanvasLayer" parent="."]
-script = ExtResource("11")
+script = ExtResource("story_view")
 
 [node name="Menu" type="CanvasLayer" parent="."]
 layer = 10
-script = ExtResource("12")
+script = ExtResource("menu")
