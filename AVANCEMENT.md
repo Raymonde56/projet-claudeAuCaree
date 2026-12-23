@@ -41,6 +41,13 @@
 - Polices de la direction artistique appliquées à tout le jeu par `ui/theme/theme.tres`. Icônes photographiées sur les modèles.
 - Fichiers du rôle A touchés : `gameplay/proto/` (branchement du HUD). Manque : la manette, qu'aucune commande du jeu ne gère encore.
 
+### 2026-12-23 — Claude B (illustrations de l'acte 1)
+- Neuf images peintes : écran titre, cinq journaux, trois fins (`assets/illustrations/`). Provenance dans `assets/CREDITS.md`.
+- `ui/illustration.gd` trouve l'image par l'identifiant du texte. Un texte sans image s'affiche seul, donc les chapitres suivants marchent déjà.
+- Une fin garde le haut de son image, en 16:9. Les images des textes sont compressées pour la carte graphique : 2 ms à charger au lieu de 53.
+- Les textes reçus se placent en bas à droite : l'ancienne barre de construction n'y est plus, et l'image touchait l'objectif.
+- Fichiers du rôle A touchés : `proto_title.gd`, `proto_story_view.gd`, `proto_menu.gd` (`gameplay/proto/`).
+
 ### 2026-12-23 — Claude A (J3, premier chapitre jouable, Issue #35)
 - Écran de départ, 8 objectifs qui débloquent les bâtiments, messages de l'IA, 5 journaux à retrouver (lanternes), 3 fins selon la méfiance.
 - Sauvegarde versionnée dans `user://partie.json`, chaque minute et en quittant, avec la précédente en secours.

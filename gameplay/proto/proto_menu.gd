@@ -62,6 +62,7 @@ func open_memory() -> void:
 
 func open_ending(ending: StoryEntry) -> void:
 	var box: VBoxContainer = _open(ProtoUi.AI_SIGNAL, END_WIDTH)
+	Illustration.add_entry(box, ending, END_WIDTH - 2.0 * ProtoUi.MARGIN)
 	var factory: FactorySystem = SimulationRunner.factory
 	var minutes: int = floori(SimulationRunner.simulation.tick * SimulationRunner.simulation.tick_duration / 60.0)
 	ProtoUi.add_label(box, "Fin du premier chapitre")
