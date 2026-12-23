@@ -1,0 +1,84 @@
+class_name UiTexts
+extends RefCounted
+## Noms, explications et raisons affichés par l'interface.
+
+const NAMES: Dictionary[StringName, String] = {
+	&"extractor": "Extracteur",
+	&"smelter": "Fonderie",
+	&"conveyor": "Convoyeur",
+	&"delivery": "Point de livraison",
+	&"relay": "Relais",
+	&"generator": "Générateur",
+	&"core": "Noyau de l'IA",
+	&"cable": "Câble",
+	&"floodlight": "Projecteur",
+	&"counter": "Compteur",
+	&"timer": "Minuterie",
+	&"gate": "Porte",
+	&"metal": "métal",
+	&"plate": "plaques",
+}
+const DESCRIPTIONS: Dictionary[StringName, String] = {
+	&"extractor": "Tire le métal d'un gisement.",
+	&"smelter": "Fond le métal en plaques.",
+	&"conveyor": "Porte les items. Maintiens le clic pour tracer une ligne.",
+	&"gate": "Se pose sur un convoyeur. Ferme ou dévie sur un signal.",
+	&"counter": "Envoie un signal quand assez d'items attendent.",
+	&"timer": "Envoie un signal à intervalle régulier.",
+	&"cable": "Relie deux bâtiments, répare un câble coupé.",
+	&"relay": "Étend la portée du réseau.",
+	&"generator": "Fournit de l'énergie, même pendant une coupure.",
+	&"floodlight": "Fait fuir les saboteurs. Ils en parleront.",
+}
+const REASONS: Dictionary[StringName, String] = {
+	&"valid": "",
+	&"out_of_zone": "Hors de la zone",
+	&"occupied": "Emplacement occupé",
+	&"no_deposit": "À placer sur un gisement (dalles brunes)",
+	&"too_expensive": "Pas assez de crédits",
+	&"unlinked": "Hors de portée du réseau : il faut un relais plus près",
+	&"not_a_node": "Ce bâtiment ne se branche pas au réseau",
+	&"no_relay": "Un câble part toujours du noyau ou d'un relais",
+	&"too_far": "Trop loin pour un seul câble",
+	&"full": "Plus de branchement libre",
+	&"already_linked": "Déjà reliés",
+	&"locked": "Pas encore débloqué",
+}
+const MOUSE_NAMES: Dictionary[MouseButton, String] = {
+	MOUSE_BUTTON_LEFT: "Clic gauche",
+	MOUSE_BUTTON_RIGHT: "Clic droit",
+	MOUSE_BUTTON_MIDDLE: "Clic du milieu",
+	MOUSE_BUTTON_WHEEL_UP: "Molette",
+	MOUSE_BUTTON_WHEEL_DOWN: "Molette",
+	MOUSE_BUTTON_XBUTTON1: "Souris 4",
+	MOUSE_BUTTON_XBUTTON2: "Souris 5",
+}
+const KEY_NAMES: Dictionary[Key, String] = {
+	KEY_SPACE: "Espace",
+	KEY_ESCAPE: "Échap",
+	KEY_PAGEUP: "Page haut",
+	KEY_PAGEDOWN: "Page bas",
+}
+
+
+## Nom de la commande telle qu'elle est réglée, sur le clavier de la personne (QWERTZ, AZERTY…).
+static func get_key(action: StringName) -> String:
+	for event: InputEvent in InputMap.action_get_events(action):
+		if event is InputEventMouseButton:
+			return MOUSE_NAMES.get((event as InputEventMouseButton).button_index, "Souris")
+		var key: InputEventKey = event as InputEventKey
+		if key == null:
+			continue
+		var label: Key = key.physical_keycode
+		if DisplayServer.get_name() != "headless":
+			label = DisplayServer.keyboard_get_label_from_physical(key.physical_keycode)
+		return KEY_NAMES.get(label, OS.get_keycode_string(label))
+	return "?"
+
+
+## 12400 -> « 12 400 », avec une espace insécable.
+static func format_number(value: int) -> String:
+	var digits: String = str(absi(value))
+	for place: int in range(digits.length() - 3, 0, -3):
+		digits = digits.insert(place, "\u00a0")
+	return "-" + digits if value < 0 else digits

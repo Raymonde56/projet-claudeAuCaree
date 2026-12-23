@@ -4,5 +4,9 @@
 |---|---|---|
 | `modeles/*.glb` | Fabriqués pour le jeu par `modeles/source/construire.py` (Blender en Python, `bpy` 5.3.1) | Projet |
 | `textures/bruit_usure.png` | Fabriquée pour le jeu par `modeles/source/bruit.py` | Projet |
+| `ui/icones/*.png` | Photos des modèles du jeu, par `ui/outils/render_icons.tscn` | Projet |
+| `polices/barlow_condensed_semibold.ttf` | [Barlow Condensed](https://github.com/jpt/barlow), The Barlow Project Authors, via Google Fonts | OFL 1.1 |
+| `polices/atkinson_hyperlegible_next.ttf` | [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), ses auteurs, via Google Fonts | OFL 1.1 |
+| `polices/atkinson_hyperlegible_mono.ttf` | [Atkinson Hyperlegible Mono](https://github.com/googlefonts/atkinson-hyperlegible-next-mono), ses auteurs, via Google Fonts | OFL 1.1 |
 
-Aucun asset externe pour l'instant. Toute ressource ajoutée se note ici avec son lien, son auteur et sa licence.
+Les textes de licence sont à côté des polices. Toute ressource ajoutée se note ici avec son lien, son auteur et sa licence.

@@ -1,0 +1,149 @@
+extends Node
+## Photographie les modèles du jeu pour en faire les icônes de ui/icones/. À relancer quand un modèle change :
+##   godot --path . res://ui/outils/render_icons.tscn
+
+const FOLDER: String = "res://ui/icones"
+const SIZE: int = 192
+## Rendu plus grand puis réduit : contours nets sans dépendre du lissage du moteur.
+const OVERSAMPLE: int = 4
+const PADDING: float = 1.06
+const VIEW_ANGLES: Vector2 = Vector2(-32.0, 38.0)
+const SETTLE_FRAMES: int = 6
+const CABLE: StringName = &"cable"
+const SUBJECTS: Array[StringName] = [
+	&"extractor", &"smelter", &"conveyor", &"gate", &"relay", &"generator", CABLE, &"floodlight", &"counter", &"timer",
+	&"plate", &"worker", &"robot",
+]
+## Métal posé sur le tapis, pour que le convoyeur se reconnaisse en petit.
+const CARGO: Array[float] = [-0.27, 0.24]
+## Bobine de câble : [rayon, hauteur] de chaque tour.
+const COIL: Array[Vector2] = [
+	Vector2(0.36, 0.07), Vector2(0.34, 0.18), Vector2(0.36, 0.29), Vector2(0.34, 0.4),
+]
+const ICON_RUBBER: Color = Color("6b706d")
+const CABLE_RADIUS: float = 0.06
+
+var _viewport: SubViewport
+var _material: ShaderMaterial
+
+
+func _ready() -> void:
+	_material = FactoryMaterials.make_object_material()
+	# Tenus par l'IA : peinture propre et lampes blanches.
+	var held: Image = Image.create_empty(1, 1, false, Image.FORMAT_RF)
+	held.fill(Color.WHITE)
+	_material.set_shader_parameter("control_map", ImageTexture.create_from_image(held))
+	_lighten_rubber()
+	_build_studio()
+	for subject: StringName in SUBJECTS:
+		await _shoot(subject)
+	get_tree().quit()
+
+
+# Le caoutchouc du jeu disparaîtrait sur les plaques sombres de l'interface.
+func _lighten_rubber() -> void:
+	var colors: PackedColorArray = _material.get_shader_parameter("clean_colors")
+	colors[FactoryMaterials.Id.RUBBER] = ICON_RUBBER
+	_material.set_shader_parameter("clean_colors", colors)
+
+
+func _build_studio() -> void:
+	_viewport = SubViewport.new()
+	_viewport.size = Vector2i.ONE * SIZE * OVERSAMPLE
+	_viewport.transparent_bg = true
+	_viewport.own_world_3d = true
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_viewport)
+	var world: WorldEnvironment = WorldEnvironment.new()
+	world.environment = Environment.new()
+	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	world.environment.ambient_light_color = Color("b9bdb8")
+	world.environment.ambient_light_energy = 0.55
+	world.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world.environment.tonemap_white = 4.0
+	_viewport.add_child(world)
+	_add_sun(Vector3(-48.0, -30.0, 0.0), Color("f2f5ee"), 1.5)
+	_add_sun(Vector3(-15.0, 140.0, 0.0), Color("e8f1ea"), 0.9)
+
+
+func _add_sun(angles: Vector3, color: Color, energy: float) -> void:
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = angles
+	sun.light_color = color
+	sun.light_energy = energy
+	_viewport.add_child(sun)
+
+
+func _shoot(subject: StringName) -> void:
+	var model: Node3D = _make_subject(subject)
+	_viewport.add_child(model)
+	var camera: Camera3D = Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.rotation_degrees = Vector3(VIEW_ANGLES.x, VIEW_ANGLES.y, 0.0)
+	_viewport.add_child(camera)
+	_frame(camera, model)
+	camera.current = true
+	for i: int in SETTLE_FRAMES:
+		await RenderingServer.frame_post_draw
+	var picture: Image = _viewport.get_texture().get_image()
+	picture.convert(Image.FORMAT_RGBA8)
+	picture.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
+	picture.save_png(FOLDER.path_join("%s.png" % subject))
+	model.free()
+	camera.free()
+
+
+func _make_subject(subject: StringName) -> Node3D:
+	var root: Node3D = Node3D.new()
+	if subject == CABLE:
+		for turn: Vector2 in COIL:
+			root.add_child(_make_coil_turn(turn.x, turn.y))
+	if ModelLibrary.has_model(subject):
+		root.add_child(ModelLibrary.instantiate(subject))
+	if subject in [&"conveyor", &"gate"]:
+		var belt: MeshInstance3D = MeshInstance3D.new()
+		belt.mesh = ConveyorMesh.build(0, null, null)
+		root.add_child(belt)
+	if subject == &"conveyor":
+		for place: float in CARGO:
+			var ore: Node3D = ModelLibrary.instantiate(&"metal")
+			ore.position = Vector3(place, ConveyorMesh.HEIGHT, 0.0)
+			root.add_child(ore)
+	for mesh: Node in root.find_children("*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).material_override = _material
+		(mesh as MeshInstance3D).set_instance_shader_parameter(&"power", 1.0)
+		(mesh as MeshInstance3D).set_instance_shader_parameter(&"heat", 1.0)
+	return root
+
+
+func _make_coil_turn(radius: float, height: float) -> MeshInstance3D:
+	var torus: TorusMesh = TorusMesh.new()
+	torus.inner_radius = radius - CABLE_RADIUS
+	torus.outer_radius = radius + CABLE_RADIUS
+	var arrays: Array = torus.get_mesh_arrays()
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	uvs.fill(FactoryMaterials.get_uv(FactoryMaterials.Id.COPPER))
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var instance: MeshInstance3D = MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position.y = height
+	return instance
+
+
+# Cadre au plus juste, d'après les sommets vus par la caméra.
+func _frame(camera: Camera3D, model: Node3D) -> void:
+	var to_view: Transform3D = Transform3D(camera.basis.inverse(), Vector3.ZERO)
+	var low: Vector3 = Vector3.INF
+	var high: Vector3 = -Vector3.INF
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var instance: MeshInstance3D = node as MeshInstance3D
+		for surface: int in instance.mesh.get_surface_count():
+			for vertex: Vector3 in instance.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+				var seen: Vector3 = to_view * (instance.global_transform * vertex)
+				low = low.min(seen)
+				high = high.max(seen)
+	var center: Vector3 = (low + high) / 2.0
+	camera.size = maxf(high.x - low.x, high.y - low.y) * PADDING
+	camera.position = camera.basis * Vector3(center.x, center.y, high.z + 1.0)

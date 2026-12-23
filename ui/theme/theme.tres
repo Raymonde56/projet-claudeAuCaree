@@ -1,0 +1,16 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://assets/polices/atkinson_hyperlegible_next.ttf" id="text"]
+[ext_resource type="FontFile" path="res://assets/polices/atkinson_hyperlegible_mono.ttf" id="voice"]
+[ext_resource type="FontFile" path="res://assets/polices/barlow_condensed_semibold.ttf" id="title"]
+
+[resource]
+default_font = ExtResource("text")
+default_font_size = 20
+PlateTitle/base_type = &"Label"
+PlateTitle/colors/font_color = Color(0.91, 0.945, 0.918, 1)
+PlateTitle/font_sizes/font_size = 30
+PlateTitle/fonts/font = ExtResource("title")
+AiVoice/base_type = &"Label"
+AiVoice/colors/font_color = Color(0.91, 0.945, 0.918, 1)
+AiVoice/fonts/font = ExtResource("voice")

@@ -34,6 +34,13 @@
 
 ## Journal
 
+### 2026-12-23 — Claude B (interface, Issues #46 et #47)
+- `ui/hud/` : bandeau, alertes, aide (F1) et jauge de méfiance : un village dont les fenêtres s'allument, une maison par seuil.
+  Dès 20 %, des silhouettes suivent le curseur. Il remplace `gameplay/proto/proto_hud.gd`.
+- `ui/menu_circulaire/` : menu de construction (B). Maintenir, viser, relâcher ; ou appui bref, puis clic. Les touches directes restent.
+- Polices de la direction artistique appliquées à tout le jeu par `ui/theme/theme.tres`. Icônes photographiées sur les modèles.
+- Fichiers du rôle A touchés : `gameplay/proto/` (branchement du HUD). Manque : la manette, qu'aucune commande du jeu ne gère encore.
+
 ### 2026-12-23 — Claude A (J3, premier chapitre jouable, Issue #35)
 - Écran de départ, 8 objectifs qui débloquent les bâtiments, messages de l'IA, 5 journaux à retrouver (lanternes), 3 fins selon la méfiance.
 - Sauvegarde versionnée dans `user://partie.json`, chaque minute et en quittant, avec la précédente en secours.
