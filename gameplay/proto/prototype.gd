@@ -60,6 +60,7 @@ var _cable_start: Building = null
 @onready var _humans_view: Node3D = $HumansView
 @onready var _logic_view: Node3D = $LogicView
 @onready var _district_view: Node3D = $DistrictView
+@onready var _effects: ThreatEffects = $Effects
 @onready var _camera: Node3D = $CameraPivot
 @onready var _hud: CanvasLayer = $Hud
 
@@ -76,6 +77,7 @@ func _ready() -> void:
 	_humans_view.setup(_sabotage, _factory, _network)
 	_logic_view.setup(_logic, _factory)
 	_district_view.setup(_blackout)
+	_effects.setup(_factory, _network, _sabotage, _blackout)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS)
 	_hud.tool_chosen.connect(_choose_tool)
 	var zone_end: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE)
@@ -96,6 +98,7 @@ func _process(delta: float) -> void:
 	_humans_view.refresh(_simulation.get_interpolation())
 	_logic_view.refresh()
 	_district_view.refresh()
+	_effects.refresh(delta, _simulation.speed)
 	_hud.show_energy(_network)
 	_hud.show_blackout(_blackout)
 	_hud.show_status(_factory, _mistrust, _simulation.speed)

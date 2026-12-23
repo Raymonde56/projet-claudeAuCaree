@@ -35,6 +35,14 @@
 
 ## Journal
 
+### 2026-12-23 — Claude B (effets des menaces, Issues #30, #31, #32)
+- `visuels/effets/` : coups de masse, casse, épave et réparation ; câble coupé qui grésille ; quartier qui s'éteint lampe par lampe,
+  bâtiments compris, après des vacillements pendant l'alerte. Réglages dans `effects_feel.gd` et `effects_feel.tres`.
+- `ThreatEffects.lamp_level_changed(bâtiment, niveau)` pilote les lampes des modèles pendant une coupure.
+- Une seule couche de particules par matière pour toute l'usine. 1 921 bâtiments, 20 épaves, 50 câbles coupés : 0,04 ms par image ;
+  0,3 ms pendant qu'un quartier s'éteint (processeur, mesuré dans le cloud). Images par seconde à mesurer sur un vrai PC.
+- Fichiers du rôle A touchés : `gameplay/proto/` (nœud Effects, et le voile sombre sort de `proto_district_view.gd`).
+
 ### 2026-12-23 — Claude A (relecture de la PR #24)
 - Un générateur ne protège son quartier que si des câbles intacts le relient au noyau. Réglages impossibles refusés au démarrage.
 

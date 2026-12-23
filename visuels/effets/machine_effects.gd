@@ -1,0 +1,131 @@
+class_name MachineEffects
+extends RefCounted
+## Coups de masse, casse, épave et réparation d'une machine ou d'un générateur.
+
+const DUST_COLOR: Color = Color(0.62, 0.605, 0.575, 0.85)
+const REPAIR_DUST_COLOR: Color = Color(0.725, 0.741, 0.722, 0.6)
+const DEBRIS_COLOR: Color = Color(0.3, 0.27, 0.25)
+const HIT_HEIGHT: float = 0.45
+const WRECK_HEIGHT: float = 0.35
+const TOP_HEIGHT: float = 0.75
+const HIT_FLASH: float = 0.25
+const ECHO_FLASH: float = 0.35
+
+var _feel: EffectsFeel
+var _factory: FactorySystem
+var _sabotage: SabotageSystem
+var _sparks: ParticleLayer
+var _debris: ParticleLayer
+var _dust: ParticleLayer
+var _flashes: FlashLights
+var _random: RandomNumberGenerator = RandomNumberGenerator.new()
+# Épave -> secondes avant son prochain crachat d'étincelles.
+var _wrecks: Dictionary[int, float] = {}
+# Saboteur -> numéro du dernier coup montré.
+var _hits: Dictionary[int, int] = {}
+# Étincelles secondaires à venir : x = secondes restantes, puis la position au sol.
+var _echoes: Array[Vector3] = []
+
+
+func _init(feel: EffectsFeel, factory: FactorySystem, sabotage: SabotageSystem, sparks: ParticleLayer,
+		debris: ParticleLayer, dust: ParticleLayer, flashes: FlashLights) -> void:
+	_feel = feel
+	_factory = factory
+	_sabotage = sabotage
+	_sparks = sparks
+	_debris = debris
+	_dust = dust
+	_flashes = flashes
+	Events.machine_state_changed.connect(_on_state_changed)
+	Events.building_removed.connect(_on_building_removed)
+	for building: Building in factory.buildings.values():
+		if building.is_broken():
+			_wrecks[building.id] = _pick_wait()
+
+
+func count_wrecks() -> int:
+	return _wrecks.size()
+
+
+func refresh(delta: float) -> void:
+	_show_hits()
+	_show_echoes(delta)
+	for id: int in _wrecks:
+		_wrecks[id] -= delta
+		if _wrecks[id] <= 0.0:
+			_wrecks[id] = _pick_wait()
+			_spit(_get_place(_factory.buildings[id], WRECK_HEIGHT), _feel.wreck_sparks)
+
+
+func _on_state_changed(id: int, state: StringName) -> void:
+	var building: Building = _factory.buildings.get(id)
+	if building == null:
+		return
+	if state == Building.BROKEN:
+		_wrecks[id] = _pick_wait()
+		_break(_get_place(building, 0.0))
+	elif _wrecks.erase(id):
+		# La machine se redresse : la poussière accumulée sur le dessus retombe.
+		_dust.burst(_get_place(building, TOP_HEIGHT), _feel.repair_dust, Vector2(0.2, 1.1), Vector2(0.12, 0.26),
+				Vector2(0.9, 1.7), REPAIR_DUST_COLOR, 1.0, 0.45)
+
+
+func _on_building_removed(id: int, _cause: StringName) -> void:
+	_wrecks.erase(id)
+
+
+func _break(place: Vector3) -> void:
+	var middle: Vector3 = place + Vector3.UP * HIT_HEIGHT
+	_flashes.flash(middle + Vector3.UP * HIT_HEIGHT)
+	_sparks.burst(middle, _feel.break_sparks, Vector2(1.5, 7.5), Vector2(0.014, 0.034), Vector2(0.45, 1.3), Color.WHITE, 0.1, 0.25)
+	_debris.burst(middle, _feel.break_debris, Vector2(1.2, 4.2), Vector2(0.09, 0.22), Vector2(1.6, 3.2), DEBRIS_COLOR, 0.2, 0.3)
+	# Deux couches : une couronne qui file au ras du sol, une bouffée qui monte lentement.
+	_dust.burst(place + Vector3.UP * 0.12, _feel.break_dust, Vector2(1.6, 4.6), Vector2(0.24, 0.42), Vector2(0.9, 2.0), DUST_COLOR, 1.0, 0.35)
+	_dust.burst(middle, _feel.break_dust / 2, Vector2(0.3, 1.4), Vector2(0.3, 0.5), Vector2(1.4, 2.8), DUST_COLOR.darkened(0.45), 0.0, 0.25)
+	for delay: float in _feel.break_echoes:
+		_echoes.append(Vector3(delay, place.x, place.z))
+
+
+func _show_echoes(delta: float) -> void:
+	for i: int in range(_echoes.size() - 1, -1, -1):
+		_echoes[i].x -= delta
+		if _echoes[i].x <= 0.0:
+			var place: Vector3 = Vector3(_echoes[i].y, WRECK_HEIGHT, _echoes[i].z)
+			_flashes.flash(place + Vector3.UP * HIT_HEIGHT, ECHO_FLASH)
+			_spit(place, _feel.echo_sparks)
+			_echoes.remove_at(i)
+
+
+# Les coups suivent le temps de travail de la simulation : le dernier tombe quand la machine cède.
+func _show_hits() -> void:
+	for saboteur: Saboteur in _sabotage.saboteurs:
+		if saboteur.state != Saboteur.BREAKING or saboteur.building == null:
+			_hits.erase(saboteur.id)
+			continue
+		var hit: int = floori(saboteur.work_left / _feel.hit_interval)
+		if _hits.get(saboteur.id, hit) != hit:
+			_hit(saboteur)
+		_hits[saboteur.id] = hit
+
+
+func _hit(saboteur: Saboteur) -> void:
+	var target: Vector3 = _get_place(saboteur.building, HIT_HEIGHT)
+	# L'impact est sur la face tournée vers le saboteur.
+	var from: Vector3 = Vector3(saboteur.position.x, HIT_HEIGHT, saboteur.position.y)
+	var place: Vector3 = target.move_toward(from, 0.4)
+	_flashes.flash(place + Vector3.UP * 0.2, HIT_FLASH)
+	_spit(place, _feel.hit_sparks)
+	_dust.burst(place, 3, Vector2(0.2, 0.9), Vector2(0.08, 0.16), Vector2(0.5, 1.0), DUST_COLOR, 0.4, 0.1)
+
+
+func _spit(place: Vector3, count: int) -> void:
+	var offset: Vector3 = Vector3(_random.randf_range(-0.2, 0.2), 0.0, _random.randf_range(-0.2, 0.2))
+	_sparks.burst(place + offset, count, Vector2(0.8, 4.2), Vector2(0.01, 0.024), Vector2(0.3, 0.8), Color.WHITE, 0.15, 0.04)
+
+
+func _pick_wait() -> float:
+	return _random.randf_range(_feel.wreck_interval.x, _feel.wreck_interval.y)
+
+
+func _get_place(building: Building, height: float) -> Vector3:
+	return Vector3(building.cell.x, height, building.cell.y)
