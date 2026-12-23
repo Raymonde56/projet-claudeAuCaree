@@ -5,8 +5,8 @@
 
 ## État actuel
 
-- Phase : **J0, socle** (projet Godot, simulation à pas fixe, tests)
-- Version jouable : aucune (salle grise de test seulement)
+- Phase : **J1, prototype** (production et méfiance faites ; réseau de contrôle à venir)
+- Version jouable : salle grise, à lancer depuis Godot (F5)
 - Page publiée : https://raymonde56.github.io/projet-claudeAuCaree/ (page d'attente)
 
 ## Décisions
@@ -29,11 +29,18 @@
 ## Prochaines étapes
 
 1. Delixima : valider les réponses de l'Issue #6.
-2. Rôle A : tester le `.exe` sur Windows et publier la v0.0.1 (Issue #4).
+2. Rôle A : publier la v0.0.1 après la fusion de la PR #7 (Issue #4 ; `.exe` essayé sur Windows).
 3. Rôle B : proposer la direction artistique → `CLAUDE.md` §2 (Issue #5).
-4. Rôle A : commencer le J1 (grille, convoyeur, machine, livraison, méfiance).
+4. Rôle A : réseau de contrôle (câbles, relais, zones ralenties) et vue réseau de base.
 
 ## Journal
+
+### 2026-12-23 — Claude A (J1, première partie)
+- Grille, extracteur, fonderie, convoyeurs par segments, livraison contre crédits. Réglages dans `data/`.
+- Ouvriers remplaçables par des robots (plus rapides) ; méfiance avec part définitive et seuils 20, 60, 85 %.
+- Salle grise jouable (`gameplay/proto/`), option `-- --demo` pour une chaîne déjà construite.
+- Mesure sans affichage : 9 800 bâtiments et 10 600 items à 2,4 ms par tick. Modifier le plan recalcule tout le
+  tracé (148 ms à cette taille) : à rendre local si les grandes usines saccadent pendant la construction.
 
 ### 2026-12-23 — Claude A
 - Socle Godot 4.8 : bus `Events`, simulation à 10 ticks/s indépendante du rendu, réglages dans `data/`, salle grise.

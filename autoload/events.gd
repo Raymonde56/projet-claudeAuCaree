@@ -8,11 +8,13 @@ extends Node
 # Construction
 signal building_placed(id: int, type: StringName, cell: Vector2i, rotation_steps: int)
 signal building_removed(id: int, cause: StringName)
+signal building_rotated(id: int, rotation_steps: int)
+signal operator_changed(id: int, operator: StringName)
 signal build_preview_changed(type: StringName, cell: Vector2i, state: StringName)
 
 # Production et réseau
 signal machine_state_changed(id: int, state: StringName)
-signal flow_updated(segment_id: int, rate: float, contents: Dictionary)
+signal flow_updated(segment_id: int, items_per_second: float, item_count: int)
 signal network_link_changed(link_id: int, state: StringName)
 signal zone_power_changed(zone: StringName, powered: bool)
 signal delivery_completed(point_id: int, resource: StringName, amount: int)
