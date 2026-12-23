@@ -45,36 +45,60 @@ func _drawn(link: NetworkLink) -> Vector4:
 	return _view._flow.get_custom(_network.links.keys().find(link.id))
 
 
-func test_density_grows_with_the_load() -> void:
+func _get_drawn_start(link: NetworkLink) -> Vector3:
+	return _view._flow.get_start(_network.links.keys().find(link.id))
+
+
+func test_density_grows_with_the_energy() -> void:
 	var densities: Array[int] = []
-	for served: int in [0, 1, 2, 3, 4, 6, 7, 50]:
-		densities.append(NetworkView.get_density(served))
-	check_equal(densities, [1, 1, 2, 2, 3, 3, 4, 4] as Array[int], "repères allumés")
+	for energy: int in [0, 1, 2, 3, 4, 6, 7, 50]:
+		densities.append(NetworkView.get_density(energy))
+	check_equal(densities, [0, 1, 2, 2, 3, 3, 4, 4] as Array[int], "repères allumés")
 
 
-func test_load_adds_up_towards_the_core() -> void:
+func test_energy_adds_up_towards_the_core() -> void:
 	var near: Building = _place(&"relay", 15)
 	var far: Building = _place(&"relay", 21)
 	var smelter: Building = _place(&"smelter", 24)
 	_network.update_network()
 	var load: NetworkLoad = NetworkLoad.new(_network)
-	check_equal(load.depth, 3, "profondeur")
-	check_equal(load.served[_link(far, smelter).id], 1, "dernier câble")
-	check_equal(load.served[_link(near, far).id], 2, "câble du milieu")
 	var core: Building = _factory.get_building_at(Vector2i(10, 5))
-	check_equal(load.served[_link(core, near).id], 3, "câble du noyau")
+	var needs: Array[int] = []
+	for building: Building in [near, far, smelter]:
+		needs.append(-_network.get_energy(building))
+	check_equal(load.depth, 3, "profondeur")
+	check_equal(load.get_amount(_link(far, smelter)), needs[2], "dernier câble")
+	check_equal(load.get_amount(_link(near, far)), needs[1] + needs[2], "câble du milieu")
+	check_equal(load.get_amount(_link(core, near)), needs[0] + needs[1] + needs[2], "câble du noyau")
 
 
-## Le flux part toujours du noyau, quel que soit le sens dans lequel le câble a été tiré.
+## Le flux part du noyau, quel que soit le sens dans lequel le câble a été tiré.
 func test_flow_starts_on_the_core_side() -> void:
 	var near: Building = _place(&"relay", 15)
 	var far: Building = _place(&"relay", 21)
 	_view.refresh(FRAME, 1.0)
-	for link: NetworkLink in _network.links.values():
-		var source: Building = NetworkLoad.get_source(_network, link)
-		check(_network.get_distance_to_core(source) < _network.get_distance_to_core(link.get_other(source)), "sens du câble %d" % link.id)
-	var index: int = _network.links.keys().find(_link(near, far).id)
-	check_equal(_view._flow.get_start(index), Vector3(15.0, NetworkView.CABLE_HEIGHT, 5.0), "départ du câble")
+	check_equal(_get_drawn_start(_link(near, far)), Vector3(15.0, NetworkView.CABLE_HEIGHT, 5.0), "départ du câble")
+	check_equal(_drawn(_link(near, far)).w, 1.0, "rang du câble")
+
+
+## Un générateur fournit du courant : le flux de son câble remonte vers le noyau.
+func test_flow_leaves_a_generator() -> void:
+	var generator: Building = _place(&"generator", 13)
+	var core: Building = _factory.get_building_at(Vector2i(10, 5))
+	_view.refresh(FRAME, 1.0)
+	check_equal(_get_drawn_start(_link(core, generator)), Vector3(13.0, NetworkView.CABLE_HEIGHT, 5.0), "départ du câble")
+	check_equal(_drawn(_link(core, generator)).w, -1.0, "la vue s'ouvre quand même depuis le noyau")
+
+
+## Un robot consomme plus qu'un ouvrier : la densité suit sans que le réseau change.
+func test_robot_updates_the_density() -> void:
+	var extractor: Building = _place(&"extractor", 13)
+	var link: NetworkLink = _network.get_links(extractor)[0]
+	_view.refresh(FRAME, 1.0)
+	var before: float = _drawn(link).y
+	_factory.set_operator(extractor.id, Building.ROBOT)
+	_view.refresh(FRAME, 1.0)
+	check(_drawn(link).y > before, "densité avec un robot : %s puis %s" % [before, _drawn(link).y])
 
 
 func test_cut_cable_opens_then_closes_once_repaired() -> void:
@@ -89,7 +113,7 @@ func test_cut_cable_opens_then_closes_once_repaired() -> void:
 	var opening: float = _drawn(_link(core, near)).z
 	check(opening > 0.0 and opening < 1.0, "la rupture est animée, même en pause : %s" % opening)
 	_view.refresh(NetworkView.CUT_SECONDS, 0.0)
-	check_equal(_drawn(_link(core, near)), Vector4(CUT, 1.0, 1.0, 0.0), "câble coupé")
+	check_equal(_drawn(_link(core, near)), Vector4(CUT, 0.0, 1.0, 0.0), "câble coupé")
 	check_equal(_drawn(_link(near, far)).x, ISOLATED, "câble en aval")
 	check_equal(_view._marks.count, 1, "une croix")
 	_network.repair_link(_link(core, near).id)

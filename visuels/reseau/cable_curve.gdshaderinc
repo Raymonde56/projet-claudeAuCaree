@@ -7,7 +7,7 @@ uniform float sag_max = 0.22;
 uniform float cut_gap = 0.9;
 uniform float cut_drop = 0.38;
 
-// Point du câble à l'avancée `t` (0 = côté noyau, 1 = autre bout). `cut` : 0 = intact, 1 = rompu.
+// Point du câble à l'avancée `t` (0 = départ du courant, 1 = arrivée). `cut` : 0 = intact, 1 = rompu.
 vec3 get_cable_point(vec3 start, vec3 span, float t, float cut) {
 	float len = length(span);
 	vec3 point = start + span * t;
