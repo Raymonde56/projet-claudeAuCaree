@@ -1,0 +1,55 @@
+extends TestCase
+## Un fichier de réglages abîmé donne des erreurs claires, sans planter.
+
+const TEMP_PATH: String = "user://test_reglages.json"
+
+
+func _write(text: String) -> void:
+	var file: FileAccess = FileAccess.open(TEMP_PATH, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
+func _load_all() -> Array[Array]:
+	return [
+		FactoryCatalog.load_from_file(TEMP_PATH).errors,
+		Zone.load_from_file(TEMP_PATH).errors,
+		MistrustSystem.new(TEMP_PATH).errors,
+	]
+
+
+func test_unreadable_files() -> void:
+	for text: String in ["", "{", "[]", "null", "{}", '{"buildings": 3, "size": [1], "start": "dix"}']:
+		_write(text)
+		for errors: Array in _load_all():
+			check(not errors.is_empty(), "erreur attendue pour « %s »" % text)
+	DirAccess.remove_absolute(TEMP_PATH)
+
+
+## Retire ou remplace chaque valeur des vrais fichiers, une par une.
+func test_each_value_is_checked() -> void:
+	var loaders: Dictionary[String, Callable] = {
+		FactoryCatalog.DEFAULT_PATH: func() -> Array: return FactoryCatalog.load_from_file(TEMP_PATH).errors,
+		Zone.CENTRAL_PATH: func() -> Array: return Zone.load_from_file(TEMP_PATH).errors,
+		MistrustSystem.DEFAULT_PATH: func() -> Array: return MistrustSystem.new(TEMP_PATH).errors,
+	}
+	for path: String in loaders:
+		var original: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		for key: String in original:
+			var damaged: Dictionary = original.duplicate(true)
+			damaged[key] = "abîmé"
+			_write(JSON.stringify(damaged))
+			check(not loaders[path].call().is_empty(), "%s : %s remplacé" % [path, key])
+			damaged.erase(key)
+			_write(JSON.stringify(damaged))
+			check(not loaders[path].call().is_empty(), "%s : %s retiré" % [path, key])
+	DirAccess.remove_absolute(TEMP_PATH)
+
+
+func test_damaged_recipe() -> void:
+	var values: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FactoryCatalog.DEFAULT_PATH))
+	values["buildings"]["smelter"].erase("recipe")
+	values["buildings"]["extractor"]["kind"] = "inconnu"
+	_write(JSON.stringify(values))
+	check_equal(FactoryCatalog.load_from_file(TEMP_PATH).errors.size(), 2, "recette absente et type inconnu")
+	DirAccess.remove_absolute(TEMP_PATH)

@@ -11,8 +11,8 @@ en 3D, beau, fluide et satisfaisant à regarder tourner.
 
 ## 1. Vision
 
-Le joueur incarne une IA née dans une usine abandonnée. Sans corps ni visage, elle n'existe que par son
-réseau de machines. Le joueur relance l'usine, automatise, remplace les ouvriers par des robots, s'étend
+Le joueur incarne une IA née dans une usine abandonnée. Sans corps ni visage, elle n'existe que par le
+noyau de la salle de contrôle et par son réseau de machines. Le joueur relance l'usine, automatise, remplace les ouvriers par des robots, s'étend
 aux villages voisins, et finit par affronter des humains décidés à la désactiver.
 
 - **Genre** : construction d'usine, automatisation, gestion de réseau.

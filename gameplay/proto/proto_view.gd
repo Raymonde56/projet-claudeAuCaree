@@ -18,7 +18,7 @@ const HUMAN_COLOR: Color = Color(0.82, 0.58, 0.3)
 const ROBOT_COLOR: Color = Color(0.92, 0.95, 0.93)
 const VALID_COLOR: Color = Color(0.85, 0.92, 0.86, 0.55)
 const INVALID_COLOR: Color = Color(0.72, 0.25, 0.18, 0.55)
-const PULSE_SPEED: float = 7.0
+const PULSE_PER_TICK: float = 0.7
 const PULSE_SIZE: float = 0.05
 
 var _factory: FactorySystem
@@ -45,7 +45,7 @@ func setup(factory: FactorySystem) -> void:
 func refresh(interpolation: float) -> void:
 	_factory.update_layout()
 	_draw_items(interpolation)
-	var pulse: float = sin(Time.get_ticks_msec() / 1000.0 * PULSE_SPEED) * PULSE_SIZE
+	var pulse: float = sin((SimulationRunner.simulation.tick + interpolation) * PULSE_PER_TICK) * PULSE_SIZE
 	for id: int in _nodes:
 		if _factory.buildings[id].is_machine():
 			var running: bool = _factory.buildings[id].state == Building.RUNNING
