@@ -101,6 +101,12 @@ func load_state(values: Dictionary) -> void:
 	_haste_left = maxf(values["haste_left"], 0.0)
 
 
+## Augmente la part définitive, sans dépasser le maximum de la jauge.
+func add_scar(amount: float) -> void:
+	scar = minf(scar + amount, MAXIMUM)
+	add(0.0)
+
+
 ## Fait monter ou descendre la jauge, sans passer sous la part définitive.
 func add(amount: float) -> void:
 	var old_value: float = value

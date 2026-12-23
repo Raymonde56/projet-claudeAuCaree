@@ -112,6 +112,18 @@ func show_blackout(blackout: BlackoutSystem) -> void:
 	_alerts.show_lasting(&"blackout", _describe_blackout(blackout))
 
 
+## Rien ne s'affiche tant que la carte n'a pas de syndicat.
+func show_union(union: UnionSystem) -> void:
+	var text: String = ""
+	if union.is_below_quota():
+		text = "Accord bientôt rompu : il faut %d ouvriers dans %d s" % [union.quota, ceili(union.grace_left)]
+	elif union.phase == UnionSystem.NOTICE:
+		text = "Préavis de grève : %d s. Signe l'accord à la maison du syndicat, ou rends des postes aux ouvriers." % ceili(union.time_left)
+	elif union.phase == UnionSystem.STRIKE:
+		text = "Grève : les ouvriers reprennent dans %d s" % ceili(union.time_left)
+	_alerts.show_lasting(&"union", text)
+
+
 func show_infiltration(infiltration: InfiltrationSystem) -> void:
 	var technician: Technician = infiltration.technician
 	var text: String = ""

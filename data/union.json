@@ -1,0 +1,14 @@
+{
+	"machine_minimum": 5,
+	"robot_share": 0.6,
+	"notice_seconds": 30.0,
+	"strike_seconds": 45.0,
+	"rest_seconds": 120.0,
+	"quota": 4,
+	"quota_grace_seconds": 20.0,
+	"distrust_seconds": 120.0,
+	"signed_mistrust": -5.0,
+	"calm_per_minute": -0.75,
+	"broken_mistrust": 12.0,
+	"broken_scar": 4.0
+}

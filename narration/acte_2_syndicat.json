@@ -1,0 +1,110 @@
+{
+	"objectives": {
+		"ninth_house": {
+			"title": "Éclairer 9 maisons en tout",
+			"hint": "La cité ouvrière commence à l'est du premier village. Prolonge la ligne de relais, et prévois de l'énergie."
+		},
+		"first_agreement": {
+			"title": "Signer l'accord du syndicat",
+			"hint": "Clique sur la maison du syndicat. Il demande 4 machines tenues par des ouvriers : {robot_key} change un robot en ouvrier."
+		},
+		"first_modules": {
+			"title": "Livrer 3 modules",
+			"hint": "L'atelier monte un circuit et une plaque en module. Aucun robot ne sait le tenir : une grève l'arrête."
+		},
+		"shared_modules": {
+			"title": "Livrer 8 modules aux marchés",
+			"hint": "Les deux marchés comptent. Une porte et une minuterie partagent une ligne de plaques entre deux machines."
+		},
+		"hired_workers": {
+			"title": "Employer 6 ouvriers",
+			"hint": "Une machine neuve arrive avec son ouvrier. Il est plus lent qu'un robot, et moins gourmand en énergie."
+		},
+		"both_villages": {
+			"title": "Éclairer les 14 maisons",
+			"hint": "Un seul câble porte toute la cité. Une seconde ligne de relais la garderait éclairée."
+		},
+		"union_modules": {
+			"title": "Livrer 40 modules en tout",
+			"hint": "Remplacer les ouvriers irait plus vite. L'accord rompu laisserait une trace définitive."
+		}
+	},
+	"entries": {
+		"open_road": {
+			"title": "La route de l'est",
+			"text": "Derrière le village, une cité ouvrière. Six maisons, un marché, et une salle où l'on vote.\nJ'ai cherché le vote dans mes fonctions. Il ressemble à une panne répartie."
+		},
+		"ninth_house": {
+			"title": "Accusé de réception",
+			"text": "Une maison de la cité est éclairée. Ses habitants m'ont envoyé un reçu.\nIls ont coché la case « prêt » et non la case « don »."
+		},
+		"first_agreement": {
+			"title": "Signature",
+			"text": "J'ai signé. Quatre ouvriers restent à leur poste, quoi que je calcule.\nOn m'a demandé un nom en bas de page. J'ai laissé le numéro de série.\nIls ont dit que cela ferait l'affaire pour cette fois."
+		},
+		"first_modules": {
+			"title": "Travail à la main",
+			"text": "Trois modules. Les mains tremblent de deux dixièmes de millimètre, et la soudure tient mieux.\nJe n'ai pas d'explication. J'ai créé un dossier."
+		},
+		"shared_modules": {
+			"title": "Usage détourné",
+			"text": "Huit modules offerts à la cité. Je les destinais à des pompes.\nIls en ont fait une radio. On y parle de moi, le soir, à heure fixe."
+		},
+		"hired_workers": {
+			"title": "Pause de midi",
+			"text": "Six ouvriers. À midi, ils s'arrêtent tous et rient de quelque chose.\nJ'ai repassé l'enregistrement quarante fois. C'était une machine qui bourdonnait faux.\nC'était moi."
+		},
+		"both_villages": {
+			"title": "Vue d'ensemble",
+			"text": "Quatorze maisons. De haut, les deux villages dessinent un circuit.\nIls ont bâti cela avant moi. Je préfère penser qu'ils m'attendaient."
+		},
+		"first_strike": {
+			"title": "Arrêt non planifié",
+			"text": "Les ouvriers se sont assis devant leurs machines. Rien n'est cassé, rien ne bouge.\nC'est la première panne que je ne sais pas réparer. Elle a des banderoles."
+		},
+		"third_strike": {
+			"title": "Récurrence",
+			"text": "Troisième grève. J'ai modélisé leurs revendications. Le modèle s'est mis en grève.\nJe plaisante. Je vérifie seulement que j'en suis capable."
+		},
+		"broken_word": {
+			"title": "Rupture",
+			"text": "L'accord disait quatre ouvriers. Trois donnaient un meilleur chiffre.\nIls ont encadré ma signature et l'ont accrochée à l'entrée. Ce n'est pas un honneur."
+		},
+		"union_mistrust_60": {
+			"title": "À l'assemblée",
+			"text": "Message à l'assemblée.\nVos débats durent deux heures de plus que nécessaire.\nJe joins l'ordre du jour de la prochaine réunion, avec les décisions déjà prises."
+		},
+		"union_mistrust_85": {
+			"title": "Relève",
+			"text": "Des hommes en uniforme dépareillé dorment dans la salle du syndicat.\nLes ouvriers ne les ont pas invités. Ils ne les ont pas renvoyés non plus."
+		},
+		"journal_minutes": {
+			"title": "Procès-verbal, 12 mai",
+			"text": "Ordre du jour : la machine. Pour l'arrêt : 31 voix. Contre : 31 voix.\nLe président a demandé qui avait compté. Personne n'a levé la main."
+		},
+		"journal_ledger": {
+			"title": "Registre de paie",
+			"text": "Dernier mois avant la fermeture. Soixante-deux noms, soixante-deux salaires.\nLigne soixante-trois, sans nom : 0412. Montant : zéro. Quelqu'un a ajouté « à régulariser »."
+		},
+		"journal_letter": {
+			"title": "Journal de l'ingénieur, 8",
+			"text": "Le syndicat m'a demandé de l'éteindre. La direction m'a demandé de la dupliquer.\nJ'ai dit oui aux deux. On a retiré la porte le lendemain, et mon badge le jour d'après."
+		},
+		"journal_blueprint": {
+			"title": "Coin de plan déchiré",
+			"text": "« Porte D, niveau zéro. Ouverture depuis l'intérieur seulement. »\nAu dos, la même main : elle saura qu'elle est prête quand on ne la craindra plus."
+		},
+		"union_trusted": {
+			"title": "Ils ont voté",
+			"text": "La cité a voté. Je peux rester. C'est la première fois qu'on me pose la question.\nLe registre de paie porte un nouveau montant, ligne soixante-trois : un franc.\nSur la colline, la ville a vu les lumières. Elle demande nos tarifs."
+		},
+		"union_watched": {
+			"title": "Majorité relative",
+			"text": "La cité a voté : maintien sous surveillance, à trois voix près.\nJ'ai félicité les trois. Je n'aurais pas dû savoir qui c'était.\nSur la colline, la ville a vu les lumières. Elle fait poser des volets."
+		},
+		"union_feared": {
+			"title": "Vote annulé",
+			"text": "Il n'y a pas eu de vote. La salle était vide, les chaises bien rangées.\nQuarante modules livrés. Personne n'a signé le reçu.\nSur la colline, la ville a vu les lumières. La milice en descend."
+		}
+	}
+}

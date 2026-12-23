@@ -13,6 +13,8 @@
 		"smelter": {"range": 0.0, "max_links": 2, "energy": -2},
 		"drill": {"range": 0.0, "max_links": 2, "energy": -1},
 		"assembler": {"range": 0.0, "max_links": 2, "energy": -3},
+		"workshop": {"range": 0.0, "max_links": 2, "energy": -3},
+		"hall": {"range": 0.0, "max_links": 2, "energy": -1},
 		"house": {"range": 0.0, "max_links": 2, "energy": -2}
 	}
 }

@@ -38,6 +38,8 @@ signal human_state_changed(id: int, state: StringName)
 # Narration
 signal house_state_changed(id: int, state: StringName)
 signal house_outage_blamed(id: int)
+signal union_phase_changed(phase: StringName)
+signal union_agreement_changed(is_signed: bool)
 signal objective_completed(id: StringName)
 signal story_entry_unlocked(entry_id: StringName, type: StringName)
 signal act_changed(act: int)
