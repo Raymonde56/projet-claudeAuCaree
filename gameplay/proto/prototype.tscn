@@ -1,7 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://gameplay/proto/prototype.gd" id="1"]
-[ext_resource type="Script" path="res://gameplay/proto/proto_camera.gd" id="2"]
+[ext_resource type="Script" path="res://visuels/camera/orbit_camera.gd" id="2"]
+[ext_resource type="Resource" path="res://visuels/camera/camera_feel.tres" id="5"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_view.gd" id="3"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_hud.gd" id="4"]
 
@@ -29,6 +30,7 @@ script = ExtResource("3")
 
 [node name="CameraPivot" type="Node3D" parent="."]
 script = ExtResource("2")
+feel = ExtResource("5")
 
 [node name="Camera" type="Camera3D" parent="CameraPivot"]
 fov = 45.0

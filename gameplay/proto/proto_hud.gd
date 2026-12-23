@@ -68,10 +68,10 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	_hint = _add_label(bottom)
 	var help: Label = _add_label(bottom)
 	help.modulate.a = 0.75
-	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom" % [
+	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom   %s : approcher un bâtiment\nBouton du milieu : orbiter   Maj + bouton du milieu : glisser la vue" % [
 			_key(&"build_rotate"), _key(&"toggle_operator"), _key(&"toggle_pause"), _key(&"cycle_speed"),
 			_key(&"camera_forward"), _key(&"camera_left"), _key(&"camera_back"), _key(&"camera_right"),
-			_key(&"camera_rotate_left"), _key(&"camera_rotate_right")]
+			_key(&"camera_rotate_left"), _key(&"camera_rotate_right"), _key(&"camera_focus")]
 
 
 func _process(delta: float) -> void:
