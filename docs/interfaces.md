@@ -47,6 +47,7 @@ Exemple complet : `visuels/convoyeurs/conveyors_view.gd`.
 Pour la vue réseau : `SimulationRunner.network.links` (câbles : `from`, `to`, `state`), `is_online(bâtiment)`,
 `get_energy_ratio()` (vitesse du réseau, de 0 à 1), et `find_link_target(type, cellule)` pour l'aperçu du futur câble.
 `get_distance_to_core(bâtiment)` donne le sens du courant : du plus petit au plus grand (-1 : non relié).
+`get_energy(bâtiment)` : énergie produite (positive) ou consommée (négative), pour la charge des câbles.
 Appeler `network.update_network()` avant de lire. Exemple : `gameplay/proto/proto_network_view.gd`.
 
 Pour les saboteurs : `SimulationRunner.sabotage.saboteurs` (`id`, `state`, `work_left`, `link` ou `building` visé) et

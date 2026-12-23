@@ -118,6 +118,16 @@ func get_links(building: Building) -> Array[NetworkLink]:
 	return result
 
 
+## Énergie produite (positive) ou consommée (négative) par un bâtiment, son robot compris.
+func get_energy(building: Building) -> int:
+	if not is_node(building.type.id) or building.is_broken():
+		return 0
+	var energy: int = _rules[building.type.id].energy
+	if building.is_machine() and building.operator == Building.ROBOT:
+		energy -= _robot_energy
+	return energy
+
+
 ## Vitesse permise par l'énergie disponible (0 à 1).
 func get_energy_ratio() -> float:
 	return 1.0 if energy_used <= energy_produced else float(energy_produced) / energy_used
@@ -336,12 +346,7 @@ func _measure_energy() -> void:
 	var produced: int = 0
 	var used: int = 0
 	for id: int in _online:
-		var building: Building = _factory.buildings[id]
-		if building.is_broken():
-			continue
-		var energy: int = _rules[building.type.id].energy
-		if building.is_machine() and building.operator == Building.ROBOT:
-			energy -= _robot_energy
+		var energy: int = get_energy(_factory.buildings[id])
 		produced += maxi(energy, 0)
 		used += maxi(-energy, 0)
 	if produced != energy_produced or used != energy_used:
