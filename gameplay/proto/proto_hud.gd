@@ -82,6 +82,7 @@ func _process(delta: float) -> void:
 
 ## Réglages illisibles : le jeu n'a pas démarré, on dit quoi corriger.
 func show_errors(errors: Array[String]) -> void:
+	set_process(false)
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
