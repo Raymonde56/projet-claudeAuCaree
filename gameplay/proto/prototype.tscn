@@ -10,6 +10,8 @@
 [ext_resource type="Script" path="res://gameplay/proto/proto_humans_view.gd" id="7"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_logic_view.gd" id="9"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_district_view.gd" id="10"]
+[ext_resource type="Script" path="res://visuels/effets/threat_effects.gd" id="11"]
+[ext_resource type="Resource" path="res://visuels/effets/effects_feel.tres" id="12"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
 sky_top_color = Color(0.725, 0.741, 0.722, 1)
@@ -71,6 +73,10 @@ script = ExtResource("9")
 
 [node name="DistrictView" type="Node3D" parent="."]
 script = ExtResource("10")
+
+[node name="Effects" type="Node3D" parent="."]
+script = ExtResource("11")
+feel = ExtResource("12")
 
 [node name="CameraPivot" type="Node3D" parent="."]
 script = ExtResource("2")
