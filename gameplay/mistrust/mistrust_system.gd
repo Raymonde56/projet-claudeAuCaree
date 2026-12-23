@@ -17,6 +17,7 @@ const SCHEMA: Dictionary = {
 	"worker_rehired": TYPE_FLOAT,
 	"goods_delivered": TYPE_FLOAT,
 	"saboteur_spotted": TYPE_FLOAT,
+	"technician_dismissed": TYPE_FLOAT,
 }
 const SCOPE: StringName = &"global"
 const MAXIMUM: float = 100.0
@@ -33,6 +34,7 @@ var _worker_scar_maximum: float
 var _worker_rehired: float
 var _goods_delivered: float
 var _saboteur_spotted: float
+var _technician_dismissed: float
 var _haste_window: float
 var _haste_multiplier: float
 var _haste_left: float = 0.0
@@ -50,6 +52,7 @@ func _init(path: String = DEFAULT_PATH) -> void:
 	_worker_rehired = values["worker_rehired"]
 	_goods_delivered = values["goods_delivered"]
 	_saboteur_spotted = values["saboteur_spotted"]
+	_technician_dismissed = values["technician_dismissed"]
 	_haste_window = values["haste_window_seconds"]
 	_haste_multiplier = values["haste_multiplier"]
 
@@ -81,6 +84,10 @@ func on_goods_delivered(amount: int) -> void:
 
 func on_saboteur_spotted() -> void:
 	_change(_saboteur_spotted)
+
+
+func on_technician_dismissed() -> void:
+	_change(_technician_dismissed)
 
 
 func _change(amount: float) -> void:
