@@ -38,8 +38,10 @@ Pour dessiner les items, B **lit** l'usine à chaque image, sans jamais la modif
 - `segment.get_positions(SimulationRunner.simulation.get_interpolation())` : positions déjà interpolées, donc fluides.
 - `segment.get_path_point(position)` : point du tracé en cellules, virages compris.
 - Appeler `factory.update_layout()` avant de lire, pour que les constructions faites en pause apparaissent.
+- `building.feeders` et `building.next_feeder` : à un croisement, le dernier fournisseur servi est juste avant `next_feeder` ;
+  le rendu s'en sert pour faire entrer l'item du bon côté.
 
-Exemple complet : `gameplay/proto/proto_view.gd`.
+Exemple complet : `visuels/convoyeurs/conveyors_view.gd`.
 
 Pour la vue réseau : `SimulationRunner.network.links` (câbles : `from`, `to`, `state`), `is_online(bâtiment)`,
 `get_energy_ratio()` (vitesse du réseau, de 0 à 1), et `find_link_target(type, cellule)` pour l'aperçu du futur câble.

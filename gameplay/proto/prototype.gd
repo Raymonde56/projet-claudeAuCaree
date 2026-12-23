@@ -49,6 +49,7 @@ var _speed_before_pause: float = 1.0
 var _cable_start: Building = null
 
 @onready var _view: Node3D = $View
+@onready var _conveyors: ConveyorsView = $Conveyors
 @onready var _network_view: Node3D = $NetworkView
 @onready var _humans_view: Node3D = $HumansView
 @onready var _logic_view: Node3D = $LogicView
@@ -63,6 +64,7 @@ func _ready() -> void:
 		set_process_unhandled_input(false)
 		return
 	_view.setup(_factory)
+	_conveyors.setup(_factory)
 	_network_view.setup(_network)
 	_humans_view.setup(_sabotage, _factory, _network)
 	_logic_view.setup(_logic, _factory)
@@ -80,6 +82,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_view.refresh(_simulation.get_interpolation())
+	_conveyors.refresh(_simulation.tick, _simulation.get_interpolation())
 	_network_view.refresh(delta, _simulation.speed)
 	_humans_view.refresh(_simulation.get_interpolation())
 	_logic_view.refresh()
