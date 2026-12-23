@@ -1,11 +1,15 @@
 extends Node3D
-## Saboteurs et lumière des projecteurs, en rendu provisoire. La version définitive est au rôle B.
+## Saboteurs, technicien et lumière des projecteurs, en rendu provisoire. La version définitive est au rôle B.
 
 const BODY_COLOR: Color = Color(0.24, 0.2, 0.18)
+const TECHNICIAN_COLOR: Color = Color(0.78, 0.74, 0.62)
+const CORE_DOWN_COLOR: Color = Color(0.08, 0.08, 0.09, 0.75)
 const MARKER_COLORS: Dictionary[StringName, Color] = {
 	&"approaching": Color(0.9, 0.58, 0.2),
 	&"cutting": Color(0.8, 0.22, 0.16),
 	&"breaking": Color(0.8, 0.22, 0.16),
+	&"disabling": Color(0.8, 0.22, 0.16),
+	&"leaving": Color(0.75, 0.76, 0.74),
 	&"fleeing": Color(0.75, 0.76, 0.74),
 }
 const LIGHT_COLOR: Color = Color(0.98, 0.9, 0.68, 0.22)
@@ -16,15 +20,18 @@ const MARKER_HEIGHT: float = 1.25
 const CROUCH: float = 0.7
 
 var _sabotage: SabotageSystem
+var _infiltration: InfiltrationSystem
 var _factory: FactorySystem
 var _network: NetworkSystem
 var _light_material: StandardMaterial3D = _make_material(LIGHT_COLOR)
 var _figures: Dictionary[int, Node3D] = {}
+var _core_shade: MeshInstance3D
 var _lights: Dictionary[int, MeshInstance3D] = {}
 
 
-func setup(sabotage: SabotageSystem, factory: FactorySystem, network: NetworkSystem) -> void:
+func setup(sabotage: SabotageSystem, infiltration: InfiltrationSystem, factory: FactorySystem, network: NetworkSystem) -> void:
 	_sabotage = sabotage
+	_infiltration = infiltration
 	_factory = factory
 	_network = network
 	Events.human_state_changed.connect(_on_state_changed)
@@ -32,14 +39,23 @@ func setup(sabotage: SabotageSystem, factory: FactorySystem, network: NetworkSys
 	Events.building_removed.connect(_on_building_removed)
 	for id: int in _factory.buildings:
 		_add_light(id)
+	_core_shade = _make_core_shade()
+	add_child(_core_shade)
 
 
 func refresh(interpolation: float) -> void:
 	for saboteur: Saboteur in _sabotage.saboteurs:
-		var point: Vector2 = saboteur.get_position(interpolation)
-		_figures[saboteur.id].position = Vector3(point.x, 0.0, point.y)
+		_place(saboteur, interpolation)
+	if _infiltration.technician != null:
+		_place(_infiltration.technician, interpolation)
+	_core_shade.visible = _infiltration.is_core_down()
 	for id: int in _lights:
 		_lights[id].visible = _network.is_online(_factory.buildings[id])
+
+
+func _place(visitor: Visitor, interpolation: float) -> void:
+	var point: Vector2 = visitor.get_position(interpolation)
+	_figures[visitor.id].position = Vector3(point.x, 0.0, point.y)
 
 
 func show_network_colors(enabled: bool) -> void:
@@ -52,11 +68,12 @@ func _on_state_changed(id: int, state: StringName) -> void:
 		_figures.erase(id)
 		return
 	if not _figures.has(id):
-		_figures[id] = _make_figure()
+		var is_technician: bool = _infiltration.technician != null and _infiltration.technician.id == id
+		_figures[id] = _make_figure(TECHNICIAN_COLOR if is_technician else BODY_COLOR)
 		add_child(_figures[id])
 	var marker: MeshInstance3D = _figures[id].get_node("Marker")
 	(marker.material_override as StandardMaterial3D).albedo_color = MARKER_COLORS[state]
-	(_figures[id].get_node("Body") as Node3D).scale.y = CROUCH if state in [Saboteur.CUTTING, Saboteur.BREAKING] else 1.0
+	(_figures[id].get_node("Body") as Node3D).scale.y = CROUCH if state in [Saboteur.CUTTING, Saboteur.BREAKING, Technician.DISABLING] else 1.0
 
 
 func _on_building_removed(id: int, _cause: StringName) -> void:
@@ -80,14 +97,22 @@ func _add_light(id: int) -> void:
 	_lights[id] = light
 
 
-func _make_figure() -> Node3D:
+# Voile sombre sur le noyau arrêté.
+func _make_core_shade() -> MeshInstance3D:
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3(0.6, 1.45, 0.6)
+	var cell: Vector2i = _network.get_core().cell
+	return _make_mesh(box, CORE_DOWN_COLOR, Vector3(cell.x, 0.75, cell.y))
+
+
+func _make_figure(color: Color) -> Node3D:
 	var figure: Node3D = Node3D.new()
 	var capsule: CapsuleMesh = CapsuleMesh.new()
 	capsule.radius = 0.16
 	capsule.height = 0.8
 	var body: Node3D = Node3D.new()
 	body.name = "Body"
-	body.add_child(_make_mesh(capsule, BODY_COLOR, Vector3(0, 0.4, 0)))
+	body.add_child(_make_mesh(capsule, color, Vector3(0, 0.4, 0)))
 	figure.add_child(body)
 	var pointer: CylinderMesh = CylinderMesh.new()
 	pointer.top_radius = 0.18

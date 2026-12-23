@@ -52,6 +52,8 @@ var _planned: Dictionary[int, int] = {}
 var _cabled: Dictionary[int, int] = {}
 # Bâtiments qui ont déjà été reliés au noyau (ensemble).
 var _was_online: Dictionary[int, bool] = {}
+# Faux quand un technicien a arrêté le noyau : plus rien n'est relié.
+var _core_enabled: bool = true
 # Quartier privé de courant (vide : aucun).
 var _dark_area: Rect2i = Rect2i()
 var _next_id: int = 1
@@ -116,6 +118,16 @@ func get_links(building: Building) -> Array[NetworkLink]:
 	return result
 
 
+## Énergie produite (positive) ou consommée (négative) par un bâtiment, son robot compris.
+func get_energy(building: Building) -> int:
+	if not is_node(building.type.id) or building.is_broken():
+		return 0
+	var energy: int = _rules[building.type.id].energy
+	if building.is_machine() and building.operator == Building.ROBOT:
+		energy -= _robot_energy
+	return energy
+
+
 ## Vitesse permise par l'énergie disponible (0 à 1).
 func get_energy_ratio() -> float:
 	return 1.0 if energy_used <= energy_produced else float(energy_produced) / energy_used
@@ -159,6 +171,25 @@ func set_dark_area(area: Rect2i) -> void:
 	if _dark_area != area:
 		_dark_area = area
 		_mark_changed()
+
+
+## Arrête ou relance le noyau. Arrêté, il laisse tout le réseau au ralenti.
+func set_core_enabled(enabled: bool) -> void:
+	if _core_enabled != enabled:
+		_core_enabled = enabled
+		_mark_changed()
+		Events.core_state_changed.emit(enabled)
+
+
+func is_core_enabled() -> bool:
+	return _core_enabled
+
+
+func get_core() -> Building:
+	for building: Building in _factory.buildings.values():
+		if building.type.id == CORE:
+			return building
+	return null
 
 
 ## Vrai si des câbles intacts mènent au noyau, sans tenir compte du quartier éteint.
@@ -281,7 +312,9 @@ func _mark_changed() -> void:
 # --- Calcul ---
 
 func _find_online() -> void:
-	_online = _explore(false, false)
+	_online.clear()
+	if _core_enabled:
+		_online = _explore(false, false)
 	_cabled = _explore(false, true)
 	_planned = _explore(true, true)
 	for id: int in _online:
@@ -313,12 +346,7 @@ func _measure_energy() -> void:
 	var produced: int = 0
 	var used: int = 0
 	for id: int in _online:
-		var building: Building = _factory.buildings[id]
-		if building.is_broken():
-			continue
-		var energy: int = _rules[building.type.id].energy
-		if building.is_machine() and building.operator == Building.ROBOT:
-			energy -= _robot_energy
+		var energy: int = get_energy(_factory.buildings[id])
 		produced += maxi(energy, 0)
 		used += maxi(-energy, 0)
 	if produced != energy_produced or used != energy_used:

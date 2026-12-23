@@ -5,8 +5,8 @@
 
 ## État actuel
 
-- Phase : **J1, prototype** (production, méfiance et réseau de contrôle faits côté A)
-- Version jouable : salle grise, à lancer depuis Godot (F5)
+- Phase : **J2** (côté A : réseau, logique et contre-mesures humaines faits)
+- Version jouable : [v0.4.1](https://github.com/Raymonde56/projet-claudeAuCaree/releases/tag/v0.4.1), `.exe` Windows
 - Page publiée : https://raymonde56.github.io/projet-claudeAuCaree/ (page d'attente)
 
 ## Décisions
@@ -29,9 +29,8 @@
 ## Prochaines étapes
 
 1. Delixima : valider les réponses de l'Issue #6.
-2. Rôle A : publier la v0.0.1 après la fusion de la PR #7 (Issue #4 ; `.exe` essayé sur Windows).
-3. Rôle B : proposer la direction artistique → `CLAUDE.md` §2 (Issue #5).
-4. Rôle A : infiltration du noyau par des techniciens (J2), puis narration et sauvegarde (J3).
+2. Rôle B : habiller les machines et les convoyeurs (Issue #27), vue réseau définitive (Issue #28).
+3. Rôle A : narration et sauvegarde (J3), puis équilibrage de la méfiance, qui redescend vite grâce aux livraisons.
 
 ## Journal
 
@@ -42,6 +41,12 @@
 - Une seule couche de particules par matière pour toute l'usine. 1 921 bâtiments, 20 épaves, 50 câbles coupés : 0,04 ms par image ;
   0,3 ms pendant qu'un quartier s'éteint (processeur, mesuré dans le cloud). Images par seconde à mesurer sur un vrai PC.
 - Fichiers du rôle A touchés : `gameplay/proto/` (nœud Effects, et le voile sombre sort de `proto_district_view.gd`).
+
+### 2026-12-23 — Claude A (J2, infiltration)
+- Dès 60 % de méfiance, un technicien marche vers le noyau et le désactive en 12 s : toute l'usine tourne à 40 % pendant 20 s.
+- Un projecteur le ralentit de moitié. Un clic l'éconduit, pour 4 % de méfiance. `I` en appelle un (prototype).
+- Trajets et identifiants partagés entre saboteurs et techniciens : `Visitor` et `VisitorPaths`.
+- v0.4.1 publiée sur GitHub après un essai Windows de Nathalie (Issue #4).
 
 ### 2026-12-23 — Claude B (J1, vue réseau, Issue #28)
 - `visuels/reseau/` remplace `gameplay/proto/proto_network_view.gd` : câbles en cuivre, flux animés par shader, trois lots de dessin.

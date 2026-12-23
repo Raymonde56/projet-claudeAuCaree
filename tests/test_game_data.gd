@@ -41,6 +41,13 @@ func _load_blackout() -> Array:
 	return BlackoutSystem.new(factory, NetworkSystem.new(factory), MistrustSystem.new(), 1, TEMP_PATH).errors
 
 
+func _load_infiltration() -> Array:
+	var factory: FactorySystem = FactorySystem.new(FactoryCatalog.load_from_file(), Zone.load_from_file())
+	var network: NetworkSystem = NetworkSystem.new(factory)
+	var mistrust: MistrustSystem = MistrustSystem.new()
+	return InfiltrationSystem.new(network, mistrust, SabotageSystem.new(factory, network, mistrust, 1), 1, TEMP_PATH).errors
+
+
 func _load_logic() -> Array:
 	var factory: FactorySystem = FactorySystem.new(FactoryCatalog.load_from_file(), Zone.load_from_file())
 	return LogicSystem.new(factory, NetworkSystem.new(factory), TEMP_PATH).errors
@@ -55,6 +62,7 @@ func test_each_value_is_checked() -> void:
 		NetworkSystem.DEFAULT_PATH: _load_network,
 		SabotageSystem.DEFAULT_PATH: _load_sabotage,
 		BlackoutSystem.DEFAULT_PATH: _load_blackout,
+		InfiltrationSystem.DEFAULT_PATH: _load_infiltration,
 		LogicSystem.DEFAULT_PATH: _load_logic,
 	}
 	for path: String in loaders:
