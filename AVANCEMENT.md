@@ -5,7 +5,7 @@
 
 ## État actuel
 
-- Phase : **J1, prototype** (production et méfiance faites ; réseau de contrôle à venir)
+- Phase : **J1, prototype** (production, méfiance et réseau de contrôle faits côté A)
 - Version jouable : salle grise, à lancer depuis Godot (F5)
 - Page publiée : https://raymonde56.github.io/projet-claudeAuCaree/ (page d'attente)
 
@@ -31,9 +31,35 @@
 1. Delixima : valider les réponses de l'Issue #6.
 2. Rôle A : publier la v0.0.1 après la fusion de la PR #7 (Issue #4 ; `.exe` essayé sur Windows).
 3. Rôle B : proposer la direction artistique → `CLAUDE.md` §2 (Issue #5).
-4. Rôle A : réseau de contrôle (câbles, relais, zones ralenties) et vue réseau de base.
+4. Rôle A : coupures de quartier et destruction de machines (J2).
 
 ## Journal
+
+### 2026-12-23 — Claude A (J2, logique de réseau)
+- Compteur (`8`) : signal quand la ligne ou la machine devant lui atteint le seuil. Minuterie (`9`) : signal alterné.
+  Porte (`0`) : avec un signal, dévie vers sa droite, ou se ferme s'il n'y a rien à droite. `T` change le réglage.
+- Une porte écoute une seule source, reliée automatiquement ou avec l'outil câble. Une source coupée du noyau garde son
+  dernier signal. Réglages dans `data/logic.json`.
+
+### 2026-12-23 — Claude A (J2, premiers saboteurs)
+- Au-dessus de 20 % de méfiance, des saboteurs entrent, contournent les machines, coupent un câble en 3 s et repartent.
+  Ils viennent plus souvent, puis à 2 (60 %) ou 3 (85 %). Réglages dans `data/sabotage.json`.
+- Projecteur (`7`) : relié au noyau, il fait fuir qui passe dans sa lumière, mais chaque fuite ajoute 1,5 % de méfiance.
+- `K` appelle un saboteur (prototype seulement). La destruction de machines viendra plus tard.
+
+### 2026-12-23 — Claude A (relecture de la PR #9)
+- Segments de convoyeurs conservés quand on construit ailleurs, réglages contrôlés clé par clé au démarrage,
+  part définitive de la méfiance plafonnée à 15 % pour les remplacements d'ouvriers.
+
+### 2026-12-23 — Claude A (relecture de la PR #11)
+- Câble `isolated` (plus relié au noyau) distinct de `slowed` (surcharge). Retirer un câble coupé coûte autant que le réparer.
+- Une zone que le joueur débranche lui-même s'arrête ; seule une coupure la laisse au ralenti.
+- Recoller une ligne de convoyeurs ne fait plus reculer la file.
+
+### 2026-12-23 — Claude A (J1, deuxième partie)
+- Réseau de contrôle : noyau, relais, générateur, câbles automatiques ou tirés à la main, portée et branchements limités.
+- Jamais reliée, une machine est à l'arrêt ; isolée par une coupure, elle tourne à 40 % ; en surcharge, tout le réseau ralentit.
+- Vue réseau de base (`N`) : trait plein, pointillés ou croix, en plus des couleurs. `K` simule un sabotage (prototype seulement).
 
 ### 2026-12-23 — Claude B (J1, caméra)
 - Caméra orbitale dans `visuels/camera/` : accélération, inertie, zoom vers le curseur, approche d'un bâtiment (C), retour en douceur
@@ -41,6 +67,7 @@
 - Nouvelles actions InputMap, remappables : `camera_drag_orbit` (bouton du milieu), `camera_drag_pan` (Maj + bouton du milieu),
   `camera_tilt_up` et `camera_tilt_down` (Page haut, Page bas), `camera_focus` (C).
 - Fichiers du rôle A touchés : scène, script et aide du prototype (`gameplay/proto/`).
+
 ### 2026-12-23 — Claude A (J1, première partie)
 - Grille, extracteur, fonderie, convoyeurs par segments, livraison contre crédits. Réglages dans `data/`.
 - Ouvriers remplaçables par des robots (plus rapides) ; méfiance avec part définitive et seuils 20, 60, 85 %.

@@ -15,14 +15,24 @@ signal build_preview_changed(type: StringName, cell: Vector2i, state: StringName
 # Production et réseau
 signal machine_state_changed(id: int, state: StringName)
 signal flow_updated(segment_id: int, items_per_second: float, item_count: int)
+signal network_link_added(link_id: int, from_id: int, to_id: int)
+signal network_link_removed(link_id: int)
+signal network_energy_changed(produced: int, used: int)
 signal network_link_changed(link_id: int, state: StringName)
 signal zone_power_changed(zone: StringName, powered: bool)
 signal delivery_completed(point_id: int, resource: StringName, amount: int)
+
+# Logique de réseau
+signal gate_state_changed(id: int, state: StringName)
+signal logic_signal_changed(source_id: int, active: bool)
+signal logic_wire_changed(gate_id: int, source_id: int)
+signal logic_setting_changed(id: int, value: int)
 
 # Humains et méfiance (scope : identifiant du village, ou &"global")
 signal mistrust_changed(scope: StringName, old_value: float, new_value: float)
 signal mistrust_threshold_crossed(threshold: float, rising: bool)
 signal human_action_started(type: StringName, cell: Vector2i)
+signal human_state_changed(id: int, state: StringName)
 
 # Narration
 signal story_entry_unlocked(entry_id: StringName, type: StringName)

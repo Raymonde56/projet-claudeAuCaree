@@ -1,0 +1,13 @@
+{
+	"waves": [
+		{"mistrust": 20.0, "saboteurs": 1},
+		{"mistrust": 60.0, "saboteurs": 2},
+		{"mistrust": 85.0, "saboteurs": 3}
+	],
+	"slowest_interval_seconds": 75.0,
+	"fastest_interval_seconds": 25.0,
+	"walk_cells_per_second": 1.6,
+	"flee_cells_per_second": 3.2,
+	"cut_seconds": 3.0,
+	"light_range": 3.5
+}
