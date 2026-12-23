@@ -2,6 +2,9 @@ class_name ToolBar
 extends VBoxContainer
 ## En bas au centre : ce que montre le curseur, puis l'outil en main et ses commandes.
 
+## Fin de l'identifiant des pièces qui existent en deux tailles.
+const DOUBLE: String = "_2"
+const TRIPLE: String = "_3"
 const ICON_SIDE: float = 52.0
 
 var _hint_panel: PanelContainer
@@ -10,6 +13,8 @@ var _tool_panel: PanelContainer
 var _icon: TextureRect
 var _name: Label
 var _cost: Label
+var _size_double: KeyHint
+var _size_triple: KeyHint
 
 
 func _init() -> void:
@@ -26,6 +31,8 @@ func _init() -> void:
 	_name = UiPalette.add_title(row)
 	_cost = UiPalette.add_label(row)
 	KeyHint.add_to(row, &"build_rotate", "tourner")
+	_size_double = KeyHint.add_to(row, &"switch_size", "passer en double")
+	_size_triple = KeyHint.add_to(row, &"switch_size", "passer en triple")
 	KeyHint.add_to(row, &"cancel_tool", "ranger")
 	show_hint("")
 	show_tool(&"", 0)
@@ -41,6 +48,8 @@ func show_tool(id: StringName, cost: int) -> void:
 	if id != &"":
 		_icon.texture = UiPalette.get_icon(id)
 		_name.text = UiTexts.NAMES[id]
+		_size_double.visible = String(id).ends_with(TRIPLE)
+		_size_triple.visible = String(id).ends_with(DOUBLE)
 		_cost.text = "%d crédits" % cost if cost > 0 else "gratuit"
 
 
