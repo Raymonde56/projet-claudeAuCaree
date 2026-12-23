@@ -21,8 +21,22 @@ var _time: float = 0.0
 var _passes: int = 0
 
 
-func can_place(cell: Vector2i) -> bool:
-	return Rect2i(Vector2i.ZERO, SIZE).has_point(cell) and not (pieces.has(cell) and pieces[cell].is_fixed)
+static func has_cell(cell: Vector2i) -> bool:
+	return Rect2i(Vector2i.ZERO, SIZE).has_point(cell)
+
+
+## Une cellule vide, un tapis que la pièce remplace, ou la même pièce dans l'autre taille. Rien d'autre ne s'écrase.
+func can_place(id: StringName, cell: Vector2i) -> bool:
+	if not has_cell(cell) or not pieces.has(cell):
+		return has_cell(cell)
+	var old: TrialPiece = pieces[cell]
+	if old.is_fixed or old.id == id:
+		return false
+	return old.id == TrialPiece.CONVEYOR or old.id.left(-1) == id.left(-1)
+
+
+func can_remove(cell: Vector2i) -> bool:
+	return pieces.has(cell) and not pieces[cell].is_fixed
 
 
 func place(id: StringName, cell: Vector2i, steps: int) -> TrialPiece:

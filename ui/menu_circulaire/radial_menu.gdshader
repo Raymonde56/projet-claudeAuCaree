@@ -2,7 +2,8 @@ shader_type canvas_item;
 // Couronne de plaques d'acier, une par bâtiment. La plaque visée s'avance et prend un liseré blanc.
 
 const int MAX_SECTORS = 16;
-const int MAX_RING_SLOTS = 8;
+const int MAX_RING_COLUMNS = 8;
+const int MAX_RING_ROWS = 2;
 
 uniform int sector_count = 10;
 // Taille du carré dessiné, en pixels.
@@ -16,16 +17,18 @@ uniform float slide = 9.0;
 uniform float family_starts[MAX_SECTORS];
 uniform float lift[MAX_SECTORS];
 uniform float locked[MAX_SECTORS];
-// Second anneau, à l'extérieur : un arc de cases autour de ring_center (radians depuis le haut).
+// Second anneau, à l'extérieur : un arc de colonnes autour de ring_center (radians depuis le haut).
 uniform int ring_count = 0;
 uniform float ring_center = 0.0;
 // -1 : les cases se suivent dans le sens antihoraire.
 uniform float ring_way = 1.0;
 uniform float ring_step = 0.33;
 uniform float ring_inner = 290.0;
-uniform float ring_outer = 398.0;
+uniform float ring_depth = 118.0;
+// Cases l'une derrière l'autre dans chaque colonne.
+uniform int ring_rows[MAX_RING_COLUMNS];
 uniform float ring_opening = 0.0;
-uniform float ring_lift[MAX_RING_SLOTS];
+uniform float ring_lift[MAX_RING_COLUMNS * MAX_RING_ROWS];
 uniform vec4 plate_color : source_color;
 uniform vec4 raised_color : source_color;
 uniform vec4 shadow_color : source_color;
@@ -88,16 +91,18 @@ void fragment() {
 		float middle = float(ring_count - 1) * 0.5;
 		float from_center = mod(turn - ring_center + PI, TAU) - PI;
 		float ring_place = from_center / ring_step * ring_way + middle;
-		int slot = clamp(int(round(ring_place)), 0, ring_count - 1);
-		float ring_across = (ring_place - float(slot)) * ring_step;
-		float ring_raised = ring_lift[slot];
+		int column = clamp(int(round(ring_place)), 0, ring_count - 1);
+		float ring_across = (ring_place - float(column)) * ring_step;
 		// L'anneau sort de derrière la couronne.
-		float ring_shift = ring_raised * slide - (1.0 - ring_opening) * (ring_inner - outer_radius + 40.0);
+		float ring_base = ring_inner - (1.0 - ring_opening) * (ring_inner - outer_radius + 40.0);
+		int row = clamp(int(floor((radius - ring_base) / ring_depth)), 0, ring_rows[column] - 1);
+		float ring_raised = ring_lift[column * MAX_RING_ROWS + row];
 		float ring_side = radius * sin(max(ring_step * 0.5 - abs(ring_across), -PI * 0.5)) - gap * 0.5;
-		float ring_rim = ring_outer + ring_shift - radius;
-		float ring_inside = min(min(radius - ring_inner - ring_shift, ring_rim), ring_side);
+		float ring_start = ring_base + float(row) * ring_depth;
+		float ring_rim = ring_start + ring_depth - gap - radius;
+		float ring_inside = min(min(radius - ring_start, ring_rim), ring_side);
 		float ring_cover = smoothstep(-pixel, pixel, ring_inside) * ring_opening * (1.0 - solid);
-		vec3 ring_color = paint_plate(point, turn, radius, pixel, float(slot) + 20.0, ring_raised, 0.0, ring_inside, ring_rim);
+		vec3 ring_color = paint_plate(point, turn, radius, pixel, float(column * MAX_RING_ROWS + row) + 20.0, ring_raised, 0.0, ring_inside, ring_rim);
 		color = mix(color, ring_color, ring_cover);
 		solid = max(solid, ring_cover * 0.97);
 		shade = max(shade, 0.5 * ring_opening * smoothstep(-34.0, 6.0, ring_inside));

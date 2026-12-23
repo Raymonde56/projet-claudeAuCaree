@@ -13,6 +13,7 @@ var _tool_panel: PanelContainer
 var _icon: TextureRect
 var _name: Label
 var _cost: Label
+var _rotate: KeyHint
 var _size_double: KeyHint
 var _size_triple: KeyHint
 
@@ -30,7 +31,7 @@ func _init() -> void:
 	_icon = UiPalette.add_icon(row, &"cable", ICON_SIDE)
 	_name = UiPalette.add_title(row)
 	_cost = UiPalette.add_label(row)
-	KeyHint.add_to(row, &"build_rotate", "tourner")
+	_rotate = KeyHint.add_to(row, &"build_rotate", "tourner")
 	_size_double = KeyHint.add_to(row, &"switch_size", "passer en double")
 	_size_triple = KeyHint.add_to(row, &"switch_size", "passer en triple")
 	KeyHint.add_to(row, &"cancel_tool", "ranger")
@@ -51,6 +52,8 @@ func show_tool(id: StringName, cost: int) -> void:
 		_size_double.visible = String(id).ends_with(TRIPLE)
 		_size_triple.visible = String(id).ends_with(DOUBLE)
 		_cost.text = "%d crédits" % cost if cost > 0 else "gratuit"
+		_cost.visible = id != RadialMenu.DEMOLISH
+		_rotate.visible = id != RadialMenu.DEMOLISH
 
 
 func _add_plate() -> PanelContainer:

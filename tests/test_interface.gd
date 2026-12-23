@@ -81,22 +81,24 @@ func test_confirm_chooses_the_aimed_tool() -> void:
 
 func test_second_ring_offers_the_pieces_of_a_group() -> void:
 	var catalog: FactoryCatalog = FactoryCatalog.load_from_file()
-	for id: String in ["merger_2", "splitter_2"]:
+	for id: String in ["merger_2", "merger_3", "splitter_2"]:
 		catalog.types[StringName(id)] = BuildingType.from_dictionary(id, {"kind": "conveyor", "cost": 10.0})
 	var menu: RadialMenu = _make_menu(catalog)
 	var chosen: Array[StringName] = []
 	menu.tool_chosen.connect(func(type_id: StringName) -> void: chosen.append(type_id))
-	var sector: int = 10
-	var group: Vector2 = RadialLayout.new(13).get_direction(sector)
+	var slots: Array = []
+	for family: String in RadialMenu.FAMILIES:
+		slots.append_array(RadialMenu.FAMILIES[family])
+	var group: Vector2 = RadialLayout.new(slots.size()).get_direction(slots.find(&"gate"))
 	menu.aim(group * RadialMenu.ICON_RADIUS)
 	menu.confirm()
 	check_equal(chosen.size(), 0, "la case du groupe ne choisit rien")
-	var ring: RadialRing = RadialRing.new(group, 3)
-	for slot: int in ring.count:
-		check_equal(ring.get_slot(ring.get_direction(slot) * RadialMenu.RING_ICON_RADIUS), slot, "pièce %d" % slot)
-	menu.aim(ring.get_direction(1) * RadialMenu.RING_ICON_RADIUS)
+	var ring: RadialRing = RadialRing.new(group, [2, 1, 1] as Array[int])
+	for slot: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0), Vector2i(2, 0)]:
+		check_equal(ring.get_slot(ring.get_point(slot)), slot, "pièce %s" % slot)
+	menu.aim(ring.get_point(Vector2i(0, 1)))
 	menu.confirm()
-	check_equal(chosen, [&"splitter_2"] as Array[StringName], "pièce du second anneau")
+	check_equal(chosen, [&"merger_3"] as Array[StringName], "taille triple")
 	menu.free()
 	# Sans ces pièces dans le catalogue, la porte garde sa case.
 	menu = _make_menu()

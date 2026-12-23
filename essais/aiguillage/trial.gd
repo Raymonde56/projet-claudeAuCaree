@@ -3,12 +3,16 @@ extends Node3D
 ## Elle utilise le vrai menu circulaire, les vraies pièces et la fenêtre de réglage des trieurs.
 
 const RESOURCES: Array[StringName] = [&"metal", &"plate", &"silicon", &"circuit", &"module"]
-## Prix provisoires, pour voir le menu comme en jeu.
+## Prix proposés par le rôle A dans l'Issue 62.
 const TRIAL_COSTS: Dictionary[StringName, int] = {
-	&"merger_2": 10, &"splitter_2": 10, &"sort_merger_2": 20, &"sort_splitter_2": 20,
+	&"merger_2": 4, &"merger_3": 6, &"splitter_2": 6, &"splitter_3": 8,
+	&"sort_merger_2": 15, &"sort_merger_3": 20, &"sort_splitter_2": 15, &"sort_splitter_3": 20,
 }
 const TRIAL_CREDITS: int = 500
-const USABLE: Array[StringName] = [&"conveyor", &"gate"]
+const USABLE: Array[StringName] = [&"conveyor", &"gate", RadialMenu.DEMOLISH]
+## Démonter demande de tenir le clic ; en glissant sur les pièces suivantes, un peu moins longtemps.
+const DEMOLISH_SECONDS: float = 0.45
+const NEXT_DEMOLISH_SECONDS: float = 0.2
 const MIXED: Array[StringName] = [&"metal", &"plate", &"circuit"]
 const MERGED: Array[StringName] = [&"silicon", &"module"]
 const SOURCE_CELLS: int = 4
@@ -35,6 +39,12 @@ var _steps: int = 0
 var _drag_cell: Vector2i
 var _is_dragging: bool = false
 var _edited: TrialPiece
+var _demolish_cell: Vector2i
+var _is_demolishing: bool = false
+var _demolish_left: float = 0.0
+var _demolish_total: float = DEMOLISH_SECONDS
+var _hold_ring: HoldRing = HoldRing.new()
+var _catalog: FactoryCatalog = FactoryCatalog.load_from_file()
 var _menu: RadialMenu = RadialMenu.new()
 var _tool_bar: ToolBar = ToolBar.new()
 var _alerts: AlertStack = AlertStack.new()
@@ -62,10 +72,13 @@ func _process(delta: float) -> void:
 	_floor.advance(delta)
 	_view.refresh()
 	var cell: Vector2i = _get_mouse_cell()
-	if _tool == &"" or _menu.is_open() or _panel.visible:
+	var is_busy: bool = _menu.is_open() or _panel.visible
+	if is_busy or _tool in [&"", RadialMenu.DEMOLISH]:
 		_view.hide_preview()
 	else:
-		_view.show_preview(_tool, cell, _steps, _floor.can_place(cell))
+		_view.show_preview(_tool, cell, _steps, _floor.can_place(_tool, cell))
+	_view.show_target(cell if _tool == RadialMenu.DEMOLISH and not is_busy and _floor.can_remove(cell) else TrialView.NO_CELL)
+	_demolish(cell, delta)
 	_tool_bar.show_hint(_get_hint(cell))
 
 
@@ -75,6 +88,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_menu.open(get_viewport().get_mouse_position())
 	elif event.is_action_pressed("switch_size") and not event.is_echo():
 		_switch_size()
+	elif event.is_action_pressed("demolish") and not event.is_echo():
+		_take(RadialMenu.DEMOLISH if _tool != RadialMenu.DEMOLISH else &"")
 	elif event.is_action_pressed("build_rotate"):
 		_rotate()
 	elif event.is_action_pressed("cancel_tool"):
@@ -86,8 +101,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_press(_get_mouse_cell())
 	elif event.is_action_released("build_place"):
 		_is_dragging = false
+		_is_demolishing = false
 	elif event.is_action_pressed("build_remove"):
-		_remove(_get_mouse_cell())
+		_put_away()
 	elif event is InputEventMouseMotion and _is_dragging:
 		_drag_to(_get_mouse_cell())
 	else:
@@ -98,14 +114,15 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- Pièce en main ---
 
 func _take(id: StringName) -> void:
-	if id != &"" and not id in USABLE and not TRIAL_COSTS.has(_get_menu_id(id)):
+	if id != &"" and not id in USABLE and not TRIAL_COSTS.has(id):
 		_alerts.show_message("%s : pas dans cette version test." % UiTexts.NAMES[id], false)
 		return
 	_close_panel()
 	_is_dragging = false
 	_tool = id
-	_menu.current_tool = _get_menu_id(id)
-	_tool_bar.show_tool(id, _get_cost(id))
+	_is_demolishing = false
+	_menu.current_tool = id
+	_tool_bar.show_tool(id, _catalog.types[id].cost if _catalog.types.has(id) else 0)
 
 
 # Double <-> triple : la pièce change sous le curseur, on garde sa direction.
@@ -127,15 +144,6 @@ func _rotate() -> void:
 			_open_panel(piece)
 
 
-# Le menu ne connaît que la taille double.
-func _get_menu_id(id: StringName) -> StringName:
-	return StringName(id.trim_suffix(TRIPLE) + DOUBLE) if id.ends_with(TRIPLE) else id
-
-
-func _get_cost(id: StringName) -> int:
-	return TRIAL_COSTS.get(_get_menu_id(id), 0)
-
-
 # --- Terrain ---
 
 func _press(cell: Vector2i) -> void:
@@ -148,10 +156,25 @@ func _press(cell: Vector2i) -> void:
 		return
 	if _tool == &"":
 		return
-	if not _floor.can_place(cell):
+	if _tool == RadialMenu.DEMOLISH:
+		_is_demolishing = true
+		_demolish_cell = cell
+		_demolish_total = DEMOLISH_SECONDS
+		_demolish_left = _demolish_total
+		return
+	# Un tapis déjà posé sert de départ à une nouvelle ligne, sans être touché.
+	if _tool == TrialPiece.CONVEYOR and piece != null and piece.id == TrialPiece.CONVEYOR:
+		_is_dragging = true
+		_drag_cell = cell
+		return
+	if not _floor.can_place(_tool, cell):
 		_alerts.show_message(UiTexts.REASONS[&"occupied" if piece != null else &"out_of_zone"], true)
 		return
-	_floor.place(_tool, cell, _steps)
+	var placed: TrialPiece = _floor.place(_tool, cell, _steps)
+	# Passer un trieur de double à triple garde ses réglages.
+	for side: int in piece.rules if piece != null else {}:
+		if placed.rules.has(side):
+			_floor.set_rule(placed, side, piece.rules[side])
 	_is_dragging = _tool == TrialPiece.CONVEYOR
 	_drag_cell = cell
 
@@ -161,23 +184,47 @@ func _drag_to(cell: Vector2i) -> void:
 	while _drag_cell != cell:
 		var gap: Vector2i = cell - _drag_cell
 		var along: Vector2i = Vector2i(signi(gap.x), 0) if absi(gap.x) >= absi(gap.y) else Vector2i(0, signi(gap.y))
-		_steps = TrialFloor.DIRECTIONS.find(along)
-		_floor.turn(_floor.pieces[_drag_cell], _steps)
 		var next: Vector2i = _drag_cell + along
-		if not _floor.can_place(next) or (_floor.pieces.has(next) and _floor.pieces[next].id != TrialPiece.CONVEYOR):
+		var from: TrialPiece = _floor.pieces[_drag_cell]
+		var ahead: Vector2i = _drag_cell + TrialFloor.DIRECTIONS[from.steps]
+		var is_turning: bool = TrialFloor.DIRECTIONS[from.steps] != along
+		# Une ligne en service n'est jamais détournée ni coupée.
+		if is_turning and _floor.pieces.has(ahead) or not TrialFloor.has_cell(next):
+			_is_dragging = false
+			return
+		_steps = TrialFloor.DIRECTIONS.find(along)
+		if is_turning:
+			_floor.turn(from, _steps)
+		if _floor.pieces.has(next):
 			_is_dragging = false
 			return
 		_floor.place(TrialPiece.CONVEYOR, next, _steps)
 		_drag_cell = next
 
 
-func _remove(cell: Vector2i) -> void:
+# Le clic droit ferme et range, il ne détruit rien.
+func _put_away() -> void:
 	if _panel.visible:
 		_close_panel()
-	elif _tool != &"":
+	else:
 		_take(&"")
-	elif _floor.pieces.has(cell) and not _floor.pieces[cell].is_fixed:
-		_floor.remove(cell)
+
+
+# Le clic reste tenu : l'anneau autour du curseur se remplit, puis la pièce s'en va.
+func _demolish(cell: Vector2i, delta: float) -> void:
+	if _is_demolishing and cell != _demolish_cell:
+		_demolish_cell = cell
+		_demolish_left = _demolish_total
+	var is_working: bool = _is_demolishing and _floor.can_remove(cell)
+	if is_working:
+		_demolish_left -= delta
+		if _demolish_left <= 0.0:
+			_floor.remove(cell)
+			_demolish_total = NEXT_DEMOLISH_SECONDS
+			_demolish_left = _demolish_total
+			is_working = false
+	_hold_ring.position = get_viewport().get_mouse_position()
+	_hold_ring.show_progress(1.0 - _demolish_left / _demolish_total if is_working else 0.0)
 
 
 func _get_mouse_cell() -> Vector2i:
@@ -212,13 +259,13 @@ func _get_screen_turn(piece: TrialPiece) -> int:
 # --- Interface ---
 
 func _build_hud() -> void:
-	var catalog: FactoryCatalog = FactoryCatalog.load_from_file()
 	for id: StringName in TRIAL_COSTS:
-		catalog.types[id] = BuildingType.from_dictionary(id, {"kind": "conveyor", "cost": TRIAL_COSTS[id]})
+		_catalog.types[id] = BuildingType.from_dictionary(id, {"kind": "conveyor", "cost": TRIAL_COSTS[id]})
 	var actions: Dictionary[StringName, StringName] = {}
 	for family: String in RadialMenu.FAMILIES:
 		for id: StringName in RadialMenu.FAMILIES[family]:
 			actions[id] = StringName("build_%s" % id)
+	actions[RadialMenu.DEMOLISH] = RadialMenu.DEMOLISH
 	_add_banner()
 	_hud.add_child(_alerts)
 	_alerts.position = Vector2(SCREEN_MARGIN, SCREEN_MARGIN)
@@ -228,10 +275,11 @@ func _build_hud() -> void:
 	_panel.setup(RESOURCES)
 	_panel.rule_chosen.connect(func(side: int, rule: StringName) -> void: _floor.set_rule(_edited, side, rule))
 	_hud.add_child(_panel)
-	_menu.setup(catalog, actions)
+	_menu.setup(_catalog, actions)
 	_menu.show_state(TRIAL_CREDITS, {})
 	_menu.tool_chosen.connect(_take)
 	_hud.add_child(_menu)
+	_hud.add_child(_hold_ring)
 
 
 func _add_banner() -> void:
@@ -244,15 +292,17 @@ func _add_banner() -> void:
 	plate.add_child(column)
 	UiPalette.add_title(column, "Version test : aiguillage")
 	KeyHint.add_to(column, &"build_menu", "menu, puis case Aiguillage")
-	KeyHint.add_to(column, &"switch_size", "double ou triple, pièce en main")
 	KeyHint.add_to(column, &"build_rotate", "tourner la pièce")
 	KeyHint.add_to(column, &"build_place", "poser, ou régler un trieur posé")
-	KeyHint.add_to(column, &"build_remove", "ranger, ou démonter")
+	KeyHint.add_to(column, &"build_remove", "ranger")
+	KeyHint.add_to(column, RadialMenu.DEMOLISH, "démonter, en tenant le clic")
 
 
 func _get_hint(cell: Vector2i) -> String:
 	if _menu.is_open() or _panel.visible:
 		return ""
+	if _tool == RadialMenu.DEMOLISH:
+		return "Maintiens le clic sur une pièce pour la démonter."
 	var piece: TrialPiece = _floor.pieces.get(cell)
 	if piece != null and piece.is_sorter() and _tool in [&"", piece.id]:
 		return "Clique pour régler ce trieur."

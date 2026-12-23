@@ -14,6 +14,8 @@ const VALID: Color = Color(0.909, 0.945, 0.918, 0.1)
 const INVALID: Color = Color(0.816, 0.286, 0.184, 0.6)
 const PREVIEW_LIFT: float = 0.01
 const PREVIEW_SCALE: float = 1.01
+const NO_CELL: Vector2i = Vector2i(-1, -1)
+const TARGET_SIZE: Vector3 = Vector3(1.04, 0.6, 1.04)
 const FRAME_WIDTH: float = 0.07
 const FRAME_HEIGHT: float = 0.03
 
@@ -31,6 +33,7 @@ var _wheels: InstanceBatch
 var _preview: Node3D = Node3D.new()
 var _preview_id: StringName
 var _preview_material: StandardMaterial3D = StandardMaterial3D.new()
+var _target: MeshInstance3D = MeshInstance3D.new()
 var _frames: Dictionary[Vector2i, Node3D] = {}
 
 
@@ -55,6 +58,7 @@ func setup(trial_floor: TrialFloor, resources: Array[StringName], marked_cells: 
 	_preview_material.emission_enabled = true
 	_preview.hide()
 	add_child(_preview)
+	_build_target()
 	for cell: Vector2i in marked_cells:
 		_frames[cell] = _make_marker(cell)
 
@@ -84,6 +88,25 @@ func show_preview(id: StringName, cell: Vector2i, steps: int, is_valid: bool) ->
 
 func hide_preview() -> void:
 	_preview.hide()
+
+
+## Pièce sur le point d'être démontée, sous un voile rouge.
+func show_target(cell: Vector2i) -> void:
+	_target.visible = cell != NO_CELL
+	_target.position = Vector3(cell.x, TARGET_SIZE.y / 2.0, cell.y)
+
+
+func _build_target() -> void:
+	var box: BoxMesh = BoxMesh.new()
+	box.size = TARGET_SIZE
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = INVALID
+	_target.mesh = box
+	_target.material_override = material
+	_target.hide()
+	add_child(_target)
 
 
 func _draw_piece(piece: TrialPiece) -> void:

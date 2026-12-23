@@ -23,6 +23,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"sort_merger_3": "Fusionneur trieur triple",
 	&"sort_splitter_2": "Répartiteur trieur double",
 	&"sort_splitter_3": "Répartiteur trieur triple",
+	&"demolish": "Démonter",
 	&"drill": "Foreuse",
 	&"assembler": "Assembleur",
 	&"workshop": "Atelier",
@@ -37,6 +38,8 @@ const NAMES: Dictionary[StringName, String] = {
 	&"circuit": "circuits",
 	&"module": "modules",
 }
+## Fin d'identifiant -> taille d'une pièce qui existe en double et en triple.
+const SIZE_NAMES: Dictionary[String, String] = {"_2": "double", "_3": "triple"}
 const DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"extractor": "Tire le métal d'un gisement.",
 	&"smelter": "Fond le métal en plaques.",
@@ -45,10 +48,15 @@ const DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"workshop": "Monte un circuit et une plaque en module. Ouvriers seulement.",
 	&"conveyor": "Porte les items. Maintiens le clic pour tracer une ligne.",
 	&"gate": "Se pose sur un convoyeur. Ferme ou dévie sur un signal.",
-	&"merger_2": "Réunit deux ou trois tapis en un seul.",
-	&"splitter_2": "Partage un tapis entre deux ou trois sorties.",
-	&"sort_merger_2": "Réunit des tapis, et choisit ce qui entre de chaque côté.",
-	&"sort_splitter_2": "Envoie chaque ressource vers la sortie de ton choix.",
+	&"merger_2": "Réunit deux tapis en un seul.",
+	&"merger_3": "Réunit trois tapis en un seul.",
+	&"splitter_2": "Partage un tapis entre deux sorties.",
+	&"splitter_3": "Partage un tapis entre trois sorties.",
+	&"sort_merger_2": "Réunit deux tapis, et trie ce qui entre de chaque côté.",
+	&"sort_merger_3": "Réunit trois tapis, et trie ce qui entre de chaque côté.",
+	&"sort_splitter_2": "Envoie chaque ressource vers la sortie choisie, à gauche ou à droite.",
+	&"sort_splitter_3": "Envoie chaque ressource vers la sortie choisie, parmi trois.",
+	&"demolish": "Maintiens le clic sur une pièce pour la démonter.",
 	&"counter": "Envoie un signal quand assez d'items attendent.",
 	&"timer": "Envoie un signal à intervalle régulier.",
 	&"cable": "Relie deux bâtiments, répare un câble coupé.",
@@ -83,6 +91,7 @@ const MOUSE_NAMES: Dictionary[MouseButton, String] = {
 const KEY_NAMES: Dictionary[Key, String] = {
 	KEY_SPACE: "Espace",
 	KEY_ESCAPE: "Échap",
+	KEY_DELETE: "Suppr",
 	KEY_PAGEUP: "Page haut",
 	KEY_PAGEDOWN: "Page bas",
 }
