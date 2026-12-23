@@ -1,5 +1,5 @@
 extends Node3D
-## Volumes gris du chapitre 2 : maisons, marché, foreuse, assembleur et gisements de silicium.
+## Volumes gris des chapitres 2 et 3 : maisons, marché, syndicat, foreuse, assembleur, atelier et gisements de silicium.
 ## Un volume disparaît dès que le modèle du même nom existe dans assets/modeles/ (rôle B).
 ##
 ## Fenêtres d'une maison : ambre tant qu'elle vit sur ses vieilles lampes, blanc froid quand l'usine
@@ -16,7 +16,13 @@ const WINDOW_COLORS: Dictionary[StringName, Color] = {
 	&"served": Color("#E8F1EA"),
 	&"outage": Color("#22262A"),
 }
+const DRAWN_TYPES: Array[StringName] = [
+	VillageSystem.HOUSE, VillageSystem.MARKET, UnionSystem.HALL, &"drill", &"assembler", &"workshop",
+]
 const SHUTTER_TILT: float = 0.35
+## En grève, le drapeau est en berne.
+const FLAG_HIGH: float = 1.3
+const FLAG_LOW: float = 1.0
 const WRECK_HEIGHT: float = 0.6
 const WRECK_TILT: float = 0.22
 const PULSE_PER_TICK: float = 0.7
@@ -26,13 +32,15 @@ const INVALID_COLOR: Color = Color(0.72, 0.25, 0.18, 0.55)
 
 var _factory: FactorySystem
 var _village: VillageSystem
+var _union: UnionSystem
 var _nodes: Dictionary[int, Node3D] = {}
 var _preview: Node3D
 var _preview_type: StringName
 
 
-func setup(factory: FactorySystem, village: VillageSystem) -> void:
+func setup(factory: FactorySystem, village: VillageSystem, union: UnionSystem) -> void:
 	_factory = factory
+	_union = union
 	_village = village
 	Events.building_placed.connect(func(id: int, _t: StringName, _c: Vector2i, _r: int) -> void: _add(id))
 	Events.building_removed.connect(_on_building_removed)
@@ -49,13 +57,15 @@ func refresh(interpolation: float) -> void:
 			_show_house(_nodes[house.id], _village.get_house_state(house))
 	var pulse: float = sin((SimulationRunner.simulation.tick + interpolation) * PULSE_PER_TICK) * PULSE_SIZE
 	for id: int in _nodes:
+		if _factory.buildings[id].type.id == UnionSystem.HALL:
+			_show_hall(_nodes[id])
 		if _factory.buildings[id].is_machine():
 			_show_machine(_nodes[id], _factory.buildings[id], pulse)
 
 
 ## Vrai si ce bâtiment est dessiné ici, faute de modèle définitif.
 func draws(type_id: StringName) -> bool:
-	return type_id in [VillageSystem.HOUSE, VillageSystem.MARKET, &"drill", &"assembler"] and not ModelLibrary.has_model(type_id)
+	return type_id in DRAWN_TYPES and not ModelLibrary.has_model(type_id)
 
 
 func show_preview(type_id: StringName, cell: Vector2i, rotation_steps: int, valid: bool) -> void:
@@ -109,6 +119,14 @@ func _show_house(node: Node3D, state: StringName) -> void:
 		pane.rotation.x = SHUTTER_TILT if state == VillageSystem.OUTAGE else 0.0
 
 
+# Drapeau : ambre au calme, rouille pendant un préavis ou une grève, blanc froid une fois l'accord signé.
+func _show_hall(node: Node3D) -> void:
+	var color: Color = WINDOW_COLORS[&"waiting"] if _union.phase == UnionSystem.CALM else ROOF
+	var flag: MeshInstance3D = node.get_node("Flag")
+	_paint(flag, WINDOW_COLORS[&"served"] if _union.is_signed else color)
+	flag.position.y = FLAG_LOW if _union.phase == UnionSystem.STRIKE else FLAG_HIGH
+
+
 func _show_machine(node: Node3D, machine: Building, pulse: float) -> void:
 	var body: Node3D = node.get_node("Body")
 	var broken: bool = machine.is_broken()
@@ -139,6 +157,20 @@ func _make_building(type_id: StringName) -> Node3D:
 				body.add_child(_make_box(Vector3(0.06, 0.7, 0.06), Vector3(corner.x * 0.4, 0.45, corner.y * 0.4), STEEL))
 			body.add_child(_make_box(Vector3(1.0, 0.06, 1.0), Vector3(0, 0.82, 0), ROOF))
 			body.add_child(_make_box(Vector3(0.4, 0.22, 0.4), Vector3(0, 0.23, 0), WINDOW_COLORS[&"waiting"].darkened(0.35)))
+		UnionSystem.HALL:
+			body.add_child(_make_box(Vector3(0.94, 0.62, 0.8), Vector3(0, 0.31, 0), WALL))
+			body.add_child(_make_box(Vector3(1.0, 0.1, 0.9), Vector3(0, 0.66, 0), ROOF))
+			body.add_child(_make_box(Vector3(0.24, 0.4, 0.04), Vector3(0, 0.2, 0.41), DARK))
+			body.add_child(_make_box(Vector3(0.04, 0.8, 0.04), Vector3(-0.3, 1.08, 0), STEEL))
+			var flag: MeshInstance3D = _make_box(Vector3(0.4, 0.24, 0.03), Vector3(-0.08, FLAG_HIGH, 0), ROOF)
+			flag.name = "Flag"
+			root.add_child(flag)
+		&"workshop":
+			body.add_child(_make_box(Vector3(0.86, 0.34, 0.6), Vector3(0, 0.17, -0.1), WALL))
+			body.add_child(_make_box(Vector3(0.9, 0.06, 0.66), Vector3(0, 0.37, -0.1), METAL_SHEET))
+			body.add_child(_make_box(Vector3(0.9, 0.5, 0.06), Vector3(0, 0.6, -0.4), STEEL))
+			body.add_child(_make_box(Vector3(0.2, 0.14, 0.2), Vector3(0.1, 0.47, -0.1), WINDOW_COLORS[&"waiting"]))
+			_add_machine_parts(root)
 		&"drill":
 			body.add_child(_make_box(Vector3(0.7, 0.3, 0.7), Vector3(0, 0.15, 0), METAL_SHEET))
 			var bit: CylinderMesh = CylinderMesh.new()

@@ -50,6 +50,8 @@ var delivered: Dictionary[StringName, int] = {}
 var shared: Dictionary[StringName, int] = {}
 ## Bâtiments que l'histoire n'a pas encore débloqués (ensemble).
 var locked: Dictionary[StringName, bool] = {}
+## Grève : les machines tenues par des ouvriers ne tournent plus.
+var is_on_strike: bool = false
 
 var _by_cell: Dictionary[Vector2i, Building] = {}
 var _machines: Array[Building] = []
@@ -146,6 +148,8 @@ func rotate_building(id: int, rotation_steps: int) -> void:
 func set_operator(id: int, operator: StringName) -> bool:
 	var machine: Building = buildings.get(id)
 	if machine == null or not machine.is_machine() or machine.is_broken() or machine.operator == operator:
+		return false
+	if operator == Building.ROBOT and machine.type.human_only:
 		return false
 	if catalog.operator_costs[operator] > credits:
 		return false
@@ -541,6 +545,9 @@ func _deliver(point: Building, item: StringName) -> void:
 func _work(machine: Building, tick_duration: float) -> void:
 	if machine.is_broken() or machine.network_speed <= 0.0:
 		return
+	if _is_striking(machine):
+		_update_state(machine)
+		return
 	if not machine.working:
 		machine.working = _start_recipe(machine)
 	if machine.working:
@@ -579,9 +586,13 @@ func _update_state(machine: Building) -> void:
 	var state: StringName = Building.IDLE
 	if machine.network_speed <= 0.0:
 		state = Building.UNLINKED
-	elif machine.working:
+	elif machine.working and not _is_striking(machine):
 		state = Building.RUNNING if machine.network_speed >= 1.0 else Building.SLOWED
 	_set_state(machine, state)
+
+
+func _is_striking(machine: Building) -> bool:
+	return is_on_strike and machine.operator == Building.HUMAN
 
 
 func _set_state(building: Building, state: StringName) -> void:

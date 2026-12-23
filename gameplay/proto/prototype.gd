@@ -18,6 +18,7 @@ const BUILD_ACTIONS: Dictionary[StringName, StringName] = {
 	&"gate": &"build_gate",
 	&"drill": &"build_drill",
 	&"assembler": &"build_assembler",
+	&"workshop": &"build_workshop",
 }
 const THRESHOLD_MESSAGES: Dictionary[int, String] = {
 	20: "Les habitants commencent à parler de l'usine.",
@@ -35,6 +36,12 @@ const HOUSE_STATE_NAMES: Dictionary[StringName, String] = {
 	&"waiting": "pas encore éclairée par l'usine : il faut un relais à portée",
 	&"served": "éclairée, ses habitants se calment",
 	&"outage": "en panne : répare le câble ou produis plus d'énergie",
+}
+const AGREEMENT_HINTS: Dictionary[StringName, String] = {
+	UnionSystem.VALID: "Clic : signer l'accord et garder au moins %d ouvriers",
+	UnionSystem.SIGNED: "Accord signé : garde au moins %d ouvriers",
+	UnionSystem.TOO_FEW_WORKERS: "Il veut au moins %d machines tenues par des ouvriers",
+	UnionSystem.DISTRUST: "L'accord de %d ouvriers a été rompu : le syndicat refuse de parler pour le moment",
 }
 const GATE_STATE_NAMES: Dictionary[StringName, String] = {
 	&"open": "ouverte",
@@ -59,6 +66,7 @@ const NO_CELL: Vector2i = Vector2i(-1, -1)
 @onready var _infiltration: InfiltrationSystem = SimulationRunner.infiltration
 @onready var _logic: LogicSystem = SimulationRunner.logic
 @onready var _village: VillageSystem = SimulationRunner.village
+@onready var _union: UnionSystem = SimulationRunner.union
 ## Null dans la salle d'essai.
 @onready var _story: StorySystem = SimulationRunner.story
 var _tool: StringName = &""
@@ -96,7 +104,7 @@ func _ready() -> void:
 	_network_view.setup(_network, _factory.zone.size)
 	_logic_view.setup(_logic, _factory)
 	_district_view.setup(_blackout)
-	_village_view.setup(_factory, _village)
+	_village_view.setup(_factory, _village, _union)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS, _story == null, _mistrust)
 	if _story != null:
 		_story_view.setup(_story, _menu, self, UiTexts.get_key(&"toggle_operator"))
@@ -115,6 +123,7 @@ func _ready() -> void:
 	Events.machine_state_changed.connect(_on_machine_state_changed)
 	Events.core_state_changed.connect(_on_core_state_changed)
 	Events.house_outage_blamed.connect(func(_id: int) -> void: _hud.show_message("Une maison est restée dans le noir : le village t'en veut."))
+	Events.union_agreement_changed.connect(_on_agreement_changed)
 	_sabotage.saboteur_spotted.connect(_hud.show_message.bind("Un saboteur a fui la lumière. Il racontera ce qu'il a vu.", true))
 	if "--demo" in OS.get_cmdline_user_args():
 		_build_demo()
@@ -142,6 +151,7 @@ func _process(delta: float) -> void:
 	_hud.show_energy(_network)
 	_hud.show_village(_village)
 	_hud.show_blackout(_blackout)
+	_hud.show_union(_union)
 	_hud.show_infiltration(_infiltration)
 	_hud.show_status(_factory, _mistrust, _simulation.speed)
 	if _menu.is_open():
@@ -159,7 +169,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drag(cell)
 	elif event.is_action_pressed("build_place"):
 		_last_drag_cell = cell
-		if not _dismiss_technician() and not _repair(cell):
+		if not _dismiss_technician() and not _repair(cell) and not _sign_agreement(cell):
 			_build(cell)
 	elif event.is_action_pressed("build_remove"):
 		_last_drag_cell = cell
@@ -294,6 +304,8 @@ func _describe(building: Building) -> String:
 		return "%s   %s" % [text, HOUSE_STATE_NAMES[_village.get_house_state(building)]]
 	if building.type.id == VillageSystem.MARKET:
 		return "%s   paie moitié prix, mais chaque livraison rassure les habitants" % text
+	if building.type.id == UnionSystem.HALL:
+		return "%s   %s" % [text, AGREEMENT_HINTS[_union.check_agreement()] % _union.quota]
 	if _logic.is_logic(building):
 		text += _describe_logic(building)
 	if _network.is_node(building.type.id):
@@ -304,7 +316,9 @@ func _describe(building: Building) -> String:
 	text += "   %s   %s" % ["Robot" if robot else "Ouvrier", STATE_NAMES[building.state]]
 	for item: StringName in building.type.inputs:
 		text += "   %s : %d / %d" % [UiTexts.NAMES[item], building.stock_in.get(item, 0), building.type.inputs[item]]
-	if not robot:
+	if building.type.human_only:
+		text += "   (aucun robot ne sait la tenir)"
+	elif not robot:
 		text += "   (robot : %d crédits)" % _factory.catalog.operator_costs[Building.ROBOT]
 	return text
 
@@ -363,6 +377,16 @@ func _repair(cell: Vector2i) -> bool:
 		_hud.show_message("%s : de nouveau en état." % UiTexts.NAMES[building.type.id])
 	else:
 		_hud.show_message("Réparer coûte %d crédits." % _factory.get_repair_cost(building))
+	return true
+
+
+# Un clic sur la maison du syndicat signe l'accord. Renvoie true si le clic a servi à cela.
+func _sign_agreement(cell: Vector2i) -> bool:
+	var building: Building = _factory.get_building_at(cell)
+	if building == null or building.type.id != UnionSystem.HALL or _tool == CABLE:
+		return false
+	if not _union.sign_agreement():
+		_hud.show_message(AGREEMENT_HINTS[_union.check_agreement()] % _union.quota)
 	return true
 
 
@@ -444,7 +468,9 @@ func _toggle_operator(cell: Vector2i) -> void:
 	if building == null or not building.is_machine() or building.is_broken():
 		return
 	var operator: StringName = Building.HUMAN if building.operator == Building.ROBOT else Building.ROBOT
-	if not _factory.set_operator(building.id, operator):
+	if building.type.human_only:
+		_hud.show_message("Aucun robot ne sait tenir cette machine.")
+	elif not _factory.set_operator(building.id, operator):
 		_hud.show_message("Pas assez de crédits pour un robot.")
 
 
@@ -561,6 +587,13 @@ func _on_machine_state_changed(id: int, state: StringName) -> void:
 		var building: Building = _factory.buildings[id]
 		_hud.show_message("%s hors service après un sabotage. Clique dessus pour réparer (%d crédits)." % [
 				UiTexts.NAMES[building.type.id], _factory.get_repair_cost(building)], true)
+
+
+func _on_agreement_changed(is_signed: bool) -> void:
+	if is_signed:
+		_hud.show_message("Accord signé : garde au moins %d ouvriers." % _union.quota)
+	else:
+		_hud.show_message("Accord rompu : la méfiance augmente, en partie pour toujours.", true)
 
 
 func _on_link_changed(_id: int, state: StringName) -> void:

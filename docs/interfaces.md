@@ -30,6 +30,8 @@
 | `human_state_changed` | A | B (animation du personnage) | id, état (`approaching`, `cutting`, `breaking` = frappe une machine, `fleeing`, `gone` ; technicien : `approaching`, `disabling`, `leaving`, `gone`) | émis ; à `gone`, retirer le personnage |
 | `house_state_changed` | A | B (fenêtres qui s'allument ou s'éteignent) | id de la maison, état (`waiting` = jamais éclairée par l'usine, `served`, `outage` = panne) | émis |
 | `house_outage_blamed` | A | B (alerte, son) | id de la maison restée trop longtemps en panne | émis une fois par panne |
+| `union_phase_changed` | A | B (drapeau, banderoles, son) | `calm`, `notice` (préavis), `strike` (grève) | émis ; en grève, les machines tenues par des ouvriers passent à `idle` |
+| `union_agreement_changed` | A | B (signature, alerte) | accord signé ou rompu | émis |
 | `objective_completed` | A | B (son, retour visuel) | id de l'objectif franchi | émis ; l'objectif suivant est déjà en place dans `SimulationRunner.story` |
 | `story_entry_unlocked` | A | B (lecteur de journaux, message de l'IA) | id du texte, type (`message`, `journal`, `ending` = fin du chapitre) | émis ; le texte est le dernier de `story.unlocked` |
 | `act_changed` | A | B (lumière, musique, titre) | acte | proposé |
@@ -94,6 +96,9 @@ Pour l'interface : `ui/hud/game_hud.gd` reçoit l'état à chaque image (`show_s
 `show_message(texte, menace)` ajoute une alerte. Un nouveau bâtiment constructible demande son nom et son rôle dans `ui/ui_texts.gd`,
 sa place dans `RadialMenu.FAMILIES` et son icône (`ui/outils/render_icons.tscn`) ; un test le vérifie. La jauge lit les seuils de
 `data/mistrust.json` et attend trois seuils, un par maison à éveiller. Polices et styles de texte : `ui/theme/theme.tres`, appliqué partout.
+
+Pour le syndicat : `SimulationRunner.union` donne `is_present()`, `phase`, `time_left`, `is_signed`, `quota` et `check_agreement()`.
+Sa maison est un bâtiment `hall`. `building.type.human_only` : machine qu'aucun robot ne peut tenir.
 
 Une partie reprise peut contenir d'emblée des épaves, des câbles coupés, des visiteurs ou un noyau arrêté : une vue lit l'état
 dans son `setup()`, elle n'attend pas un signal. On ne change de partie (`start_new`, `start_saved`, `start_sandbox`) que depuis

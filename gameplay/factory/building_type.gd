@@ -18,6 +18,8 @@ var id: StringName
 var kind: Kind
 var cost: int
 var buildable: bool
+## Machine qu'un robot ne sait pas tenir.
+var human_only: bool
 ## Ressource du gisement sur lequel ce bâtiment se pose (vide : n'importe où).
 var deposit: StringName
 ## Point de livraison : part du prix qu'il paie. En dessous de 1, c'est un partage avec les habitants.
@@ -34,6 +36,7 @@ static func from_dictionary(type_id: String, values: Dictionary) -> BuildingType
 	type.kind = KINDS[values["kind"]]
 	type.cost = int(values["cost"])
 	type.buildable = values.get("buildable", true)
+	type.human_only = values.get("human_only", false)
 	type.deposit = StringName(values.get("deposit", ""))
 	type.price_share = values.get("price_share", 1.0)
 	if type.kind == Kind.MACHINE:

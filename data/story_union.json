@@ -1,0 +1,32 @@
+{
+	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "drill", "assembler"],
+	"objectives": [
+		{"id": "ninth_house", "goal": "houses", "item": "", "amount": 9, "unlocks": []},
+		{"id": "first_agreement", "goal": "agreement", "item": "", "amount": 1, "unlocks": ["workshop"]},
+		{"id": "first_modules", "goal": "delivered", "item": "module", "amount": 3, "unlocks": []},
+		{"id": "shared_modules", "goal": "shared", "item": "module", "amount": 8, "unlocks": []},
+		{"id": "hired_workers", "goal": "humans", "item": "", "amount": 6, "unlocks": []},
+		{"id": "both_villages", "goal": "houses", "item": "", "amount": 14, "unlocks": []},
+		{"id": "union_modules", "goal": "delivered", "item": "module", "amount": 40, "unlocks": []}
+	],
+	"messages": [
+		{"id": "open_road", "goal": "always", "item": "", "amount": 1},
+		{"id": "first_strike", "goal": "strikes", "item": "", "amount": 1},
+		{"id": "third_strike", "goal": "strikes", "item": "", "amount": 3},
+		{"id": "broken_word", "goal": "broken_agreements", "item": "", "amount": 1},
+		{"id": "union_mistrust_60", "goal": "mistrust", "item": "", "amount": 60},
+		{"id": "union_mistrust_85", "goal": "mistrust", "item": "", "amount": 85}
+	],
+	"journals": [
+		{"id": "journal_minutes", "cell": [41, 5]},
+		{"id": "journal_ledger", "cell": [51, 5]},
+		{"id": "journal_letter", "cell": [46, 10]},
+		{"id": "journal_blueprint", "cell": [55, 13]}
+	],
+	"journal_range": 3.5,
+	"endings": [
+		{"id": "union_trusted", "below": 20},
+		{"id": "union_watched", "below": 60},
+		{"id": "union_feared", "below": 101}
+	]
+}

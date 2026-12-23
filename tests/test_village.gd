@@ -91,7 +91,6 @@ func test_opening_keeps_the_factory() -> void:
 	check_equal(_game.factory.zone.size, Vector2i(40, 14), "taille de la carte")
 	check_equal(_game.story.unlocked.size(), old.story.unlocked.size(), "textes gardés")
 	check_equal(_game.story.get_objective().id, &"first_house", "premier objectif")
-	check(not _game.has_next_chapter(), "pas encore de chapitre 3")
 
 
 func test_second_chapter_can_be_finished() -> void:
@@ -134,7 +133,7 @@ func test_second_chapter_can_be_finished() -> void:
 	_finish(&"village_circuits")
 	check(_game.story.is_finished(), "chapitre terminé")
 	check_equal(_game.story.unlocked.back().type, StoryEntry.ENDING, "la fin est le dernier texte")
-	check(_factory.locked.is_empty(), "tout est débloqué")
+	check_equal(_factory.locked.keys(), [&"workshop"] as Array[StringName], "il ne manque que le chapitre 3")
 
 
 func _wait_credits(amount: int) -> void:
@@ -243,6 +242,7 @@ func test_first_version_saves_are_upgraded() -> void:
 	var values: Dictionary = JSON.parse_string(JSON.stringify(_game.save_state(), "", false, true))
 	values.erase("chapter")
 	values.erase("village")
+	values.erase("union")
 	values["factory"].erase("shared")
 	values["version"] = 1
 	var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
