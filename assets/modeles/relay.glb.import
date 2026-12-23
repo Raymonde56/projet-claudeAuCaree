@@ -4,11 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://b31pp7v0otk7m"
-valid=false
+path="res://.godot/imported/relay.glb-654367a956ff0aa8927376d799340962.scn"
 
 [deps]
 
 source_file="res://assets/modeles/relay.glb"
+dest_files=["res://.godot/imported/relay.glb-654367a956ff0aa8927376d799340962.scn"]
 
 [params]
 

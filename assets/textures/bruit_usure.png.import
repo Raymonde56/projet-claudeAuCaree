@@ -3,11 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cr2xlildu5ktw"
-valid=false
+path="res://.godot/imported/bruit_usure.png-64ba4dfb0ba2806546f5afb50c8e6795.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://assets/textures/bruit_usure.png"
+dest_files=["res://.godot/imported/bruit_usure.png-64ba4dfb0ba2806546f5afb50c8e6795.ctex"]
 
 [params]
 

@@ -4,11 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://uok25jo8uqm3"
-valid=false
+path="res://.godot/imported/gate.glb-463b43fa536fc62987c5c68e424ffce0.scn"
 
 [deps]
 
 source_file="res://assets/modeles/gate.glb"
+dest_files=["res://.godot/imported/gate.glb-463b43fa536fc62987c5c68e424ffce0.scn"]
 
 [params]
 

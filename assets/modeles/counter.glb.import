@@ -4,11 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://duxqv8wdejj6b"
-valid=false
+path="res://.godot/imported/counter.glb-2c6217474acb07dd9997ee7be57cab99.scn"
 
 [deps]
 
 source_file="res://assets/modeles/counter.glb"
+dest_files=["res://.godot/imported/counter.glb-2c6217474acb07dd9997ee7be57cab99.scn"]
 
 [params]
 

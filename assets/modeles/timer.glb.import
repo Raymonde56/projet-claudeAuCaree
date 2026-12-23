@@ -4,11 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://cdq01pd2ha7ol"
-valid=false
+path="res://.godot/imported/timer.glb-27b02b66e538265e6a1dc0ac711b723f.scn"
 
 [deps]
 
 source_file="res://assets/modeles/timer.glb"
+dest_files=["res://.godot/imported/timer.glb-27b02b66e538265e6a1dc0ac711b723f.scn"]
 
 [params]
 

@@ -4,11 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://dsorqi2jqbmsv"
-valid=false
+path="res://.godot/imported/floodlight.glb-53abed49db5a954d0897ec5c35825162.scn"
 
 [deps]
 
 source_file="res://assets/modeles/floodlight.glb"
+dest_files=["res://.godot/imported/floodlight.glb-53abed49db5a954d0897ec5c35825162.scn"]
 
 [params]
 

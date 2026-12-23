@@ -4,11 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://lh7ogkfm2o4j"
-valid=false
+path="res://.godot/imported/smelter.glb-29635cfa772bb6d32be03d3d495e53e8.scn"
 
 [deps]
 
 source_file="res://assets/modeles/smelter.glb"
+dest_files=["res://.godot/imported/smelter.glb-29635cfa772bb6d32be03d3d495e53e8.scn"]
 
 [params]
 

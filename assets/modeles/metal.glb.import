@@ -4,11 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://b4tvpd70hq0gs"
-valid=false
+path="res://.godot/imported/metal.glb-c1a1fa4e3ed9fa1cf107423db879eed8.scn"
 
 [deps]
 
 source_file="res://assets/modeles/metal.glb"
+dest_files=["res://.godot/imported/metal.glb-c1a1fa4e3ed9fa1cf107423db879eed8.scn"]
 
 [params]
 

@@ -4,11 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://daqau5gdd8sjv"
-valid=false
+path="res://.godot/imported/robot.glb-5a22d754a640686f9f0425afd3e3000b.scn"
 
 [deps]
 
 source_file="res://assets/modeles/robot.glb"
+dest_files=["res://.godot/imported/robot.glb-5a22d754a640686f9f0425afd3e3000b.scn"]
 
 [params]
 
