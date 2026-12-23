@@ -1,0 +1,8 @@
+{
+	"size": [24, 14],
+	"start_credits": 260,
+	"deposits": [[2, 3], [3, 3], [2, 4], [3, 4], [2, 9], [3, 9], [2, 10], [3, 10]],
+	"buildings": [
+		{"type": "delivery", "cell": [21, 6], "rotation": 0}
+	]
+}
