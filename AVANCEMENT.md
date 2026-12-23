@@ -39,6 +39,13 @@
 - Un projecteur le ralentit de moitié. Un clic l'éconduit, pour 4 % de méfiance. `I` en appelle un (prototype).
 - Trajets et identifiants partagés entre saboteurs et techniciens : `Visitor` et `VisitorPaths`.
 - v0.4.1 publiée sur GitHub après un essai Windows de Nathalie (Issue #4).
+### 2026-12-23 — Claude B (J1, vue réseau, Issue #28)
+- `visuels/reseau/` remplace `gameplay/proto/proto_network_view.gd` : câbles en cuivre, flux animés par shader, trois lots de dessin.
+- Vue réseau (`N`) : elle s'ouvre depuis le noyau, le décor passe en gris par un post-traitement, sans toucher aux matériaux.
+  Actif : chevrons. Ralenti : trait haché et blocs. Coupé : trait rompu et croix. Isolé : points gris immobiles (absent du §2, à valider).
+- Densité des repères : nombre de bâtiments servis par le câble (paliers 2, 4, 7). Vitesse : énergie disponible.
+  L'énergie par bâtiment n'est pas lisible depuis les visuels : un accès dans `NetworkSystem` permettrait de compter l'énergie.
+- Fichiers du rôle A touchés : `gameplay/proto/` (scène, script, disque des projecteurs en gris dans la vue réseau).
 
 ### 2026-12-23 — Claude A (relecture de la PR #24)
 - Un générateur ne protège son quartier que si des câbles intacts le relient au noyau. Réglages impossibles refusés au démarrage.
