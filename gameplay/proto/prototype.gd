@@ -33,6 +33,7 @@ const STATE_NAMES: Dictionary[StringName, String] = {
 	&"unlinked": "à l'arrêt",
 	&"broken": "détruite",
 }
+const DECISION_HINT: String = "Noyau de l'IA   Clic : descendre au niveau zéro et choisir ta fin"
 const UNARMED_HINT: String = "désarmé : il lui faut le noyau et assez d'énergie"
 const HOUSE_STATE_NAMES: Dictionary[StringName, String] = {
 	&"waiting": "pas encore éclairée par l'usine : il faut un relais à portée",
@@ -53,6 +54,7 @@ const GATE_STATE_NAMES: Dictionary[StringName, String] = {
 const ACTION_MESSAGES: Dictionary[StringName, String] = {
 	SabotageSystem.CUT_ACTION: "Un habitant s'approche des câbles.",
 	SabotageSystem.BREAK_ACTION: "Un habitant armé d'une masse entre dans l'usine.",
+	OffensiveSystem.ACTION: "Des groupes arrivent de toutes les villes. Ils visent le noyau.",
 	MilitiaSystem.ACTION: "La milice se rassemble devant sa caserne.",
 	InfiltrationSystem.ACTION: "Un technicien vient désactiver le noyau. Clique sur lui pour l'éconduire.",
 }
@@ -67,6 +69,7 @@ const NO_CELL: Vector2i = Vector2i(-1, -1)
 @onready var _sabotage: SabotageSystem = SimulationRunner.sabotage
 @onready var _blackout: BlackoutSystem = SimulationRunner.blackout
 @onready var _infiltration: InfiltrationSystem = SimulationRunner.infiltration
+@onready var _offensive: OffensiveSystem = SimulationRunner.offensive
 @onready var _logic: LogicSystem = SimulationRunner.logic
 @onready var _village: VillageSystem = SimulationRunner.village
 @onready var _union: UnionSystem = SimulationRunner.union
@@ -130,6 +133,7 @@ func _ready() -> void:
 	Events.house_outage_blamed.connect(func(_id: int) -> void: _hud.show_message("Une maison est restée dans le noir : le village t'en veut."))
 	Events.union_agreement_changed.connect(_on_agreement_changed)
 	Events.militia_shift_ended.connect(_on_militia_shift_ended)
+	Events.offensive_wave_ended.connect(_on_wave_ended)
 	_sabotage.saboteur_spotted.connect(_hud.show_message.bind("Un saboteur a fui la lumière. Il racontera ce qu'il a vu.", true))
 	if "--demo" in OS.get_cmdline_user_args():
 		_build_demo()
@@ -160,6 +164,7 @@ func _process(delta: float) -> void:
 	_hud.show_blackout(_blackout)
 	_hud.show_union(_union)
 	_hud.show_militia(_militia)
+	_hud.show_offensive(_offensive, _militia)
 	_hud.show_infiltration(_infiltration)
 	_hud.show_status(_factory, _mistrust, _simulation.speed)
 	if _menu.is_open():
@@ -177,7 +182,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drag(cell)
 	elif event.is_action_pressed("build_place"):
 		_last_drag_cell = cell
-		if not _dismiss_technician() and not _repair(cell) and not _sign_agreement(cell):
+		if not _dismiss_technician() and not _open_decision(cell) and not _repair(cell) and not _sign_agreement(cell):
 			_build(cell)
 	elif event.is_action_pressed("build_remove"):
 		_last_drag_cell = cell
@@ -226,6 +231,8 @@ func _use_debug_key(event: InputEvent) -> bool:
 	elif event.is_action_pressed("debug_militia"):
 		if not _militia.announce_assault():
 			_hud.show_message("La milice est déjà en route.")
+	elif event.is_action_pressed("debug_offensive"):
+		_offensive.start()
 	elif event.is_action_pressed("debug_technician"):
 		if not _infiltration.send_technician():
 			_hud.show_message("Un technicien est déjà passé par là.")
@@ -324,6 +331,8 @@ func _describe(building: Building) -> String:
 		return "%s   paie moitié prix, mais chaque livraison rassure les habitants" % text
 	if building.type.id == UnionSystem.HALL:
 		return "%s   %s" % [text, AGREEMENT_HINTS[_union.check_agreement()] % _union.quota]
+	if building.type.id == NetworkSystem.CORE and _story != null and _story.is_choosing():
+		return DECISION_HINT
 	if building.type.id == MilitiaSystem.BARRACKS:
 		return "%s   %d assauts, %d relèves calmes" % [text, _militia.assaults, _militia.quiet_shifts]
 	if building.type.id == MilitiaSystem.PYLON:
@@ -399,6 +408,15 @@ func _repair(cell: Vector2i) -> bool:
 		_hud.show_message("%s : de nouveau en état." % UiTexts.NAMES[building.type.id])
 	else:
 		_hud.show_message("Réparer coûte %d crédits." % _factory.get_repair_cost(building))
+	return true
+
+
+# À la fin de l'histoire, un clic sur le noyau ouvre le choix. Renvoie true si le clic a servi à cela.
+func _open_decision(cell: Vector2i) -> bool:
+	var core: Building = _network.get_core()
+	if _story == null or not _story.is_choosing() or _tool == CABLE or core == null or core.cell != cell:
+		return false
+	_menu.open_decision()
 	return true
 
 
@@ -620,6 +638,10 @@ func _on_agreement_changed(is_signed: bool) -> void:
 
 func _on_militia_shift_ended(was_assault: bool) -> void:
 	_hud.show_message("La milice est rentrée à la caserne." if was_assault else "Relève de la milice : rien à signaler.")
+
+
+func _on_wave_ended(was_repelled: bool) -> void:
+	_hud.show_message("Vague repoussée : le noyau a tenu." if was_repelled else "Le noyau s'est arrêté : cette vague ne compte pas.", not was_repelled)
 
 
 func _on_link_changed(_id: int, state: StringName) -> void:

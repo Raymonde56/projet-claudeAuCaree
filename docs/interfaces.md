@@ -26,7 +26,7 @@
 | `logic_setting_changed` | A | B (affichage du réglage) | id du bloc, seuil en items ou durée en secondes | émis |
 | `mistrust_changed` | A | B (jauge, musique) | `global` (villages plus tard), ancienne et nouvelle valeur en % | émis ; part définitive dans `MistrustSystem.scar` |
 | `mistrust_threshold_crossed` | A | B (alerte, ambiance) | seuil (20, 60, 85), vrai si la méfiance monte | émis |
-| `human_action_started` | A | B (alerte) | type (`sabotage` = câble, `destruction` = machine, `blackout` = coupure annoncée, `infiltration` = technicien, `assault` = milice), cellule d'entrée ou centre du quartier | émis |
+| `human_action_started` | A | B (alerte) | type (`sabotage` = câble, `destruction` = machine, `blackout` = coupure annoncée, `infiltration` = technicien, `assault` = milice, `offensive` = vague du dernier chapitre), cellule d'entrée ou centre du quartier | émis |
 | `human_state_changed` | A | B (animation du personnage) | id, état (`approaching`, `cutting`, `breaking` = frappe une machine, `fleeing`, `gone` ; technicien : `approaching`, `disabling`, `leaving`, `gone` ; milicien : `approaching`, `breaking`, `retreating`, `gone`) | émis ; à `gone`, retirer le personnage |
 | `house_state_changed` | A | B (fenêtres qui s'allument ou s'éteignent) | id de la maison, état (`waiting` = jamais éclairée par l'usine, `served`, `outage` = panne) | émis |
 | `house_outage_blamed` | A | B (alerte, son) | id de la maison restée trop longtemps en panne | émis une fois par panne |
@@ -35,6 +35,8 @@
 | `militia_phase_changed` | A | B (tocsin, lumière) | `watch` (relève en cours), `warning` (assaut annoncé), `assault` | émis |
 | `militia_shift_ended` | A | B (alerte, son) | vrai si la relève finit par un assaut | émis |
 | `pylon_fired` | A | B (arc électrique, son) | id du pylône, id du milicien touché | émis |
+| `offensive_phase_changed` | A | B (lumière, tocsin) | `idle`, `warning` (vague annoncée), `wave` | émis ; dernier chapitre |
+| `offensive_wave_ended` | A | B (alerte, son) | vrai si le noyau a tenu | émis |
 | `objective_completed` | A | B (son, retour visuel) | id de l'objectif franchi | émis ; l'objectif suivant est déjà en place dans `SimulationRunner.story` |
 | `story_entry_unlocked` | A | B (lecteur de journaux, message de l'IA) | id du texte, type (`message`, `journal`, `ending` = fin du chapitre) | émis ; le texte est le dernier de `story.unlocked` |
 | `act_changed` | A | B (lumière, musique, titre) | acte | proposé |
@@ -104,6 +106,12 @@ Pour la milice : `SimulationRunner.militia` donne `is_present()`, `phase`, `warn
 `work_left`), `is_armed(pylône)`, `pylon_range` et `get_shift_left()`. Exemple : `gameplay/proto/proto_militia_view.gd`, qui emprunte
 le modèle du saboteur en attendant `militiaman`.
 Sa maison est un bâtiment `hall`. `building.type.human_only` : machine qu'aucun robot ne peut tenir.
+
+Pour l'offensive : `SimulationRunner.offensive` (`phase`, `warning_left`, `get_wave_size()`, `repelled`). Les assaillants sont dans `militia.squad`,
+avec `is_outsider` et `aims_core`.
+
+Pour les fins : `story.is_choosing()`, `story.choices` (`StoryChoice`), `story.is_available(choix)`, `story.choose(id)` et `story.reconsider()`.
+Illustrations attendues dans `assets/illustrations/fins/` : `final_domination`, `final_coexistence`, `final_collapse`, `final_door`.
 
 Une partie reprise peut contenir d'emblée des épaves, des câbles coupés, des visiteurs ou un noyau arrêté : une vue lit l'état
 dans son `setup()`, elle n'attend pas un signal. On ne change de partie (`start_new`, `start_saved`, `start_sandbox`) que depuis

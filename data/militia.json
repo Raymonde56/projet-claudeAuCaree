@@ -16,5 +16,7 @@
 	"pylon_range": 4.5,
 	"pylon_reload_seconds": 1.2,
 	"shot_mistrust": 0.4,
+	"outsider_shot_mistrust": 0.2,
+	"core_work_seconds": 10.0,
 	"pylon_unease_per_minute": 0.15
 }

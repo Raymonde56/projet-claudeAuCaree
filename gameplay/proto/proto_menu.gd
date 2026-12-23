@@ -7,6 +7,8 @@ const CHAPTER_SCENE: String = "res://gameplay/proto/proto_chapter.tscn"
 const VEIL: Color = Color(0.06, 0.07, 0.08, 0.72)
 const MENU_WIDTH: float = 480.0
 const READER_SIZE: Vector2 = Vector2(860, 620)
+const DECISION_TEXT: String = "La région est éclairée, l'offensive est terminée. Personne ne décidera à ta place."
+const SECRET_HINT: String = "Au fond, une porte murée. Quelqu'un en a gardé le plan, et elle ne s'ouvre que pour une machine que presque personne ne craint."
 const END_WIDTH: float = 780.0
 
 # Écran ouvert, ou null.
@@ -67,16 +69,49 @@ func open_ending(ending: StoryEntry) -> void:
 	Illustration.add_entry(box, ending, END_WIDTH - 2.0 * ProtoUi.MARGIN)
 	var factory: FactorySystem = SimulationRunner.factory
 	var minutes: int = floori(SimulationRunner.simulation.tick * SimulationRunner.simulation.tick_duration / 60.0)
-	ProtoUi.add_label(box, "Fin du chapitre %d : %s" % [SimulationRunner.get_chapter(), SimulationRunner.get_chapter_title()])
+	var heading: String = "Fin du chapitre %d : %s" % [SimulationRunner.get_chapter(), SimulationRunner.get_chapter_title()]
+	ProtoUi.add_label(box, heading if SimulationRunner.has_next_chapter() else "Fin de l'histoire")
 	ProtoUi.add_label(box, ending.title, ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
 	ProtoUi.add_label(box, ending.text)
 	ProtoUi.add_label(box, "Temps de jeu : %d min     Robots : %d     Ouvriers : %d     Méfiance : %d %%" % [
 			minutes, factory.count_operators(Building.ROBOT), factory.count_operators(Building.HUMAN),
 			roundi(SimulationRunner.mistrust.value)], ProtoUi.TEXT_SIZE, ProtoUi.SODIUM)
 	_add_next_chapter_button(box)
+	if SimulationRunner.story.decision != &"":
+		ProtoUi.add_button(box, "Revenir au choix, pour voir une autre fin", _reconsider)
 	ProtoUi.add_button(box, "Continuer à faire tourner l'usine", close)
 	(box.get_children().filter(func(child: Node) -> bool: return child is Button)[0] as Button).grab_focus()
 	ProtoUi.add_button(box, "Menu principal", _leave.bind(false))
+
+
+## Choix de la fin, au niveau zéro. Une fin fermée dit ce qui lui manque ; la fin secrète ne se montre pas.
+func open_decision() -> void:
+	var story: StorySystem = SimulationRunner.story
+	var box: VBoxContainer = _open(ProtoUi.AI_SIGNAL, END_WIDTH)
+	ProtoUi.add_label(box, "Niveau zéro", ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
+	ProtoUi.add_label(box, DECISION_TEXT)
+	var knows_secret: bool = false
+	for choice: StoryChoice in story.choices:
+		var is_available: bool = story.is_available(choice)
+		if choice.is_secret and not is_available:
+			continue
+		knows_secret = knows_secret or choice.is_secret
+		var button: Button = ProtoUi.add_button(box, choice.title, _decide.bind(choice.id))
+		button.disabled = not is_available
+		ProtoUi.add_label(box, choice.hint).modulate.a = 0.8 if is_available else 0.5
+	if not knows_secret:
+		ProtoUi.add_label(box, SECRET_HINT, ProtoUi.TEXT_SIZE, ProtoUi.SODIUM)
+	ProtoUi.add_button(box, "Pas encore", close).grab_focus()
+
+
+func _decide(id: StringName) -> void:
+	if SimulationRunner.story.choose(id):
+		close()
+
+
+func _reconsider() -> void:
+	SimulationRunner.story.reconsider()
+	close()
 
 
 func _open(accent: Color, width: float) -> VBoxContainer:

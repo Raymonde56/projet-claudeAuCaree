@@ -1,0 +1,12 @@
+{
+	"first_warning_seconds": 60.0,
+	"warning_seconds": 40.0,
+	"sizes": [
+		{"mistrust": 0.0, "size": 4},
+		{"mistrust": 20.0, "size": 6},
+		{"mistrust": 60.0, "size": 9},
+		{"mistrust": 85.0, "size": 12}
+	],
+	"growth_per_wave": 1,
+	"core_share": 0.5
+}

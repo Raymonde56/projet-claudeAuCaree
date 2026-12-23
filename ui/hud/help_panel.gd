@@ -30,6 +30,7 @@ const SANDBOX: Array[Array] = [
 	[&"debug_blackout", "coupure de courant"],
 	[&"debug_technician", "technicien"],
 	[&"debug_militia", "milice"],
+	[&"debug_offensive", "offensive"],
 ]
 
 
