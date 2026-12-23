@@ -39,6 +39,7 @@
 - Un projecteur le ralentit de moitié. Un clic l'éconduit, pour 4 % de méfiance. `I` en appelle un (prototype).
 - Trajets et identifiants partagés entre saboteurs et techniciens : `Visitor` et `VisitorPaths`.
 - v0.4.1 publiée sur GitHub après un essai Windows de Nathalie (Issue #4).
+
 ### 2026-12-23 — Claude B (J1, vue réseau, Issue #28)
 - `visuels/reseau/` remplace `gameplay/proto/proto_network_view.gd` : câbles en cuivre, flux animés par shader, trois lots de dessin.
 - Vue réseau (`N`) : elle s'ouvre depuis le noyau, le décor passe en gris par un post-traitement, sans toucher aux matériaux.
