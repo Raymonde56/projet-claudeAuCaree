@@ -74,7 +74,7 @@ func test_cut_slows_without_stopping() -> void:
 	_network.cut_link(trunk.id)
 	_run()
 	check_equal(trunk.state, NetworkLink.CUT, "câble coupé")
-	check_equal(_network.get_links(machine)[0].state, NetworkLink.SLOWED, "câble en aval ralenti")
+	check_equal(_network.get_links(machine)[0].state, NetworkLink.ISOLATED, "câble en aval isolé")
 	check_equal(machine.state, Building.SLOWED, "machine ralentie")
 	check(machine.network_speed > 0.0 and machine.network_speed < 1.0, "vitesse réduite")
 	var credits: int = _factory.credits
@@ -183,3 +183,58 @@ func _reach_core() -> Dictionary[int, bool]:
 				reached[link.to.id] = true
 				grew = true
 	return reached
+
+
+func test_isolated_link_is_told_apart_from_overload() -> void:
+	var states: Dictionary[int, StringName] = {}
+	Events.network_link_changed.connect(func(id: int, state: StringName) -> void: states[id] = state)
+	_place(&"relay", 15)
+	var machine: Building = _place(&"extractor", 20)
+	for y: int in [2, 4, 6, 8]:
+		_place(&"smelter", 12, y)
+	_place(&"smelter", 8, 4)
+	_run()
+	var link: NetworkLink = _network.get_links(machine)[0]
+	check_equal(states[link.id], NetworkLink.SLOWED, "surcharge annoncée dès le premier tick")
+	_network.cut_link(_network.find_link(_factory.get_building_at(CORE_CELL), _factory.get_building_at(Vector2i(15, 5))).id)
+	_run()
+	check_equal(states[link.id], NetworkLink.ISOLATED, "isolement annoncé pendant une surcharge")
+
+
+func test_player_cannot_keep_a_free_zone() -> void:
+	var relay: Building = _place(&"relay", 15)
+	var machine: Building = _place(&"extractor", 20)
+	_run()
+	var trunk: NetworkLink = _network.find_link(_factory.get_building_at(CORE_CELL), relay)
+	check(_network.discard_link(trunk.id), "câble retiré")
+	_run()
+	check_equal(machine.state, Building.UNLINKED, "zone débranchée par le joueur : à l'arrêt")
+
+
+func test_cut_cable_cannot_be_replaced_for_free() -> void:
+	var relay: Building = _place(&"relay", 15)
+	_run()
+	var link: NetworkLink = _network.get_links(relay)[0]
+	var credits: int = _factory.credits
+	_network.cut_link(link.id)
+	_factory.credits = 0
+	check(not _network.discard_link(link.id), "refusé sans crédits")
+	_factory.credits = credits
+	check(_network.discard_link(link.id), "retiré")
+	check_equal(_factory.credits, credits - _network.repair_cost, "retrait payé")
+	_network.add_link(_factory.get_building_at(CORE_CELL), relay)
+	_network.cut_link(_network.get_links(relay)[0].id)
+	credits = _factory.credits
+	_factory.remove(relay.id)
+	check_equal(_factory.credits, credits + relay.type.cost - _network.repair_cost, "démontage payé aussi")
+
+
+func test_distance_to_core() -> void:
+	var relay: Building = _place(&"relay", 15)
+	var machine: Building = _place(&"extractor", 20)
+	var alone: Building = _place(&"extractor", 40)
+	_run()
+	var distances: Array[int] = []
+	for building: Building in [_factory.get_building_at(CORE_CELL), relay, machine, alone]:
+		distances.append(_network.get_distance_to_core(building))
+	check_equal(distances, [0, 1, 2, -1] as Array[int], "distances")

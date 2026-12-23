@@ -35,6 +35,11 @@
 
 ## Journal
 
+### 2026-12-23 — Claude A (relecture de la PR #11)
+- Câble `isolated` (plus relié au noyau) distinct de `slowed` (surcharge). Retirer un câble coupé coûte autant que le réparer.
+- Une zone que le joueur débranche lui-même s'arrête ; seule une coupure la laisse au ralenti.
+- Recoller une ligne de convoyeurs ne fait plus reculer la file.
+
 ### 2026-12-23 — Claude A (J1, deuxième partie)
 - Réseau de contrôle : noyau, relais, générateur, câbles automatiques ou tirés à la main, portée et branchements limités.
 - Jamais reliée, une machine est à l'arrêt ; isolée par une coupure, elle tourne à 40 % ; en surcharge, tout le réseau ralentit.

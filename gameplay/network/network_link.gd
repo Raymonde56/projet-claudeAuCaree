@@ -4,15 +4,18 @@ extends RefCounted
 
 ## Relié au noyau, énergie suffisante.
 const ACTIVE: StringName = &"active"
-## Réseau surchargé, ou câble isolé du noyau par une coupure.
+## Relié au noyau, mais le réseau est surchargé : il manque de l'énergie.
 const SLOWED: StringName = &"slowed"
+## Intact, mais sans liaison avec le noyau : il y a un câble à réparer ou à tirer plus haut.
+const ISOLATED: StringName = &"isolated"
 ## Câble coupé, à réparer.
 const CUT: StringName = &"cut"
 
 var id: int
 var from: Building
 var to: Building
-var state: StringName = SLOWED
+## Un câble naît isolé ; son premier vrai état est annoncé au tick suivant.
+var state: StringName = ISOLATED
 
 
 func get_other(building: Building) -> Building:
