@@ -68,7 +68,8 @@ func _ready() -> void:
 	_logic_view.setup(_logic, _factory)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS)
 	_hud.tool_chosen.connect(_choose_tool)
-	_camera.setup(Vector3(_factory.zone.size.x - 1, 0, _factory.zone.size.y - 1) / 2.0)
+	var zone_end: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE)
+	_camera.setup(Vector3(zone_end.x, 0.0, zone_end.y) / 2.0, Rect2(Vector2.ZERO, zone_end))
 	Events.mistrust_threshold_crossed.connect(_on_threshold_crossed)
 	Events.human_action_started.connect(_on_human_action_started)
 	Events.network_link_changed.connect(_on_link_changed)
@@ -101,6 +102,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_rotate(cell)
 	elif event.is_action_pressed("toggle_operator"):
 		_toggle_operator(cell)
+	elif event.is_action_pressed("camera_focus"):
+		_focus_camera(cell)
 	elif event.is_action_pressed("adjust_building"):
 		_adjust(cell)
 	elif event.is_action_pressed("toggle_network_view"):
@@ -275,6 +278,11 @@ func _toggle_operator(cell: Vector2i) -> void:
 	var operator: StringName = Building.HUMAN if building.operator == Building.ROBOT else Building.ROBOT
 	if not _factory.set_operator(building.id, operator):
 		_hud.show_message("Pas assez de crédits pour un robot.")
+
+
+func _focus_camera(cell: Vector2i) -> void:
+	if _factory.get_building_at(cell) != null:
+		_camera.focus_on(Vector3(cell.x, 0.0, cell.y))
 
 
 func _guide_cable(building: Building) -> String:

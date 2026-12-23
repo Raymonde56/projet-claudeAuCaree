@@ -86,10 +86,10 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	_hint = _add_label(bottom)
 	var help: Label = _add_label(bottom)
 	help.modulate.a = 0.75
-	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom   %s : vue réseau   %s : régler un bloc   %s : appeler un saboteur" % [
+	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom   %s : approcher un bâtiment   %s : vue réseau   %s : régler un bloc   %s : appeler un saboteur\nBouton du milieu : orbiter   Maj + bouton du milieu : glisser la vue" % [
 			get_key(&"build_rotate"), get_key(&"toggle_operator"), get_key(&"toggle_pause"), get_key(&"cycle_speed"),
 			get_key(&"camera_forward"), get_key(&"camera_left"), get_key(&"camera_back"), get_key(&"camera_right"),
-			get_key(&"camera_rotate_left"), get_key(&"camera_rotate_right"),
+			get_key(&"camera_rotate_left"), get_key(&"camera_rotate_right"), get_key(&"camera_focus"),
 			get_key(&"toggle_network_view"), get_key(&"adjust_building"), get_key(&"debug_saboteur")]
 
 
