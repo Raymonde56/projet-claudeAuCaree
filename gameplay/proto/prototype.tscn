@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://gameplay/proto/prototype.gd" id="1"]
 [ext_resource type="Script" path="res://visuels/camera/orbit_camera.gd" id="2"]
 [ext_resource type="Resource" path="res://visuels/camera/camera_feel.tres" id="5"]
-[ext_resource type="Script" path="res://gameplay/proto/proto_view.gd" id="3"]
+[ext_resource type="Script" path="res://visuels/machines/machines_view.gd" id="3"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_hud.gd" id="4"]
 [ext_resource type="Script" path="res://visuels/convoyeurs/conveyors_view.gd" id="8"]
 [ext_resource type="Script" path="res://visuels/reseau/network_view.gd" id="6"]
@@ -11,12 +11,35 @@
 [ext_resource type="Script" path="res://gameplay/proto/proto_logic_view.gd" id="9"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_district_view.gd" id="10"]
 
+[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+sky_top_color = Color(0.725, 0.741, 0.722, 1)
+sky_horizon_color = Color(0.794, 0.806, 0.792, 1)
+ground_bottom_color = Color(0.133, 0.149, 0.165, 1)
+ground_horizon_color = Color(0.384, 0.379, 0.363, 1)
+sun_angle_max = 0.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
-background_color = Color(0.45, 0.46, 0.46, 1)
-ambient_light_source = 2
-ambient_light_color = Color(0.78, 0.8, 0.82, 1)
-ambient_light_energy = 0.35
+background_color = Color(0.29, 0.3, 0.29, 1)
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 0.34
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_white = 4.0
+ssao_enabled = true
+ssao_radius = 0.5
+ssao_intensity = 2.2
+glow_enabled = true
+glow_intensity = 0.35
+glow_hdr_threshold = 1.1
+fog_enabled = true
+fog_light_color = Color(0.725, 0.741, 0.722, 1)
+fog_light_energy = 0.4
+fog_density = 0.006
 
 
 [node name="Prototype" type="Node3D"]
@@ -27,7 +50,8 @@ environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-52, 35, 0)
-light_energy = 0.65
+light_color = Color(0.93, 0.93, 0.89, 1)
+light_energy = 0.68
 shadow_enabled = true
 
 [node name="View" type="Node3D" parent="."]

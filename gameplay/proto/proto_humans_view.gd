@@ -12,7 +12,8 @@ const MARKER_COLORS: Dictionary[StringName, Color] = {
 	&"leaving": Color(0.75, 0.76, 0.74),
 	&"fleeing": Color(0.75, 0.76, 0.74),
 }
-const LIGHT_COLOR: Color = Color(0.98, 0.9, 0.68, 0.22)
+# Le blanc froid de l'IA, à peine posé sur le sol.
+const LIGHT_COLOR: Color = Color(0.91, 0.95, 0.92, 0.09)
 ## Même disque en vue réseau, où seuls les câbles sont colorés.
 const LIGHT_COLOR_NETWORK: Color = Color(0.73, 0.74, 0.72, 0.08)
 const LIGHT_HEIGHT: float = 0.02
