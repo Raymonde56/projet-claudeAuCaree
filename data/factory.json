@@ -8,6 +8,7 @@
 		"robot": {"speed": 1.8, "cost": 60}
 	},
 	"repair_share": 0.5,
+	"salvage": {"below": 120, "period_seconds": 2.0},
 	"prices": {
 		"metal": 2,
 		"plate": 12,

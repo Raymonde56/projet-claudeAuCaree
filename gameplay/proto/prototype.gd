@@ -73,6 +73,8 @@ const NO_CELL: Vector2i = Vector2i(-1, -1)
 @onready var _logic: LogicSystem = SimulationRunner.logic
 @onready var _village: VillageSystem = SimulationRunner.village
 @onready var _union: UnionSystem = SimulationRunner.union
+@onready var _orders: OrderSystem = SimulationRunner.orders
+@onready var _upgrades: UpgradeSystem = SimulationRunner.upgrades
 @onready var _militia: MilitiaSystem = SimulationRunner.militia
 ## Null dans la salle d'essai.
 @onready var _story: StorySystem = SimulationRunner.story
@@ -95,6 +97,7 @@ var _cable_start: Building = null
 @onready var _camera: Node3D = $CameraPivot
 @onready var _hud: GameHud = $Hud
 @onready var _story_view: CanvasLayer = $StoryView
+@onready var _production_view: CanvasLayer = $ProductionView
 @onready var _menu: CanvasLayer = $Menu
 
 
@@ -118,8 +121,10 @@ func _ready() -> void:
 	if _story != null:
 		_story_view.setup(_story, _menu, self, UiTexts.get_key(&"toggle_operator"))
 		Events.objective_completed.connect(_on_objective_completed)
+		Events.challenge_completed.connect(_on_challenge_completed)
 	else:
 		_story_view.set_process(false)
+	_production_view.setup(SimulationRunner.stats, _factory.catalog, SimulationRunner.challenges)
 	_effects.lamp_level_changed.connect(_view.set_lamp_level)
 	_effects.setup(_factory, _network, _sabotage, _blackout)
 	_hud.tool_chosen.connect(_choose_tool)
@@ -132,6 +137,8 @@ func _ready() -> void:
 	Events.core_state_changed.connect(_on_core_state_changed)
 	Events.house_outage_blamed.connect(func(_id: int) -> void: _hud.show_message("Une maison est restée dans le noir : le village t'en veut."))
 	Events.union_agreement_changed.connect(_on_agreement_changed)
+	Events.order_phase_changed.connect(_on_order_phase_changed)
+	Events.order_finished.connect(_on_order_finished)
 	Events.militia_shift_ended.connect(_on_militia_shift_ended)
 	Events.offensive_wave_ended.connect(_on_wave_ended)
 	_sabotage.saboteur_spotted.connect(_hud.show_message.bind("Un saboteur a fui la lumière. Il racontera ce qu'il a vu.", true))
@@ -163,6 +170,7 @@ func _process(delta: float) -> void:
 	_hud.show_village(_village)
 	_hud.show_blackout(_blackout)
 	_hud.show_union(_union)
+	_hud.show_orders(_orders)
 	_hud.show_militia(_militia)
 	_hud.show_offensive(_offensive, _militia)
 	_hud.show_infiltration(_infiltration)
@@ -182,7 +190,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drag(cell)
 	elif event.is_action_pressed("build_place"):
 		_last_drag_cell = cell
-		if not _dismiss_technician() and not _open_decision(cell) and not _repair(cell) and not _sign_agreement(cell):
+		if not _dismiss_technician() and not _open_decision(cell) and not _repair(cell) and not _sign_agreement(cell) \
+				and not _accept_order_at(cell) and not _open_upgrades(cell):
 			_build(cell)
 	elif event.is_action_pressed("build_remove"):
 		_last_drag_cell = cell
@@ -191,6 +200,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_rotate(cell)
 	elif event.is_action_pressed("toggle_operator"):
 		_toggle_operator(cell)
+	elif event.is_action_pressed("accept_order"):
+		_accept_order()
+	elif event.is_action_pressed("toggle_production"):
+		_production_view.toggle()
+		_hud.close_help()
+	elif event.is_action_pressed("other_order"):
+		_orders.ask_another()
 	elif event.is_action_pressed("camera_focus"):
 		_focus_camera(cell)
 	elif event.is_action_pressed("adjust_building"):
@@ -202,6 +218,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hud.open_build_menu()
 	elif event.is_action_pressed("toggle_help"):
 		_hud.toggle_help()
+		_production_view.hide()
 	elif event.is_action_pressed("open_memory"):
 		if _story != null:
 			_menu.open_memory()
@@ -328,11 +345,15 @@ func _describe(building: Building) -> String:
 	if building.type.id == VillageSystem.HOUSE:
 		return "%s   %s" % [text, HOUSE_STATE_NAMES[_village.get_house_state(building)]]
 	if building.type.id == VillageSystem.MARKET:
+		if _orders.phase == OrderSystem.OFFERED:
+			return "%s   Clic : accepter la commande « %s »" % [text, _orders.get_text(_orders.offer_id, "title")]
 		return "%s   paie moitié prix, mais chaque livraison rassure les habitants" % text
 	if building.type.id == UnionSystem.HALL:
 		return "%s   %s" % [text, AGREEMENT_HINTS[_union.check_agreement()] % _union.quota]
 	if building.type.id == NetworkSystem.CORE and _story != null and _story.is_choosing():
 		return DECISION_HINT
+	if building.type.id == NetworkSystem.CORE and _tool == &"" and _network.is_core_enabled() and not _upgrades.get_offered().is_empty():
+		return "%s   Clic : améliorer" % text
 	if building.type.id == MilitiaSystem.BARRACKS:
 		return "%s   %d assauts, %d relèves calmes" % [text, _militia.assaults, _militia.quiet_shifts]
 	if building.type.id == MilitiaSystem.PYLON:
@@ -356,6 +377,8 @@ func _describe(building: Building) -> String:
 
 func _describe_link(building: Building) -> String:
 	if building.type.id == NetworkSystem.CORE:
+		if _network.is_core_enabled() and _factory.credits < _factory.catalog.salvage_below:
+			return "en marche, récupère de la ferraille en attendant mieux"
 		return "en marche" if _network.is_core_enabled() else "arrêté par un technicien"
 	if _network.is_dark(building):
 		return "quartier privé de courant"
@@ -427,6 +450,30 @@ func _sign_agreement(cell: Vector2i) -> bool:
 		return false
 	if not _union.sign_agreement():
 		_hud.show_message(AGREEMENT_HINTS[_union.check_agreement()] % _union.quota)
+	return true
+
+
+# Un clic sur un marché accepte la commande proposée. Renvoie true si le clic a servi à cela.
+func _accept_order_at(cell: Vector2i) -> bool:
+	var building: Building = _factory.get_building_at(cell)
+	if building == null or building.type.id != VillageSystem.MARKET or _tool == CABLE:
+		return false
+	return _accept_order()
+
+
+func _accept_order() -> bool:
+	if not _orders.accept():
+		return false
+	_hud.show_message("Commande acceptée : livre %d × %s au marché." % [_orders.amount, UiTexts.NAMES[_orders.item]])
+	return true
+
+
+# Sans outil, un clic sur le noyau ouvre ses améliorations. Renvoie true si le clic a servi à cela.
+func _open_upgrades(cell: Vector2i) -> bool:
+	var core: Building = _network.get_core()
+	if _tool != &"" or core == null or core.cell != cell or _upgrades.get_offered().is_empty():
+		return false
+	_menu.open_upgrades()
 	return true
 
 
@@ -608,6 +655,11 @@ func _on_objective_completed(id: StringName) -> void:
 			_hud.show_message("Débloqué : %s." % ", ".join(names))
 
 
+func _on_challenge_completed(id: StringName) -> void:
+	var challenge: Challenge = SimulationRunner.challenges.find(id)
+	_hud.show_message("Défi réussi : %s. Prime : %d crédits." % [challenge.title, challenge.reward])
+
+
 func _on_threshold_crossed(threshold: float, rising: bool) -> void:
 	if rising and THRESHOLD_MESSAGES.has(int(threshold)):
 		_hud.show_message(THRESHOLD_MESSAGES[int(threshold)], true)
@@ -634,6 +686,15 @@ func _on_agreement_changed(is_signed: bool) -> void:
 		_hud.show_message("Accord signé : garde au moins %d ouvriers." % _union.quota)
 	else:
 		_hud.show_message("Accord rompu : la méfiance augmente, en partie pour toujours.", true)
+
+
+func _on_order_phase_changed(phase: StringName) -> void:
+	if phase == OrderSystem.OFFERED:
+		_hud.show_message("Au marché : %s" % _orders.get_text(_orders.offer_id, "request"))
+
+
+func _on_order_finished(order_id: StringName, was_kept: bool) -> void:
+	_hud.show_message(_orders.get_text(order_id, "kept" if was_kept else "missed"), not was_kept)
 
 
 func _on_militia_shift_ended(was_assault: bool) -> void:

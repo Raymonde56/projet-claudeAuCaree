@@ -165,7 +165,7 @@ func announce_assault() -> bool:
 func _watch(tick_duration: float) -> void:
 	if is_mobilized:
 		return
-	_progress += tick_duration / _get_interval()
+	_progress = minf(_progress + tick_duration / _get_interval(), 1.0)
 	if _progress < 1.0:
 		return
 	if is_calm():
@@ -217,10 +217,7 @@ func _add_man(cell: Vector2i, is_outsider: bool, aims_core: bool) -> void:
 
 
 func _fight(tick_duration: float) -> void:
-	if _paths_revision != _paths.revision:
-		_paths_revision = _paths.revision
-		for man: Militiaman in squad:
-			_paths.update_path(man)
+	_update_paths()
 	for index: int in range(squad.size() - 1, -1, -1):
 		var man: Militiaman = squad[index]
 		man.remember_position()
@@ -233,6 +230,14 @@ func _fight(tick_duration: float) -> void:
 		_progress = 0.0
 		_enter(WATCH)
 		Events.militia_shift_ended.emit(true)
+
+
+func _update_paths() -> void:
+	if _paths_revision == _paths.revision:
+		return
+	_paths_revision = _paths.revision
+	for man: Militiaman in squad:
+		_paths.update_path(man)
 
 
 # Chacun marche un peu moins vite que celui d'avant : le groupe s'étire au lieu de se superposer.
@@ -388,6 +393,7 @@ func _check_values() -> void:
 # --- Sauvegarde ---
 
 func save_state() -> Dictionary:
+	_update_paths()
 	return {
 		"phase": phase, "progress": _progress, "warning_left": warning_left,
 		"assaults": assaults, "quiet_shifts": quiet_shifts, "shots": shots, "repelled": repelled,

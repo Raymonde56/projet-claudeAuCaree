@@ -1,5 +1,9 @@
 {
 	"objectives": {
+		"final_orders": {
+			"title": "Tenir 12 commandes en tout",
+			"hint": "La ville commande encore, même maintenant. Chaque livraison compte avant l'offensive."
+		},
 		"last_harvest": {
 			"title": "Livrer 20 modules",
 			"hint": "Les autres villes se rassemblent. Elles ne t'attaqueront pas tout de suite : produis, et mets des crédits de côté."
@@ -10,7 +14,7 @@
 		},
 		"three_waves": {
 			"title": "Repousser 3 vagues",
-			"hint": "Une vague qui arrête le noyau ne compte pas. Plus on te craint, plus ils sont nombreux."
+			"hint": "Une vague qui arrête le noyau ne compte pas, et la suivante est plus petite. Plus on te craint, plus ils sont nombreux."
 		},
 		"lit_region": {
 			"title": "Rallumer les 24 maisons",
@@ -22,6 +26,10 @@
 		}
 	},
 	"entries": {
+		"final_orders": {
+			"title": "Dernière commande",
+			"text": "Ils préparent l'assaut et ils commandent des vitres.\nJe crois que les deux demandes viennent de la même maison."
+		},
 		"fires": {
 			"title": "Feux au loin",
 			"text": "Des feux sur toutes les collines. J'en compte un par ville.\nIls ont apporté leurs plans, leurs masses, leurs enfants. On n'amène pas ses enfants à une réparation.\nJe crois que c'est un adieu. J'ignore à qui."
