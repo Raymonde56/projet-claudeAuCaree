@@ -1,0 +1,188 @@
+class_name GameHud
+extends CanvasLayer
+## HUD du jeu. Reçoit ce qu'il doit montrer, ne modifie jamais la simulation.
+
+signal tool_chosen(type_id: StringName)
+
+const EDGE: float = 24.0
+## Agrandissement de la jauge, et décalage vers la droite pour laisser sa place au bandeau.
+const GAUGE_SCALE: float = 1.12
+const GAUGE_SHIFT: float = 50.0
+## Laisse les aides du curseur passer entre les commandes et le rappel des touches.
+const HELP_GAP: int = 80
+const SANDBOX_HINT: String = "Relie un extracteur à la fonderie, puis au point de livraison. Chaque machine doit être câblée au noyau."
+
+var _strip: ResourceStrip
+var _village_plate: PanelContainer
+var _village_text: Label
+var _alerts: AlertStack
+var _gauge: MistrustGauge
+var _tools: ToolBar
+var _help: HelpPanel
+var _menu: RadialMenu
+var _catalog: FactoryCatalog
+
+
+## `is_sandbox` : salle d'essai, avec les touches qui appellent les menaces.
+func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, StringName], is_sandbox: bool, mistrust: MistrustSystem) -> void:
+	_catalog = catalog
+	var root: Control = Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	var left: VBoxContainer = VBoxContainer.new()
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.position = Vector2.ONE * EDGE
+	left.add_theme_constant_override("separation", 10)
+	root.add_child(left)
+	_strip = ResourceStrip.new()
+	_strip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	left.add_child(_strip)
+	_village_plate = UiPalette.make_panel(UiPalette.make_plate())
+	_village_plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_village_plate.hide()
+	left.add_child(_village_plate)
+	_village_text = UiPalette.add_label(_village_plate)
+	_alerts = AlertStack.new()
+	_alerts.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	left.add_child(_alerts)
+
+	_gauge = MistrustGauge.new()
+	root.add_child(_gauge)
+	_gauge.setup(read_thresholds(), mistrust.value, mistrust.scar)
+	_gauge.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
+	_gauge.scale = Vector2.ONE * GAUGE_SCALE
+	_gauge.position.x += GAUGE_SHIFT - _gauge.size.x * (GAUGE_SCALE - 1.0) / 2.0
+
+	_tools = ToolBar.new()
+	root.add_child(_tools)
+	_tools.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_tools.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_tools.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, int(EDGE))
+
+	var corner: VBoxContainer = VBoxContainer.new()
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	corner.add_theme_constant_override("separation", HELP_GAP)
+	root.add_child(corner)
+	_help = HelpPanel.new()
+	_help.setup(is_sandbox)
+	_help.hide()
+	corner.add_child(_help)
+	_add_reminder(corner)
+	corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, int(EDGE))
+
+	_menu = RadialMenu.new()
+	root.add_child(_menu)
+	_menu.setup(catalog, build_actions)
+	_menu.tool_chosen.connect(tool_chosen.emit)
+	if is_sandbox:
+		show_message(SANDBOX_HINT)
+
+
+## Réglages illisibles : le jeu n'a pas démarré, on dit quoi corriger.
+func show_errors(errors: Array[String]) -> void:
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	UiPalette.add_label(center, "Le jeu ne peut pas démarrer, un fichier de réglages est abîmé :\n\n" + "\n".join(errors))
+
+
+func show_status(factory: FactorySystem, mistrust: MistrustSystem, speed: float) -> void:
+	_strip.show_status(factory, speed)
+	_gauge.show_mistrust(mistrust.value, mistrust.scar)
+	_menu.show_state(factory.credits, factory.locked)
+
+
+func show_energy(network: NetworkSystem) -> void:
+	_strip.show_energy(network)
+	var ratio: float = network.get_energy_ratio()
+	_alerts.show_lasting(&"energy", "Surcharge : tout le réseau tourne à %d %%. Un générateur l'aiderait." % roundi(ratio * 100.0) if ratio < 1.0 else "")
+
+
+## Rien ne s'affiche tant que la carte n'a pas de village.
+func show_village(village: VillageSystem) -> void:
+	var total: int = village.get_houses().size()
+	_village_plate.visible = total > 0
+	_village_text.text = "Maisons éclairées : %d / %d" % [village.count_served(), total]
+
+
+func show_blackout(blackout: BlackoutSystem) -> void:
+	_alerts.show_lasting(&"blackout", _describe_blackout(blackout))
+
+
+func show_infiltration(infiltration: InfiltrationSystem) -> void:
+	var technician: Technician = infiltration.technician
+	var text: String = ""
+	if infiltration.is_core_down():
+		text = "Noyau arrêté, redémarrage dans %d s" % ceili(infiltration.core_down_left)
+	elif technician != null and technician.state == Technician.DISABLING:
+		text = "Désactivation du noyau : %d %%" % roundi(infiltration.get_work_progress() * 100.0)
+	_alerts.show_lasting(&"infiltration", text)
+
+
+func show_tool(selected: StringName) -> void:
+	var type: BuildingType = _catalog.types.get(selected)
+	_tools.show_tool(selected, type.cost if type != null else 0)
+	_menu.close()
+	_menu.current_tool = selected
+
+
+func show_hint(text: String) -> void:
+	_tools.show_hint(text)
+
+
+## `is_threat` : un humain s'en prend à l'usine, ou va le faire.
+func show_message(text: String, is_threat: bool = false) -> void:
+	_alerts.show_message(text, is_threat)
+
+
+func toggle_help() -> void:
+	_help.visible = not _help.visible
+
+
+func open_build_menu() -> void:
+	_menu.open(_menu.get_global_mouse_position())
+
+
+func close_build_menu() -> void:
+	_menu.close()
+
+
+func is_build_menu_open() -> bool:
+	return _menu.is_open()
+
+
+func _describe_blackout(blackout: BlackoutSystem) -> String:
+	if blackout.district == null:
+		return ""
+	var seconds: int = ceili(blackout.time_left)
+	var place: String = blackout.district.display_name
+	if blackout.phase == BlackoutSystem.Phase.WARNING:
+		var advice: String = "Le générateur tiendra." if blackout.has_backup(blackout.district) else "Un générateur dans ce quartier l'éviterait."
+		return "%s : coupure de courant dans %d s. %s" % [place, seconds, advice]
+	if blackout.is_dark:
+		return "%s : plus de courant, retour dans %d s" % [place, seconds]
+	return "%s : coupure en cours, le générateur tient (%d s)" % [place, seconds]
+
+
+func _add_reminder(parent: Node) -> void:
+	var panel: PanelContainer = UiPalette.make_panel(UiPalette.make_plate())
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	parent.add_child(panel)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	panel.add_child(row)
+	KeyHint.add_to(row, &"build_menu", "construire")
+	KeyHint.add_to(row, &"toggle_network_view", "réseau")
+	KeyHint.add_to(row, &"toggle_help", "commandes")
+
+
+# Les seuils viennent du fichier d'équilibrage : la jauge suit s'ils changent.
+static func read_thresholds() -> Array[float]:
+	var found: Array[String] = []
+	var values: Dictionary = JsonFile.load_dictionary(MistrustSystem.DEFAULT_PATH, MistrustSystem.SCHEMA, found)
+	var thresholds: Array[float] = []
+	thresholds.assign(values.get("thresholds", []))
+	return thresholds

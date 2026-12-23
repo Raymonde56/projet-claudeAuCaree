@@ -1,0 +1,130 @@
+extends TestCase
+## HUD, jauge de méfiance et menu circulaire (rôle B).
+
+const THRESHOLDS: Array[float] = [20.0, 60.0, 85.0]
+
+
+func test_village_matches_the_balance_file() -> void:
+	var village: MistrustVillage = MistrustVillage.new(GameHud.read_thresholds())
+	check(village.is_valid(), "une maison par palier de data/mistrust.json")
+
+
+func test_windows_light_up_with_mistrust() -> void:
+	var village: MistrustVillage = MistrustVillage.new(THRESHOLDS)
+	check_equal(_count_lit(village, 0.0), 0, "fenêtres à 0 %")
+	check_equal(_count_lit(village, 20.0), 4, "fenêtres à 20 %")
+	check_equal(_count_lit(village, 60.0), 12, "fenêtres à 60 %")
+	check_equal(_count_lit(village, 85.0), 17, "fenêtres à 85 %")
+	check_equal(_count_lit(village, 100.0), 20, "fenêtres à 100 %")
+	check_equal(village.get_light(0, 0, 5.0), 1.0, "fenêtre pleine")
+	check(village.get_light(0, 0, 0.1) >= MistrustVillage.FIRST_GLOW, "une fenêtre entamée se voit")
+
+
+func test_level_changes_at_each_threshold() -> void:
+	var village: MistrustVillage = MistrustVillage.new(THRESHOLDS)
+	for row: Array in [[0.0, 0], [19.9, 0], [20.0, 1], [60.0, 2], [84.9, 2], [85.0, 3], [100.0, 3]]:
+		check_equal(village.get_level(row[0]), row[1], "palier à %s %%" % row[0])
+
+
+func test_scar_marks_the_first_windows() -> void:
+	var village: MistrustVillage = MistrustVillage.new(THRESHOLDS)
+	check(not village.is_scarred(0, 0, 0.0), "aucune marque sans part définitive")
+	check(village.is_scarred(0, 1, 8.0) and not village.is_scarred(0, 2, 8.0), "8 % marquent deux fenêtres")
+
+
+func test_missing_threshold_is_refused() -> void:
+	check(not MistrustVillage.new([20.0, 60.0]).is_valid(), "deux seuils ne suffisent pas")
+
+
+func test_sectors_follow_the_mouse() -> void:
+	var layout: RadialLayout = RadialLayout.new(10)
+	check_equal(layout.get_sector(Vector2(0, -10)), RadialLayout.NONE, "moyeu")
+	check_equal(layout.get_sector(Vector2(0, -150)), 0, "en haut")
+	check_equal(layout.get_sector(Vector2(-20, -150)), 0, "juste à gauche du haut")
+	check_equal(layout.get_sector(Vector2(0, 900)), 5, "en bas, loin")
+	for i: int in layout.count:
+		check_equal(layout.get_sector(layout.get_direction(i) * 150.0), i, "case %d" % i)
+
+
+func test_menu_offers_every_building() -> void:
+	var offered: Array = []
+	for family: String in RadialMenu.FAMILIES:
+		offered.append_array(RadialMenu.FAMILIES[family])
+	var catalog: FactoryCatalog = FactoryCatalog.load_from_file()
+	for type_id: StringName in catalog.types:
+		check_equal(offered.has(type_id), catalog.types[type_id].buildable, "%s dans le menu" % type_id)
+	for type_id: StringName in offered:
+		check(UiTexts.NAMES.has(type_id) and UiTexts.DESCRIPTIONS.has(type_id), "textes de %s" % type_id)
+		check(UiPalette.get_icon(type_id) != null, "icône de %s" % type_id)
+
+
+func test_confirm_chooses_the_aimed_tool() -> void:
+	var menu: RadialMenu = _make_menu()
+	var chosen: Array[StringName] = []
+	menu.tool_chosen.connect(func(type_id: StringName) -> void: chosen.append(type_id))
+	menu.aim(Vector2(0, -150))
+	menu.confirm()
+	check_equal(chosen, [&"extractor"] as Array[StringName], "outil choisi")
+	# Un second choix du même outil ne doit pas le ranger.
+	menu.current_tool = &"extractor"
+	menu.confirm()
+	check_equal(chosen.size(), 1, "outil déjà en main")
+	menu.current_tool = &""
+	menu.show_state(500, {&"extractor": true})
+	menu.confirm()
+	check_equal(chosen.size(), 1, "outil verrouillé")
+	menu.aim(Vector2.ZERO)
+	menu.confirm()
+	check_equal(chosen.size(), 1, "moyeu")
+	menu.free()
+
+
+func test_key_names_follow_the_input_map() -> void:
+	check_equal(UiTexts.get_key(&"build_place"), "Clic gauche", "souris")
+	check_equal(UiTexts.get_key(&"toggle_pause"), "Espace", "espace")
+	check_equal(UiTexts.get_key(&"cancel_tool"), "Échap", "échap")
+	var lines: Array = HelpPanel.SANDBOX.duplicate()
+	for title: String in HelpPanel.COLUMNS:
+		lines.append_array(HelpPanel.COLUMNS[title])
+	for line: Array in lines:
+		check(InputMap.has_action(line[0]) and UiTexts.get_key(line[0]) != "?", "commande %s" % line[0])
+
+
+func test_build_menu_key_is_free() -> void:
+	for action: StringName in [&"build_menu", &"toggle_help"]:
+		for event: InputEvent in InputMap.action_get_events(action):
+			for other: StringName in InputMap.get_actions():
+				if other != action and not other.begins_with("ui_"):
+					check(not InputMap.event_is_action(event, other), "%s partage sa touche avec %s" % [action, other])
+
+
+func test_numbers_are_grouped() -> void:
+	check_equal(UiTexts.format_number(75), "75", "petit nombre")
+	check_equal(UiTexts.format_number(12400), "12\u00a0400", "milliers")
+	check_equal(UiTexts.format_number(-1234567), "-1\u00a0234\u00a0567", "négatif")
+
+
+func test_repeated_message_is_shown_once() -> void:
+	var alerts: AlertStack = AlertStack.new()
+	for text: String in ["a", "a", "b", "c", "d"]:
+		alerts.show_message(text, false)
+	check_equal(alerts.get_message_count(), AlertStack.MAX_MESSAGES, "messages gardés")
+	alerts.free()
+
+
+func _count_lit(village: MistrustVillage, mistrust: float) -> int:
+	var count: int = 0
+	for house: int in MistrustVillage.HOUSES.size():
+		for window: int in MistrustVillage.HOUSES[house].size():
+			count += 1 if village.get_light(house, window, mistrust) > 0.0 else 0
+	return count
+
+
+func _make_menu() -> RadialMenu:
+	var menu: RadialMenu = RadialMenu.new()
+	var actions: Dictionary[StringName, StringName] = {}
+	for family: String in RadialMenu.FAMILIES:
+		for type_id: StringName in RadialMenu.FAMILIES[family]:
+			actions[type_id] = StringName("build_%s" % type_id)
+	menu.setup(FactoryCatalog.load_from_file(), actions)
+	return menu

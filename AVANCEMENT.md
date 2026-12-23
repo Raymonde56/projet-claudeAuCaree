@@ -38,12 +38,20 @@
 ### 2026-12-23 — Claude A (chapitre 2, le premier village, Issue #45)
 - À la fin du chapitre 1, la grille s'ouvre : la carte passe de 24 à 40 cases de large, l'usine garde tout (stocks, câbles, épaves).
 - Huit maisons à éclairer : chacune prend 2 d'énergie et calme les habitants ; une panne de plus de 15 s est reprochée, sauf coupure faite par eux.
-- Marché du village : paie moitié prix, rassure plus. Foreuse (`V`) sur silicium, assembleur (`B`) : plaque + silicium = circuit.
+- Marché du village : paie moitié prix, rassure plus. Foreuse (`V`) sur silicium, assembleur (`G`) : plaque + silicium = circuit.
 - 8 objectifs, 6 messages, 4 journaux, 3 fins. Chapitres dans `data/chapters.json`, réglages dans `data/village.json`.
 - Sauvegarde en version 2 ; une partie de la version 0.6 se reprend.
 - Un relais se branche d'abord sur un relais ou le noyau, plus jamais sur une maison plus proche.
 - Provisoire : volumes gris de `gameplay/proto/proto_village_view.gd`, remplacés un par un dès que le modèle du même nom existe.
-- Fichier du rôle B touché : `tests/test_machines_view.gd` (liste `AWAITED_MODELS`, à vider au fil des modèles livrés).
+- Fichiers du rôle B touchés : `tests/test_machines_view.gd` (liste `AWAITED_MODELS`, à vider au fil des modèles livrés) et `ui/` (maisons éclairées
+  sous le bandeau, foreuse et assembleur dans le menu circulaire, avec deux icônes provisoires).
+
+### 2026-12-23 — Claude B (interface, Issues #46 et #47)
+- `ui/hud/` : bandeau, alertes, aide (F1) et jauge de méfiance : un village dont les fenêtres s'allument, une maison par seuil.
+  Dès 20 %, des silhouettes suivent le curseur. Il remplace `gameplay/proto/proto_hud.gd`.
+- `ui/menu_circulaire/` : menu de construction (B). Maintenir, viser, relâcher ; ou appui bref, puis clic. Les touches directes restent.
+- Polices de la direction artistique appliquées à tout le jeu par `ui/theme/theme.tres`. Icônes photographiées sur les modèles.
+- Fichiers du rôle A touchés : `gameplay/proto/` (branchement du HUD). Manque : la manette, qu'aucune commande du jeu ne gère encore.
 
 ### 2026-12-23 — Claude A (J3, premier chapitre jouable, Issue #35)
 - Écran de départ, 8 objectifs qui débloquent les bâtiments, messages de l'IA, 5 journaux à retrouver (lanternes), 3 fins selon la méfiance.

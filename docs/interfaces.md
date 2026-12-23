@@ -84,6 +84,11 @@ Pour le village : `SimulationRunner.village` donne `get_houses()`, `get_house_st
 bâtiment `market`. Gisements : `zone.deposits` (métal) et `zone.silicon_deposits`. Exemple : `gameplay/proto/proto_village_view.gd`,
 qui cesse de dessiner un type dès que `assets/modeles/<identifiant>.glb` existe.
 
+Pour l'interface : `ui/hud/game_hud.gd` reçoit l'état à chaque image (`show_status`, `show_energy`, `show_hint`…) et émet `tool_chosen`.
+`show_message(texte, menace)` ajoute une alerte. Un nouveau bâtiment constructible demande son nom et son rôle dans `ui/ui_texts.gd`,
+sa place dans `RadialMenu.FAMILIES` et son icône (`ui/outils/render_icons.tscn`) ; un test le vérifie. La jauge lit les seuils de
+`data/mistrust.json` et attend trois seuils, un par maison à éveiller. Polices et styles de texte : `ui/theme/theme.tres`, appliqué partout.
+
 Une partie reprise peut contenir d'emblée des épaves, des câbles coupés, des visiteurs ou un noyau arrêté : une vue lit l'état
 dans son `setup()`, elle n'attend pas un signal. On ne change de partie (`start_new`, `start_saved`, `start_sandbox`) que depuis
 l'écran de départ, quand aucune vue n'existe. Une nouvelle donnée de simulation s'ajoute à `save_state()`, `load_state()` et au
