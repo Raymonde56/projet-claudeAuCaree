@@ -5,6 +5,7 @@ extends Visitor
 const CUTTING: StringName = &"cutting"
 const BREAKING: StringName = &"breaking"
 const FLEEING: StringName = &"fleeing"
+const STATES: Array[StringName] = [APPROACHING, CUTTING, BREAKING, FLEEING]
 
 ## Câble visé, ou null.
 var link: NetworkLink

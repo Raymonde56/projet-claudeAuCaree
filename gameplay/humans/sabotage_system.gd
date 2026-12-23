@@ -21,6 +21,15 @@ const SCHEMA: Dictionary = {
 	"breakable": {JsonFile.ANY: TYPE_STRING},
 	"light_range": TYPE_FLOAT,
 }
+const NO_TARGET: int = 0
+const SAVE_SCHEMA: Dictionary = {
+	"progress": TYPE_FLOAT,
+	"random": TYPE_STRING,
+	"next_visitor": TYPE_FLOAT,
+	"saboteurs": {JsonFile.ANY: {
+		"visitor": Visitor.SAVE_SCHEMA, "work_left": TYPE_FLOAT, "link": TYPE_FLOAT, "building": TYPE_FLOAT,
+	}},
+}
 const CUT_ACTION: StringName = &"sabotage"
 const BREAK_ACTION: StringName = &"destruction"
 const FLOODLIGHT: StringName = &"floodlight"
@@ -231,6 +240,38 @@ func _on_building_added(building: Building) -> void:
 
 func _on_building_dropped(building: Building) -> void:
 	_floodlights.erase(building)
+
+
+# --- Sauvegarde ---
+
+func save_state() -> Dictionary:
+	var saved: Array[Dictionary] = []
+	for saboteur: Saboteur in saboteurs:
+		saved.append({
+			"visitor": saboteur.save_state(),
+			"work_left": saboteur.work_left,
+			"link": saboteur.link.id if saboteur.link != null else NO_TARGET,
+			"building": saboteur.building.id if saboteur.building != null else NO_TARGET,
+		})
+	# L'état du hasard dépasse la précision des nombres JSON : il est gardé en texte.
+	return {"progress": _progress, "random": str(_random.state), "next_visitor": paths.next_id, "saboteurs": saved}
+
+
+func load_state(values: Dictionary, load_errors: Array[String]) -> void:
+	_progress = clampf(values["progress"], 0.0, 1.0)
+	_random.state = String(values["random"]).to_int()
+	paths.next_id = maxi(int(values["next_visitor"]), 1)
+	_paths_revision = paths.revision
+	for entry: Dictionary in values["saboteurs"]:
+		var saboteur: Saboteur = Saboteur.new(int(entry["visitor"]["id"]), Vector2i.ZERO)
+		if not saboteur.load_state(entry["visitor"], paths.get_area()) or not saboteur.state in Saboteur.STATES:
+			load_errors.append("saboteur impossible")
+			return
+		saboteur.work_left = entry["work_left"]
+		# Une cible disparue est gérée comme en jeu : il en choisit une autre.
+		saboteur.link = _network.links.get(int(entry["link"]))
+		saboteur.building = _factory.buildings.get(int(entry["building"]))
+		saboteurs.append(saboteur)
 
 
 func _read(values: Dictionary) -> void:

@@ -17,6 +17,12 @@ const SCHEMA: Dictionary = {
 	"lit_work_speed": TYPE_FLOAT,
 	"core_down_seconds": TYPE_FLOAT,
 }
+const SAVE_SCHEMA: Dictionary = {
+	"progress": TYPE_FLOAT,
+	"random": TYPE_STRING,
+	"core_down_left": TYPE_FLOAT,
+	"technicians": {JsonFile.ANY: {"visitor": Visitor.SAVE_SCHEMA, "work_left": TYPE_FLOAT}},
+}
 const ACTION: StringName = &"infiltration"
 
 ## Technicien présent dans la zone (null : aucun). Il n'en vient qu'un à la fois.
@@ -154,3 +160,26 @@ func _read(values: Dictionary) -> void:
 	for key: String in values:
 		if key != "mistrust" and values[key] <= 0.0:
 			errors.append("infiltration.json > %s doit être positif" % key)
+
+
+# --- Sauvegarde ---
+
+func save_state() -> Dictionary:
+	var saved: Array[Dictionary] = []
+	if technician != null:
+		saved.append({"visitor": technician.save_state(), "work_left": technician.work_left})
+	return {"progress": _progress, "random": str(_random.state), "core_down_left": core_down_left, "technicians": saved}
+
+
+func load_state(values: Dictionary, load_errors: Array[String]) -> void:
+	_progress = clampf(values["progress"], 0.0, 1.0)
+	_random.state = String(values["random"]).to_int()
+	_paths_revision = _sabotage.paths.revision
+	core_down_left = clampf(values["core_down_left"], 0.0, _core_down_seconds)
+	_network.set_core_enabled(not is_core_down())
+	for entry: Dictionary in values["technicians"]:
+		technician = Technician.new(int(entry["visitor"]["id"]), Vector2i.ZERO)
+		technician.work_left = entry["work_left"]
+		if not technician.load_state(entry["visitor"], _sabotage.paths.get_area()) or not technician.state in Technician.STATES:
+			load_errors.append("technicien impossible")
+			return

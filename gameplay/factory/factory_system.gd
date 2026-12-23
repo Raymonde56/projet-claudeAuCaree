@@ -15,6 +15,22 @@ const OUT_OF_ZONE: StringName = &"out_of_zone"
 const OCCUPIED: StringName = &"occupied"
 const NO_DEPOSIT: StringName = &"no_deposit"
 const TOO_EXPENSIVE: StringName = &"too_expensive"
+const LOCKED: StringName = &"locked"
+const AMOUNTS: Dictionary = {JsonFile.ANY: TYPE_FLOAT}
+const SAVE_SCHEMA: Dictionary = {
+	"credits": TYPE_FLOAT,
+	"next_id": TYPE_FLOAT,
+	"delivered": AMOUNTS,
+	"buildings": {JsonFile.ANY: {
+		"id": TYPE_FLOAT, "type": TYPE_STRING, "cell": JsonFile.CELL, "rotation": TYPE_FLOAT,
+		"operator": TYPE_STRING, "state": TYPE_STRING, "working": TYPE_BOOL, "progress": TYPE_FLOAT,
+		"network_speed": TYPE_FLOAT, "stock_in": AMOUNTS, "stock_out": AMOUNTS, "next_feeder": TYPE_FLOAT,
+		"signal_active": TYPE_BOOL, "diverted": TYPE_BOOL,
+	}},
+	"items": {JsonFile.ANY: {
+		"conveyor": TYPE_FLOAT, "item": TYPE_STRING, "offset": TYPE_FLOAT, "last_move": TYPE_FLOAT,
+	}},
+}
 
 ## Une machine garde d'avance de quoi lancer ce nombre de recettes, et stocke autant de produits finis.
 const STOCK_RECIPES: int = 2
@@ -27,6 +43,8 @@ var buildings: Dictionary[int, Building] = {}
 var segments: Array[ConveyorSegment] = []
 ## Ressource -> quantité livrée depuis le début.
 var delivered: Dictionary[StringName, int] = {}
+## Bâtiments que l'histoire n'a pas encore débloqués (ensemble).
+var locked: Dictionary[StringName, bool] = {}
 
 var _by_cell: Dictionary[Vector2i, Building] = {}
 var _machines: Array[Building] = []
@@ -70,6 +88,8 @@ func get_building_at(cell: Vector2i) -> Building:
 ## Dit si l'on peut construire ici : VALID, ou la raison du refus.
 func check_placement(type_id: StringName, cell: Vector2i) -> StringName:
 	var type: BuildingType = catalog.types[type_id]
+	if locked.has(type_id):
+		return LOCKED
 	if not zone.contains(cell):
 		return OUT_OF_ZONE
 	if _by_cell.has(cell):
@@ -218,6 +238,65 @@ func _add_building(type: BuildingType, cell: Vector2i, rotation_steps: int) -> B
 	Events.building_placed.emit(building.id, type.id, cell, building.rotation_steps)
 	building_added.emit(building)
 	return building
+
+
+# --- Sauvegarde ---
+
+func save_state() -> Dictionary:
+	update_layout()
+	var saved_buildings: Array[Dictionary] = []
+	for building: Building in buildings.values():
+		saved_buildings.append(building.save_state())
+	var items: Array[Dictionary] = []
+	var items_by_conveyor: Dictionary[int, Array] = _collect_items(segments)
+	for id: int in items_by_conveyor:
+		for entry: Array in items_by_conveyor[id]:
+			items.append({"conveyor": id, "item": entry[0], "offset": entry[1], "last_move": entry[2]})
+	return {"credits": credits, "next_id": _next_id, "delivered": delivered, "buildings": saved_buildings, "items": items}
+
+
+## Remplace les bâtiments de départ par ceux de la sauvegarde. À appeler avant de créer les autres
+## systèmes, qui lisent l'usine à leur création.
+func load_state(values: Dictionary, errors: Array[String]) -> void:
+	buildings.clear()
+	_by_cell.clear()
+	_machines.clear()
+	_gates.clear()
+	for entry: Dictionary in values["buildings"]:
+		_load_building(entry, errors)
+	if not errors.is_empty():
+		return
+	credits = maxi(int(values["credits"]), 0)
+	_next_id = maxi(int(values["next_id"]), buildings.keys().max() + 1 if not buildings.is_empty() else 1)
+	for item: String in values["delivered"]:
+		delivered[StringName(item)] = int(values["delivered"][item])
+	update_layout()
+	_load_items(values["items"], errors)
+
+
+func _load_building(entry: Dictionary, errors: Array[String]) -> void:
+	var type: BuildingType = catalog.types.get(StringName(entry["type"]))
+	var cell: Vector2i = JsonFile.to_cell(entry["cell"])
+	if type == null or not zone.contains(cell) or _by_cell.has(cell) or buildings.has(int(entry["id"])):
+		errors.append("bâtiment impossible : %s en %s" % [entry["type"], cell])
+		return
+	_next_id = int(entry["id"])
+	var building: Building = _add_building(type, cell, posmod(int(entry["rotation"]), Building.DIRECTIONS.size()))
+	if not building.load_state(entry, catalog):
+		errors.append("état impossible : %s en %s" % [entry["type"], cell])
+
+
+func _load_items(entries: Array, errors: Array[String]) -> void:
+	var items_by_conveyor: Dictionary[int, Array] = {}
+	for entry: Dictionary in entries:
+		var conveyor: Building = buildings.get(int(entry["conveyor"]))
+		if conveyor == null or not conveyor.is_conveyor() or not catalog.prices.has(StringName(entry["item"])):
+			errors.append("item impossible : %s" % entry["item"])
+			return
+		var offset: int = clampi(int(entry["offset"]), -ConveyorSegment.CELL_UNITS, ConveyorSegment.CELL_UNITS)
+		var last_move: int = clampi(int(entry["last_move"]), 0, catalog.conveyor_units_per_tick)
+		items_by_conveyor.get_or_add(conveyor.id, []).append([StringName(entry["item"]), offset, last_move])
+	_restore_items(segments, items_by_conveyor)
 
 
 # --- Tracé des convoyeurs ---

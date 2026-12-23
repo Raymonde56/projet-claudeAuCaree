@@ -14,7 +14,8 @@ var revision: int = 0
 var _factory: FactorySystem
 var _grid: AStarGrid2D = AStarGrid2D.new()
 var _border: Array[Vector2i] = []
-var _next_id: int = 1
+## Prochain identifiant de visiteur.
+var next_id: int = 1
 
 
 func _init(factory: FactorySystem) -> void:
@@ -27,8 +28,8 @@ func _init(factory: FactorySystem) -> void:
 
 
 func take_id() -> int:
-	_next_id += 1
-	return _next_id - 1
+	next_id += 1
+	return next_id - 1
 
 
 ## Cellule du bord, libre et hors de la lumière si possible. `is_lit` prend une position en cellules.
@@ -39,6 +40,10 @@ func find_entry(random: RandomNumberGenerator, is_lit: Callable) -> Vector2i:
 		if _factory.get_building_at(cell) == null and not is_lit.call(Vector2(cell)):
 			break
 	return cell
+
+
+func get_area() -> Rect2i:
+	return _grid.region
 
 
 func find_path(from: Vector2, destination: Vector2i) -> Array[Vector2i]:

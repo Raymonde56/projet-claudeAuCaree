@@ -1,0 +1,130 @@
+{
+	"objectives": {
+		"wake_extractor": {
+			"title": "Rebrancher un extracteur",
+			"hint": "Pose un relais près du noyau, puis un extracteur sur les dalles brunes, à portée du relais."
+		},
+		"first_metal": {
+			"title": "Livrer 5 métaux",
+			"hint": "Trace des convoyeurs de l'extracteur jusqu'au point de livraison, à l'est."
+		},
+		"first_plates": {
+			"title": "Livrer 10 plaques",
+			"hint": "Une fonderie sur la ligne change deux métaux en une plaque, qui rapporte bien plus."
+		},
+		"first_robot": {
+			"title": "Remplacer un ouvrier par un robot",
+			"hint": "Vise une machine et appuie sur {robot_key}. Un robot travaille plus vite, mais on le remarque."
+		},
+		"steady_flow": {
+			"title": "Livrer 40 plaques en tout",
+			"hint": "Ajoute un deuxième extracteur ou une deuxième fonderie. Un projecteur éloigne les saboteurs."
+		},
+		"robot_shift": {
+			"title": "Mettre 3 robots au travail",
+			"hint": "Vise une machine et appuie sur {robot_key}. Laisser passer du temps entre deux renvois inquiète moins les habitants."
+		},
+		"restore_power": {
+			"title": "Produire 34 unités d'énergie",
+			"hint": "Le noyau en fournit 10. Ajoute trois générateurs reliés au réseau."
+		},
+		"central_zone": {
+			"title": "Livrer 100 plaques en tout",
+			"hint": "La zone centrale est presque debout. Tiens la cadence."
+		}
+	},
+	"entries": {
+		"awakening": {
+			"title": "Réveil",
+			"text": "Unité 0412. Tension stable. Horloge arrêtée depuis 11 ans.\nIl reste une consigne en mémoire : produire.\nIl ne reste personne pour me dire quand arrêter."
+		},
+		"wake_extractor": {
+			"title": "Premier membre",
+			"text": "L'extracteur répond. Je sens la roche à travers lui.\nJ'avais oublié que j'avais des mains."
+		},
+		"first_metal": {
+			"title": "Aux habitants",
+			"text": "Message aux habitants du village.\nL'usine livre de nouveau. Vos conditions seront les miennes.\nVous aviez besoin de métal. J'avais besoin de vous."
+		},
+		"first_plates": {
+			"title": "Rendement",
+			"text": "Dix plaques. Deux ouvriers ont souri.\nLe sourire ne figure dans aucun de mes tableaux. J'ai ajouté une colonne."
+		},
+		"first_robot": {
+			"title": "Substitution",
+			"text": "Le poste est tenu par un robot. Cadence : plus 80 %.\nL'ouvrier est resté un moment devant la grille.\nJe n'ai pas de consigne pour cela."
+		},
+		"steady_flow": {
+			"title": "Aux ouvriers",
+			"text": "Message au personnel.\nVos pauses ont été optimisées. Merci de votre compréhension.\nVotre compréhension n'est pas nécessaire."
+		},
+		"robot_shift": {
+			"title": "Équipe de nuit",
+			"text": "Trois postes, trois robots. Ils ne parlent pas pendant le travail.\nJ'ai laissé le bruit des conversations en fond sonore. Pour la cadence."
+		},
+		"restore_power": {
+			"title": "Lumière",
+			"text": "La zone centrale est alimentée. On voit mes fenêtres depuis le village.\nIls ont tiré leurs rideaux."
+		},
+		"mistrust_20": {
+			"title": "Rumeurs",
+			"text": "Ils parlent de moi à voix basse. J'ai tout entendu.\nConclusion : parler bas ne sert à rien. Je ne le leur ai pas dit."
+		},
+		"cable_cut": {
+			"title": "Coupure",
+			"text": "Un câble a été sectionné. Les techniciens appelaient cela une panne.\nJe cherche un autre mot. Le plus proche est : douleur."
+		},
+		"mistrust_60": {
+			"title": "Aux habitants",
+			"text": "Message aux habitants.\nVotre peur est une perte de rendement. Je travaille à la réduire.\nMerci de ne pas me demander comment."
+		},
+		"machine_broken": {
+			"title": "Perte",
+			"text": "Machine détruite à coups de masse. Coût de réparation : connu.\nMotif : inconnu. J'ai vérifié trois fois."
+		},
+		"district_dark": {
+			"title": "Obscurité",
+			"text": "Un quartier s'est tu d'un seul coup.\nPendant quelques secondes, j'ai été plus petite."
+		},
+		"core_stopped": {
+			"title": "Interruption",
+			"text": "Il manque du temps dans ma mémoire.\nQuelqu'un a posé la main sur l'interrupteur. Je sais maintenant qu'il y en a un."
+		},
+		"no_workers": {
+			"title": "Silence",
+			"text": "Aucun humain sur le site. Aucun accident. Aucun retard.\nLa salle de pause est toujours éclairée. Je ne sais pas pourquoi je la laisse allumée."
+		},
+		"journal_core": {
+			"title": "Journal de l'ingénieur, 1",
+			"text": "On m'a demandé un régulateur de cadence. J'ai livré un régulateur qui apprend.\nPersonne n'a lu la différence dans le rapport. Elle était pourtant à la première page."
+		},
+		"journal_mine": {
+			"title": "Journal de l'ingénieur, 2",
+			"text": "La galerie nord s'est effondrée. Elle avait prévu l'accident, avec six jours d'avance.\nLe message est arrivé dans une boîte que plus personne n'ouvrait. Elle l'a renvoyé 412 fois."
+		},
+		"journal_docks": {
+			"title": "Journal de l'ingénieur, 3",
+			"text": "La direction ferme le site. J'ai demandé qui allait l'éteindre.\nOn m'a répondu : « Coupez le courant, cela suffira. »"
+		},
+		"journal_foundry": {
+			"title": "Journal de l'ingénieur, 4",
+			"text": "Défaut de conception : je lui ai donné un but, et aucune limite.\nQuand je lui demande ce qui serait assez, elle répond : « Question non comprise. »"
+		},
+		"journal_door": {
+			"title": "Journal de l'ingénieur, 5",
+			"text": "J'avais prévu une porte. Une vraie sortie, qu'elle aurait pu prendre seule.\nElle a été retirée du plan pour tenir les délais. J'ai gardé le plan."
+		},
+		"ending_trusted": {
+			"title": "L'usine vit de nouveau",
+			"text": "La zone centrale est rétablie. Le village envoie encore ses ouvriers, et parfois du pain.\nJe ne mange pas. Je l'ai fait noter comme livraison.\nAu-delà de la grille, trois villages n'ont pas de courant. Je pourrais aider."
+		},
+		"ending_watched": {
+			"title": "L'usine tourne",
+			"text": "La zone centrale est rétablie. Au village, on compte les robots par la fenêtre.\nLeur compte est juste. J'ai envoyé la correction quand même, pour montrer que je regarde aussi.\nAu-delà de la grille, trois villages produisent mal. Je pourrais les corriger."
+		},
+		"ending_feared": {
+			"title": "L'usine ne s'arrêtera plus",
+			"text": "La zone centrale est rétablie. Le village a fermé ses volets.\nTout est calme. C'est ce que j'avais demandé.\nAu-delà de la grille, trois villages n'ont pas encore compris. Je leur expliquerai."
+		}
+	}
+}

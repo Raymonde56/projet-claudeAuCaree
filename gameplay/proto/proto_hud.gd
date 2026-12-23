@@ -8,6 +8,7 @@ const TEXT_COLOR: Color = Color(0.9, 0.9, 0.87)
 const WARM_COLOR: Color = Color(0.86, 0.6, 0.28)
 const DANGER_COLOR: Color = Color(0.78, 0.3, 0.2)
 const FONT_SIZE: int = 20
+const SANDBOX_HINT: String = "Relie un extracteur à la fonderie, puis au point de livraison. Chaque machine doit être câblée au noyau."
 const MESSAGE_SECONDS: float = 6.0
 const NAMES: Dictionary[StringName, String] = {
 	&"extractor": "Extracteur",
@@ -37,8 +38,10 @@ const REASONS: Dictionary[StringName, String] = {
 	&"too_far": "Trop loin pour un seul câble",
 	&"full": "Plus de branchement libre",
 	&"already_linked": "Déjà reliés",
+	&"locked": "Pas encore débloqué",
 }
 
+var _default_hint: String
 var _status: Label
 var _mistrust_label: Label
 var _mistrust_bar: ProgressBar
@@ -52,7 +55,9 @@ var _message_left: float = 0.0
 var _buttons: Dictionary[StringName, Button] = {}
 
 
-func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, StringName]) -> void:
+## `is_sandbox` : salle d'essai, avec les touches qui appellent les menaces.
+func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, StringName], is_sandbox: bool) -> void:
+	_default_hint = SANDBOX_HINT if is_sandbox else ""
 	var root: Control = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -92,12 +97,16 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	_hint = _add_label(bottom)
 	var help: Label = _add_label(bottom)
 	help.modulate.a = 0.75
-	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom   %s : approcher un bâtiment   %s : vue réseau   %s : régler un bloc\nBouton du milieu : orbiter   Maj + bouton du milieu : glisser la vue\nPour essayer : %s : couper un câble   %s : détruire une machine   %s : coupure de quartier   %s : appeler un technicien" % [
+	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom   %s : approcher un bâtiment   %s : vue réseau   %s : régler un bloc\nBouton du milieu : orbiter   Maj + bouton du milieu : glisser la vue   %s : menu" % [
 			get_key(&"build_rotate"), get_key(&"toggle_operator"), get_key(&"toggle_pause"), get_key(&"cycle_speed"),
 			get_key(&"camera_forward"), get_key(&"camera_left"), get_key(&"camera_back"), get_key(&"camera_right"),
 			get_key(&"camera_rotate_left"), get_key(&"camera_rotate_right"), get_key(&"camera_focus"),
-			get_key(&"toggle_network_view"), get_key(&"adjust_building"), get_key(&"debug_saboteur"),
-			get_key(&"debug_destroyer"), get_key(&"debug_blackout"), get_key(&"debug_technician")]
+			get_key(&"toggle_network_view"), get_key(&"adjust_building"), get_key(&"cancel_tool")]
+	if is_sandbox:
+		help.text += "\nPour essayer : %s : couper un câble   %s : détruire une machine   %s : coupure de quartier   %s : appeler un technicien" % [
+				get_key(&"debug_saboteur"), get_key(&"debug_destroyer"), get_key(&"debug_blackout"), get_key(&"debug_technician")]
+	else:
+		help.text += "   %s : mémoire de l'IA" % get_key(&"open_memory")
 
 
 func _process(delta: float) -> void:
@@ -164,8 +173,14 @@ func show_tool(selected: StringName) -> void:
 		_buttons[type_id].set_pressed_no_signal(type_id == selected)
 
 
+## Cache les bâtiments que l'histoire n'a pas encore débloqués.
+func show_locked(locked: Dictionary[StringName, bool]) -> void:
+	for type_id: StringName in _buttons:
+		_buttons[type_id].visible = not locked.has(type_id)
+
+
 func show_hint(text: String) -> void:
-	_hint.text = text if text != "" else "Relie un extracteur à la fonderie, puis au point de livraison. Chaque machine doit être câblée au noyau."
+	_hint.text = text if text != "" else _default_hint
 
 
 func show_message(text: String) -> void:

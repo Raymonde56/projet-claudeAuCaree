@@ -10,6 +10,7 @@ const SLOWED: StringName = &"slowed"
 const ISOLATED: StringName = &"isolated"
 ## Câble coupé, à réparer.
 const CUT: StringName = &"cut"
+const STATES: Array[StringName] = [ACTIVE, SLOWED, ISOLATED, CUT]
 
 var id: int
 var from: Building

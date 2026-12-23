@@ -51,6 +51,8 @@ const NO_CELL: Vector2i = Vector2i(-1, -1)
 @onready var _blackout: BlackoutSystem = SimulationRunner.blackout
 @onready var _infiltration: InfiltrationSystem = SimulationRunner.infiltration
 @onready var _logic: LogicSystem = SimulationRunner.logic
+## Null dans la salle d'essai.
+@onready var _story: StorySystem = SimulationRunner.story
 var _tool: StringName = &""
 var _rotation: int = 0
 var _last_drag_cell: Vector2i = NO_CELL
@@ -66,11 +68,14 @@ var _cable_start: Building = null
 @onready var _effects: ThreatEffects = $Effects
 @onready var _camera: Node3D = $CameraPivot
 @onready var _hud: CanvasLayer = $Hud
+@onready var _story_view: CanvasLayer = $StoryView
+@onready var _menu: CanvasLayer = $Menu
 
 
 func _ready() -> void:
 	if not SimulationRunner.is_ready():
 		_hud.show_errors(SimulationRunner.errors)
+		_story_view.set_process(false)
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
@@ -80,8 +85,14 @@ func _ready() -> void:
 	_network_view.setup(_network, _factory.zone.size)
 	_logic_view.setup(_logic, _factory)
 	_district_view.setup(_blackout)
+	_hud.setup(_factory.catalog, BUILD_ACTIONS, _story == null)
+	if _story != null:
+		_story_view.setup(_story, _menu, self, _hud.get_key(&"toggle_operator"))
+		Events.objective_completed.connect(_on_objective_completed)
+	else:
+		_story_view.set_process(false)
+	_effects.lamp_level_changed.connect(_view.set_lamp_level)
 	_effects.setup(_factory, _network, _sabotage, _blackout)
-	_hud.setup(_factory.catalog, BUILD_ACTIONS)
 	_hud.tool_chosen.connect(_choose_tool)
 	var zone_end: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE)
 	_camera.setup(Vector3(zone_end.x, 0.0, zone_end.y) / 2.0, Rect2(Vector2.ZERO, zone_end))
@@ -93,16 +104,26 @@ func _ready() -> void:
 	_sabotage.saboteur_spotted.connect(_hud.show_message.bind("Un saboteur a fui la lumière. Il racontera ce qu'il a vu."))
 	if "--demo" in OS.get_cmdline_user_args():
 		_build_demo()
+	SimulationRunner.running = true
+
+
+func _exit_tree() -> void:
+	SimulationRunner.running = false
 
 
 func _process(delta: float) -> void:
+	# Un menu ouvert arrête aussi les effets.
+	var shown_speed: float = _simulation.speed if SimulationRunner.running else 0.0
 	_view.refresh((_simulation.tick + _simulation.get_interpolation()) * _simulation.tick_duration, delta)
 	_conveyors.refresh(_simulation.tick, _simulation.get_interpolation())
-	_network_view.refresh(delta, _simulation.speed)
+	_network_view.refresh(delta, shown_speed)
 	_humans_view.refresh(_simulation.get_interpolation())
 	_logic_view.refresh()
 	_district_view.refresh()
-	_effects.refresh(delta, _simulation.speed)
+	_hud.show_locked(_factory.locked)
+	if _story != null:
+		_story_view.refresh()
+	_effects.refresh(delta, shown_speed)
 	_hud.show_energy(_network)
 	_hud.show_blackout(_blackout)
 	_hud.show_infiltration(_infiltration)
@@ -111,6 +132,10 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _menu.is_open():
+		if event.is_action_pressed("cancel_tool"):
+			_menu.close()
+		return
 	var cell: Vector2i = _get_mouse_cell()
 	if event is InputEventMouseMotion:
 		_drag(cell)
@@ -132,18 +157,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_network_view"):
 		_network_view.toggle()
 		_humans_view.show_network_colors(_network_view.enabled)
-	elif event.is_action_pressed("debug_saboteur"):
-		_call_saboteur(false)
-	elif event.is_action_pressed("debug_destroyer"):
-		_call_saboteur(true)
-	elif event.is_action_pressed("debug_technician"):
-		if not _infiltration.send_technician():
-			_hud.show_message("Un technicien est déjà passé par là.")
-	elif event.is_action_pressed("debug_blackout"):
-		if not _blackout.start_blackout():
-			_hud.show_message("Aucun quartier à couper pour le moment.")
+	elif event.is_action_pressed("open_memory"):
+		if _story != null:
+			_menu.open_memory()
+	elif _story == null and _use_debug_key(event):
+		return
 	elif event.is_action_pressed("cancel_tool"):
-		_choose_tool(&"")
+		if _tool == &"":
+			_menu.open_pause()
+		else:
+			_choose_tool(&"")
 	elif event.is_action_pressed("toggle_pause"):
 		_toggle_pause()
 	elif event.is_action_pressed("cycle_speed"):
@@ -154,7 +177,26 @@ func _unhandled_input(event: InputEvent) -> void:
 				_choose_tool(type_id)
 
 
+# Touches de la salle d'essai. Renvoie true si l'une d'elles a servi.
+func _use_debug_key(event: InputEvent) -> bool:
+	if event.is_action_pressed("debug_saboteur"):
+		_call_saboteur(false)
+	elif event.is_action_pressed("debug_destroyer"):
+		_call_saboteur(true)
+	elif event.is_action_pressed("debug_technician"):
+		if not _infiltration.send_technician():
+			_hud.show_message("Un technicien est déjà passé par là.")
+	elif event.is_action_pressed("debug_blackout"):
+		if not _blackout.start_blackout():
+			_hud.show_message("Aucun quartier à couper pour le moment.")
+	else:
+		return false
+	return true
+
+
 func _choose_tool(type_id: StringName) -> void:
+	if _factory.locked.has(type_id):
+		return
 	_tool = &"" if type_id == _tool else type_id
 	_cable_start = null
 	_hud.show_tool(_tool)
@@ -188,6 +230,10 @@ func _update_cursor() -> void:
 	if building != null:
 		_view.hide_preview()
 		_hud.show_hint(_describe(building))
+		return
+	if _tool == &"" and _story != null and cell in _story.hidden_journals.values():
+		_view.hide_preview()
+		_hud.show_hint("Un journal attend ici : pose un bâtiment relié au noyau à proximité pour le lire")
 		return
 	if _tool == &"" or not _factory.zone.contains(cell):
 		_view.hide_preview()
@@ -444,6 +490,13 @@ func _cycle_speed() -> void:
 	var steps: Array[float] = SimulationRunner.config.speed_steps.filter(func(step: float) -> bool: return step > 0.0)
 	if not steps.is_empty():
 		_simulation.speed = steps[(steps.find(_simulation.speed) + 1) % steps.size()]
+
+
+func _on_objective_completed(id: StringName) -> void:
+	for objective: Objective in _story.objectives:
+		if objective.id == id and not objective.unlocks.is_empty():
+			var names: Array = objective.unlocks.map(func(type_id: StringName) -> String: return _hud.NAMES[type_id])
+			_hud.show_message("Débloqué : %s." % ", ".join(names))
 
 
 func _on_threshold_crossed(threshold: float, rising: bool) -> void:
