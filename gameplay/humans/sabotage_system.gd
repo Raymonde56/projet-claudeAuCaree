@@ -24,23 +24,18 @@ const SCHEMA: Dictionary = {
 const CUT_ACTION: StringName = &"sabotage"
 const BREAK_ACTION: StringName = &"destruction"
 const FLOODLIGHT: StringName = &"floodlight"
-## Un saboteur contourne les bâtiments, et ne les enjambe que s'il est cerné.
-const BUILDING_WEIGHT: float = 30.0
-const CONVEYOR_WEIGHT: float = 2.0
-## Essais pour entrer par une cellule libre et sombre.
-const ENTRY_TRIES: int = 12
 
 var saboteurs: Array[Saboteur] = []
 var light_range: float
+## Trajets, partagés avec les autres visiteurs.
+var paths: VisitorPaths
 var errors: Array[String] = []
 
 var _factory: FactorySystem
 var _network: NetworkSystem
 var _mistrust: MistrustSystem
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
-var _grid: AStarGrid2D = AStarGrid2D.new()
-var _grid_changed: bool = false
-var _border: Array[Vector2i] = []
+var _paths_revision: int = 0
 var _floodlights: Array[Building] = []
 # Méfiance -> nombre de saboteurs.
 var _waves: Dictionary[float, int] = {}
@@ -56,7 +51,6 @@ var _break_seconds: float
 var _breakable: Array[StringName] = []
 # Avancement vers la prochaine arrivée, de 0 à 1.
 var _progress: float = 0.0
-var _next_id: int = 1
 
 
 func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSystem,
@@ -65,13 +59,13 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 	_network = network
 	_mistrust = mistrust
 	_random.seed = random_seed
+	paths = VisitorPaths.new(factory)
 	var values: Dictionary = JsonFile.load_dictionary(path, SCHEMA, errors)
 	if not errors.is_empty():
 		return
 	_read(values)
 	if not errors.is_empty():
 		return
-	_build_grid()
 	factory.building_added.connect(_on_building_added)
 	factory.building_dropped.connect(_on_building_dropped)
 	for building: Building in factory.buildings.values():
@@ -80,9 +74,10 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 
 func step(_tick: int, tick_duration: float) -> void:
 	_plan_wave(tick_duration)
-	if _grid_changed:
-		_grid_changed = false
-		_update_paths()
+	if _paths_revision != paths.revision:
+		_paths_revision = paths.revision
+		for saboteur: Saboteur in saboteurs:
+			paths.update_path(saboteur)
 	for saboteur: Saboteur in saboteurs.duplicate():
 		saboteur.remember_position()
 		_act(saboteur, tick_duration)
@@ -91,10 +86,9 @@ func step(_tick: int, tick_duration: float) -> void:
 ## Fait entrer un saboteur par le bord de la zone. Il vise une machine si demandé et s'il en reste
 ## une debout, sinon un câble. Renvoie null s'il n'a rien à saboter.
 func send_saboteur(wants_machine: bool = false) -> Saboteur:
-	var saboteur: Saboteur = Saboteur.new(_next_id, _choose_entry())
+	var saboteur: Saboteur = Saboteur.new(paths.take_id(), paths.find_entry(_random, is_lit))
 	if not _choose_target(saboteur, wants_machine):
 		return null
-	_next_id += 1
 	saboteurs.append(saboteur)
 	var action: StringName = CUT_ACTION if saboteur.building == null else BREAK_ACTION
 	Events.human_action_started.emit(action, Vector2i(saboteur.position))
@@ -143,7 +137,7 @@ func _choose_target(saboteur: Saboteur, wants_machine: bool) -> bool:
 	saboteur.link = _choose_link() if saboteur.building == null else null
 	if not _has_target(saboteur):
 		return false
-	saboteur.path = _find_path(saboteur, _get_free_cell_near(_get_target_point(saboteur)))
+	saboteur.path = paths.find_path(saboteur.position, paths.get_free_cell_near(_get_target_point(saboteur)))
 	return true
 
 
@@ -169,22 +163,13 @@ func _is_targeted(target: RefCounted) -> bool:
 	return saboteurs.any(func(other: Saboteur) -> bool: return other.link == target or other.building == target)
 
 
-func _choose_entry() -> Vector2i:
-	var cell: Vector2i = _border[0]
-	for i: int in ENTRY_TRIES:
-		cell = _border[_random.randi_range(0, _border.size() - 1)]
-		if _factory.get_building_at(cell) == null and not is_lit(cell):
-			break
-	return cell
-
-
 # --- Comportement ---
 
 func _act(saboteur: Saboteur, tick_duration: float) -> void:
 	if saboteur.state == Saboteur.FLEEING:
 		if saboteur.walk(_flee_speed * tick_duration):
 			saboteurs.erase(saboteur)
-			_set_state(saboteur, Saboteur.GONE)
+			saboteur.set_state(Saboteur.GONE)
 		return
 	if is_lit(saboteur.position):
 		_flee(saboteur)
@@ -196,7 +181,7 @@ func _act(saboteur: Saboteur, tick_duration: float) -> void:
 	elif saboteur.walk(_walk_speed * tick_duration):
 		var cuts: bool = saboteur.building == null
 		saboteur.work_left = _cut_seconds if cuts else _break_seconds
-		_set_state(saboteur, Saboteur.CUTTING if cuts else Saboteur.BREAKING)
+		saboteur.set_state(Saboteur.CUTTING if cuts else Saboteur.BREAKING)
 
 
 func _sabotage(saboteur: Saboteur, tick_duration: float) -> void:
@@ -213,7 +198,7 @@ func _sabotage(saboteur: Saboteur, tick_duration: float) -> void:
 # Le joueur a retiré ce qu'il visait, ou quelqu'un l'a déjà saboté.
 func _change_target(saboteur: Saboteur) -> void:
 	if _choose_target(saboteur, saboteur.building != null):
-		_set_state(saboteur, Saboteur.APPROACHING)
+		saboteur.set_state(Saboteur.APPROACHING)
 	else:
 		_flee(saboteur)
 
@@ -221,8 +206,8 @@ func _change_target(saboteur: Saboteur) -> void:
 func _flee(saboteur: Saboteur) -> void:
 	saboteur.link = null
 	saboteur.building = null
-	saboteur.path = _find_path(saboteur, _get_nearest(_border, saboteur.position))
-	_set_state(saboteur, Saboteur.FLEEING)
+	saboteur.path = paths.find_path_out(saboteur.position)
+	saboteur.set_state(Saboteur.FLEEING)
 
 
 func _has_target(saboteur: Saboteur) -> bool:
@@ -232,14 +217,6 @@ func _has_target(saboteur: Saboteur) -> bool:
 	return link != null and _network.links.has(link.id) and link.state != NetworkLink.CUT
 
 
-func _set_state(saboteur: Saboteur, state: StringName) -> void:
-	if saboteur.state != state:
-		saboteur.state = state
-		Events.human_state_changed.emit(saboteur.id, state)
-
-
-# --- Trajets ---
-
 # Machine visée, ou milieu du câble visé.
 func _get_target_point(saboteur: Saboteur) -> Vector2:
 	if saboteur.building != null:
@@ -247,60 +224,12 @@ func _get_target_point(saboteur: Saboteur) -> Vector2:
 	return Vector2(saboteur.link.from.cell + saboteur.link.to.cell) / 2.0
 
 
-func _get_free_cell_near(point: Vector2) -> Vector2i:
-	var center: Vector2i = Vector2i(point.round())
-	var free: Array[Vector2i] = []
-	for y: int in range(-1, 2):
-		for x: int in range(-1, 2):
-			var cell: Vector2i = center + Vector2i(x, y)
-			if _factory.zone.contains(cell) and _factory.get_building_at(cell) == null:
-				free.append(cell)
-	return center if free.is_empty() else _get_nearest(free, point)
-
-
-func _get_nearest(cells: Array[Vector2i], point: Vector2) -> Vector2i:
-	var best: Vector2i = cells[0]
-	for cell: Vector2i in cells:
-		if point.distance_squared_to(cell) < point.distance_squared_to(best):
-			best = cell
-	return best
-
-
-func _find_path(saboteur: Saboteur, destination: Vector2i) -> Array[Vector2i]:
-	var path: Array[Vector2i] = _grid.get_id_path(Vector2i(saboteur.position.round()), destination)
-	# La première cellule est celle où il se trouve : y revenir le ferait reculer.
-	if path.size() > 1:
-		path.pop_front()
-	return path
-
-
-func _update_paths() -> void:
-	for saboteur: Saboteur in saboteurs:
-		if not saboteur.path.is_empty():
-			saboteur.path = _find_path(saboteur, saboteur.path.back())
-
-
-func _build_grid() -> void:
-	var size: Vector2i = _factory.zone.size
-	_grid.region = Rect2i(Vector2i.ZERO, size)
-	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS
-	_grid.update()
-	for y: int in size.y:
-		for x: int in size.x:
-			if x == 0 or y == 0 or x == size.x - 1 or y == size.y - 1:
-				_border.append(Vector2i(x, y))
-
-
 func _on_building_added(building: Building) -> void:
-	_grid.set_point_weight_scale(building.cell, CONVEYOR_WEIGHT if building.is_conveyor() else BUILDING_WEIGHT)
-	_grid_changed = true
 	if building.type.id == FLOODLIGHT:
 		_floodlights.append(building)
 
 
 func _on_building_dropped(building: Building) -> void:
-	_grid.set_point_weight_scale(building.cell, 1.0)
-	_grid_changed = true
 	_floodlights.erase(building)
 
 

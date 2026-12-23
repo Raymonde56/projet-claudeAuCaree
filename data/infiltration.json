@@ -1,0 +1,9 @@
+{
+	"mistrust": 60.0,
+	"slowest_interval_seconds": 150.0,
+	"fastest_interval_seconds": 80.0,
+	"walk_cells_per_second": 1.2,
+	"work_seconds": 12.0,
+	"lit_work_speed": 0.5,
+	"core_down_seconds": 20.0
+}

@@ -63,7 +63,7 @@ func refresh(game_time: float, delta: float) -> void:
 		var control: float = control_map.get_value(building.cell)
 		# Une porte n'a pas de câble : elle suit le terrain où elle est posée.
 		var held: bool = control > HELD if building.is_gate() else _network.is_cabled(building)
-		var look: MachineLook = MachineLook.read(building, held, operator_speed, _clock)
+		var look: MachineLook = MachineLook.read(building, held and _network.is_core_enabled(), operator_speed, _clock)
 		_models[id].show_look(look, game_delta, delta, control)
 
 

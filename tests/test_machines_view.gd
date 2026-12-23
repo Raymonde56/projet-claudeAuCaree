@@ -165,6 +165,23 @@ func test_view_follows_buildings_and_pause() -> void:
 	view.free()
 
 
+func test_stopped_core_turns_the_lamps_off_without_rust() -> void:
+	var factory: FactorySystem = _make_factory()
+	var network: NetworkSystem = NetworkSystem.new(factory)
+	var view: MachinesView = MachinesView.new()
+	view.setup(factory, network)
+	var core: Building = network.get_core()
+	for i: int in SETTLED_FRAMES:
+		view.refresh(0.0, FRAME)
+	check(view._models[core.id]._power > 0.9, "noyau allumé")
+	network.set_core_enabled(false)
+	for i: int in SETTLED_FRAMES:
+		view.refresh(0.0, FRAME)
+	check(view._models[core.id]._power < 0.01, "noyau éteint")
+	check_equal(view.control_map.get_value(core.cell), 1.0, "le noyau arrêté ne rouille pas")
+	view.free()
+
+
 func test_conveyor_mesh_keeps_its_two_surfaces() -> void:
 	for turn: int in [-1, 0, 1]:
 		var mesh: ArrayMesh = ConveyorMesh.build(turn, null, null)

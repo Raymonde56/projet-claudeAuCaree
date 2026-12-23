@@ -17,6 +17,7 @@
 | `network_link_removed` | A | B (câble retiré) | id du câble | émis |
 | `network_link_changed` | A | B (vue réseau, grésillement) | id du câble, état (`active`, `slowed` = surcharge, `isolated` = plus relié au noyau, `cut`) | émis ; un câble naît `isolated`, son premier état suit au tick suivant |
 | `network_energy_changed` | A | B (jauge, bourdonnement) | énergie produite, énergie consommée | émis |
+| `core_state_changed` | A | B (noyau qui s'éteint, silence) | en marche ou non | émis quand un technicien arrête le noyau, puis à son redémarrage |
 | `zone_power_changed` | A | B (lampes qui s'éteignent, silence) | id du quartier (`Zone.districts`), alimenté ou non | émis quand un quartier s'éteint vraiment, puis au retour du courant ; rien si un générateur le garde alimenté |
 | `delivery_completed` | A | B (retour visuel, son) | id du point, ressource, quantité | émis |
 | `gate_state_changed` | A | B (battant de la porte, son) | id, état (`open`, `closed`, `diverted` = à droite) | émis |
@@ -25,8 +26,8 @@
 | `logic_setting_changed` | A | B (affichage du réglage) | id du bloc, seuil en items ou durée en secondes | émis |
 | `mistrust_changed` | A | B (jauge, musique) | `global` (villages plus tard), ancienne et nouvelle valeur en % | émis ; part définitive dans `MistrustSystem.scar` |
 | `mistrust_threshold_crossed` | A | B (alerte, ambiance) | seuil (20, 60, 85), vrai si la méfiance monte | émis |
-| `human_action_started` | A | B (alerte) | type (`sabotage` = câble, `destruction` = machine, `blackout` = coupure annoncée ; infiltration plus tard), cellule d'entrée ou centre du quartier | émis |
-| `human_state_changed` | A | B (animation du personnage) | id, état (`approaching`, `cutting`, `breaking` = frappe une machine, `fleeing`, `gone`) | émis ; à `gone`, retirer le personnage |
+| `human_action_started` | A | B (alerte) | type (`sabotage` = câble, `destruction` = machine, `blackout` = coupure annoncée, `infiltration` = technicien), cellule d'entrée ou centre du quartier | émis |
+| `human_state_changed` | A | B (animation du personnage) | id, état (`approaching`, `cutting`, `breaking` = frappe une machine, `fleeing`, `gone` ; technicien : `approaching`, `disabling`, `leaving`, `gone`) | émis ; à `gone`, retirer le personnage |
 | `story_entry_unlocked` | A | B (lecteur de journaux, message de l'IA) | id du texte, type (journal, message) | proposé |
 | `act_changed` | A | B (lumière, musique, titre) | acte | proposé |
 
@@ -43,19 +44,23 @@ Pour dessiner les items, B **lit** l'usine à chaque image, sans jamais la modif
 
 Exemple complet : `visuels/convoyeurs/conveyors_view.gd`.
 
-Pour les machines : `visuels/machines/machines_view.gd` lit `building.state`, `building.operator`, `building.network_speed`
-et `network.is_cabled(bâtiment)`. Un nouveau bâtiment ou une nouvelle ressource dans `data/factory.json` demande un modèle
+Pour les machines : `visuels/machines/machines_view.gd` lit `building.state`, `building.operator`, `building.network_speed`,
+`network.is_cabled(bâtiment)` et `network.is_core_enabled()`. Un nouveau bâtiment ou une nouvelle ressource dans `data/factory.json` demande un modèle
 `assets/modeles/<identifiant>.glb` (un test le vérifie). Entre visuels : `MachinesView.control_map` dit ce que l'IA tient, et
 `MachinesView.set_lamp_level(id, niveau)` baisse les lampes d'un bâtiment (0 = éteintes) sans changer son état.
 
 Pour la vue réseau : `SimulationRunner.network.links` (câbles : `from`, `to`, `state`), `is_online(bâtiment)`,
 `get_energy_ratio()` (vitesse du réseau, de 0 à 1), et `find_link_target(type, cellule)` pour l'aperçu du futur câble.
 `get_distance_to_core(bâtiment)` donne le sens du courant : du plus petit au plus grand (-1 : non relié).
+`get_energy(bâtiment)` : énergie produite (positive) ou consommée (négative), pour la charge des câbles.
 Appeler `network.update_network()` avant de lire. Exemple : `visuels/reseau/network_view.gd`.
 
 Pour les saboteurs : `SimulationRunner.sabotage.saboteurs` (`id`, `state`, `work_left`, `link` ou `building` visé) et
 `saboteur.get_position(interpolation)`, en cellules. Projecteurs : bâtiments `floodlight`, allumés si
 `network.is_online(bâtiment)`, portée `sabotage.light_range`. Exemple : `gameplay/proto/proto_humans_view.gd`.
+
+Pour l'infiltration : `SimulationRunner.infiltration` (`technician` ou null, `get_work_progress()`, `core_down_left`). Saboteurs et
+technicien partagent la même suite d'identifiants et `get_position(interpolation)` (classe `Visitor`).
 
 Pour les coupures : `SimulationRunner.blackout` (`phase`, `district`, `time_left`, `is_dark`), `has_backup(quartier)` et
 `network.is_dark(bâtiment)`. Un quartier a un `area` en cellules. Exemple : `gameplay/proto/proto_district_view.gd`.

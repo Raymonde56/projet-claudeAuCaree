@@ -47,6 +47,7 @@ var _hint: Label
 var _message: Label
 var _energy_label: Label
 var _blackout_label: Label
+var _infiltration_label: Label
 var _message_left: float = 0.0
 var _buttons: Dictionary[StringName, Button] = {}
 
@@ -61,6 +62,8 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	_energy_label = _add_label(top)
 	_blackout_label = _add_label(top)
 	_blackout_label.add_theme_color_override("font_color", WARM_COLOR)
+	_infiltration_label = _add_label(top)
+	_infiltration_label.add_theme_color_override("font_color", WARM_COLOR)
 	_mistrust_label = _add_label(top)
 	_mistrust_bar = ProgressBar.new()
 	_mistrust_bar.custom_minimum_size = Vector2(380, 12)
@@ -89,12 +92,12 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	_hint = _add_label(bottom)
 	var help: Label = _add_label(bottom)
 	help.modulate.a = 0.75
-	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom   %s : approcher un bâtiment   %s : vue réseau   %s : régler un bloc\nBouton du milieu : orbiter   Maj + bouton du milieu : glisser la vue\nPour essayer : %s : couper un câble   %s : détruire une machine   %s : coupure de quartier" % [
+	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom   %s : approcher un bâtiment   %s : vue réseau   %s : régler un bloc\nBouton du milieu : orbiter   Maj + bouton du milieu : glisser la vue\nPour essayer : %s : couper un câble   %s : détruire une machine   %s : coupure de quartier   %s : appeler un technicien" % [
 			get_key(&"build_rotate"), get_key(&"toggle_operator"), get_key(&"toggle_pause"), get_key(&"cycle_speed"),
 			get_key(&"camera_forward"), get_key(&"camera_left"), get_key(&"camera_back"), get_key(&"camera_right"),
 			get_key(&"camera_rotate_left"), get_key(&"camera_rotate_right"), get_key(&"camera_focus"),
 			get_key(&"toggle_network_view"), get_key(&"adjust_building"), get_key(&"debug_saboteur"),
-			get_key(&"debug_destroyer"), get_key(&"debug_blackout")]
+			get_key(&"debug_destroyer"), get_key(&"debug_blackout"), get_key(&"debug_technician")]
 
 
 func _process(delta: float) -> void:
@@ -144,6 +147,16 @@ func show_blackout(blackout: BlackoutSystem) -> void:
 		_blackout_label.text = "%s : plus de courant, retour dans %d s" % [place, seconds]
 	else:
 		_blackout_label.text = "%s : coupure en cours, le générateur tient (%d s)" % [place, seconds]
+
+
+func show_infiltration(infiltration: InfiltrationSystem) -> void:
+	var technician: Technician = infiltration.technician
+	var working: bool = technician != null and technician.state == Technician.DISABLING
+	_infiltration_label.visible = working or infiltration.is_core_down()
+	if infiltration.is_core_down():
+		_infiltration_label.text = "Noyau arrêté, redémarrage dans %d s" % ceili(infiltration.core_down_left)
+	elif working:
+		_infiltration_label.text = "Désactivation du noyau : %d %%" % roundi(infiltration.get_work_progress() * 100.0)
 
 
 func show_tool(selected: StringName) -> void:

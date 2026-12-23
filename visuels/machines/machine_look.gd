@@ -26,7 +26,7 @@ var wreck: float = 0.0
 var speed: float = 0.0
 
 
-## `online` : relié au noyau en ce moment. `time` : secondes réelles, pour les battements.
+## `online` : l'IA y est présente (câbles intacts et noyau en marche). `time` : secondes réelles, pour les battements.
 static func read(building: Building, online: bool, operator_speed: float, time: float) -> MachineLook:
 	var look: MachineLook = MachineLook.new()
 	if building.is_broken():
@@ -49,4 +49,7 @@ static func read(building: Building, online: bool, operator_speed: float, time: 
 		Building.IDLE:
 			look.power = IDLE_LAMP
 			look.heat = IDLE_HEAT
+	# Câble coupé ou noyau arrêté : la machine peut tourner au ralenti, mais l'IA n'y est plus.
+	if not online:
+		look.power = 0.0
 	return look
