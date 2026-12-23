@@ -63,9 +63,7 @@ func step(_tick: int, tick_duration: float) -> void:
 	_plan(tick_duration)
 	if technician == null:
 		return
-	if _paths_revision != _sabotage.paths.revision:
-		_paths_revision = _sabotage.paths.revision
-		_sabotage.paths.update_path(technician)
+	_update_path()
 	technician.remember_position()
 	_act(tick_duration)
 
@@ -126,14 +124,25 @@ func _act(tick_duration: float) -> void:
 				technician = null
 
 
+func _update_path() -> void:
+	if _paths_revision != _sabotage.paths.revision:
+		_paths_revision = _sabotage.paths.revision
+		_sabotage.paths.update_path(technician)
+
+
 func _work(tick_duration: float) -> void:
 	var speed: float = _lit_work_speed if _sabotage.is_lit(technician.position) else 1.0
 	technician.work_left -= tick_duration * speed
 	if technician.work_left > 0.0:
 		return
+	stop_core()
+	_leave()
+
+
+## Arrête le noyau pour un temps.
+func stop_core() -> void:
 	core_down_left = _core_down_seconds
 	_network.set_core_enabled(false)
-	_leave()
 
 
 func _leave() -> void:
@@ -167,6 +176,7 @@ func _read(values: Dictionary) -> void:
 func save_state() -> Dictionary:
 	var saved: Array[Dictionary] = []
 	if technician != null:
+		_update_path()
 		saved.append({"visitor": technician.save_state(), "work_left": technician.work_left})
 	return {"progress": _progress, "random": str(_random.state), "core_down_left": core_down_left, "technicians": saved}
 

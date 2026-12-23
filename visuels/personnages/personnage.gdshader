@@ -1,0 +1,87 @@
+shader_type spatial;
+// Ouvriers, robots, techniciens et saboteurs. Chaque sommet suit un membre rigide (numéro dans UV.y), dont la pose est
+// lue dans une texture (PoseAtlas). Le processeur n'écrit que les changements de mouvement.
+//
+// INSTANCE_CUSTOM : mouvements (précédent * 32 + actuel), heure du changement, phase à cette heure, boucles par seconde.
+// COLOR           : phase figée du mouvement précédent, nuance du vêtement, lampe (0 à 1).
+
+const int MATERIAL_COUNT = 17;
+const int PART_COUNT = 15;
+const int SIGNAL = 7;
+const int CLOTH = 12;
+const int COVERALL = 14;
+const int HOOD = 15;
+const float CLIP_BASE = 32.0;
+
+uniform vec3 base_colors[MATERIAL_COUNT] : source_color;
+uniform vec4 surfaces[MATERIAL_COUNT];
+uniform sampler2D wear_noise : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform vec3 signal_color : source_color;
+uniform float signal_energy = 3.2;
+
+uniform sampler2D poses : filter_nearest, repeat_disable;
+uniform int frames = 96;
+uniform vec3 joints[PART_COUNT];
+// Secondes de jeu.
+uniform float clock = 0.0;
+uniform float blend_seconds = 0.35;
+
+varying flat int material_id;
+varying flat vec2 look;
+varying vec3 rest_point;
+
+vec4 mix_turns(vec4 a, vec4 b, float weight) {
+	return normalize(mix(a, dot(a, b) < 0.0 ? -b : b, weight));
+}
+
+vec3 rotate(vec4 turn, vec3 v) {
+	return v + 2.0 * cross(turn.xyz, cross(turn.xyz, v) + turn.w * v);
+}
+
+void read_pose(int clip, float phase, int part, out vec4 turn, out vec4 place) {
+	float frame = fract(phase) * float(frames);
+	int first = int(frame) % frames;
+	int second = (first + 1) % frames;
+	int row = clip * frames;
+	float weight = fract(frame);
+	turn = mix_turns(texelFetch(poses, ivec2(part * 2, row + first), 0), texelFetch(poses, ivec2(part * 2, row + second), 0), weight);
+	place = mix(texelFetch(poses, ivec2(part * 2 + 1, row + first), 0), texelFetch(poses, ivec2(part * 2 + 1, row + second), 0), weight);
+}
+
+void vertex() {
+	material_id = int(floor(UV.x));
+	int part = clamp(int(floor(UV.y)), 0, PART_COUNT - 1);
+	rest_point = VERTEX;
+	look = COLOR.yz;
+	int clip = int(mod(INSTANCE_CUSTOM.x, CLIP_BASE) + 0.5);
+	float age = clock - INSTANCE_CUSTOM.y;
+	vec4 turn;
+	vec4 place;
+	read_pose(clip, INSTANCE_CUSTOM.z + age * INSTANCE_CUSTOM.w, part, turn, place);
+	float blend = smoothstep(0.0, blend_seconds, age);
+	if (blend < 1.0) {
+		vec4 old_turn;
+		vec4 old_place;
+		read_pose(int(INSTANCE_CUSTOM.x / CLIP_BASE), COLOR.x, part, old_turn, old_place);
+		turn = mix_turns(old_turn, turn, blend);
+		place = mix(old_place, place, blend);
+	}
+	VERTEX = rotate(turn, (VERTEX - joints[part]) * place.w) + place.xyz;
+	NORMAL = rotate(turn, NORMAL);
+}
+
+void fragment() {
+	vec4 surface = surfaces[material_id];
+	vec3 color = base_colors[material_id];
+	// Taches douces, fixées au membre au repos : elles ne glissent pas quand il bouge.
+	color *= 0.82 + 0.36 * texture(wear_noise, rest_point.xy * 1.7 + rest_point.z + look.x).r;
+	if (material_id == CLOTH || material_id == COVERALL || material_id == HOOD) {
+		color *= 0.8 + 0.4 * look.x;
+	}
+	ALBEDO = color;
+	METALLIC = surface.x;
+	ROUGHNESS = surface.y;
+	if (material_id == SIGNAL) {
+		EMISSION = signal_color * signal_energy * look.y;
+	}
+}

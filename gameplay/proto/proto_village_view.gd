@@ -1,5 +1,5 @@
 extends Node3D
-## Volumes gris des chapitres 2 et 3 : maisons, marché, syndicat, foreuse, assembleur, atelier et gisements de silicium.
+## Volumes gris des chapitres 2 à 4 : maisons, marché, syndicat, caserne, pylône, foreuse, assembleur, atelier et gisements de silicium.
 ## Un volume disparaît dès que le modèle du même nom existe dans assets/modeles/ (rôle B).
 ##
 ## Fenêtres d'une maison : ambre tant qu'elle vit sur ses vieilles lampes, blanc froid quand l'usine
@@ -9,6 +9,7 @@ const WALL: Color = Color("#8C8A84")
 const ROOF: Color = Color("#8E4A2A")
 const METAL_SHEET: Color = Color("#66776E")
 const STEEL: Color = Color("#747A7A")
+const COPPER: Color = Color("#B06A3E")
 const DARK: Color = Color("#22262A")
 const GLASS: Color = Color("#7FA6A1")
 const WINDOW_COLORS: Dictionary[StringName, Color] = {
@@ -18,6 +19,7 @@ const WINDOW_COLORS: Dictionary[StringName, Color] = {
 }
 const DRAWN_TYPES: Array[StringName] = [
 	VillageSystem.HOUSE, VillageSystem.MARKET, UnionSystem.HALL, &"drill", &"assembler", &"workshop",
+	MilitiaSystem.BARRACKS, MilitiaSystem.PYLON,
 ]
 const SHUTTER_TILT: float = 0.35
 ## En grève, le drapeau est en berne.
@@ -63,6 +65,8 @@ func refresh(interpolation: float) -> void:
 	for id: int in _nodes:
 		if _factory.buildings[id].type.id == UnionSystem.HALL:
 			_show_hall(_nodes[id])
+		if _factory.buildings[id].type.id == MilitiaSystem.PYLON:
+			_show_pylon(_nodes[id], _factory.buildings[id])
 		if _factory.buildings[id].is_machine():
 			_show_machine(_nodes[id], _factory.buildings[id], pulse)
 
@@ -131,6 +135,12 @@ func _show_hall(node: Node3D) -> void:
 	flag.position.y = FLAG_LOW if _union.phase == UnionSystem.STRIKE else FLAG_HIGH
 
 
+# Pointe blanche quand il est armé, éteinte sinon ; penché quand il est détruit.
+func _show_pylon(node: Node3D, pylon: Building) -> void:
+	_paint(node.get_node("Body/Tip"), WINDOW_COLORS[&"served"] if SimulationRunner.militia.is_armed(pylon) else DARK)
+	(node.get_node("Body") as Node3D).rotation.z = WRECK_TILT * 2.0 if pylon.is_broken() else 0.0
+
+
 func _show_machine(node: Node3D, machine: Building, pulse: float) -> void:
 	var body: Node3D = node.get_node("Body")
 	var broken: bool = machine.is_broken()
@@ -172,6 +182,20 @@ func _make_building(type_id: StringName) -> Node3D:
 			var flag: MeshInstance3D = _make_box(Vector3(0.4, 0.24, 0.03), Vector3(-0.08, FLAG_HIGH, 0), ROOF)
 			flag.name = "Flag"
 			root.add_child(flag)
+		MilitiaSystem.BARRACKS:
+			body.add_child(_make_box(Vector3(0.96, 0.7, 0.9), Vector3(0, 0.35, 0), STEEL))
+			body.add_child(_make_box(Vector3(1.0, 0.1, 0.96), Vector3(0, 0.74, 0), DARK))
+			body.add_child(_make_box(Vector3(0.34, 0.6, 0.34), Vector3(-0.28, 1.05, -0.26), WALL))
+			body.add_child(_make_box(Vector3(0.42, 0.08, 0.42), Vector3(-0.28, 1.38, -0.26), ROOF))
+			body.add_child(_make_box(Vector3(0.04, 0.46, 0.4), Vector3(0.49, 0.23, 0), DARK))
+		MilitiaSystem.PYLON:
+			body.add_child(_make_box(Vector3(0.6, 0.16, 0.6), Vector3(0, 0.08, 0), WALL))
+			body.add_child(_make_box(Vector3(0.16, 1.1, 0.16), Vector3(0, 0.7, 0), STEEL))
+			for level: int in 3:
+				body.add_child(_make_box(Vector3(0.4, 0.06, 0.4), Vector3(0, 0.75 + 0.18 * level, 0), COPPER))
+			var tip: MeshInstance3D = _make_box(Vector3(0.2, 0.2, 0.2), Vector3(0, 1.35, 0), DARK)
+			tip.name = "Tip"
+			body.add_child(tip)
 		&"workshop":
 			body.add_child(_make_box(Vector3(0.86, 0.34, 0.6), Vector3(0, 0.17, -0.1), WALL))
 			body.add_child(_make_box(Vector3(0.9, 0.06, 0.66), Vector3(0, 0.37, -0.1), METAL_SHEET))

@@ -4,19 +4,36 @@
 			"title": "L'usine morte",
 			"zone": "res://data/zone_central.json",
 			"story": "res://data/story.json",
-			"texts": "res://narration/acte_1.json"
+			"texts": "res://narration/acte_1.json",
+			"newcomers_mistrust": 0.0
 		},
 		{
 			"title": "Le premier village",
 			"zone": "res://data/zone_village.json",
 			"story": "res://data/story_village.json",
-			"texts": "res://narration/acte_2.json"
+			"texts": "res://narration/acte_2.json",
+			"newcomers_mistrust": 8.0
 		},
 		{
 			"title": "La maison du syndicat",
 			"zone": "res://data/zone_union.json",
 			"story": "res://data/story_union.json",
-			"texts": "res://narration/acte_2_syndicat.json"
+			"texts": "res://narration/acte_2_syndicat.json",
+			"newcomers_mistrust": 12.0
+		},
+		{
+			"title": "La ville sur la colline",
+			"zone": "res://data/zone_city.json",
+			"story": "res://data/story_city.json",
+			"texts": "res://narration/acte_3.json",
+			"newcomers_mistrust": 30.0
+		},
+		{
+			"title": "La cité consciente",
+			"zone": "res://data/zone_city.json",
+			"story": "res://data/story_final.json",
+			"texts": "res://narration/acte_3_final.json",
+			"newcomers_mistrust": 10.0
 		}
 	]
 }

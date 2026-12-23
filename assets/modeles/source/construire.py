@@ -12,8 +12,8 @@ from pathlib import Path
 import bpy
 
 sys.path.insert(0, str(Path(__file__).parent))
-from forme import (CLOTH, CONCRETE, COPPER, EMBER, ENAMEL, GLASS, ORE, PAINT, RUBBER, SHADOW, SIGNAL, SKIN, SODIUM,
-                   STEEL, Shape)
+from forme import (CLOTH, CONCRETE, COPPER, COVERALL, EMBER, ENAMEL, GLASS, HOOD, ORE, PAINT, RUBBER, SCARF, SHADOW,
+                   SIGNAL, SKIN, SODIUM, STEEL, Shape)
 
 OUT = Path(__file__).parent.parent
 BUDGET = 2500  # triangles par bâtiment
@@ -271,29 +271,133 @@ def core():
     return [(s, None), (m, (0, 0.87, 0))]
 
 
+# --- Personnages : chaque forme appartient à un membre, animé par visuels/personnages/ ---
+
+# Même ordre que FigureRig.Part. Le personnage regarde vers +X, sa droite est vers +Z.
+(PELVIS, TORSO, HEAD, ARM_L, FOREARM_L, ARM_R, FOREARM_R, THIGH_L, SHIN_L, THIGH_R, SHIN_R, FOOT_L, FOOT_R, TOOL_A,
+ TOOL_B) = range(15)
+# Articulations des outils, comme dans FigureRig.JOINTS.
+TOOL_A_AT = (0.13, 0.09)
+TOOL_B_AT = (0.13, 0.0)
+
+
+def body(s, trousers, jacket, gloves, boots=SHADOW, girth=1.0):
+    """Corps commun aux quatre silhouettes : grosses mains et gros pieds, pour rester lisible de haut."""
+    s.part = PELVIS
+    s.box(trousers, (0, 0.262, 0), (0.088 * girth, 0.06, 0.125 * girth), 0.018)
+    s.part = TORSO
+    s.box(jacket, (0, 0.352, 0), (0.1 * girth, 0.15, 0.145 * girth), 0.028, top=(0.92, 1.12))
+    for side, arm, forearm, thigh, shin, foot in ((-1, ARM_L, FOREARM_L, THIGH_L, SHIN_L, FOOT_L),
+                                                  (1, ARM_R, FOREARM_R, THIGH_R, SHIN_R, FOOT_R)):
+        s.part = arm
+        s.rod(jacket, (0, 0.418, side * 0.09), (0, 0.308, side * 0.09), 0.031, 0.026, sides=7)
+        s.part = forearm
+        s.rod(jacket, (0, 0.322, side * 0.09), (0, 0.24, side * 0.09), 0.026, 0.021, sides=7)
+        s.box(gloves, (0.004, 0.222, side * 0.09), (0.046, 0.046, 0.04), 0.012)
+        s.part = thigh
+        s.rod(trousers, (0, 0.262, side * 0.038), (0, 0.128, side * 0.038), 0.036, 0.029, sides=7)
+        s.part = shin
+        s.rod(trousers, (0, 0.146, side * 0.038), (0, 0.03, side * 0.038), 0.029, 0.025, sides=7)
+        s.part = foot
+        s.box(boots, (0.016, 0.02, side * 0.038), (0.095, 0.04, 0.052), 0.012)
+
+
 def worker():
-    """Ouvrier provisoire et immobile, en attendant les personnages animés."""
+    """Ouvrier : casque et bandes jaune sodium, veste de toile. Il tient le levier de sa machine."""
     s = Shape("Body")
-    for z in (-1, 1):
-        s.box(SHADOW, (0.015, 0.02, z * 0.04), (0.09, 0.04, 0.05), 0.01)
-        s.box(CLOTH, (0, 0.11, z * 0.038), (0.06, 0.15, 0.055), 0.012)
-        s.box(CLOTH, (0.02, 0.255, z * 0.095), (0.05, 0.15, 0.045), 0.012, tilt=16)
-    s.box(CLOTH, (0, 0.26, 0), (0.09, 0.17, 0.14), 0.025, top=(1.0, 1.1))
-    s.ball(SKIN, (0.005, 0.385, 0), 0.045, detail=2)
-    s.ball(SODIUM, (0.0, 0.405, 0), 0.052, (1, 0.7, 1), detail=2)
+    body(s, CLOTH, CLOTH, SKIN)
+    s.part = TORSO
+    s.box(SODIUM, (0, 0.335, 0), (0.106, 0.024, 0.158), 0.004)
+    for z in (-1, 1):  # bretelles réfléchissantes, vues de haut
+        s.box(SODIUM, (0, 0.388, z * 0.043), (0.107, 0.088, 0.02), 0.004)
+    s.part = HEAD
+    s.ball(SKIN, (0.004, 0.468, 0), 0.05, detail=2)
+    s.ball(SODIUM, (-0.002, 0.488, 0), 0.06, (1, 0.72, 1), detail=2)
+    s.rod(SODIUM, (0.008, 0.478, 0), (0.008, 0.486, 0), 0.071, 0.067, sides=12)
+    s.part = TOOL_B  # pied du levier
+    x = TOOL_B_AT[0]
+    s.box(STEEL, (x, 0.045, 0), (0.07, 0.09, 0.09), 0.01)
+    s.part = TOOL_A
+    x, y = TOOL_A_AT
+    s.rod(STEEL, (x, y - 0.01, 0), (x, y + 0.23, 0), 0.0105, sides=6)
+    s.rod(SCARF, (x, y + 0.225, -0.05), (x, y + 0.225, 0.05), 0.017, sides=7)
     return [(s, None)]
+
+
+def technician():
+    """Technicien : combinaison claire, casque blanc, sacoche à outils. Un visiteur officiel."""
+    s = Shape("Body")
+    body(s, COVERALL, COVERALL, RUBBER, RUBBER)
+    s.part = TORSO
+    s.box(SCARF, (0.05, 0.375, 0.035), (0.012, 0.035, 0.028), 0.0)  # badge
+    s.box(RUBBER, (0, 0.29, 0), (0.106, 0.022, 0.15), 0.004)
+    s.part = HEAD
+    s.ball(SKIN, (0.004, 0.468, 0), 0.05, detail=2)
+    s.ball(ENAMEL, (-0.002, 0.488, 0), 0.06, (1, 0.72, 1), detail=2)
+    s.rod(ENAMEL, (0.008, 0.478, 0), (0.008, 0.486, 0), 0.071, 0.067, sides=12)
+    s.part = TOOL_A  # sacoche, tenue par la poignée
+    x, y = TOOL_A_AT
+    s.box(RUBBER, (x, y - 0.075, 0), (0.15, 0.1, 0.055), 0.012)
+    s.box(COPPER, (x, y - 0.045, 0), (0.156, 0.014, 0.061), 0.003)
+    s.box(STEEL, (x, y - 0.008, 0), (0.06, 0.014, 0.014), 0.0)
+    s.part = TOOL_B  # tournevis
+    x, y = TOOL_B_AT
+    s.rod(SODIUM, (x, y - 0.035, 0), (x, y + 0.03, 0), 0.014, sides=6)
+    s.rod(STEEL, (x, y + 0.03, 0), (x, y + 0.11, 0), 0.006, sides=5)
+    return [(s, None)]
+
+
+def saboteur():
+    """Habitant en colère : capuche sombre et foulard rouille. Pince à long manche ou masse selon sa cible."""
+    s = Shape("Body")
+    body(s, SHADOW, HOOD, SKIN, RUBBER, girth=1.04)
+    s.part = TORSO
+    s.ring(SCARF, (0.002, 0.43, 0), 0.042, 0.021, sides=10, tube_sides=5)
+    s.box(SCARF, (-0.056, 0.375, 0.022), (0.014, 0.1, 0.036), 0.004, roll=10)
+    s.part = HEAD
+    s.ball(SKIN, (0.012, 0.466, 0), 0.046, detail=2)
+    s.ball(HOOD, (-0.008, 0.478, 0), 0.061, (1, 1.02, 0.95), detail=2)
+    s.rod(HOOD, (-0.03, 0.5, 0), (-0.075, 0.492, 0), 0.036, 0.008, sides=7)  # pointe de la capuche
+    s.part = TOOL_A  # coupe-boulon, tenu par le bas des manches
+    x, y = TOOL_A_AT
+    for z in (-1, 1):
+        s.rod(SCARF, (x, y - 0.03, z * 0.045), (x, y + 0.07, z * 0.026), 0.012, sides=6)
+        s.rod(STEEL, (x, y + 0.07, z * 0.026), (x, y + 0.19, z * 0.008), 0.009, sides=6)
+        s.box(STEEL, (x, y + 0.225, z * 0.014), (0.016, 0.07, 0.014), 0.003, roll=z * 12)
+    s.part = TOOL_B  # masse, tenue au milieu du manche
+    x, y = TOOL_B_AT
+    s.rod(COPPER, (x, y - 0.1, 0), (x, y + 0.2, 0), 0.011, sides=6)
+    s.box(STEEL, (x, y + 0.2, 0), (0.13, 0.065, 0.065), 0.01)
+    return [(s, None)]
+
+
+# Membres du robot, comme FigureRig.RobotPart.
+BASE, TURRET, UPPER, FORE, CLAW = range(5)
 
 
 def robot():
     """Le remplaçant : un bras d'émail blanc, sans visage."""
     s = Shape("Body")
-    s.rod(STEEL, (0, 0, 0), (0, 0.06, 0), 0.1, 0.085, sides=12)
-    s.rod(ENAMEL, (0, 0.06, 0), (0, 0.16, 0), 0.06, 0.05, sides=12)
-    s.box(ENAMEL, (0, 0.25, 0), (0.07, 0.22, 0.08), 0.018, tilt=14)
-    s.ball(STEEL, (-0.03, 0.36, 0), 0.045, detail=2)
-    s.box(ENAMEL, (0.06, 0.38, 0), (0.19, 0.055, 0.06), 0.015, tilt=8)
-    s.box(STEEL, (0.165, 0.375, 0), (0.05, 0.05, 0.08), 0.01)
-    s.rod(SIGNAL, (0, 0.14, 0), (0, 0.155, 0), 0.056, sides=12)
+    s.part = BASE
+    s.rod(STEEL, (0, 0, 0), (0, 0.05, 0), 0.115, 0.1, sides=12)
+    s.part = TURRET
+    s.rod(ENAMEL, (0, 0.05, 0), (0, 0.135, 0), 0.08, 0.066, sides=12)
+    s.rod(SIGNAL, (0, 0.108, 0), (0, 0.124, 0), 0.0765, 0.0725, sides=12)
+    for z in (-1, 1):
+        s.box(ENAMEL, (0, 0.17, z * 0.046), (0.075, 0.1, 0.022), 0.01)
+    s.part = UPPER  # de (0, 0.18) à (-0.05, 0.4)
+    s.rod(STEEL, (0, 0.18, -0.062), (0, 0.18, 0.062), 0.03, sides=10)
+    s.box(ENAMEL, (-0.025, 0.29, 0), (0.06, 0.225, 0.064), 0.016, tilt=12.8)
+    s.box(SIGNAL, (-0.056, 0.297, 0), (0.008, 0.13, 0.018), 0.0, tilt=12.8)
+    s.part = FORE  # de (-0.05, 0.4) à (0.16, 0.42)
+    s.rod(STEEL, (-0.05, 0.4, -0.05), (-0.05, 0.4, 0.05), 0.036, sides=10)
+    s.box(ENAMEL, (0.05, 0.412, 0), (0.19, 0.052, 0.056), 0.014, tilt=5.4)
+    s.box(SIGNAL, (0.05, 0.44, 0), (0.12, 0.008, 0.016), 0.0, tilt=5.4)
+    s.part = CLAW
+    s.rod(STEEL, (0.16, 0.42, -0.036), (0.16, 0.42, 0.036), 0.024, sides=8)
+    s.rod(STEEL, (0.16, 0.42, 0), (0.16, 0.36, 0), 0.02, 0.026, sides=8)
+    for z in (-1, 1):
+        s.box(RUBBER, (0.16, 0.335, z * 0.024), (0.026, 0.06, 0.014), 0.004, roll=z * 8)
     return [(s, None)]
 
 
@@ -320,8 +424,8 @@ def plate():
 
 
 FACETED = {"deposit", "metal"}
-MODELS = [extractor, smelter, generator, relay, floodlight, counter, timer, gate, delivery, core, worker, robot, deposit,
-          metal, plate]
+MODELS = [extractor, smelter, generator, relay, floodlight, counter, timer, gate, delivery, core, worker, technician,
+          saboteur, robot, deposit, metal, plate]
 
 
 def export(build):

@@ -8,6 +8,7 @@
 		"robot": {"speed": 1.8, "cost": 60}
 	},
 	"repair_share": 0.5,
+	"salvage": {"below": 120, "period_seconds": 2.0},
 	"prices": {
 		"metal": 2,
 		"plate": 12,
@@ -60,6 +61,10 @@
 			"kind": "network",
 			"cost": 50
 		},
+		"pylon": {
+			"kind": "network",
+			"cost": 120
+		},
 		"counter": {
 			"kind": "network",
 			"cost": 20
@@ -94,6 +99,11 @@
 			"buildable": false
 		},
 		"hall": {
+			"kind": "network",
+			"cost": 0,
+			"buildable": false
+		},
+		"barracks": {
 			"kind": "network",
 			"cost": 0,
 			"buildable": false

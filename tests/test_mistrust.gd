@@ -29,9 +29,19 @@ func test_scar_never_heals() -> void:
 	var mistrust: MistrustSystem = MistrustSystem.new()
 	mistrust.on_worker_replaced()
 	mistrust.on_worker_rehired()
-	mistrust.on_goods_delivered(100000)
+	mistrust.add(-100.0)
 	check(mistrust.scar > 0.0, "une trace reste")
 	check_equal(mistrust.value, mistrust.scar, "la jauge s'arrête à la part définitive")
+
+
+func test_habit_has_a_floor() -> void:
+	var mistrust: MistrustSystem = MistrustSystem.new()
+	mistrust.value = 50.0
+	mistrust.on_goods_delivered(100000)
+	check_equal(mistrust.value, 18.0, "les livraisons ne suffisent pas à gagner la confiance")
+	mistrust.add(-10.0)
+	mistrust.on_goods_delivered(10)
+	check_equal(mistrust.value, 8.0, "et ne la font pas remonter")
 
 
 func test_stays_in_bounds() -> void:

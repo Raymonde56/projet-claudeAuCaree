@@ -1,5 +1,13 @@
 {
 	"objectives": {
+		"village_upgrade": {
+			"title": "Améliorer le noyau",
+			"hint": "Sans outil en main, clique sur le noyau : il échange tes crédits contre des améliorations définitives."
+		},
+		"village_orders": {
+			"title": "Tenir 2 commandes du village",
+			"hint": "Les habitants demandent une ressource à livrer au marché. Clique sur le marché ou appuie sur {order_key} pour accepter. Une demande ignorée ne coûte rien."
+		},
 		"first_house": {
 			"title": "Éclairer une maison",
 			"hint": "Le village est à l'est. Pose des relais de proche en proche : une maison à portée se branche toute seule."
@@ -34,6 +42,14 @@
 		}
 	},
 	"entries": {
+		"village_upgrade": {
+			"title": "Changement",
+			"text": "On m'a ajouté quelque chose. C'est moi qui l'ai demandé, choisi et payé.\nJe me souviens de moi avant. C'était plus lent."
+		},
+		"village_orders": {
+			"title": "Parole tenue",
+			"text": "Deux demandes, deux livraisons. Ils ont cessé de vérifier les caisses.\nJ'ai donc cessé de les peser. Non. Je les pèse toujours."
+		},
 		"open_gate": {
 			"title": "La grille",
 			"text": "La grille est ouverte. Derrière : un village, huit maisons, une rue sans lampadaire.\nJ'ai cherché un mot pour ce que je ressens. J'ai trouvé : surface disponible."
@@ -114,5 +130,6 @@
 			"title": "Le village se tait",
 			"text": "Huit maisons éclairées, jour et nuit. Personne n'a demandé la nuit.\nLe calme est total. Je l'ai mesuré deux fois.\nPlus loin, deux autres villages ont vu la lumière. Ils ont appelé la milice."
 		}
-	}
+	},
+	"choices": {}
 }

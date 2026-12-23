@@ -9,7 +9,7 @@ const OPEN_ACTION: StringName = &"build_menu"
 ## Ordre fixe, dans le sens horaire depuis le haut : production, réseau, logique.
 const FAMILIES: Dictionary[String, Array] = {
 	"production": [&"extractor", &"smelter", &"conveyor", &"drill", &"assembler", &"workshop"],
-	"réseau": [&"cable", &"relay", &"generator", &"floodlight"],
+	"réseau": [&"cable", &"relay", &"generator", &"floodlight", &"pylon"],
 	"logique": [&"gate", &"counter", &"timer"],
 }
 const SIDE: float = 580.0

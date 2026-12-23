@@ -2,7 +2,8 @@
 
 Repère de Godot : +X = sortie du bâtiment, +Y = haut, origine au sol, au centre de la cellule.
 Chaque face porte le numéro de sa matière dans UV.x (voir usure.gdshaderinc) : un bâtiment ne coûte
-ainsi qu'une seule matière et un seul appel de dessin.
+ainsi qu'une seule matière et un seul appel de dessin. Un personnage écrit aussi dans UV.y le numéro du membre
+(`part`), que le shader fait bouger.
 """
 import math
 
@@ -10,8 +11,9 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-# Même ordre que Materials.Id dans visuels/matieres/materials.gd.
-CONCRETE, STEEL, PAINT, RUBBER, COPPER, ENAMEL, GLASS, SIGNAL, EMBER, ORE, SHADOW, SODIUM, CLOTH, SKIN = range(14)
+# Même ordre que FactoryMaterials.Id dans visuels/matieres/factory_materials.gd.
+(CONCRETE, STEEL, PAINT, RUBBER, COPPER, ENAMEL, GLASS, SIGNAL, EMBER, ORE, SHADOW, SODIUM, CLOTH, SKIN, COVERALL, HOOD,
+ SCARF) = range(17)
 
 TO_BLENDER = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0))).to_4x4()
 SMOOTH_ANGLE = math.radians(32)
@@ -20,15 +22,18 @@ SMOOTH_ANGLE = math.radians(32)
 class Shape:
     def __init__(self, name):
         self.name = name
+        self.part = None
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new("matiere")
 
     def _finish(self, faces, material, matrix):
         verts = {v for f in faces for v in f.verts}
         bmesh.ops.transform(self.bm, matrix=matrix, verts=list(verts))
+        # L'export retourne l'axe V : Godot relit 1 - v, soit part + 0,5.
+        row = 0.0 if self.part is None else 0.5 - self.part
         for face in faces:
             for loop in face.loops:
-                loop[self.uv].uv = (material + 0.5, 0.0)
+                loop[self.uv].uv = (material + 0.5, row)
 
     def box(self, material, center, size, bevel=0.015, top=(1.0, 1.0), turn=0.0, tilt=0.0, roll=0.0):
         """Boîte chanfreinée. `top` : échelle du dessus. Angles en degrés (Y, puis Z, puis X)."""

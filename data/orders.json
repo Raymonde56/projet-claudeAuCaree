@@ -1,0 +1,22 @@
+{
+	"pause_seconds": 20.0,
+	"offer_seconds": 45.0,
+	"growth": 0.15,
+	"growth_maximum": 3.0,
+	"reward_share": 1.0,
+	"variety_share": 0.5,
+	"kept_mistrust": -3.0,
+	"missed_mistrust": 2.0,
+	"offers": [
+		{"id": "roof_sheets", "item": "plate", "maker": "smelter", "amount": 12, "seconds": 180},
+		{"id": "well_pump", "item": "plate", "maker": "smelter", "amount": 18, "seconds": 240},
+		{"id": "fence_sheets", "item": "plate", "maker": "smelter", "amount": 24, "seconds": 300},
+		{"id": "window_panes", "item": "silicon", "maker": "drill", "amount": 25, "seconds": 180},
+		{"id": "greenhouse", "item": "silicon", "maker": "drill", "amount": 40, "seconds": 240},
+		{"id": "school_radio", "item": "circuit", "maker": "assembler", "amount": 6, "seconds": 210},
+		{"id": "street_clock", "item": "circuit", "maker": "assembler", "amount": 9, "seconds": 270},
+		{"id": "clinic_monitor", "item": "module", "maker": "workshop", "amount": 5, "seconds": 270},
+		{"id": "tram_line", "item": "module", "maker": "workshop", "amount": 8, "seconds": 360},
+		{"id": "night_bakery", "item": "module", "maker": "workshop", "amount": 6, "seconds": 300}
+	]
+}
