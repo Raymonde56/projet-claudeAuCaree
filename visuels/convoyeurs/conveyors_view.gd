@@ -16,14 +16,6 @@ const VIEW_HEIGHT: float = 2.0
 const NEVER: int = -1
 
 
-class Belt:
-	var batch: InstanceBatch
-	var slot: int
-	# Décalage du motif ; pour un tapis arrêté, phase à laquelle il s'est figé.
-	var offset: float = 0.0
-	var moving: bool = true
-
-
 var _factory: FactorySystem
 var _area: AABB
 var _belt_material: ShaderMaterial = ShaderMaterial.new()
@@ -33,7 +25,7 @@ var _belt_batches: Dictionary[int, InstanceBatch] = {}
 ## Ressource -> lot d'items.
 var _item_batches: Dictionary[StringName, InstanceBatch] = {}
 ## Identifiant du convoyeur -> tapis.
-var _belts: Dictionary[int, Belt] = {}
+var _belts: Dictionary[int, ConveyorBelt] = {}
 var _lines: Array[ConveyorLine] = []
 var _layout_changed: bool = true
 var _belts_changed: bool = false
@@ -85,22 +77,30 @@ func _rebuild_lines() -> void:
 	_lines.clear()
 	for batch: InstanceBatch in _belt_batches.values():
 		batch.clear()
-	var old_belts: Dictionary[int, Belt] = _belts
+	var old_belts: Dictionary[int, ConveyorBelt] = _belts
 	_belts = {}
 	for segment: ConveyorSegment in _factory.segments:
-		var line: ConveyorLine = ConveyorLine.new(segment)
+		var line_belts: Array[ConveyorBelt] = []
+		for conveyor: Building in segment.conveyors:
+			var belt: ConveyorBelt = old_belts.get(conveyor.id)
+			if belt == null:
+				belt = ConveyorBelt.new()
+			_belts[conveyor.id] = belt
+			line_belts.append(belt)
+		var line: ConveyorLine = ConveyorLine.new(segment, line_belts)
 		var start: int = segment.conveyors[0].id
 		if old_lines.has(start):
 			line.inherit(old_lines[start])
 		_lines.append(line)
-		for i: int in segment.conveyors.size():
-			var conveyor: Building = segment.conveyors[i]
-			var belt: Belt = old_belts.get(conveyor.id, Belt.new())
-			belt.batch = _belt_batches[line.turns[i]]
-			belt.slot = belt.batch.add(conveyor.cell, conveyor.get_direction(),
-					Vector4(belt.offset, float(belt.moving), line.turns[i], 0.0))
-			_belts[conveyor.id] = belt
+		for i: int in line_belts.size():
+			_add_belt(line_belts[i], segment.conveyors[i])
 	_belts_changed = true
+
+
+func _add_belt(belt: ConveyorBelt, conveyor: Building) -> void:
+	var turn: int = belt.entry.x
+	belt.batch = _belt_batches[turn]
+	belt.slot = belt.batch.add(conveyor.cell, conveyor.get_direction(), Vector4(belt.offset, float(belt.moving), turn, 0.0))
 
 
 # --- Images ---
@@ -112,10 +112,9 @@ func _redraw(tick: int) -> void:
 		batch.clear()
 	var phase: float = _get_phase(tick, 0.0)
 	for line: ConveyorLine in _lines:
-		if ticked:
-			line.track_entries()
 		var before: PackedFloat32Array = line.segment.get_positions(0.0)
 		var after: PackedFloat32Array = line.segment.get_positions(1.0)
+		line.track_paths(before, after, ticked)
 		_draw_items(line, before, after)
 		_update_belts(line, line.find_first_stopped(before, after, _factory.catalog.item_spacing), phase)
 	for batch: InstanceBatch in _item_batches.values():
@@ -133,22 +132,22 @@ func _commit_belts() -> void:
 func _draw_items(line: ConveyorLine, before: PackedFloat32Array, after: PackedFloat32Array) -> void:
 	var conveyors: Array[Building] = line.segment.conveyors
 	var items: Array[StringName] = line.segment.items
-	var last_cell: int = conveyors.size() - 1
-	var last_item: int = items.size() - 1
+	var cell: int = -1
+	var belt: ConveyorBelt
+	# Rang de l'item dans sa cellule, en partant de la sortie.
+	var rank: int = 0
 	for i: int in items.size():
-		var position_in_cells: float = after[i] / ConveyorSegment.CELL_UNITS
-		var index: int = clampi(floori(position_in_cells), 0, last_cell)
-		var turn: int = line.turns[index]
-		var previous_turn: int = 0
-		if index > 0:
-			previous_turn = line.turns[index - 1]
+		var item_cell: int = line.get_cell(after[i])
+		if item_cell == cell:
+			rank += 1
 		else:
-			var entry: Vector2i = line.get_entry(last_item - i)
-			turn = entry.x
-			previous_turn = entry.y
+			cell = item_cell
+			belt = line.belts[cell]
+			rank = 0
+		var path: Vector2i = belt.paths[rank] if belt.tracked else belt.entry
 		var moved: float = (after[i] - before[i]) / ConveyorSegment.CELL_UNITS
-		_get_item_batch(items[i]).add(conveyors[index].cell, conveyors[index].get_direction(),
-				Vector4(position_in_cells - index, moved, turn, previous_turn))
+		_get_item_batch(items[i]).add(conveyors[cell].cell, conveyors[cell].get_direction(),
+				Vector4(after[i] / ConveyorSegment.CELL_UNITS - cell, moved, path.x, path.y))
 
 
 # Seuls les tapis qui démarrent ou s'arrêtent sont réécrits.
@@ -156,8 +155,8 @@ func _update_belts(line: ConveyorLine, first_stopped: int, phase: float) -> void
 	if line.first_stopped == first_stopped:
 		return
 	line.first_stopped = first_stopped
-	for i: int in line.turns.size():
-		var belt: Belt = _belts[line.segment.conveyors[i].id]
+	for i: int in line.belts.size():
+		var belt: ConveyorBelt = line.belts[i]
 		var moving: bool = i < first_stopped
 		if belt.moving == moving:
 			continue

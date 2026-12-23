@@ -28,3 +28,13 @@ static func sample(progress: float, turn: int) -> Vector3:
 			HALF_CELL * (1.0 - cos(angle)),
 			HALF_CELL * turn * (1.0 - sin(angle)),
 			-turn * (PI / 2.0 - angle))
+
+
+## Comme `sample`, mais une avancée négative est encore dans la cellule précédente.
+static func sample_path(progress: float, path: Vector2i) -> Vector3:
+	if progress >= 0.0:
+		return sample(progress, path.x)
+	var entry: Vector3 = sample(0.0, path.x)
+	var previous: Vector3 = sample(progress + 1.0, path.y)
+	var offset: Vector2 = Vector2(previous.x - HALF_CELL, previous.y).rotated(entry.z)
+	return Vector3(entry.x + offset.x, entry.y + offset.y, entry.z + previous.z)

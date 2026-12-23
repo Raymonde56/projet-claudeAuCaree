@@ -5,6 +5,10 @@ const SOUTH: int = 1
 const NORTH: int = 3
 const TICK: float = 0.1
 const TOLERANCE: float = 0.0001
+## En quittant un croisement, l'item change de repère : un écart de 5 centièmes de cellule est admis.
+const CELL_CHANGE_TOLERANCE: float = 0.06
+## Deux items passent le virage, et la file n'est pas encore serrée contre la sortie.
+const CORNER_TICKS: int = 60
 
 
 func _make() -> FactorySystem:
@@ -51,9 +55,15 @@ func test_turns_match_the_layout() -> void:
 	_line(factory, Vector2i(1, 5), 3, EAST)
 	_line(factory, Vector2i(4, 5), 2, SOUTH)
 	_line(factory, Vector2i(4, 7), 2, EAST)
-	factory.update_layout()
+	var view: ConveyorsView = ConveyorsView.new()
+	view.setup(factory)
+	view.refresh(0, 0.0)
 	check_equal(factory.segments.size(), 1, "segments")
-	check_equal(ConveyorLine.new(factory.segments[0]).turns, PackedInt32Array([0, 0, 0, 1, 0, -1, 0]), "virages")
+	var turns: Array[int] = []
+	for belt: ConveyorBelt in view._lines[0].belts:
+		turns.append(belt.entry.x)
+	check_equal(turns, [0, 0, 0, 1, 0, -1, 0] as Array[int], "virages")
+	view.free()
 
 
 func test_blocked_belts_stop_and_restart() -> void:
@@ -99,8 +109,8 @@ func test_items_enter_a_junction_from_their_side() -> void:
 		factory.step(tick, TICK)
 		view.refresh(tick, 1.0)
 		var junction: ConveyorLine = _find_junction(view)
-		if junction != null and not junction._entries.is_empty():
-			seen[junction._entries[-1].x] = true
+		if junction != null and not junction.belts[0].paths.is_empty():
+			seen[junction.belts[0].paths[-1].x] = true
 	check(seen.has(0), "aucun item arrivé tout droit")
 	check(seen.has(ConveyorPath.get_turn(NORTH, EAST)), "aucun item arrivé par le côté")
 	view.free()
@@ -131,26 +141,83 @@ func test_building_on_a_line_does_not_move_items() -> void:
 		for i: int in ticks:
 			factory.step(i + 1, TICK)
 		view.refresh(ticks, 0.5)
-		var before: Array[Vector2] = _get_drawn_points(view, 0.5)
-		check(not before.is_empty(), "aucun item dessiné")
-		var branch: Building = factory.place(&"conveyor", Vector2i(3, 4), SOUTH)
-		view.refresh(ticks, 0.5)
-		check_equal(_get_drawn_points(view, 0.5), before, "ligne coupée après %d ticks" % ticks)
-		factory.remove(branch.id)
-		view.refresh(ticks, 0.5)
-		check_equal(_get_drawn_points(view, 0.5), before, "ligne recollée après %d ticks" % ticks)
+		check(view.count_items() > 0, "aucun item dessiné")
+		_check_branch_moves_nothing(factory, view, ticks, Vector2i(3, 4), SOUTH)
 	view.free()
 
 
-# Points du sol, en centièmes de cellule, calculés comme dans le shader. Lignes droites seulement.
+## Brancher un convoyeur sur un virage en fait un croisement tout droit : les items déjà engagés
+## doivent finir leur virage.
+func test_building_on_a_corner_does_not_move_items() -> void:
+	var factory: FactorySystem = _make()
+	var view: ConveyorsView = _make_corner(factory)
+	for tick: int in range(1, CORNER_TICKS):
+		factory.step(tick, TICK)
+		view.refresh(tick, 0.5)
+		_check_branch_moves_nothing(factory, view, tick, Vector2i(4, 6), NORTH)
+	check(view.count_items() > 1, "aucun item n'a pris le virage")
+	view.free()
+
+
+## Même chose pendant que le jeu tourne : la fin d'un tick doit coïncider avec le début du suivant.
+func test_items_stay_continuous_while_building_on_a_corner() -> void:
+	var factory: FactorySystem = _make()
+	var view: ConveyorsView = _make_corner(factory)
+	var branch: Building = null
+	for tick: int in range(1, CORNER_TICKS):
+		view.refresh(tick - 1, 1.0)
+		var before: Array[Vector2] = _get_drawn_points(view, 1.0)
+		if branch == null:
+			branch = factory.place(&"conveyor", Vector2i(4, 6), NORTH)
+		else:
+			factory.remove(branch.id)
+			branch = null
+		factory.step(tick, TICK)
+		view.refresh(tick, 0.0)
+		_check_close(before, _get_drawn_points(view, 0.0), CELL_CHANGE_TOLERANCE, "tick %d" % tick)
+	check(view.count_items() > 1, "aucun item n'a pris le virage")
+	view.free()
+
+
+func _make_corner(factory: FactorySystem) -> ConveyorsView:
+	factory.place(&"extractor", Vector2i(0, 5), EAST)
+	_line(factory, Vector2i(1, 5), 3, EAST)
+	_line(factory, Vector2i(4, 5), 4, NORTH)
+	var view: ConveyorsView = ConveyorsView.new()
+	view.setup(factory)
+	return view
+
+
+func _check_branch_moves_nothing(factory: FactorySystem, view: ConveyorsView, tick: int, cell: Vector2i, steps: int) -> void:
+	var before: Array[Vector2] = _get_drawn_points(view, 0.5)
+	var branch: Building = factory.place(&"conveyor", cell, steps)
+	view.refresh(tick, 0.5)
+	_check_close(before, _get_drawn_points(view, 0.5), TOLERANCE, "branche posée au tick %d" % tick)
+	factory.remove(branch.id)
+	view.refresh(tick, 0.5)
+	_check_close(before, _get_drawn_points(view, 0.5), TOLERANCE, "branche retirée au tick %d" % tick)
+
+
+# Chaque point de `before` doit se retrouver dans `after`.
+func _check_close(before: Array[Vector2], after: Array[Vector2], tolerance: float, label: String) -> void:
+	check(after.size() >= before.size(), "%s : il manque des items" % label)
+	for point: Vector2 in before:
+		var nearest: float = INF
+		for other: Vector2 in after:
+			nearest = minf(nearest, point.distance_to(other))
+		check(nearest <= tolerance, "%s : l'item en %s a sauté de %.3f" % [label, point, nearest])
+
+
+# Points du sol où le shader dessine les items.
 func _get_drawn_points(view: ConveyorsView, interpolation: float) -> Array[Vector2]:
 	var points: Array[Vector2] = []
 	for batch: InstanceBatch in view._item_batches.values():
 		for index: int in batch.count:
 			var base: int = index * InstanceBatch.STRIDE
 			var custom: Vector4 = batch.get_custom(index)
-			var along: float = custom.x - custom.y * (1.0 - interpolation) - ConveyorPath.HALF_CELL
+			var progress: float = custom.x - custom.y * (1.0 - interpolation)
+			var local: Vector3 = ConveyorPath.sample_path(progress, Vector2i(int(custom.z), int(custom.w)))
+			var forward: Vector2 = Vector2(batch.buffer[base], batch.buffer[base + 8])
 			var cell: Vector2 = Vector2(batch.buffer[base + 3], batch.buffer[base + 11])
-			points.append(((cell + Vector2(batch.buffer[base], batch.buffer[base + 8]) * along) * 100.0).round())
-	points.sort()
+			points.append(cell + forward * local.x + forward.orthogonal() * -local.y)
 	return points
