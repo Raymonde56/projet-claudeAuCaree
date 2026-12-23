@@ -15,13 +15,20 @@
 |---|---|---|
 | 2026-12-16 | Dépôt créé, workflow Issues → branche → PR → relecture croisée | Nathalie |
 | 2026-12-23 | Le jeu est _L'IA Dominatrice_ (usine et automatisation), document dans `docs/CONCEPTION.md` | Nathalie |
-| 2026-12-23 | Moteur : Godot 4 au lieu d'Unreal (la PR #1 devient caduque) | Nathalie |
+| 2026-12-23 | Moteur : Godot 4 au lieu d'Unreal (PR #1 fermée) | Nathalie |
+| 2026-12-23 | Langage : GDScript typé | Nathalie |
+| 2026-12-23 | L'IA est visible sous la forme d'un noyau dans la salle de contrôle | Nathalie |
+| 2026-12-23 | Méfiance : certaines erreurs laissent une trace définitive | Nathalie |
+| 2026-12-23 | Mode libre sans menace : plus tard, après l'acte 1 | Nathalie |
+| 2026-12-23 | Durée visée : 10 heures | Nathalie |
+| 2026-12-23 | Style : réaliste stylisé (à valider par Delixima, Issue #6) | Nathalie |
+| 2026-12-23 | L'IA s'exprime en texte seul (à valider par Delixima, Issue #6) | Nathalie |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
 ## Prochaines étapes
 
-1. Répondre aux questions de départ (Issue #6), les deux humains.
+1. Delixima : valider les réponses de l'Issue #6.
 2. Rôle A : tester le `.exe` sur Windows et publier la v0.0.1 (Issue #4).
 3. Rôle B : proposer la direction artistique → `CLAUDE.md` §2 (Issue #5).
 4. Rôle A : commencer le J1 (grille, convoyeur, machine, livraison, méfiance).
