@@ -14,8 +14,10 @@
 [ext_resource type="Resource" path="res://visuels/effets/effects_feel.tres" id="12"]
 
 [ext_resource type="Script" path="res://visuels/personnages/figures_view.gd" id="figures"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_militia_view.gd" id="militia_view"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_story_view.gd" id="story_view"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_menu.gd" id="menu"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_production_view.gd" id="production_view"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_village_view.gd" id="village_view"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
@@ -79,6 +81,9 @@ script = ExtResource("7")
 script = ExtResource("figures")
 effects_feel = ExtResource("12")
 
+[node name="MilitiaView" type="Node3D" parent="."]
+script = ExtResource("militia_view")
+
 [node name="LogicView" type="Node3D" parent="."]
 script = ExtResource("9")
 
@@ -104,6 +109,9 @@ script = ExtResource("4")
 
 [node name="StoryView" type="CanvasLayer" parent="."]
 script = ExtResource("story_view")
+
+[node name="ProductionView" type="CanvasLayer" parent="."]
+script = ExtResource("production_view")
 
 [node name="Menu" type="CanvasLayer" parent="."]
 layer = 10

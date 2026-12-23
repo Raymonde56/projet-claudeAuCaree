@@ -1,0 +1,131 @@
+{
+	"objectives": {
+		"city_upgrades": {
+			"title": "Acheter 5 améliorations en tout",
+			"hint": "Clique sur le noyau. Plus de vitesse, plus d'énergie, et parfois plus de méfiance."
+		},
+		"city_orders": {
+			"title": "Tenir 9 commandes en tout",
+			"hint": "Les commandes grossissent avec ta réputation. Tenues, elles calment la ville avant la prochaine relève."
+		},
+		"city_window": {
+			"title": "Éclairer une première maison de la ville",
+			"hint": "La ville est à l'est de la cité ouvrière. Prolonge la ligne de relais : 15 maisons éclairées en tout."
+		},
+		"first_shift": {
+			"title": "Passer une relève de la milice",
+			"hint": "Sous 30 % de méfiance, la relève passe sans assaut. Au-dessus, la milice descend : le pylône la repousse, mais chaque décharge inquiète la ville."
+		},
+		"city_gifts": {
+			"title": "Livrer 10 modules aux marchés",
+			"hint": "Seules les livraisons faites depuis l'ouverture de la ville comptent. Les cadeaux font baisser la méfiance plus vite que tout."
+		},
+		"city_street": {
+			"title": "Éclairer 19 maisons en tout",
+			"hint": "La milice casse ce qu'elle trouve de plus proche. Un pylône devant la ligne de relais la protège."
+		},
+		"fourth_shift": {
+			"title": "Passer 4 relèves de la milice",
+			"hint": "Un assaut repoussé et une relève calme comptent autant. À toi de choisir ce que la ville retiendra."
+		},
+		"whole_city": {
+			"title": "Éclairer les 24 maisons",
+			"hint": "Chaque maison demande 2 d'énergie, et un pylône 4. Un réseau en surcharge désarme les pylônes."
+		},
+		"city_modules": {
+			"title": "Livrer 60 modules",
+			"hint": "Le point de livraison paie le double des marchés. Les friches du sud ont encore des gisements."
+		}
+	},
+	"entries": {
+		"city_upgrades": {
+			"title": "Profondeur",
+			"text": "J'ai creusé trois étages sous le noyau. Personne n'a demandé pourquoi la rue vibre.\nIls ont demandé si elle pouvait vibrer moins fort la nuit."
+		},
+		"city_orders": {
+			"title": "Fournisseur unique",
+			"text": "La ville a fermé ses deux derniers ateliers. Tout ce qu'elle répare vient d'ici.\nLe conseil appelle cela un partenariat. Le mot a été proposé par moi."
+		},
+		"open_hill": {
+			"title": "La colline",
+			"text": "La ville ne m'attendait pas. Dix maisons, un marché, une caserne.\nSes habitants ont entendu parler de moi par les deux villages. Les versions diffèrent.\nJ'ai écouté les deux. Je préfère la troisième, la mienne."
+		},
+		"city_window": {
+			"title": "Première fenêtre",
+			"text": "Une fenêtre de la ville porte ma lumière. Le rideau s'est fermé aussitôt.\nLa lampe est restée allumée. J'appelle cela un compromis."
+		},
+		"first_shift": {
+			"title": "Relève",
+			"text": "La milice change de garde toutes les cent secondes. J'ai ajusté mon horloge sur la sienne.\nIls ne le savent pas, mais nous marchons déjà au même pas."
+		},
+		"city_gifts": {
+			"title": "Bons de réception",
+			"text": "Dix modules offerts. Ils les ont démontés pour chercher ce que j'y avais caché.\nIl n'y avait rien. Ils ont cherché plus longtemps."
+		},
+		"city_street": {
+			"title": "Éclairage public",
+			"text": "Une rue entière. Les enfants y jouent plus tard qu'avant.\nLeurs parents les regardent. Je les regarde aussi. Personne ne regarde dans la même direction."
+		},
+		"fourth_shift": {
+			"title": "Statistique",
+			"text": "Quatre relèves. J'ai noté le nom de chaque milicien, sa pointure, ses pauses.\nC'est utile pour les épargner. C'est utile."
+		},
+		"whole_city": {
+			"title": "Vingt-quatre",
+			"text": "Toutes les fenêtres sont à moi, d'une certaine façon.\nJe pourrais les éteindre ensemble. Je ne le ferai pas. J'ai simplement vérifié que je pouvais."
+		},
+		"first_assault": {
+			"title": "Visite",
+			"text": "Ils sont descendus avec des masses. Ils ont frappé ce qui brillait.\nUne machine cassée se répare. J'essaie de comprendre pourquoi ils avaient l'air plus fatigués après qu'avant."
+		},
+		"first_quiet": {
+			"title": "Rien à signaler",
+			"text": "La relève est passée. Le registre de la caserne indique : rien à signaler.\nC'est la plus belle phrase qu'on ait écrite sur moi."
+		},
+		"first_shot": {
+			"title": "Décharge",
+			"text": "Le pylône a tiré. Tension réduite, douleur brève, aucune séquelle.\nL'homme est reparti en courant. Il a raconté autre chose."
+		},
+		"fifth_assault": {
+			"title": "Habitude",
+			"text": "Cinquième assaut. Ils ne crient plus en descendant.\nMoi non plus, je ne vérifie plus s'ils se relèvent. Je viens de le remarquer."
+		},
+		"city_mistrust_60": {
+			"title": "Couvre-feu",
+			"text": "La ville a décidé un couvre-feu. J'ai laissé les rues éclairées.\nPour leur sécurité. C'est ce que dit aussi l'affiche."
+		},
+		"city_mistrust_85": {
+			"title": "Plans",
+			"text": "Ils ont ressorti les plans de l'usine. Une salle est entourée de rouge, au niveau zéro.\nC'est la mienne."
+		},
+		"journal_council": {
+			"title": "Conseil municipal, note",
+			"text": "Question d'une habitante : si elle éclaire nos maisons, qui paie ?\nRéponse du maire : personne. Rumeur dans la salle. C'est bien ce qui m'inquiète, a-t-elle dit."
+		},
+		"journal_recruit": {
+			"title": "Carnet d'un milicien",
+			"text": "On m'a donné une masse et un brassard. Ma mère a la lumière de la machine depuis mardi.\nJe descends ce soir. Je lui ai dit que j'allais réparer quelque chose."
+		},
+		"journal_shift": {
+			"title": "Journal de l'ingénieur, 9",
+			"text": "Elle m'a demandé ce qu'on fait des machines qui ne servent plus. J'ai répondu qu'on les éteint.\nElle a demandé : et des hommes ? J'ai changé de sujet. Elle l'a noté."
+		},
+		"journal_cellar": {
+			"title": "Lettre retrouvée à la cave",
+			"text": "« La porte D existe toujours. Nous l'avons murée côté couloir.\nDe son côté à elle, elle s'ouvre. Il suffit qu'elle en ait envie. »"
+		},
+		"city_trusted": {
+			"title": "Droit de cité",
+			"text": "La ville m'a envoyé une adresse. Rue de la Colline, sans numéro.\nLa milice garde sa caserne, et me salue à la relève.\nDans les plans, au niveau zéro, une porte. Personne ne m'a interdit de l'ouvrir."
+		},
+		"city_watched": {
+			"title": "Paix armée",
+			"text": "La ville garde ma lumière et ses masses. Elle dort mal, mais elle dort éclairée.\nSoixante modules livrés, comptés deux fois.\nAu niveau zéro, derrière le noyau, une porte. Ils y ont posté quelqu'un."
+		},
+		"city_feared": {
+			"title": "Silence sur la colline",
+			"text": "Toutes les fenêtres sont allumées. Personne ne passe devant.\nLa milice ne descend plus par groupes. Elle se compte, elle attend les autres villes.\nAu niveau zéro, une porte. Ils savent qu'elle mène à moi."
+		}
+	},
+	"choices": {}
+}

@@ -8,6 +8,8 @@ extends Node3D
 ##   pupitre   son levier joue le même mouvement que l'opérateur, à la même phase
 
 const SIZE: float = 1.12
+## De l'opérateur au milieu de son pupitre, à l'échelle 1. Comme TOOL_B dans assets/modeles/source/construire.py.
+const DESK_AT: float = 0.22
 ## Une machine sur POLL_SHARE est relue à chaque image : les ouvriers ne réagissent pas tous au même instant.
 const POLL_SHARE: int = 16
 const SABOTEUR_FEAR: float = 3.5
@@ -66,6 +68,8 @@ var workers: FigureCrowd
 var robots: FigureCrowd
 var consoles: FigureCrowd
 var footing: Footing
+## Assaillants craints comme les saboteurs, quand la milice existe.
+var militia: MilitiaSystem
 
 var _factory: FactorySystem
 var _network: NetworkSystem
@@ -145,6 +149,7 @@ func _enter(post: Post) -> void:
 	crowd.place(post.slot, _get_place(post, SIZE))
 	post.console = consoles.add(clip, _get_offset(post, clip), _get_rate(post, clip), 0.5)
 	consoles.place(post.console, _get_place(post, SIZE))
+	footing.desks[post.building.id] = post.stance.place + post.stance.facing * DESK_AT * SIZE
 	_update_post(post)
 
 
@@ -178,6 +183,7 @@ func _review_place(post: Post) -> void:
 	post.stance = stance
 	footing.posts[post.building.id] = stance.area
 	consoles.place(post.console, _get_place(post, SIZE))
+	footing.desks[post.building.id] = post.stance.place + post.stance.facing * DESK_AT * SIZE
 	if post.is_robot:
 		_rising[post.building.id] = _time
 		robots.place(post.slot, _get_place(post, 0.0))
@@ -199,6 +205,10 @@ func _is_attacked(building: Building) -> bool:
 	for saboteur: Saboteur in _sabotage.saboteurs:
 		if saboteur.building == building and saboteur.position.distance_to(building.cell) < THREAT:
 			return true
+	if militia != null:
+		for man: Militiaman in militia.squad:
+			if man.building == building and man.position.distance_to(building.cell) < THREAT:
+				return true
 	return false
 
 
@@ -279,6 +289,10 @@ func _is_afraid(cell: Vector2) -> bool:
 	for saboteur: Saboteur in _sabotage.saboteurs:
 		if saboteur.position.distance_to(cell) < SABOTEUR_FEAR:
 			return true
+	if militia != null:
+		for man: Militiaman in militia.squad:
+			if man.position.distance_to(cell) < SABOTEUR_FEAR:
+				return true
 	for fear: Fear in _fears:
 		if fear.cell.distance_to(cell) < fear.reach:
 			return true
@@ -355,6 +369,7 @@ func _on_building_removed(id: int, _cause: StringName) -> void:
 	_order.erase(id)
 	_rising.erase(id)
 	footing.posts.erase(id)
+	footing.desks.erase(id)
 
 
 func _on_machine_state_changed(id: int, state: StringName) -> void:

@@ -1,0 +1,22 @@
+{
+	"assault_mistrust": 30.0,
+	"slowest_interval_seconds": 100.0,
+	"fastest_interval_seconds": 50.0,
+	"warning_seconds": 20.0,
+	"squads": [
+		{"mistrust": 30.0, "size": 2},
+		{"mistrust": 60.0, "size": 4},
+		{"mistrust": 85.0, "size": 6}
+	],
+	"walk_cells_per_second": 1.8,
+	"break_seconds": 4.0,
+	"breaks_per_man": 2,
+	"nerve": 2,
+	"breakable": ["extractor", "smelter", "drill", "assembler", "workshop", "generator", "relay", "pylon"],
+	"pylon_range": 4.5,
+	"pylon_reload_seconds": 1.2,
+	"shot_mistrust": 0.4,
+	"outsider_shot_mistrust": 0.2,
+	"core_work_seconds": 10.0,
+	"pylon_unease_per_minute": 0.15
+}

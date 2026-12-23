@@ -26,12 +26,21 @@
 | `logic_setting_changed` | A | B (affichage du réglage) | id du bloc, seuil en items ou durée en secondes | émis |
 | `mistrust_changed` | A | B (jauge, musique) | `global` (villages plus tard), ancienne et nouvelle valeur en % | émis ; part définitive dans `MistrustSystem.scar` |
 | `mistrust_threshold_crossed` | A | B (alerte, ambiance) | seuil (20, 60, 85), vrai si la méfiance monte | émis |
-| `human_action_started` | A | B (alerte) | type (`sabotage` = câble, `destruction` = machine, `blackout` = coupure annoncée, `infiltration` = technicien), cellule d'entrée ou centre du quartier | émis |
-| `human_state_changed` | A | B (animation du personnage) | id, état (`approaching`, `cutting`, `breaking` = frappe une machine, `fleeing`, `gone` ; technicien : `approaching`, `disabling`, `leaving`, `gone`) | émis ; à `gone`, retirer le personnage |
+| `human_action_started` | A | B (alerte) | type (`sabotage` = câble, `destruction` = machine, `blackout` = coupure annoncée, `infiltration` = technicien, `assault` = milice, `offensive` = vague du dernier chapitre), cellule d'entrée ou centre du quartier | émis |
+| `human_state_changed` | A | B (animation du personnage) | id, état (`approaching`, `cutting`, `breaking` = frappe une machine, `fleeing`, `gone` ; technicien : `approaching`, `disabling`, `leaving`, `gone` ; milicien : `approaching`, `breaking`, `retreating`, `gone`) | émis ; à `gone`, retirer le personnage |
 | `house_state_changed` | A | B (fenêtres qui s'allument ou s'éteignent) | id de la maison, état (`waiting` = jamais éclairée par l'usine, `served`, `outage` = panne) | émis |
 | `house_outage_blamed` | A | B (alerte, son) | id de la maison restée trop longtemps en panne | émis une fois par panne |
 | `union_phase_changed` | A | B (drapeau, banderoles, son) | `calm`, `notice` (préavis), `strike` (grève) | émis ; en grève, les machines tenues par des ouvriers passent à `idle` |
 | `union_agreement_changed` | A | B (signature, alerte) | accord signé ou rompu | émis |
+| `militia_phase_changed` | A | B (tocsin, lumière) | `watch` (relève en cours), `warning` (assaut annoncé), `assault` | émis |
+| `militia_shift_ended` | A | B (alerte, son) | vrai si la relève finit par un assaut | émis |
+| `pylon_fired` | A | B (arc électrique, son) | id du pylône, id du milicien touché | émis |
+| `offensive_phase_changed` | A | B (lumière, tocsin) | `idle`, `warning` (vague annoncée), `wave` | émis ; dernier chapitre |
+| `offensive_wave_ended` | A | B (alerte, son) | vrai si le noyau a tenu | émis |
+| `order_phase_changed` | A | B (marché, son) | `pause`, `offered` (demande proposée), `accepted` | émis dès qu'un marché est sur la carte |
+| `order_finished` | A | B (livraison fêtée ou déception) | identifiant de la commande, tenue ou manquée | émis |
+| `upgrade_bought` | A | B (noyau qui change, son) | identifiant de l'amélioration | émis |
+| `challenge_completed` | A | B (fête, son) | identifiant du défi réussi | émis |
 | `objective_completed` | A | B (son, retour visuel) | id de l'objectif franchi | émis ; l'objectif suivant est déjà en place dans `SimulationRunner.story` |
 | `story_entry_unlocked` | A | B (lecteur de journaux, message de l'IA) | id du texte, type (`message`, `journal`, `ending` = fin du chapitre) | émis ; le texte est le dernier de `story.unlocked` |
 | `act_changed` | A | B (lumière, musique, titre) | acte | proposé |
@@ -68,7 +77,7 @@ Pour l'infiltration : `SimulationRunner.infiltration` (`technician` ou null, `ge
 technicien partagent la même suite d'identifiants et `get_position(interpolation)` (classe `Visitor`).
 
 Pour les personnages : `visuels/personnages/figures_view.gd` les dessine tous. Un nouveau personnage demande un modèle dont chaque
-sommet porte son membre dans UV.y, le membre voisin et sa part dans UV2 (`body()` dans `assets/modeles/source/construire.py`), et ses
+sommet porte son membre dans UV.y, le membre voisin et sa part dans UV2, bras écartés de 40° (`body()` dans `assets/modeles/source/construire.py`, corps libre dans `humain.py`), et ses
 mouvements dans `figure_clips.gd`. Pour une main : position de la prise (`hand_l`), direction du pouce le long du manche (`thumb_l`), des
 doigts (`point_l`) et fermeture de 0 à 1 (`grip_l`) ; tout ce qui est tenu a un rayon de 9 mm (`GRIP`).
 `footing.gd` donne l'emprise des machines, des tapis et des câbles ; `work_stance.gd` y choisit une place dégagée. L'ouvrier remplacé qui s'en va à pied n'existe qu'à l'écran : `sabotage.paths.find_path_out()` lui donne son chemin.
@@ -99,7 +108,23 @@ sa place dans `RadialMenu.FAMILIES` et son icône (`ui/outils/render_icons.tscn`
 `data/mistrust.json` et attend trois seuils, un par maison à éveiller. Polices et styles de texte : `ui/theme/theme.tres`, appliqué partout.
 
 Pour le syndicat : `SimulationRunner.union` donne `is_present()`, `phase`, `time_left`, `is_signed`, `quota` et `check_agreement()`.
+
+Pour les commandes : `SimulationRunner.orders` donne `phase`, `time_left`, `offer_id`, `item`, `amount`, `get_progress()`, `get_reward()`,
+`get_text()`. Pour les améliorations du noyau : `SimulationRunner.upgrades` donne `get_offered()`, `owned` et `check_purchase()`.
+
+Pour le tableau de production : `SimulationRunner.stats` donne `get_produced()`, `get_delivered()` (dernière minute), `get_usage()` et
+`find_cause()`. Pour les défis : `SimulationRunner.challenges` donne `get_open()`, `done` et `find()` (null dans la salle d'essai).
+
+Pour la milice : `SimulationRunner.militia` donne `is_present()`, `phase`, `warning_left`, `squad` (`Militiaman` : `state`, `building` visé,
+`work_left`), `is_armed(pylône)`, `pylon_range` et `get_shift_left()`. Exemple : `gameplay/proto/proto_militia_view.gd`, qui emprunte
+le modèle du saboteur en attendant `militiaman`.
 Sa maison est un bâtiment `hall`. `building.type.human_only` : machine qu'aucun robot ne peut tenir.
+
+Pour l'offensive : `SimulationRunner.offensive` (`phase`, `warning_left`, `get_wave_size()`, `repelled`). Les assaillants sont dans `militia.squad`,
+avec `is_outsider` et `aims_core`.
+
+Pour les fins : `story.is_choosing()`, `story.choices` (`StoryChoice`), `story.is_available(choix)`, `story.choose(id)` et `story.reconsider()`.
+Illustrations attendues dans `assets/illustrations/fins/` : `final_domination`, `final_coexistence`, `final_collapse`, `final_door`.
 
 Une partie reprise peut contenir d'emblée des épaves, des câbles coupés, des visiteurs ou un noyau arrêté : une vue lit l'état
 dans son `setup()`, elle n'attend pas un signal. On ne change de partie (`start_new`, `start_saved`, `start_sandbox`) que depuis

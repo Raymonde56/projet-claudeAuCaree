@@ -20,8 +20,8 @@ const ROLLER_SIDES: int = 8
 
 
 static func build(turn: int, belt_material: Material, frame_material: Material) -> ArrayMesh:
-	var belt: SurfaceTool = _begin(belt_material, FactoryMaterials.Id.RUBBER)
-	var frame: SurfaceTool = _begin(frame_material, FactoryMaterials.Id.STEEL)
+	var belt: SurfaceTool = begin(belt_material, FactoryMaterials.Id.RUBBER)
+	var frame: SurfaceTool = begin(frame_material, FactoryMaterials.Id.STEEL)
 	var steps: int = 1 if turn == 0 else CURVE_STEPS
 	for i: int in steps:
 		_add_slice(belt, frame, turn, float(i) / steps, float(i + 1) / steps)
@@ -37,7 +37,7 @@ static func build(turn: int, belt_material: Material, frame_material: Material) 
 	return frame.commit(mesh)
 
 
-static func _begin(material: Material, id: FactoryMaterials.Id) -> SurfaceTool:
+static func begin(material: Material, id: FactoryMaterials.Id) -> SurfaceTool:
 	var builder: SurfaceTool = SurfaceTool.new()
 	builder.begin(Mesh.PRIMITIVE_TRIANGLES)
 	builder.set_material(material)
@@ -48,7 +48,7 @@ static func _begin(material: Material, id: FactoryMaterials.Id) -> SurfaceTool:
 
 static func _add_slice(belt: SurfaceTool, frame: SurfaceTool, turn: int, from: float, to: float) -> void:
 	var half: float = WIDTH / 2.0
-	_add_quad(belt, [_get_point(turn, from, -half, HEIGHT), _get_point(turn, to, -half, HEIGHT),
+	add_quad(belt, [_get_point(turn, from, -half, HEIGHT), _get_point(turn, to, -half, HEIGHT),
 			_get_point(turn, to, half, HEIGHT), _get_point(turn, from, half, HEIGHT)], Vector3.UP)
 	for side: float in [-1.0, 1.0]:
 		var profile: PackedVector2Array = _get_rail_profile(side)
@@ -58,7 +58,7 @@ static func _add_slice(belt: SurfaceTool, frame: SurfaceTool, turn: int, from: f
 			var b: Vector2 = profile[(i + 1) % profile.size()]
 			var middle: Vector2 = (a + b) / 2.0
 			var outward: Vector3 = _get_point(turn, from, middle.x, middle.y) - _get_point(turn, from, center.x, center.y)
-			_add_quad(frame, [_get_point(turn, from, a.x, a.y), _get_point(turn, to, a.x, a.y),
+			add_quad(frame, [_get_point(turn, from, a.x, a.y), _get_point(turn, to, a.x, a.y),
 					_get_point(turn, to, b.x, b.y), _get_point(turn, from, b.x, b.y)], outward)
 
 
@@ -74,13 +74,13 @@ static func _get_rail_profile(side: float) -> PackedVector2Array:
 static func _add_rail_end(frame: SurfaceTool, turn: int, end: float, side: float) -> void:
 	var inner: float = side * WIDTH / 2.0
 	var outer: float = side * (WIDTH / 2.0 + RAIL_WIDTH)
-	_add_quad(frame, [_get_point(turn, end, inner, RAIL_TOP), _get_point(turn, end, outer, RAIL_TOP),
+	add_quad(frame, [_get_point(turn, end, inner, RAIL_TOP), _get_point(turn, end, outer, RAIL_TOP),
 			_get_point(turn, end, outer, RAIL_BOTTOM), _get_point(turn, end, inner, RAIL_BOTTOM)], _get_end_normal(turn, end))
 
 
 static func _add_belt_end(belt: SurfaceTool, turn: int, end: float) -> void:
 	var half: float = WIDTH / 2.0
-	_add_quad(belt, [_get_point(turn, end, -half, HEIGHT), _get_point(turn, end, half, HEIGHT),
+	add_quad(belt, [_get_point(turn, end, -half, HEIGHT), _get_point(turn, end, half, HEIGHT),
 			_get_point(turn, end, half, HEIGHT - BELT_THICKNESS), _get_point(turn, end, -half, HEIGHT - BELT_THICKNESS)],
 			_get_end_normal(turn, end))
 
@@ -100,7 +100,7 @@ static func _add_leg(frame: SurfaceTool, turn: int, place: float, side: float) -
 		var a: Vector3 = corners[i]
 		var b: Vector3 = corners[(i + 1) % corners.size()]
 		var top: Vector3 = Vector3.UP * RAIL_BOTTOM
-		_add_quad(frame, [a, b, b + top, a + top], (a + b) / 2.0 - center)
+		add_quad(frame, [a, b, b + top, a + top], (a + b) / 2.0 - center)
 
 
 # Rouleau sous le tapis : se voit de côté, entre les pieds.
@@ -114,7 +114,7 @@ static func _add_roller(frame: SurfaceTool, turn: int, place: float) -> void:
 	for i: int in ROLLER_SIDES:
 		var a: Vector3 = _get_roller_offset(along, i)
 		var b: Vector3 = _get_roller_offset(along, i + 1)
-		_add_quad(frame, [left + a, right + a, right + b, left + b], a + b)
+		add_quad(frame, [left + a, right + a, right + b, left + b], a + b)
 
 
 static func _get_roller_offset(along: Vector3, index: int) -> Vector3:
@@ -129,7 +129,7 @@ static func _get_point(turn: int, progress: float, offset: float, height: float)
 
 
 # Godot montre la face dont les sommets tournent dans le sens horaire : on les inverse au besoin.
-static func _add_quad(builder: SurfaceTool, corners: Array[Vector3], outward: Vector3) -> void:
+static func add_quad(builder: SurfaceTool, corners: Array[Vector3], outward: Vector3) -> void:
 	var normal: Vector3 = (corners[2] - corners[0]).cross(corners[1] - corners[0]).normalized()
 	var order: Array[int] = [0, 1, 2, 0, 2, 3]
 	if normal.dot(outward) < 0.0:

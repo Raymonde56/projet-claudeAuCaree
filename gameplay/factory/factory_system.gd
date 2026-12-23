@@ -24,6 +24,7 @@ const SAVE_SCHEMA: Dictionary = {
 	"next_id": TYPE_FLOAT,
 	"delivered": AMOUNTS,
 	"shared": AMOUNTS,
+	"produced": AMOUNTS,
 	"buildings": {JsonFile.ANY: {
 		"id": TYPE_FLOAT, "type": TYPE_STRING, "cell": JsonFile.CELL, "rotation": TYPE_FLOAT,
 		"operator": TYPE_STRING, "state": TYPE_STRING, "working": TYPE_BOOL, "progress": TYPE_FLOAT,
@@ -48,6 +49,8 @@ var segments: Array[ConveyorSegment] = []
 var delivered: Dictionary[StringName, int] = {}
 ## La même chose pour les livraisons aux villages, déjà comptées dans `delivered`.
 var shared: Dictionary[StringName, int] = {}
+## Ressource -> quantité sortie des machines depuis le début.
+var produced: Dictionary[StringName, int] = {}
 ## Bâtiments que l'histoire n'a pas encore débloqués (ensemble).
 var locked: Dictionary[StringName, bool] = {}
 ## Grève : les machines tenues par des ouvriers ne tournent plus.
@@ -82,6 +85,8 @@ func step(tick: int, tick_duration: float) -> void:
 		_pull(consumer)
 	for machine: Building in _machines:
 		_work(machine, tick_duration)
+	if credits < catalog.salvage_below and tick % maxi(roundi(catalog.salvage_seconds / tick_duration), 1) == 0:
+		credits += 1
 	if tick % roundi(FLOW_PERIOD_SECONDS / tick_duration) == 0:
 		_report_flows()
 
@@ -261,7 +266,7 @@ func save_state() -> Dictionary:
 	for id: int in items_by_conveyor:
 		for entry: Array in items_by_conveyor[id]:
 			items.append({"conveyor": id, "item": entry[0], "offset": entry[1], "last_move": entry[2]})
-	return {"credits": credits, "next_id": _next_id, "delivered": delivered, "shared": shared,
+	return {"credits": credits, "next_id": _next_id, "delivered": delivered, "shared": shared, "produced": produced,
 			"buildings": saved_buildings, "items": items}
 
 
@@ -282,6 +287,8 @@ func load_state(values: Dictionary, errors: Array[String]) -> void:
 		delivered[StringName(item)] = int(values["delivered"][item])
 	for item: String in values["shared"]:
 		shared[StringName(item)] = int(values["shared"][item])
+	for item: String in values["produced"]:
+		produced[StringName(item)] = int(values["produced"][item])
 	update_layout()
 	_load_items(values["items"], errors)
 
@@ -563,6 +570,7 @@ func _advance_recipe(machine: Building, tick_duration: float) -> void:
 	machine.progress -= recipe_ticks
 	for item: StringName in machine.type.outputs:
 		machine.stock_out[item] = machine.stock_out.get(item, 0) + machine.type.outputs[item]
+		produced[item] = produced.get(item, 0) + machine.type.outputs[item]
 	machine.working = _start_recipe(machine)
 	if not machine.working:
 		machine.progress = 0.0

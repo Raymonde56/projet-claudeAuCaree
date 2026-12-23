@@ -12,10 +12,13 @@ const COLUMNS: Dictionary[String, Array] = {
 		[&"build_rotate", "tourner"],
 		[&"toggle_operator", "ouvrier ou robot"],
 		[&"adjust_building", "régler un bloc"],
+		[&"accept_order", "accepter une commande"],
+		[&"other_order", "autre commande"],
 		[&"cancel_tool", "ranger l'outil, menu"],
 	],
 	"Regarder": [
 		[&"toggle_network_view", "vue réseau"],
+		[&"toggle_production", "production, défis"],
 		[&"camera_focus", "approcher un bâtiment"],
 		[&"camera_drag_orbit", "tourner la vue"],
 		[&"camera_zoom_in", "zoom"],
@@ -29,6 +32,8 @@ const SANDBOX: Array[Array] = [
 	[&"debug_destroyer", "saboteur armé"],
 	[&"debug_blackout", "coupure de courant"],
 	[&"debug_technician", "technicien"],
+	[&"debug_militia", "milice"],
+	[&"debug_offensive", "offensive"],
 ]
 
 

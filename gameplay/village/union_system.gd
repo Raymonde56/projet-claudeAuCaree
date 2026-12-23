@@ -132,7 +132,7 @@ func sign_agreement() -> bool:
 func _watch_agreement(tick_duration: float) -> void:
 	if not is_below_quota():
 		grace_left = _values["quota_grace_seconds"]
-		_mistrust.add(_values["calm_per_minute"] / SECONDS_PER_MINUTE * tick_duration)
+		_mistrust.calm(_values["calm_per_minute"] / SECONDS_PER_MINUTE * tick_duration)
 		return
 	grace_left -= tick_duration
 	if grace_left <= 0.0:

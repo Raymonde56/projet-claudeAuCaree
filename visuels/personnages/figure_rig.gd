@@ -32,7 +32,7 @@ const UPPER_ARM: float = 0.105
 ## Du coude au poignet.
 const FOREARM: float = 0.095
 ## Du poignet à l'axe de ce qui est tenu : vers les doigts, puis vers la paume.
-const GRIP: Vector2 = Vector2(0.0215, 0.0178)
+const GRIP: Vector2 = Vector2(0.0215, 0.0172)
 ## Dans un poing, un manche peut se tenir un peu en biais, en radians : le poignet se casse moins.
 const GRIP_TILT: float = 0.35
 ## Poing fermé : pli de la base des doigts, puis de leur milieu.

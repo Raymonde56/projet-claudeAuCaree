@@ -21,6 +21,8 @@ const NAMES: Dictionary[StringName, String] = {
 	&"house": "Maison",
 	&"hall": "Maison du syndicat",
 	&"market": "Marché du village",
+	&"barracks": "Caserne de la milice",
+	&"pylon": "Pylône",
 	&"metal": "métal",
 	&"plate": "plaques",
 	&"silicon": "silicium",
@@ -41,6 +43,7 @@ const DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"relay": "Étend la portée du réseau.",
 	&"generator": "Fournit de l'énergie, même pendant une coupure.",
 	&"floodlight": "Fait fuir les saboteurs. Ils en parleront.",
+	&"pylon": "Repousse la milice à portée. Chaque décharge inquiète la ville.",
 }
 const REASONS: Dictionary[StringName, String] = {
 	&"valid": "",

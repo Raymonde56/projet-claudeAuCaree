@@ -15,6 +15,8 @@ const SCHEMA: Dictionary = {
 	"haste_window_seconds": TYPE_FLOAT,
 	"haste_multiplier": TYPE_FLOAT,
 	"worker_rehired": TYPE_FLOAT,
+	"robot_unease_per_minute": TYPE_FLOAT,
+	"habit_floor": TYPE_FLOAT,
 	"goods_delivered": TYPE_FLOAT,
 	"saboteur_spotted": TYPE_FLOAT,
 	"technician_dismissed": TYPE_FLOAT,
@@ -22,6 +24,7 @@ const SCHEMA: Dictionary = {
 const SAVE_SCHEMA: Dictionary = {"value": TYPE_FLOAT, "scar": TYPE_FLOAT, "haste_left": TYPE_FLOAT}
 const SCOPE: StringName = &"global"
 const MAXIMUM: float = 100.0
+const SECONDS_PER_MINUTE: float = 60.0
 
 var value: float
 ## Part définitive de la méfiance.
@@ -33,9 +36,12 @@ var _worker_replaced: float
 var _worker_replaced_scar: float
 var _worker_scar_maximum: float
 var _worker_rehired: float
+var _robot_unease: float
+var _habit_floor: float
 var _goods_delivered: float
 var _saboteur_spotted: float
 var _technician_dismissed: float
+var _factory: FactorySystem
 var _haste_window: float
 var _haste_multiplier: float
 var _haste_left: float = 0.0
@@ -51,6 +57,8 @@ func _init(path: String = DEFAULT_PATH) -> void:
 	_worker_replaced_scar = values["worker_replaced_scar"]
 	_worker_scar_maximum = values["worker_scar_maximum"]
 	_worker_rehired = values["worker_rehired"]
+	_robot_unease = values["robot_unease_per_minute"] / SECONDS_PER_MINUTE
+	_habit_floor = values["habit_floor"]
 	_goods_delivered = values["goods_delivered"]
 	_saboteur_spotted = values["saboteur_spotted"]
 	_technician_dismissed = values["technician_dismissed"]
@@ -60,9 +68,13 @@ func _init(path: String = DEFAULT_PATH) -> void:
 
 func step(_tick: int, tick_duration: float) -> void:
 	_haste_left = maxf(_haste_left - tick_duration, 0.0)
+	# Une usine presque vide met mal à l'aise, même quand rien n'arrive.
+	if _factory != null:
+		add(_robot_unease * _factory.count_operators(Building.ROBOT) * tick_duration)
 
 
 func watch(factory: FactorySystem) -> void:
+	_factory = factory
 	factory.worker_replaced.connect(on_worker_replaced)
 	factory.worker_rehired.connect(on_worker_rehired)
 	factory.goods_delivered.connect(on_goods_delivered)
@@ -80,7 +92,7 @@ func on_worker_rehired() -> void:
 
 
 func on_goods_delivered(amount: int) -> void:
-	add(_goods_delivered * amount)
+	calm(_goods_delivered * amount)
 
 
 func on_saboteur_spotted() -> void:
@@ -105,6 +117,13 @@ func load_state(values: Dictionary) -> void:
 func add_scar(amount: float) -> void:
 	scar = minf(scar + amount, MAXIMUM)
 	add(0.0)
+
+
+## Apaisement par habitude : lumière, livraisons, accord tenu. On s'y fait, mais on ne fait pas confiance pour
+## autant : la jauge ne descend pas sous un certain niveau. Seuls les cadeaux et les gestes vont plus bas.
+func calm(amount: float) -> void:
+	if value > _habit_floor:
+		add(maxf(amount, _habit_floor - value))
 
 
 ## Fait monter ou descendre la jauge, sans passer sous la part définitive.

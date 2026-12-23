@@ -18,8 +18,12 @@ const CORNER_SHIFT: float = 0.58
 ## Côtés d'une machine : sa droite, l'arrière, sa gauche. Jamais celui de la sortie.
 const SIDES: Array[int] = [0, 2, 1]
 ## Moitié de la profondeur d'une machine à hauteur du coup de masse : côtés, puis arrière.
-const WALLS: Dictionary[StringName, Vector2] = {&"extractor": Vector2(0.27, 0.36), &"smelter": Vector2(0.36, 0.4), &"generator": Vector2(0.28, 0.41)}
+const WALLS: Dictionary[StringName, Vector2] = {&"extractor": Vector2(0.27, 0.36), &"smelter": Vector2(0.36, 0.4), &"generator": Vector2(0.28, 0.41),
+		&"relay": Vector2(0.22, 0.22)}
 const DEFAULT_WALL: Vector2 = Vector2(0.42, 0.42)
+## Frapper par-dessus un pupitre vaut ce détour, en cellules.
+const DESK_COST: float = 3.0
+const DESK_ROOM: float = 0.17
 const OFF_CENTER_COST: float = 6.0
 const BODY_HALF: float = 0.15
 ## Distances au centre de la machine, puis du noyau.
@@ -78,7 +82,10 @@ static func to_hit(footing: Footing, building: Building, from: Vector2, size: fl
 		var frame: Transform2D = _get_side_frame(building, side)
 		var distance: float = (wall.y if side == 1 else wall.x) + FigureClips.HIT_POINT.x * size
 		for shift: float in [0.0, -0.32, 0.32]:
-			choices.append(_make_standing(frame, Vector2(shift, distance), Vector2.UP, FigureClips.Clip.HIT))
+			var stance: WorkStance = _make_standing(frame, Vector2(shift, distance), Vector2.UP, FigureClips.Clip.HIT)
+			if footing.has_desk_between(stance.place, stance.place + stance.facing * FigureClips.HIT_POINT.x * size, DESK_ROOM):
+				stance.cost = DESK_COST
+			choices.append(stance)
 	return _pick_nearest(footing, choices, from)
 
 

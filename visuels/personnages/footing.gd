@@ -17,6 +17,8 @@ const SAG_MAX: float = 0.22
 
 ## Emprise de chaque opérateur à son poste : machine -> rectangle.
 var posts: Dictionary[int, Rect2] = {}
+## Pupitre de chaque machine tenue. Il reste là quand l'opérateur fuit.
+var desks: Dictionary[int, Vector2] = {}
 
 var _factory: FactorySystem
 var _network: NetworkSystem
@@ -104,6 +106,14 @@ func is_under_cable(point: Vector2, room: float, height: float) -> bool:
 		var span: Vector2 = Vector2(link.to.cell) - from
 		var t: float = clampf((point - from).dot(span) / maxf(span.length_squared(), 0.01), 0.0, 1.0)
 		if point.distance_to(from + span * t) < room and get_cable_point(link, t).y < height:
+			return true
+	return false
+
+
+## Vrai si un pupitre se trouve à moins de `room` du trajet d'un coup.
+func has_desk_between(from: Vector2, to: Vector2, room: float) -> bool:
+	for desk: Vector2 in desks.values():
+		if desk.distance_to(Geometry2D.get_closest_point_to_segment(desk, from, to)) < room:
 			return true
 	return false
 

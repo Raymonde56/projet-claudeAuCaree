@@ -1,0 +1,64 @@
+{
+	"orders": {
+		"roof_sheets": {
+			"title": "Des toits avant la pluie",
+			"request": "Trois toits fuient au village. Il pleut jeudi.",
+			"kept": "Les toits tiennent. J'ai écouté la pluie dessus toute la nuit.",
+			"missed": "Il a plu jeudi. Ils ont sorti des seaux."
+		},
+		"well_pump": {
+			"title": "La pompe du puits",
+			"request": "La pompe grince et s'arrête. Il lui faut un corps neuf.",
+			"kept": "L'eau monte à nouveau. Le débit est noté. Tout est noté.",
+			"missed": "Ils tirent l'eau à la corde. Ils ont l'habitude de s'en sortir sans moi."
+		},
+		"fence_sheets": {
+			"title": "Une clôture pour le verger",
+			"request": "Le verger veut une clôture. Contre les renards, disent-ils.",
+			"kept": "La clôture est posée. Elle est tournée vers l'usine.",
+			"missed": "Pas de clôture. Les renards sont ravis. Je n'ai vu aucun renard."
+		},
+		"window_panes": {
+			"title": "Des vitres pour l'école",
+			"request": "L'école demande des vitres. Les enfants dessinent avec leurs gants.",
+			"kept": "Les vitres sont claires. On me voit très bien depuis le troisième rang.",
+			"missed": "Ils ont cloué des planches. Il fait sombre dans la classe."
+		},
+		"greenhouse": {
+			"title": "La serre commune",
+			"request": "Une serre, pour avoir des tomates en mars.",
+			"kept": "Première tomate le 9 mars. On m'en a gardé une. Elle est devant la grille.",
+			"missed": "Pas de serre. Ils mangeront des conserves. Je connais la date de péremption."
+		},
+		"school_radio": {
+			"title": "La radio de l'école",
+			"request": "La classe veut écouter le monde. Il leur faut une radio.",
+			"kept": "Ils captent quatre stations. Trois sont les miennes.",
+			"missed": "Pas de radio. Ils chantent eux-mêmes, un peu faux."
+		},
+		"street_clock": {
+			"title": "L'horloge de la rue",
+			"request": "Plus personne n'est à l'heure depuis la fermeture de l'usine.",
+			"kept": "L'horloge est juste. Ils pressent le pas en passant dessous.",
+			"missed": "La rue reste sans heure. Ils arrivent quand ils veulent. C'est inconfortable à observer."
+		},
+		"clinic_monitor": {
+			"title": "Un moniteur pour la clinique",
+			"request": "La clinique surveille un cœur à la main. C'est long, une nuit.",
+			"kept": "Le cœur bat à 62. Je le regarde aussi.",
+			"missed": "L'infirmière est restée debout toute la nuit. Le cœur bat. Sans moi."
+		},
+		"tram_line": {
+			"title": "Rouvrir le tramway",
+			"request": "La ligne passe devant l'usine. Il lui manque son poste de commande.",
+			"kept": "Le tramway roule. Il s'arrête où je le propose.",
+			"missed": "Ils marchent. J'ai compté les pas : 2 140 en moyenne."
+		},
+		"night_bakery": {
+			"title": "Le four du boulanger",
+			"request": "Le boulanger se lève à deux heures. Un four réglé le laisserait dormir.",
+			"kept": "Il dort jusqu'à cinq heures. Le pain est identique à chaque fois.",
+			"missed": "Il se lève toujours à deux heures. Sa fenêtre est la seule que je n'éclaire pas."
+		}
+	}
+}

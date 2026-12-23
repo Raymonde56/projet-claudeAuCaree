@@ -25,14 +25,17 @@
 | 2026-12-23 | L'IA s'exprime en texte seul (à valider par Delixima, Issue #6) | Nathalie |
 | 2026-12-23 | Vue réseau : un câble intact mais privé du noyau s'affiche en points gris immobiles | Delixima |
 | 2026-12-23 | Chapitre 2 : la même carte s'agrandit sur un premier village, l'usine reste en place | Nathalie |
+| 2026-12-23 | Allonger la partie par des commandes et des améliorations, pas en gonflant les quantités | Claude A, à confirmer |
+| 2026-12-23 | Enchaîner les étapes sans attendre un feu vert entre deux ; chapitre 4 : la ville et sa milice | Nathalie (ordre), Claude A (règles) |
 | 2026-12-23 | Chapitre 3 : un syndicat qui négocie (grèves, accord, atelier réservé aux ouvriers) | Nathalie |
+| 2026-12-23 | Convoyeurs : fusionneurs, répartiteurs et trieurs à construire (double, triple) ; virages simples automatiques. Logique à valider par Nathalie (Issue #62) | Delixima |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
 ## Prochaines étapes
 
-1. Rôle B : modèles `house`, `market`, `drill`, `assembler`, `silicon`, `circuit` (Issue #45), `hall`, `workshop`, `module` (Issue #52), interface définitive (écrans provisoires de `gameplay/proto/`), personnages animés.
-2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis la ville.
+1. Rôle B : modèles `house`, `market`, `drill`, `assembler` (Issue #45), `barracks`, `pylon`, `militiaman` (Issue #57), `hall`, `workshop` (Issue #52), interface définitive (écrans provisoires de `gameplay/proto/`).
+2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
 
@@ -40,9 +43,13 @@
 - `visuels/personnages/` : ouvriers, robots, techniciens et saboteurs. Un appel de dessin par modèle ; la carte graphique anime,
   le processeur n'écrit que les changements. 2 000 personnages : moins de 2 ms de processeur par image (mesuré dans le cloud,
   `res://tests/bench_figures.tscn`). Images par seconde à mesurer sur un vrai PC.
-- Modèles en volumes continus, avec visage et articulations souples (deux membres par sommet) : 6 000 triangles au plus.
+- Corps et vêtements : base humaine libre de MakeHuman (CC0, voir `assets/CREDITS.md`), adaptée à notre squelette par
+  `assets/modeles/source/humain.py`. Deux membres par sommet, bras écartés dans le modèle ; 12 500 triangles au plus.
 - Bras et mains : épaule, coude, poignet, paume, doigts et pouce articulés (26 membres). Les doigts se ferment sur ce qui est tenu ;
   un test vérifie chaque prise et l'angle des poignets sur toutes les images, un autre que le tournevis touche le noyau.
+- Pince coupe-boulons : une main par manche, une lame de chaque côté du câble ; un test vérifie la morsure et la place du poing.
+- Miliciens (`proto_militia_view.gd`, rôle A) : même taille et mêmes gestes que le saboteur. Ils traversaient les ouvriers ; ils frappent
+  maintenant depuis une place dégagée, et les ouvriers reculent devant eux. Leurs coups n'ont pas encore d'étincelles.
 - Étincelles des coups de masse : elles tombaient un tick après le contact (arrondi), corrigé dans `machine_effects.gd`.
 - Poste de travail : un pupitre à levier (`console.glb`) par machine tenue, le robot reprend le même levier. Chacun choisit une place
   dégagée, sans traverser machine, tapis, câble ni pupitre ; un test le vérifie dans des usines tirées au hasard.
@@ -52,6 +59,60 @@
 - Ouvrier : travaille, attend, s'inquiète (coupure, casse, saboteur proche, voisin remplacé), fuit la masse. Remplacé par un robot, il part à pied.
 - Fichiers du rôle A touchés : `gameplay/proto/` (les gélules sortent de `proto_humans_view.gd`, ombres du soleil plus proches des pieds).
 
+### 2026-12-24 — Claude B (fusionneurs, répartiteurs, trieurs : modèles, Issue #62)
+- Demande de Delixima : des pièces à construire quand des tapis se rejoignent ou se séparent, au lieu d'une fusion implicite par le côté.
+- Huit modèles d'une case (double et triple ; simples et trieurs), leurs tapis, rouleaux et galets orientables, leurs icônes.
+- Chevron sortant : sortie. Chevron rentrant ou côté bas : entrée. Plateau au milieu du portique : ressource triée. Cadre orange qui bat : côté coincé.
+- Modèles `silicon`, `circuit` et `module` livrés, retirés de `AWAITED_MODELS`.
+- Pas encore constructibles : la logique attend l'avis du rôle A dans l'Issue #62. Rien n'est branché dans `ConveyorsView`.
+
+### 2026-12-23 — Claude A (consolidation avant les essais, v0.12.1)
+- Joueurs aléatoires (sans affichage et dans la vraie scène), et 125 sauvegardes produites par les versions 0.6 à 0.11 : toutes se reprennent.
+- Corrigé : construire ou démonter en pause puis quitter changeait la suite de la partie ; un journal manqué était perdu au chapitre suivant.
+- Plus de blocage possible : sous 120 crédits, le noyau récupère 1 crédit toutes les 2 s ; après une vague qui arrête le noyau, la suivante
+  compte 2 assaillants de moins.
+- Défis « Parole d'usine » (8 commandes d'affilée) et « Bonne nuit » (moins de 20 %) : ils pouvaient devenir impossibles.
+- Sauvegarde en version 8.
+
+### 2026-12-23 — Claude A (tableau de production et défis, Issue #64)
+- Tableau de production (`Z`) : produit et livré sur la dernière minute, occupation de chaque type de machine et raison de ses attentes
+  (il manque une ressource, sortie pleine, sans réseau, à l'arrêt). Le jeu continue derrière.
+- 13 défis facultatifs, de 30 plaques par minute à 60 modules par minute, avec une prime. Réglages dans `data/challenges.json`.
+- Sauvegarde en version 7. Écran provisoire dans `gameplay/proto/proto_production_view.gd`.
+- Fichiers du rôle B touchés : `ui/hud/game_hud.gd` et `help_panel.gd` (nouvelle touche).
+
+### 2026-12-23 — Claude A (commandes et améliorations, Issue #61)
+- Commandes des habitants dès le chapitre 2 : 10 demandes, à accepter (`Y`), échanger (`X`) ou ignorer sans frais. Changer de
+  ressource d'une commande à l'autre rapporte 50 % de prime. Elles grossissent jusqu'au triple. Réglages dans `data/orders.json`.
+- Améliorations du noyau, d'un clic dessus sans outil : 8 achats définitifs, dont 3 inquiètent. Réglages dans `data/upgrades.json`.
+- 7 objectifs de plus dans les chapitres 2 à 5. Sauvegarde en version 6 : une partie commencée garde son objectif en cours.
+- Durée : ces objectifs prennent environ 17 minutes au script qui ne se trompe jamais, presque autant que tout le reste. Toujours
+  loin des 10 h visées ; la durée d'une vraie partie reste à mesurer.
+- Fichiers du rôle B touchés : `ui/hud/game_hud.gd` (commande en cours) et `help_panel.gd`.
+
+### 2026-12-23 — Claude A (chapitre final et les 4 fins, Issue #59)
+- Le jeu a une histoire complète, du chapitre 1 à la fin. Dernier chapitre : 5 objectifs, 3 messages, 4 journaux, 4 fins.
+- Offensive : trois vagues annoncées, venues de tous les bords ; la moitié marche sur le noyau. Une vague qui l'arrête ne compte pas. Leur
+  nombre dépend de la méfiance. Réglages dans `data/offensive.json`, touche d'essai `U`.
+- Fins au choix, d'un clic sur le noyau : domination et effondrement toujours ouvertes ; coexistence avec l'accord signé et moins de 60 % ;
+  porte D avec son plan retrouvé et moins de 20 %. On peut revenir au choix pour voir les autres.
+- Les habitants ne reprochent plus une panne due à l'arrêt du noyau, et au plus 4 maisons à la fois se plaignent d'une même panne :
+  avec 24 maisons, un seul relais cassé ajoutait 48 % de méfiance.
+- Sauvegarde en version 5, les précédentes se reprennent.
+- À surveiller : durée réelle d'une partie (visée : 10 h). Le jeu entier prend environ 20 minutes à un script qui ne se trompe jamais.
+- Fichiers du rôle B touchés : `ui/hud/game_hud.gd` et `help_panel.gd` (offensive).
+
+### 2026-12-23 — Claude A (chapitre 4, la ville et sa milice, Issue #57)
+- La carte passe à 76 × 20 cases : une ville de 10 maisons, son marché, une caserne, et des friches au sud avec de nouveaux gisements.
+- Relève de la milice toutes les 50 à 100 s : sous 30 % de méfiance, elle passe ; au-dessus, assaut annoncé 20 s avant, puis 2 à 6 miliciens
+  cassent ce qui est le plus proche. Repasser sous 30 % pendant l'annonce les retient.
+- Pylône (`P`) : repousse la milice à portée. Il consomme 4 d'énergie, et chaque décharge inquiète la ville.
+- Rééquilibrage de la méfiance : chaque nouveau chapitre la relève (+8, +12, +30), les robots l'augmentent un peu chaque minute, la lumière et les
+  livraisons ne la font plus passer sous 18 %, et les cadeaux trop fréquents ne rassurent plus. Au chapitre 3, elle reste entre 20 et 70 % au
+  lieu de 12 % dans la partie jouée par les tests.
+- Sauvegarde en version 4, les précédentes se reprennent. Touche d'essai `O` : appeler la milice.
+- Contient la PR #55 (personnages animés), sur laquelle les miliciens s'appuient.
+- Fichiers du rôle B touchés : `ui/` (noms, menu circulaire, alerte de la milice, aide, icône provisoire) et `AWAITED_MODELS`.
 ### 2026-12-23 — Claude A (chapitre 3, la maison du syndicat, Issue #52)
 - La carte s'agrandit à 56 cases : une cité ouvrière de 6 maisons, un second marché, la maison du syndicat.
 - Plus de 60 % de robots : préavis de 30 s, puis grève de 45 s, pendant laquelle les machines tenues par des ouvriers s'arrêtent.

@@ -1,6 +1,7 @@
 extends TestCase
 ## Personnages : poses, foules et réactions à la simulation.
 
+const MilitiaView: GDScript = preload("res://gameplay/proto/proto_militia_view.gd")
 const TICK: float = 0.1
 const AREA: AABB = AABB(Vector3.ZERO, Vector3(40.0, 3.0, 40.0))
 const MAX_TRIANGLES: int = 12500
@@ -461,5 +462,45 @@ func test_resumed_game_shows_the_visitors() -> void:
 	var view: VisitorsView = VisitorsView.new()
 	view.setup(_sabotage, _infiltration, _factory, _network, operators, 0.8, AREA)
 	check_equal(view.saboteurs.get_count() + view.technicians.get_count(), 2, "visiteurs déjà présents")
+	view.free()
+	operators.free()
+
+
+# Les miliciens frappent depuis une place dégagée, et l'opérateur recule devant eux comme devant un saboteur.
+func test_militia_strikes_from_a_clear_place() -> void:
+	for cell: Vector2i in [Vector2i(5, 5), Vector2i(9, 6), Vector2i(18, 11), Vector2i(6, 13)]:
+		_factory.place(&"smelter", cell, 0)
+	_network.update_network()
+	var operators: OperatorsView = _make_operators()
+	_factory._add_building(_factory.catalog.types[&"barracks"], Vector2i(21, 3), 0)
+	var militia: MilitiaSystem = MilitiaSystem.new(_factory, _network, MistrustSystem.new(), _sabotage.paths)
+	var view: Node3D = MilitiaView.new()
+	view.setup(militia, _factory, operators)
+	var simulation: Simulation = Simulation.new(SimulationConfig.load_from_file())
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	random.seed = 4
+	militia.send_outsiders(3, 0, random)
+	var worst: float = 0.0
+	var strikes: int = 0
+	var fled: bool = false
+	for i: int in 900:
+		_tick += 1
+		simulation.tick = _tick
+		_network.step(_tick, TICK)
+		militia.step(_tick, TICK)
+		operators.refresh(_tick * TICK)
+		view.refresh(simulation)
+		for figure: Object in view._figures.values():
+			var body: Rect2 = Rect2(figure.walker.point - Vector2.ONE * 0.08, Vector2.ONE * 0.16)
+			for id: int in operators.footing.posts:
+				worst = maxf(worst, body.intersection(operators.footing.posts[id]).get_area())
+			if figure.man.state == Militiaman.BREAKING:
+				strikes += 1
+				worst = maxf(worst, body.intersection(operators.footing.get_footprint(figure.man.building.cell)).get_area())
+		for id: int in operators._posts:
+			fled = fled or operators._posts[id].refuge != null
+	check(strikes > 0, "aucun coup porté")
+	check(fled, "aucun opérateur n'a reculé")
+	check(worst < 0.004, "un milicien traverse un opérateur ou sa cible : %.3f" % worst)
 	view.free()
 	operators.free()
