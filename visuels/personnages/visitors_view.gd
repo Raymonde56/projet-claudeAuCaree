@@ -62,8 +62,8 @@ func setup(sabotage: SabotageSystem, infiltration: InfiltrationSystem, factory: 
 	_network = network
 	_operators = operators
 	_hit_seconds = hit_seconds
-	saboteurs = FigureCrowd.new(&"saboteur", FigureRig.JOINTS, area)
-	technicians = FigureCrowd.new(&"technician", FigureRig.JOINTS, area)
+	saboteurs = FigureCrowd.new(&"saboteur", FigureRig.get_rest_joints(), area)
+	technicians = FigureCrowd.new(&"technician", FigureRig.get_rest_joints(), area)
 	add_child(saboteurs)
 	add_child(technicians)
 	Events.human_state_changed.connect(_on_state_changed)

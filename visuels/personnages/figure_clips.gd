@@ -28,13 +28,21 @@ const GAITS: Dictionary[Clip, Array] = {
 const HEEL: Vector2 = Vector2(-0.031, -0.03)
 const BALL: Vector2 = Vector2(0.066, -0.03)
 const HAMMER_GRIP: float = 0.095
-## Milieu d'un manche de la pince, depuis son articulation.
-const HANDLE: Vector3 = Vector3(0.0, -0.006, 0.0462)
+## Pince fermée : milieu d'un manche et direction de ce manche vers le pivot, depuis l'articulation TOOL_A. z change de signe d'un
+## manche à l'autre. Formes dans cutter(), assets/modeles/source/construire.py.
+const HANDLE: Vector3 = Vector3(0.0, 0.005, 0.0305)
+const HANDLE_WAY: Vector3 = Vector3(0.0, 0.09, -0.003)
+const CUTTER_PIVOT: Vector3 = Vector3(0.0, 0.16, 0.0)
+## Du pivot au milieu du câble pris entre les lames.
+const CUTTER_JAW: float = 0.046
+## Moitié de l'ouverture, en radians : les deux tranchants touchent le câble, puis y entrent.
+const JAW_TOUCH: float = 0.28
+const JAW_BITE: float = 0.17
+## Les manches sont l'un au-dessus de l'autre : les lames se ferment en travers du câble.
+const CUTTER_ROLL: float = deg_to_rad(78.0)
 ## Du milieu de la barre du levier au milieu de chaque main.
 const BAR_HAND: float = 0.041
 const LEVER_LENGTH: float = 0.2
-## Creux de la pince, entre ses deux mâchoires, depuis les mains.
-const CUTTER_REACH: float = 0.215
 ## Geste de coupe -> hauteur du câble, à l'échelle 1.
 const CUT_HEIGHTS: Dictionary[Clip, float] = {Clip.CUT: 0.61, Clip.CUT_MIDDLE: 0.55, Clip.CUT_LOW: 0.49}
 ## Du corps au câble, à l'échelle 1.
@@ -213,16 +221,16 @@ static func _cut(phase: float, height: float) -> FigurePose:
 	var bite: float = _key(phase, [[0.0, 0.0], [0.12, 0.0], [0.3, 1.0], [0.42, 1.0], [0.5, 0.0], [0.58, 0.0], [0.72, 1.0], [0.9, 1.0]])
 	var strain: float = bite * sin(phase * TAU * 14.0) * 0.003
 	pose.hips = Vector3(-0.012, -0.014 - 0.018 * bite, 0.0)
-	pose.torso = FigureRig.turn(0.02 + 0.08 * bite)
-	pose.head = FigureRig.turn(-0.12 - 0.05 * bite)
+	# Épaules de biais : le poing du haut passe à côté du visage.
+	pose.torso = FigureRig.turn(0.06 + 0.05 * bite, 0.55)
+	pose.head = FigureRig.turn(-0.14 - 0.06 * bite, -0.45)
 	pose.foot_l = Vector3(0.055, FigureRig.ANKLE_HEIGHT, -0.056)
 	pose.foot_r = Vector3(-0.075, FigureRig.ANKLE_HEIGHT, 0.058)
 	# Les mâchoires restent sur le câble ; plus il est haut, plus la pince se redresse.
-	var lean: float = remap(height, CUT_HEIGHTS[Clip.CUT_LOW], CUT_HEIGHTS[Clip.CUT], 0.85, 0.5)
-	pose.tool_a_turn = FigureRig.turn(lean)
-	pose.tool_a = Vector3(CUT_REACH, height + strain, 0.0) - pose.tool_a_turn.y * CUTTER_REACH
-	pose.tool_a_scale = 1.0
-	pose.tool_c_close = 0.05 - 0.2 * (1.0 - bite)
+	var lean: float = remap(height, CUT_HEIGHTS[Clip.CUT_LOW], CUT_HEIGHTS[Clip.CUT], 0.8, 0.47)
+	var frame: Basis = FigureRig.turn(lean)
+	var pivot: Vector3 = Vector3(CUT_REACH, height + strain, 0.0) - frame.y * CUTTER_JAW
+	_open_cutter(pose, pivot, frame, lerpf(JAW_TOUCH, JAW_BITE, bite))
 	_hold_cutter(pose)
 	pose.elbows_out = 1.3
 	return pose
@@ -259,22 +267,22 @@ static func _hold_hammer(pose: FigurePose) -> void:
 	pose.elbows_out = 0.9
 
 
-# Une main par manche de la pince, pouces vers les mâchoires.
+# Pose la pince par son pivot. `frame` : son axe Y va du pivot vers les lames. Les deux moitiés s'écartent autant.
+static func _open_cutter(pose: FigurePose, pivot: Vector3, frame: Basis, half_opening: float) -> void:
+	pose.tool_a_turn = frame * Basis(Vector3.UP, CUTTER_ROLL) * Basis(Vector3.RIGHT, half_opening)
+	pose.tool_a = pivot - pose.tool_a_turn * CUTTER_PIVOT
+	pose.tool_a_scale = 1.0
+	pose.tool_c_close = -2.0 * half_opening
+
+
+# Une main par manche de la pince, pouces vers les lames.
 static func _hold_cutter(pose: FigurePose) -> void:
-	var handles: Array[Transform3D] = [Transform3D(pose.tool_a_turn, pose.tool_a), pose.get_tool_c()]
-	var pivots: Array[Vector3] = [FigureRig.JOINTS[FigureRig.Part.TOOL_A], FigureRig.JOINTS[FigureRig.Part.TOOL_C]]
-	var places: Array[Vector3] = []
-	var ways: Array[Vector3] = []
-	for i: int in 2:
-		var side: float = -1.0 if i == 0 else 1.0
-		var middle: Vector3 = pivots[0] + Vector3(HANDLE.x, HANDLE.y, HANDLE.z * side)
-		places.append(handles[i] * (middle - pivots[i]))
-		ways.append(handles[i].basis * Vector3(0.0, 0.07, -0.014 * side))
+	var lower: Transform3D = pose.get_tool_c()
 	pose.hands_follow_torso = false
-	pose.hand_l = places[0]
-	pose.hand_r = places[1]
-	pose.thumb_l = ways[0]
-	pose.thumb_r = ways[1]
+	pose.hand_l = pose.tool_a + pose.tool_a_turn * Vector3(HANDLE.x, HANDLE.y, -HANDLE.z)
+	pose.hand_r = lower * (HANDLE - CUTTER_PIVOT)
+	pose.thumb_l = pose.tool_a_turn * Vector3(HANDLE_WAY.x, HANDLE_WAY.y, -HANDLE_WAY.z)
+	pose.thumb_r = lower.basis * HANDLE_WAY
 	pose.grip_l = 1.0
 	pose.grip_r = 1.0
 
@@ -346,10 +354,8 @@ static func _walk(clip: Clip, phase: float) -> FigurePose:
 			_carry(pose, pose.hand_r)
 		Clip.SNEAK:
 			# Pince à deux mains devant le ventre, mâchoires en avant, prête à mordre.
-			pose.tool_a_turn = pose.get_torso().basis * FigureRig.turn(0.55 + 0.03 * beat, 0.0, 0.12 * swing)
-			pose.tool_a = pose.get_torso() * Vector3(0.135, 0.02, 0.0)
-			pose.tool_a_scale = 1.0
-			pose.tool_c_close = -0.1
+			var frame: Basis = pose.get_torso().basis * FigureRig.turn(0.75 + 0.03 * beat, 0.0, 0.12 * swing)
+			_open_cutter(pose, pose.get_torso() * Vector3(0.125, 0.03, 0.0) + frame.y * CUTTER_PIVOT.y, frame, 0.1)
 			_hold_cutter(pose)
 			pose.elbows_out = 0.9
 		Clip.SNEAK_HAMMER:
@@ -364,7 +370,7 @@ static func _walk(clip: Clip, phase: float) -> FigurePose:
 			pose.hands_follow_torso = false
 			pose.hand_l = torso * (Vector3(0.05 - reach, 0.278 + 3.0 * reach * reach, -0.092) - FigureRig.JOINTS[FigureRig.Part.TORSO])
 			pose.thumb_l = torso.basis * pose.thumb_l
-			pose.grip_l = 0.6
+			pose.grip_l = 0.25
 		Clip.FLEE:
 			pose.hand_l = Vector3(0.05 - 1.25 * reach, 0.36 - 0.6 * reach, -0.092)
 			pose.hand_r = Vector3(0.05 + 1.25 * reach, 0.36 + 0.6 * reach, 0.092)

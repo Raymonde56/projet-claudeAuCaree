@@ -87,9 +87,9 @@ func setup(factory: FactorySystem, network: NetworkSystem, sabotage: SabotageSys
 	_network = network
 	_sabotage = sabotage
 	footing = Footing.new(factory, network)
-	workers = FigureCrowd.new(&"worker", FigureRig.JOINTS, area)
+	workers = FigureCrowd.new(&"worker", FigureRig.get_rest_joints(), area)
 	robots = FigureCrowd.new(&"robot", FigureRig.ROBOT_JOINTS, area)
-	consoles = FigureCrowd.new(&"console", FigureRig.JOINTS, area)
+	consoles = FigureCrowd.new(&"console", FigureRig.get_rest_joints(), area)
 	add_child(consoles)
 	add_child(workers)
 	add_child(robots)

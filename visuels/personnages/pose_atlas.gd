@@ -21,20 +21,25 @@ static func _bake() -> Image:
 	data.resize(clips.size() * FRAMES * FigureRig.PART_COUNT * TEXELS_PER_PART * 4)
 	var parts: Array[Transform3D] = []
 	parts.resize(FigureRig.PART_COUNT)
+	# Les modèles ont les bras écartés, les poses partent de bras verticaux.
+	var unrest: Array[Basis] = []
+	for part: int in FigureRig.PART_COUNT:
+		unrest.append(FigureRig.get_rest_turn(part).inverse())
 	var index: int = 0
 	for clip: FigureClips.Clip in clips:
 		parts.fill(Transform3D.IDENTITY)
 		for frame: int in FRAMES:
 			var scales: Vector3 = Vector3.ONE
+			var is_human: bool = not FigureClips.is_robot(clip)
 			var phase: float = float(frame) / FRAMES
-			if FigureClips.is_robot(clip):
+			if not is_human:
 				FigureClips.pose_robot(clip, phase, parts)
 			else:
 				var pose: FigurePose = FigureClips.pose_human(clip, phase)
 				FigureRig.solve(pose, parts)
 				scales = Vector3(pose.tool_a_scale, pose.tool_b_scale, pose.tool_a_scale)
 			for part: int in FigureRig.PART_COUNT:
-				var turn: Quaternion = parts[part].basis.get_rotation_quaternion()
+				var turn: Quaternion = (parts[part].basis * unrest[part] if is_human else parts[part].basis).get_rotation_quaternion()
 				var place: Vector3 = parts[part].origin
 				data[index] = turn.x
 				data[index + 1] = turn.y

@@ -29,6 +29,7 @@ uniform float blend_seconds = 0.35;
 varying flat int material_id;
 varying flat vec2 look;
 varying vec3 rest_point;
+varying float shade;
 
 vec4 mix_turns(vec4 a, vec4 b, float weight) {
 	return normalize(mix(a, dot(a, b) < 0.0 ? -b : b, weight));
@@ -66,18 +67,27 @@ void vertex() {
 	material_id = int(floor(UV.x));
 	int part = clamp(int(floor(UV.y)), 0, PART_COUNT - 1);
 	rest_point = VERTEX;
+	// Creux du vêtement, calculés avec le modèle (humain.py) : 0,5 = pleine lumière.
+	shade = min(fract(UV.x) * 2.0, 1.0);
 	look = COLOR.yz;
 	vec4 turn;
 	vec4 place;
 	get_part(part, INSTANCE_CUSTOM, COLOR.x, turn, place);
 	vec3 point = rotate(turn, (VERTEX - joints[part]) * place.w) + place.xyz;
-	vec3 normal = rotate(turn, NORMAL);
+	vec3 normal = NORMAL;
 	if (UV2.y > 0.01) {
+		// La peau tourne autour de l'articulation commune au lieu de couper au plus court : un coude plié garde son volume.
 		int second = clamp(int(floor(UV2.x)), 0, PART_COUNT - 1);
-		get_part(second, INSTANCE_CUSTOM, COLOR.x, turn, place);
-		point = mix(point, rotate(turn, VERTEX - joints[second]) + place.xyz, UV2.y);
-		normal = normalize(mix(normal, rotate(turn, NORMAL), UV2.y));
+		vec4 other_turn;
+		vec4 other_place;
+		get_part(second, INSTANCE_CUSTOM, COLOR.x, other_turn, other_place);
+		vec3 hinge = joints[max(part, second)];
+		vec3 hinge_here = rotate(turn, hinge - joints[part]) + place.xyz;
+		vec3 hinge_there = rotate(other_turn, hinge - joints[second]) + other_place.xyz;
+		turn = mix_turns(turn, other_turn, UV2.y);
+		point = mix(hinge_here, hinge_there, UV2.y) + rotate(turn, VERTEX - hinge);
 	}
+	normal = rotate(turn, normal);
 	VERTEX = point;
 	NORMAL = normal;
 }
@@ -90,7 +100,8 @@ void fragment() {
 	if (material_id == CLOTH || material_id == COVERALL || material_id == HOOD) {
 		color *= 0.8 + 0.4 * look.x;
 	}
-	ALBEDO = color;
+	ALBEDO = color * shade;
+	AO = shade;
 	METALLIC = surface.x;
 	ROUGHNESS = surface.y;
 	if (material_id == SIGNAL) {

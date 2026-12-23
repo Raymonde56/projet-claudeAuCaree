@@ -15,10 +15,11 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).parent))
 from forme import (CLOTH, CONCRETE, COPPER, COVERALL, EMBER, ENAMEL, GLASS, HOOD, ORE, PAINT, RUBBER, SCARF, SHADOW,
                    SIGNAL, SKIN, SMOOTH_ANGLE, SODIUM, STEEL, Shape)
+from humain import Human, shade, swing
 
 OUT = Path(__file__).parent.parent
 BUDGET = 2500  # triangles par bâtiment
-FIGURE_BUDGET = 6000  # une silhouette humaine
+FIGURE_BUDGET = 12500  # une silhouette humaine
 
 
 def signal_strip(s, center, length, axis="x"):
@@ -284,7 +285,6 @@ SHOULDER, HIP = 0.072, 0.036
 # Articulations des outils : levier et pupitre dans FigureRig.JOINTS, le reste est tenu en main.
 # Mains, mêmes mesures que FigureRig : poignet, base des doigts, première phalange, pouce (vers le pouce, les doigts, la paume).
 HANDS = {-1: range(16, 21), 1: range(21, 26)}
-WRIST = 0.275
 KNUCKLE, KNUCKLE_N, FINGER = 0.034, 0.002, 0.028
 THUMB_AT, THUMB_WAY, THUMB = (0.013, 0.0078, 0.004), Vector((0.62, 0.75, 0.2)).normalized(), 0.024
 TOOL_A_AT = (0.22, 0.16)
@@ -294,152 +294,109 @@ GRIP = 0.009
 SKIN_ANGLE = math.radians(48)
 
 
-def legs(s, trousers, boots, girth=1.0, sole=SHADOW):
-    """Bassin, jambes et chaussures montantes."""
-    s.part = PELVIS
-    s.loft(trousers, [(0.258, 0, 0, 0.022, 0.034), (0.272, 0, 0, 0.040 * girth, 0.058 * girth),
-                      (0.302, 0, 0, 0.050 * girth, 0.068 * girth), (0.335, 0, 0, 0.049 * girth, 0.066 * girth, 0.5),
-                      (0.352, 0, 0, 0.044, 0.06, 1.0)], TORSO, square=2.5)
-    for side, _, _, thigh, shin, foot in SIDES:
+def dressed(suit="suit"):
+    """Ce qu'il faut pour habiller un personnage : le corps libre posé sur notre squelette."""
+    global _human
+    if _human is None:
+        _human = Human()
+    return _human
+
+
+_human = None
+BOOT_TOP = 0.092
+LEGS = {THIGH_L, SHIN_L, FOOT_L, THIGH_R, SHIN_R, FOOT_R}
+
+
+def body(s, jacket, trousers, boots, hand, hair, waist=0.332, stripes=None):
+    """Tête, mains, combinaison et chaussures montantes. `stripes(centre, membre)` : matière d'une bande, ou None."""
+    human = dressed()
+    is_hand = lambda k: k in HANDS[-1] or k in HANDS[1]
+
+    def cloth(c, k):
+        if stripes and (band := stripes(c, k)) is not None:
+            return band
+        return trousers if c[1] < waist and (k in LEGS or k == PELVIS or k == TORSO) else jacket
+
+    def collar(point):  # le col tient aux épaules : la tête tourne dedans sans le tirer
+        return TORSO if point[1] > 0.478 and abs(point[2]) < 0.036 else None
+
+    trunk = {PELVIS, TORSO, *LEGS}
+    cuts = [((0, waist, 0), (0, 1, 0), trunk), ((0, BOOT_TOP - 0.004, 0), (0, 1, 0), LEGS)]
+    if stripes:
+        cuts += [((0, y, 0), (0, 1, 0), CHEST) for y in BAND]
+        cuts += [((0, 0, side * z), (0, 0, 1), CHEST) for side in (-1, 1) for z in (*STRAP, VEST_SIDE)]
+    human.wear(s, "suit", 5600, lambda c, k: None if k in LEGS and c[1] < BOOT_TOP - 0.004 else cloth(c, k), cuts=cuts, stiff=collar)
+    human.wear(s, "shoes", 900, lambda c, k: boots, grow=0.0035)
+    for side, _, _, _, shin, foot in SIDES:  # tige de la chaussure, le pantalon rentré dedans
         z = side * HIP
-        s.part = thigh
-        s.loft(trousers, [(0.315, 0, z * 0.95, 0.032, 0.026), (0.29, 0, z, 0.041 * girth, 0.034 * girth),
-                          (0.24, 0.001, z, 0.038 * girth, 0.033 * girth), (0.195, 0.002, z, 0.032, 0.029, 0.08),
-                          (0.178, 0.003, z, 0.031, 0.028, 0.3), (0.165, 0.004, z, 0.031, 0.028, 0.5),
-                          (0.152, 0.003, z, 0.030, 0.027, 0.7), (0.135, 0.0, z, 0.029, 0.027, 0.92),
-                          (0.105, -0.003, z, 0.032, 0.030, 1), (0.086, -0.001, z, 0.0355, 0.0325, 1),
-                          (0.072, 0, z, 0.030, 0.028, 1)], shin, sides=10)
         s.part = shin
-        s.loft(boots, [(0.082, 0, z, 0.024, 0.022), (0.078, 0, z, 0.028, 0.026), (0.06, 0, z, 0.027, 0.025),
-                       (0.042, 0.001, z, 0.028, 0.025, 0.4), (0.028, 0.002, z, 0.027, 0.024, 1),
-                       (0.012, 0.002, z, 0.025, 0.022, 1)], foot, sides=10)
-        s.part = foot
-        along = Matrix.Translation((0, 0, z)) @ Matrix.Rotation(-math.pi / 2, 4, "Z")  # Y du tronçon -> X du pied
-        flip = lambda rings: [(x, -y, 0, h, w) for x, y, h, w in rings]
-        s.loft(boots, flip([(-0.030, 0.022, 0.010, 0.014), (-0.026, 0.024, 0.017, 0.022), (0.0, 0.026, 0.020, 0.025),
-                            (0.026, 0.023, 0.017, 0.026), (0.05, 0.020, 0.013, 0.027), (0.066, 0.017, 0.010, 0.022),
-                            (0.072, 0.015, 0.006, 0.013)]), sides=10, square=2.4, matrix=along)
-        s.loft(sole, [(0.0, 0.021, z, 0.053, 0.027), (0.009, 0.021, z, 0.054, 0.028)], sides=14, square=2.8)
+        s.loft(boots, [(BOOT_TOP - 0.006, 0.000, z, 0.024, 0.022), (BOOT_TOP, 0.000, z, 0.0275, 0.0255), (BOOT_TOP - 0.004, 0.000, z, 0.0295, 0.0275),
+                       (0.076, 0.000, z, 0.0265, 0.0245), (0.055, 0.001, z, 0.0245, 0.0225, 0.1), (0.040, 0.004, z, 0.0265, 0.0225, 0.5),
+                       (0.026, 0.006, z, 0.0265, 0.0205, 1)], foot, sides=14)
+    human.wear(s, "body", 1500, lambda c, k: hands_and_head(c, hair), keep=lambda c, k: k == HEAD or (k == TORSO and c[1] > 0.462 and abs(c[2]) < NECK_WIDTH + max(0.0, c[1] - 0.485) and (c[0] > 0.012 or c[1] > 0.495)),
+               cuts=[((HAIR_BACK, 0, 0), (1, 0, 0), {HEAD}), ((0, HAIR_LOW, 0), (0, 1, 0), {HEAD})])
+    human.wear(s, "body", 1500, lambda c, k: hand, keep=lambda c, k: is_hand(k) or (k in (FOREARM_L, FOREARM_R) and abs(c[2]) > 0.17))
+    human.wear(s, "eyes", 80, lambda c, k: SHADOW)
+    brows(s, HOOD)
 
 
-def arms(s, sleeve, hand, cuff, wide=1.0, glove=False):
-    """Bras : épaule ronde, coude marqué, avant-bras qui s'affine jusqu'au poignet, puis la main."""
-    for side, arm, forearm, *_ in SIDES:
+HAIR_BACK, HAIR_LOW = 0.004, 0.545
+NECK_WIDTH = 0.016  # au-delà, la peau est sous le vêtement et le traverserait dans les gestes
+CHEST = {TORSO, ARM_L, ARM_R}
+BAND, STRAP = (0.398, 0.420), (0.046, 0.059)
+VEST_SIDE = 0.074
+
+
+def hands_and_head(c, hair):
+    return hair if hair is not None and c[0] < HAIR_BACK and c[1] > HAIR_LOW else SKIN
+
+
+def gauntlets(s, material):
+    """Manchettes des gants, par-dessus la manche."""
+    for side, _, forearm, *_ in SIDES:
         z = side * SHOULDER
-        out = lambda d: z + side * d
-        s.part = arm
-        s.loft(sleeve, [(0.5035, 0, out(-0.014), 0.012, 0.011), (0.4995, 0, out(-0.009), 0.0225, 0.0195),
-                        (0.490, 0, out(-0.003), 0.0285 * wide, 0.0245 * wide), (0.475, 0, out(0.001), 0.0310 * wide, 0.0270 * wide),
-                        (0.455, 0.001, out(0.001), 0.0295 * wide, 0.0260 * wide), (0.432, 0.002, z, 0.0268 * wide, 0.0240 * wide),
-                        (0.408, 0.001, z, 0.0245 * wide, 0.0225 * wide, 0.05), (0.388, -0.001, z, 0.0232, 0.0220, 0.25),
-                        (0.370, -0.003, z, 0.0238, 0.0220, 0.5), (0.353, -0.001, z, 0.0240, 0.0220, 0.75),
-                        (0.335, 0.001, z, 0.0242 * wide, 0.0218 * wide, 0.96), (0.315, 0.001, z, 0.0222, 0.0200, 1),
-                        (0.300 if glove else 0.296, 0, z, 0.0195, 0.0175, 1), (0.297 if glove else 0.286, 0, z, 0.0185, 0.0165, 1)], forearm, sides=12)
-        if not glove:
-            s.part = forearm
-            s.loft(cuff, [(0.301, 0, z, 0.0195, 0.0175), (0.299, 0, z, 0.0222, 0.0200), (0.284, 0, z, 0.0215, 0.0192),
-                          (0.282, 0, z, 0.0165, 0.0145)], sides=12)
-        _hand(s, side, forearm, hand, glove)
-
-
-def _hand(s, side, forearm, skin, glove):
-    """Main ouverte, doigts tendus vers le bas, paume vers le corps, pouce devant. FigureRig la ferme sur ce qu'elle tient."""
-    palm, fingers, tips, thumb, thumb_tip = HANDS[side]
-    z = side * SHOULDER
-    fat = 1.1 if glove else 1.0
-    # Repère de la main : `t` vers le pouce, `f` vers les doigts, `n` vers la paume.
-    at = lambda f, t, n: (WRIST - f, t, z - side * n)
-    s.part = palm
-    if glove:  # manchette évasée par-dessus la manche
-        s.loft(skin, [(0.307, 0, z, 0.0215, 0.0195, (forearm, 1)), (0.306, 0, z, 0.0245, 0.0222, (forearm, 1)),
-                      (0.292, 0, z, 0.0220, 0.0198, (forearm, 1)), (0.280, 0, z, 0.0172, 0.0145, (forearm, 0.6)),
-                      (0.268, 0, z, 0.0160, 0.0110, (forearm, 0.1))], sides=12)
-    s.loft(skin, [(*at(-0.018, 0, 0), 0.0130, 0.0110, (forearm, 1)), (*at(-0.006, 0, 0), 0.0130, 0.0105, (forearm, 0.7)),
-                  (*at(0.003, 0.0005, 0), 0.0145 * fat, 0.0098 * fat, (forearm, 0.2)), (*at(0.012, 0.0005, 0.0005), 0.0175 * fat, 0.0092 * fat),
-                  (*at(0.024, 0, 0), 0.0190 * fat, 0.0080 * fat), (*at(0.034, -0.0005, 0), 0.0185 * fat, 0.0068 * fat),
-                  (*at(0.0375, -0.0005, 0.0005), 0.0165 * fat, 0.0045 * fat)], sides=12, square=2.6)
-    # Quatre doigts : l'index, le majeur, l'annulaire, l'auriculaire.
-    s.part = fingers
-    for t, long, wide in ((0.0139, 0.96, 1.0), (0.0047, 1.04, 1.03), (-0.0045, 0.98, 1.0), (-0.0133, 0.80, 0.9)):
-        r = 0.0053 * wide * fat
-        end = FINGER + 0.0185 * long
-        rings = [(-0.004, 0.8, (palm, 1)), (0.0, 1.03, (palm, 0.5)), (0.006, 1.0, (palm, 0.05)), (0.018, 0.94, (tips, 0.08)),
-                 (FINGER - 0.003, 0.99, (tips, 0.3)), (FINGER + 0.003, 0.97, (tips, 0.7)), (FINGER + 0.009, 0.90, (tips, 1)),
-                 (end - 0.003, 0.76, (tips, 1)), (end, 0.36, (tips, 1))]
-        s.loft(skin, [(*at(KNUCKLE + d, t, KNUCKLE_N), r * k, r * k, share) for d, k, share in rings], sides=6)
-    s.part = thumb
-    lean = Matrix.Translation((THUMB_AT[0], WRIST - THUMB_AT[1], z - side * THUMB_AT[2])) @ \
-        Vector((0, -1, 0)).rotation_difference(Vector((THUMB_WAY[0], -THUMB_WAY[1], -side * THUMB_WAY[2]))).to_matrix().to_4x4()
-    r = 0.0060 * fat
-    s.loft(skin, [(0.008, 0, 0, r * 0.9, r * 0.8, (palm, 1)), (0.0, 0, 0, r * 1.45, r * 1.3, (palm, 0.6)), (-0.009, 0, 0, r * 1.25, r * 1.12, (palm, 0.1)),
-                  (0.004 - THUMB, 0, 0, r, r * 0.95, (thumb_tip, 0.25)), (-0.004 - THUMB, 0, 0, r * 1.02, r * 0.95, (thumb_tip, 0.75)),
-                  (-0.012 - THUMB, 0, 0, r * 0.94, r * 0.84, (thumb_tip, 1)), (-0.0175 - THUMB, 0, 0, r * 0.66, r * 0.6, (thumb_tip, 1)),
-                  (-0.0195 - THUMB, 0, 0, r * 0.3, r * 0.3, (thumb_tip, 1))], sides=8, matrix=lean)
-
-
-def head(s, brow=SHADOW, hair=None):
-    """Cou, visage : mâchoire, nez, arcades et oreilles. Assez de relief pour prendre l'ombre du casque."""
-    s.part = HEAD
-    s.loft(SKIN, [(0.485, -0.004, 0, 0.022, 0.022, 1), (0.505, -0.003, 0, 0.022, 0.022, 0.5), (0.522, -0.002, 0, 0.022, 0.022)], TORSO,
-           sides=10)
-    s.loft(SKIN, [(0.512, 0.012, 0, 0.018, 0.014), (0.516, 0.010, 0, 0.028, 0.022), (0.528, 0.007, 0, 0.036, 0.030),
-                  (0.545, 0.004, 0, 0.041, 0.036), (0.562, 0.001, 0, 0.044, 0.040), (0.576, 0.0, 0, 0.042, 0.041),
-                  (0.590, 0.0, 0, 0.045, 0.043), (0.612, -0.002, 0, 0.041, 0.040), (0.63, -0.003, 0, 0.026, 0.026)], sides=16, square=2.2)
-    s.box(SKIN, (0.047, 0.562, 0), (0.016, 0.022, 0.012), 0.004, top=(0.5, 0.7), tilt=-8)
-    for z in (-1, 1):
-        s.box(SHADOW, (0.0405, 0.5765, z * 0.0165), (0.006, 0.006, 0.011), 0.0, turn=-z * 20)
-        s.box(brow, (0.0405, 0.586, z * 0.0165), (0.008, 0.005, 0.019), 0.0, turn=-z * 20)
-        s.ball(SKIN, (-0.003, 0.567, z * 0.042), 0.011, (0.9, 1.25, 0.5))
-    s.box(brow, (0.0438, 0.541, 0), (0.005, 0.004, 0.022), 0.0)
-    if hair:
-        s.loft(hair, [(0.548, -0.017, 0, 0.026, 0.034), (0.556, -0.016, 0, 0.032, 0.040), (0.60, -0.010, 0, 0.040, 0.0445),
-                      (0.61, -0.008, 0, 0.038, 0.042)], sides=14)
+        s.part = forearm
+        s.loft(material, [(0.303, 0, z, 0.0215, 0.0195), (0.302, 0, z, 0.0250, 0.0230), (0.288, 0, z, 0.0225, 0.0205),
+                          (0.276, 0, z, 0.0180, 0.0155, 0.4), (0.268, 0, z, 0.0165, 0.0125, 0.9)], HANDS[side][0], sides=16, matrix=swing(side))
 
 
 def helmet(s, shell, band):
     """Casque de chantier : calotte, nervure, visière à l'avant."""
     s.part = HEAD
+    seat = Matrix.Translation((0.020, -0.013, 0)) @ Matrix.Diagonal((1.0, 1.0, 0.93, 1.0))
     s.loft(shell, [(0.592, 0.004, 0, 0.055, 0.051), (0.595, 0.004, 0, 0.059, 0.055), (0.5985, 0.003, 0, 0.058, 0.054),
                    (0.602, -0.002, 0, 0.051, 0.049), (0.617, -0.002, 0, 0.0495, 0.0475), (0.634, -0.003, 0, 0.042, 0.040),
-                   (0.646, -0.004, 0, 0.028, 0.026), (0.650, -0.004, 0, 0.012, 0.011)], sides=18)
-    s.loft(shell, [(0.5905, 0.044, 0, 0.034, 0.036), (0.5965, 0.042, 0, 0.034, 0.038), (0.601, 0.036, 0, 0.022, 0.032)], sides=14)
-    s.box(shell, (-0.004, 0.6475, 0), (0.066, 0.010, 0.014), 0.004)
-    s.loft(band, [(0.6035, -0.002, 0, 0.0520, 0.0500), (0.6095, -0.002, 0, 0.0520, 0.0500)], sides=18)
+                   (0.646, -0.004, 0, 0.028, 0.026), (0.650, -0.004, 0, 0.012, 0.011)], sides=22, matrix=seat)
+    s.loft(shell, [(0.5905, 0.044, 0, 0.034, 0.036), (0.5965, 0.042, 0, 0.034, 0.038), (0.601, 0.036, 0, 0.022, 0.032)], sides=18, matrix=seat)
+    s.box(shell, (0.016, 0.6345, 0), (0.066, 0.010, 0.014), 0.004)
+    s.loft(band, [(0.6035, -0.002, 0, 0.0520, 0.0500), (0.6095, -0.002, 0, 0.0520, 0.0500)], sides=22, matrix=seat)
 
 
-def torso(s, jacket, girth=1.0, paint=None, hem=None):
-    """Buste d'un seul tenant : hanches, taille, poitrine, épaules tombantes. Le bas de veste couvre la ceinture.
-
-    Tronçons, de bas en haut : 0 à 2 bas de veste, 3 et 4 taille, 5 bande, 6 et 7 poitrine, 8 et 9 épaules."""
-    s.part = PELVIS
-    g = girth
-    s.loft(jacket, [(0.284, 0, 0, 0.050 * g, 0.068 * g), (0.287, 0, 0, 0.059 * g, 0.078 * g, 0.0),
-                    (0.314, 0, 0, 0.057 * g, 0.075 * g, 0.3), (0.335, 0, 0, 0.053 * g, 0.070 * g, 0.6),
-                    (0.355, 0, 0, 0.052 * g, 0.069 * g, 0.9), (0.380, 0.001, 0, 0.055 * g, 0.073 * g, 1),
-                    (0.402, 0.002, 0, 0.058 * g, 0.077 * g, 1), (0.435, 0.003, 0, 0.060 * g, 0.081 * g, 1),
-                    (0.465, 0.001, 0, 0.056 * g, 0.080 * g, 1), (0.488, -0.002, 0, 0.045 * g, 0.071 * g, 1),
-                    (0.503, -0.003, 0, 0.032, 0.044, 1), (0.508, -0.003, 0, 0.026, 0.028, 1)],
-           TORSO, sides=20, square=2.5, paint=paint)
-    # Col.
-    s.part = TORSO
-    s.loft(hem or jacket, [(0.494, -0.002, 0, 0.034, 0.036), (0.503, -0.002, 0, 0.034, 0.035), (0.514, -0.004, 0, 0.0305, 0.031),
-                           (0.513, -0.004, 0, 0.025, 0.026)], sides=14)
+def brows(s, material):
+    """Sourcils, posés sur l'arcade du visage."""
+    face = dressed().surface("body")
+    s.part = HEAD
+    for side in (-1, 1):
+        way = []
+        for z, y in ((0.0055, 0.5755), (0.012, 0.5785), (0.019, 0.5785), (0.0245, 0.5755)):
+            hit = face.ray_cast(Vector((0.2, y, side * z)), Vector((-1, 0, 0)))[0]
+            way.append(hit + Vector((0.0004, 0, 0)))
+        s.tube(material, way, [0.0014, 0.0021, 0.0019, 0.0009], sides=6)
 
 
 def worker():
     """Ouvrier : casque et bandes jaune sodium, veste de toile, gants de cuir."""
     s = Shape("Body", skinned=True)
-    legs(s, HOOD, RUBBER)
-    # Bande autour du buste et deux bretelles, prises dans la veste.
-    straps = {3, 7, 13, 17}
-    torso(s, CLOTH, paint=lambda i, k: SODIUM if i == 5 or (i in (6, 7, 8, 9) and k in straps) else None)
-    arms(s, CLOTH, SCARF, CLOTH, glove=True)
-    s.part = TORSO
-    for z in (-1, 1):
-        s.box(CLOTH, (0.0565, 0.366, z * 0.033), (0.010, 0.022, 0.028), 0.003)
-    s.part = PELVIS  # sacoche de ceinture
-    s.box(SCARF, (-0.012, 0.300, 0.082), (0.040, 0.040, 0.018), 0.005)
-    head(s, hair=HOOD)
+
+    def stripes(c, k):
+        if k not in CHEST or abs(c[2]) > VEST_SIDE:
+            return None
+        belt = BAND[0] < c[1] < BAND[1]
+        strap = STRAP[0] < abs(c[2]) < STRAP[1] and c[1] > BAND[1]
+        return SODIUM if belt or strap else None
+
+    body(s, CLOTH, HOOD, RUBBER, SCARF, HOOD, stripes=stripes)
+    gauntlets(s, SCARF)
     helmet(s, SODIUM, SHADOW)
     return [(s, None)]
 
@@ -473,10 +430,7 @@ def console():
 def technician():
     """Technicien : combinaison claire, casque blanc, badge, sacoche à outils. Un visiteur officiel."""
     s = Shape("Body", skinned=True)
-    legs(s, COVERALL, RUBBER)
-    # Fermeture sur le devant, ceinture d'outils.
-    torso(s, COVERALL, paint=lambda i, k: RUBBER if i == 3 else (CLOTH if k == 0 and i > 3 else None))
-    arms(s, COVERALL, SKIN, COVERALL)
+    body(s, COVERALL, COVERALL, RUBBER, SKIN, CLOTH)
     s.part = TORSO
     s.box(CLOTH, (0.0585, 0.43, -0.034), (0.008, 0.030, 0.028), 0.003)
     s.box(SCARF, (0.0590, 0.434, 0.036), (0.006, 0.026, 0.020), 0.002)
@@ -485,7 +439,6 @@ def technician():
     s.box(STEEL, (0.0555, 0.344, 0), (0.006, 0.014, 0.018), 0.002)
     s.box(RUBBER, (0.004, 0.316, -0.080), (0.046, 0.044, 0.018), 0.005)
     s.rod(SODIUM, (0.012, 0.330, -0.082), (0.012, 0.352, -0.082), 0.006, sides=6)
-    head(s, hair=CLOTH)
     helmet(s, ENAMEL, RUBBER)
     s.part = TOOL_A  # sacoche, tenue par la poignée
     x, y = TOOL_A_AT
@@ -502,41 +455,52 @@ def technician():
     return [(s, None)]
 
 
+# Lame de la pince, fermée, depuis le pivot : dos puis tranchant, en (vers l'avant, vers le côté).
+JAW_BACK = [(-0.020, 0.002), (-0.012, 0.019), (0.004, 0.030), (0.022, 0.0405), (0.041, 0.0450), (0.060, 0.0410), (0.075, 0.0300), (0.085, 0.0150), (0.089, -0.001)]
+JAW_EDGE = [(-0.012, -0.004), (-0.002, -0.004), (0.010, 0.000), (0.022, 0.0100), (0.036, 0.0165), (0.050, 0.0160), (0.062, 0.0105), (0.072, 0.002), (0.080, -0.005)]
+# Manche, depuis le pivot : du côté opposé à sa lame.
+HANDLE = [(0.004, -0.004), (-0.022, -0.014), (-0.045, -0.0215), (-0.075, -0.0265), (-0.110, -0.0290), (-0.200, -0.0320)]
+
+
+def cutter(s):
+    """Coupe-câble : deux longs manches croisés sur un pivot, deux lames courbes. Chaque moitié est d'un seul membre."""
+    x, y, _ = 0.22, 0.32, 0.0
+    for part, side in ((TOOL_A, 1), (TOOL_C, -1)):
+        s.part = part
+        layer = x + side * 0.0045  # les lames glissent l'une contre l'autre
+        s.blade(STEEL, ENAMEL, [(v, side * w) for v, w in JAW_BACK], [(v, side * w) for v, w in JAW_EDGE], 0.0088, (layer, y, 0))
+        way = [(layer if i < 2 else x, y + v, side * w) for i, (v, w) in enumerate(HANDLE)]
+        s.tube(STEEL, way, [0.0100, 0.0088, 0.0074, 0.0068, 0.0066, 0.0066], sides=10)
+        spot = lambda t: tuple(Vector(way[4]).lerp(Vector(way[5]), t))
+        s.tube(SCARF, [spot(t) for t in (0.0, 0.03, 0.10, 0.90, 0.97, 1.04)], [0.0085, 0.0112, GRIP, GRIP, 0.0112, 0.0075], sides=10)
+        s.rod(STEEL, (x + side * 0.008, y, 0), (x + side * 0.0115, y, 0), 0.0135, sides=16)
+        s.rod(SHADOW, (x + side * 0.0115, y, 0), (x + side * 0.0155, y, 0), 0.0075, sides=6)
+
+
 def saboteur():
     """Habitant en colère : capuche sombre et foulard rouille. Pince à long manche ou masse selon sa cible."""
     s = Shape("Body", skinned=True)
-    legs(s, CLOTH, RUBBER, girth=1.02)
-    torso(s, HOOD, girth=1.06, paint=lambda i, k: SHADOW if k == 0 and i < 9 else None)
-    arms(s, HOOD, SKIN, HOOD, wide=1.05)
-    s.part = TORSO  # poche ventrale
-    s.box(HOOD, (0.0565, 0.350, 0), (0.012, 0.040, 0.076), 0.005, top=(1, 0.7))
-    head(s)
+    body(s, HOOD, CLOTH, RUBBER, SKIN, None)
     # Capuche : coque épaisse, ouverte sur le visage.
     s.part = HEAD
-    rings = [(0.508, -0.012, 0, 0.040, 0.046), (0.525, -0.012, 0, 0.050, 0.054), (0.548, -0.010, 0, 0.055, 0.056),
-             (0.575, -0.008, 0, 0.057, 0.056), (0.600, -0.008, 0, 0.056, 0.054), (0.622, -0.012, 0, 0.049, 0.046),
-             (0.640, -0.020, 0, 0.034, 0.030), (0.648, -0.030, 0, 0.014, 0.012)]
-    s.shell(HOOD, rings, 0.007, lambda i, k: 1 <= i <= 3 and k in (0, 1, 2, 16, 17), sides=18)
+    rings = [(0.490, 0.010, 0, 0.042, 0.046), (0.507, 0.010, 0, 0.051, 0.052), (0.530, 0.012, 0, 0.056, 0.054),
+             (0.557, 0.014, 0, 0.058, 0.054), (0.582, 0.014, 0, 0.057, 0.052), (0.604, 0.010, 0, 0.050, 0.045),
+             (0.622, 0.002, 0, 0.035, 0.030), (0.630, -0.008, 0, 0.014, 0.012)]
+    s.shell(HOOD, rings, 0.007, lambda i, k: 1 <= i <= 3 and k in (0, 1, 2, 3, 20, 21, 22, 23), sides=24)
     # Foulard remonté sur le nez, noué dans la nuque.
-    s.loft(SCARF, [(0.506, 0.010, 0, 0.030, 0.026), (0.514, 0.010, 0, 0.037, 0.033), (0.535, 0.007, 0, 0.0425, 0.037),
-                   (0.556, 0.005, 0, 0.0455, 0.0395), (0.5615, 0.005, 0, 0.0445, 0.039)], sides=16)
+    s.loft(SCARF, [(0.498, 0.022, 0, 0.034, 0.034), (0.510, 0.0245, 0, 0.0445, 0.0375), (0.528, 0.0275, 0, 0.0440, 0.0370),
+                   (0.544, 0.0290, 0, 0.0475, 0.0385), (0.5505, 0.0290, 0, 0.0465, 0.0380)], sides=20)
     s.part = TORSO
-    s.loft(SCARF, [(0.487, 0.002, 0, 0.042, 0.052), (0.493, 0.002, 0, 0.049, 0.058), (0.504, 0.002, 0, 0.049, 0.054),
-                   (0.514, 0.001, 0, 0.041, 0.044)], sides=16)
-    for z, tilt in ((0.012, 8), (0.030, 16)):
-        s.box(SCARF, (-0.060, 0.455, z), (0.008, 0.072, 0.017), 0.003, tilt=-6, roll=tilt)
-    s.part = TOOL_A  # coupe-boulon : la tête et un manche ; l'autre manche se referme (TOOL_C)
-    x, y = TOOL_A_AT
-    handle = lambda z: (s.rod(SCARF, (x, y - 0.035, z * 0.052), (x, y + 0.035, z * 0.038), GRIP, sides=8),
-                        s.rod(STEEL, (x, y + 0.03, z * 0.039), (x, y + 0.150, z * 0.010), 0.0065, sides=6))
-    handle(-1)
-    s.box(STEEL, (x, y + 0.158, 0), (0.020, 0.044, 0.034), 0.004)
-    s.rod(COPPER, (x - 0.013, y + 0.160, 0), (x + 0.013, y + 0.160, 0), 0.007, sides=8)
-    for up in (-1, 1):  # mâchoires, de part et d'autre du câble
-        s.box(STEEL, (x + up * 0.016, y + 0.196, 0), (0.012, 0.046, 0.018), 0.003, tilt=-up * 12)
-        s.box(STEEL, (x + up * 0.015, y + 0.226, 0), (0.012, 0.030, 0.016), 0.003, tilt=up * 24)
-    s.part = TOOL_C
-    handle(1)
+    s.loft(SCARF, [(0.480, 0.006, 0, 0.042, 0.050), (0.485, 0.006, 0, 0.050, 0.057), (0.494, 0.007, 0, 0.051, 0.054),
+                   (0.503, 0.009, 0, 0.046, 0.046), (0.507, 0.010, 0, 0.040, 0.040)], sides=20)
+    # Pointe du foulard, à plat dans le dos.
+    back = dressed().surface("suit")
+    fall = []
+    for y, wide in ((0.432, 0.002), (0.440, 0.010), (0.455, 0.024), (0.470, 0.037), (0.486, 0.046)):
+        hit = back.ray_cast(Vector((-0.2, y, 0.004)), Vector((1, 0, 0)))[0]
+        fall.append((y, hit.x + 0.001, 0, 0.0045, wide))
+    s.loft(SCARF, fall, sides=12)
+    cutter(s)
     s.part = TOOL_B  # masse, tenue par le manche
     x, y = TOOL_B_AT
     s.rod(COPPER, (x, y - 0.115, 0), (x, y + 0.2, 0), GRIP, sides=8)
@@ -623,6 +587,8 @@ def export(build):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     triangles = 0
     for shape, pivot in build():
+        if build.__name__ in FIGURES:
+            shade(shape)
         obj = shape.to_object(build.__name__ in FACETED, SKIN_ANGLE if build.__name__ in FIGURES else SMOOTH_ANGLE)
         if pivot:
             obj.location = (pivot[0], -pivot[2], pivot[1])

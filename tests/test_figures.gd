@@ -3,7 +3,7 @@ extends TestCase
 
 const TICK: float = 0.1
 const AREA: AABB = AABB(Vector3.ZERO, Vector3(40.0, 3.0, 40.0))
-const MAX_TRIANGLES: int = 6000
+const MAX_TRIANGLES: int = 12500
 ## Plus grand déplacement d'une articulation entre deux images de l'atlas, en mètres. Le coup de masse fait exception.
 const MAX_JUMP: float = 0.1
 ## Au-delà, un poignet ou un avant-bras se casse.
@@ -14,6 +14,8 @@ const HANDLE_RADIUS: float = 0.009
 ## Longueur du tournevis depuis la prise, puis rayon extérieur des bobines du noyau (assets/modeles/source/construire.py).
 const SCREWDRIVER: float = 0.105
 const COIL_RADIUS: float = 0.336
+## Rayon d'un câble électrique, en mètres.
+const CABLE_RADIUS: float = 0.032
 const MODELS: Array[StringName] = [&"worker", &"robot", &"technician", &"saboteur", &"console"]
 
 var _factory: FactorySystem
@@ -22,6 +24,7 @@ var _sabotage: SabotageSystem
 var _infiltration: InfiltrationSystem
 var _smelter: Building
 var _tick: int = 0
+var _rest_joints: Array[Vector3] = FigureRig.get_rest_joints()
 
 
 func _init() -> void:
@@ -170,14 +173,49 @@ func test_closed_hand_wraps_the_handle() -> void:
 	check(not around.has(false), "un côté du manche n'est pas tenu : %s" % [around])
 
 
+# Même calcul que personnage.gdshader : modèle aux bras écartés, peau qui tourne autour de l'articulation commune.
 func _get_vertex(arrays: Array, index: int, parts: Array[Transform3D]) -> Vector3:
 	var rest: Vector3 = arrays[Mesh.ARRAY_VERTEX][index]
 	var part: int = floori(arrays[Mesh.ARRAY_TEX_UV][index].y)
 	var second: Vector2 = arrays[Mesh.ARRAY_TEX_UV2][index]
-	var point: Vector3 = parts[part] * (rest - FigureRig.JOINTS[part])
-	if second.y > 0.01:
-		point = point.lerp(parts[floori(second.x)] * (rest - FigureRig.JOINTS[floori(second.x)]), second.y)
-	return point
+	var here: Transform3D = _from_rest(part, parts)
+	if second.y <= 0.01:
+		return here * rest
+	var other: int = floori(second.x)
+	var there: Transform3D = _from_rest(other, parts)
+	var hinge: Vector3 = _rest_joints[maxi(part, other)]
+	var size: float = here.basis.get_scale().x
+	var turn: Quaternion = here.basis.get_rotation_quaternion().slerp(there.basis.get_rotation_quaternion(), second.y)
+	return (here * hinge).lerp(there * hinge, second.y) + turn * (rest - hinge) * size
+
+
+# Du modèle au corps posé, pour un membre.
+func _from_rest(part: int, parts: Array[Transform3D]) -> Transform3D:
+	return parts[part] * Transform3D(FigureRig.get_rest_turn(part).inverse(), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -_rest_joints[part])
+
+
+# Les deux lames pincent le câble : elles le touchent, y mordent un peu, et le poing du haut passe à côté du foulard.
+func test_cutter_bites_the_cable() -> void:
+	var arrays: Array = ModelLibrary.get_mesh(&"saboteur").surface_get_arrays(0)
+	var cable: float = CABLE_RADIUS / VisitorsView.SIZE
+	for clip: FigureClips.Clip in FigureClips.CUT_HEIGHTS:
+		var center: Vector2 = Vector2(FigureClips.CUT_REACH, FigureClips.CUT_HEIGHTS[clip])
+		var deepest: Array[float] = [1.0, 1.0]
+		for phase: float in [0.05, 0.35]:
+			var parts: Array[Transform3D] = _solve(clip, phase)
+			for half: int in 2:
+				var nearest: float = 1.0
+				for i: int in arrays[Mesh.ARRAY_VERTEX].size():
+					if floori(arrays[Mesh.ARRAY_TEX_UV][i].y) == (FigureRig.Part.TOOL_A if half == 0 else FigureRig.Part.TOOL_C):
+						var point: Vector3 = _get_vertex(arrays, i, parts)
+						nearest = minf(nearest, Vector2(point.x, point.y).distance_to(center))
+				var depth: float = cable - nearest
+				var name: String = "%s, phase %.2f, lame %d : %.4f m" % [FigureClips.Clip.keys()[clip], phase, half, depth]
+				check(depth > -0.004, "la lame ne touche pas le câble, " + name)
+				check(depth < 0.014, "la lame traverse le câble, " + name)
+			var fist: Vector3 = parts[FigureRig.Part.HAND_L] * Vector3(0.0, -FigureRig.GRIP.x, FigureRig.GRIP.y)
+			var mouth: Vector3 = parts[FigureRig.Part.HEAD] * (Vector3(0.07, 0.525, 0.0) - FigureRig.JOINTS[FigureRig.Part.HEAD])
+			check(fist.distance_to(mouth) > 0.05, "%s : poing à %.3f m du foulard" % [FigureClips.Clip.keys()[clip], fist.distance_to(mouth)])
 
 
 func test_robot_holds_the_lever() -> void:
@@ -227,7 +265,7 @@ func test_bodies_stay_above_ground_and_out_of_the_console() -> void:
 
 
 func test_crowd_reuses_places_and_keeps_the_phase() -> void:
-	var crowd: FigureCrowd = FigureCrowd.new(&"worker", FigureRig.JOINTS, AREA)
+	var crowd: FigureCrowd = FigureCrowd.new(&"worker", FigureRig.get_rest_joints(), AREA)
 	var slot: int = crowd.add(FigureClips.Clip.WORK, 0.25, 0.5, 0.0)
 	crowd.commit(1.0)
 	check(absf(crowd.get_phase(slot) - 0.75) < 0.001, "phase après une seconde")

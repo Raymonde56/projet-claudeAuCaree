@@ -25,11 +25,14 @@ const ROBOT_JOINTS: Array[Vector3] = [
 	Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO,
 	Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO,
 ]
+## Dans les modèles, les bras sont écartés du corps, en radians : la manche ne se froisse ni bras ballants ni bras levés.
+## Même valeur que SPREAD dans assets/modeles/source/humain.py.
+const REST_SPREAD: float = deg_to_rad(40.0)
 const UPPER_ARM: float = 0.105
 ## Du coude au poignet.
 const FOREARM: float = 0.095
 ## Du poignet à l'axe de ce qui est tenu : vers les doigts, puis vers la paume.
-const GRIP: Vector2 = Vector2(0.0215, 0.0165)
+const GRIP: Vector2 = Vector2(0.0215, 0.0178)
 ## Dans un poing, un manche peut se tenir un peu en biais, en radians : le poignet se casse moins.
 const GRIP_TILT: float = 0.35
 ## Poing fermé : pli de la base des doigts, puis de leur milieu.
@@ -49,6 +52,25 @@ const ANKLE_HEIGHT: float = 0.03
 const CLAW_LENGTH: float = 0.075
 ## Un membre n'est jamais tout à fait tendu : son coude ou son genou ne claque pas.
 const MAX_STRETCH: float = 0.985
+
+
+## Orientation d'un membre dans le modèle, par rapport à un bras vertical.
+static func get_rest_turn(part: int) -> Basis:
+	if part in [Part.ARM_L, Part.FOREARM_L] or (part >= Part.HAND_L and part <= Part.THUMB_TIP_L):
+		return Basis(Vector3.RIGHT, REST_SPREAD)
+	if part in [Part.ARM_R, Part.FOREARM_R] or part >= Part.HAND_R:
+		return Basis(Vector3.RIGHT, -REST_SPREAD)
+	return Basis.IDENTITY
+
+
+## Articulations telles qu'elles sont dans les modèles.
+static func get_rest_joints() -> Array[Vector3]:
+	var joints: Array[Vector3] = []
+	for part: int in PART_COUNT:
+		var turn_at_rest: Basis = get_rest_turn(part)
+		var shoulder: Vector3 = JOINTS[Part.ARM_L if turn_at_rest.y.z > 0.0 else Part.ARM_R]
+		joints.append(shoulder + turn_at_rest * (JOINTS[part] - shoulder))
+	return joints
 
 
 ## Orientation à partir d'une inclinaison vers l'avant, d'une torsion vers la gauche et d'un penché vers la droite, en radians.

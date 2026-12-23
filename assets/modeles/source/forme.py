@@ -26,6 +26,10 @@ class Shape:
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new("matiere")
         self.skin = self.bm.loops.layers.uv.new("second_membre") if skinned else None
+        # Surfaces venues de humain.py : normales du modèle détaillé, faces déjà bien tournées, parts par sommet.
+        self.normal = self.bm.verts.layers.float_vector.new("normale")
+        self.kept = self.bm.faces.layers.int.new("tournee")
+        self.weights = {}
 
     def _finish(self, faces, material, matrix):
         verts = {v for f in faces for v in f.verts}
@@ -118,6 +122,44 @@ class Shape:
         for p in points[1:-1]:
             self.ball(material, p, radius * 1.15)
 
+    def tube(self, material, points, radii, sides=10):
+        """Tube courbe d'un seul tenant : un anneau par point, bouts fermés."""
+        before = set(self.bm.faces)
+        points = [Vector(p) for p in points]
+        loops = []
+        up = None
+        for i, p in enumerate(points):
+            way = (points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]).normalized()
+            side = way.orthogonal().normalized() if up is None else (up - way * up.dot(way)).normalized()
+            up, other = side, way.cross(side)
+            loops.append([self.bm.verts.new(p + radii[i] * (side * math.cos(a) + other * math.sin(a)))
+                          for a in (2 * math.pi * k / sides for k in range(sides))])
+        self.bm.faces.new(loops[0]), self.bm.faces.new(loops[-1])
+        for a, b in zip(loops, loops[1:]):
+            for k in range(sides):
+                self.bm.faces.new((a[k - 1], a[k], b[k], b[k - 1]))
+        self._finish([f for f in self.bm.faces if f not in before], material, Matrix.Identity(4))
+
+    def blade(self, material, bevel, back, edge, thick, center):
+        """Lame plate dans le plan YZ : dos épais, tranchant fin et affûté (`bevel`). `back` et `edge` : autant de points (y, z) chacun."""
+        before = set(self.bm.faces)
+        x, y, z = center
+        loops = []
+        for (by, bz), (ey, ez) in zip(back, edge):
+            my, mz = by * 0.35 + ey * 0.65, bz * 0.35 + ez * 0.65
+            t = thick / 2
+            loops.append([self.bm.verts.new((x + d, y + v, z + w)) for d, v, w in (
+                (-t, by, bz), (t, by, bz), (t, my, mz), (t * 0.12, ey, ez), (-t * 0.12, ey, ez), (-t, my, mz))])
+        self.bm.faces.new(loops[0]), self.bm.faces.new(loops[-1])
+        ground = []
+        for a, b in zip(loops, loops[1:]):
+            for k in range(6):
+                face = self.bm.faces.new((a[k - 1], a[k], b[k], b[k - 1]))
+                if k in (3, 4, 5):
+                    ground.append(face)
+        self._finish([f for f in self.bm.faces if f not in before and f not in ground], material, Matrix.Identity(4))
+        self._finish(ground, bevel, Matrix.Identity(4))
+
     def ball(self, material, center, radius, squash=(1, 1, 1), detail=1, rough=0.0, seed=0):
         """Boule facettée ; `rough` la cabosse (roches, minerai)."""
         before = set(self.bm.faces)
@@ -156,10 +198,15 @@ class Shape:
                     made.append((outer[n][k], outer[i][k], lining[i][k], lining[n][k]))
         self._finish([self.bm.faces.new(corners) for corners in made], material, Matrix.Identity(4))
 
+    def skips(self, face):
+        """Vrai pour un outil : il change de place, l'ombre du corps ne doit pas y rester."""
+        return 13 <= round(0.5 - face.loops[0][self.uv].uv.y) <= 15
+
     # Blender se trompe sur les volumes très plats (bord de casque) : le volume signé, lui, ne ment pas.
-    def _turn_outwards(self):
+    def turn_outwards(self):
+        bmesh.ops.recalc_face_normals(self.bm, faces=[f for f in self.bm.faces if not f[self.kept]])
         self.bm.faces.ensure_lookup_table()
-        left = set(self.bm.faces)
+        left = {f for f in self.bm.faces if not f[self.kept]}
         while left:
             island, queue = [], [left.pop()]
             while queue:
@@ -168,16 +215,19 @@ class Shape:
                 for other in {f for e in face.edges for f in e.link_faces} & left:
                     left.discard(other)
                     queue.append(other)
-            volume = sum(f.verts[0].co.dot(f.verts[1].co.cross(f.verts[2].co)) for f in island)
+            volume = sum(f.verts[0].co.dot(a.co.cross(b.co)) for f in island for a, b in zip(f.verts[1:], f.verts[2:]))
             if volume < 0:
                 bmesh.ops.reverse_faces(self.bm, faces=island)
 
     def to_object(self, faceted=False, smooth_angle=SMOOTH_ANGLE):
         self.bm.transform(TO_BLENDER)
-        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
-        bmesh.ops.triangulate(self.bm, faces=self.bm.faces)
         if self.skin:
-            self._turn_outwards()
+            self.turn_outwards()
+        else:
+            bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        bmesh.ops.triangulate(self.bm, faces=self.bm.faces)
+        self.bm.verts.index_update()
+        detailed = {v.index: TO_BLENDER.to_3x3() @ v[self.normal] for v in self.bm.verts if v[self.normal].length > 0.5}
         mesh = bpy.data.meshes.new(self.name)
         self.bm.to_mesh(mesh)
         self.bm.free()
@@ -185,6 +235,8 @@ class Shape:
             polygon.use_smooth = not faceted
         if not faceted:
             mesh.set_sharp_from_angle(angle=smooth_angle)
+        if detailed:
+            mesh.normals_split_custom_set([detailed.get(loop.vertex_index, loop.normal)[:] for loop in mesh.loops])
         obj = bpy.data.objects.new(self.name, mesh)
         bpy.context.scene.collection.objects.link(obj)
         return obj
