@@ -10,8 +10,14 @@ const OPEN_ACTION: StringName = &"build_menu"
 const FAMILIES: Dictionary[String, Array] = {
 	"production": [&"extractor", &"smelter", &"conveyor", &"drill", &"assembler", &"workshop"],
 	"réseau": [&"cable", &"relay", &"generator", &"floodlight", &"pylon"],
-	"logique": [&"gate", &"counter", &"timer"],
+	"logique": [&"merger_2", &"gate", &"counter", &"timer"],
 }
+## Case « Aiguillage » : elle prend la première pièce, et sa touche passe à la suivante. Provisoire (Issue #62).
+const SWITCHES: Array[StringName] = [
+	&"merger_2", &"merger_3", &"splitter_2", &"splitter_3",
+	&"sort_merger_2", &"sort_merger_3", &"sort_splitter_2", &"sort_splitter_3",
+]
+const SWITCHES_TEXT: String = "Fusionneurs, répartiteurs, trieurs. %s : pièce suivante."
 const SIDE: float = 580.0
 const INNER_RADIUS: float = 96.0
 const OUTER_RADIUS: float = 222.0
@@ -191,8 +197,12 @@ func _animate(delta: float) -> void:
 	_detail_panel.visible = _hovered != RadialLayout.NONE
 	if _detail_panel.visible:
 		var is_locked: bool = _locked.has(_tools[_hovered])
-		_detail.text = "Un prochain objectif le débloquera." if is_locked else UiTexts.DESCRIPTIONS[_tools[_hovered]]
+		_detail.text = "Un prochain objectif le débloquera." if is_locked else _describe(_hovered)
 	_face.queue_redraw()
+
+
+func _describe(index: int) -> String:
+	return SWITCHES_TEXT % _keys[index] if _tools[index] == SWITCHES[0] else UiTexts.DESCRIPTIONS[_tools[index]]
 
 
 func _build_wheel(starts: PackedFloat32Array) -> void:

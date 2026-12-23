@@ -104,7 +104,8 @@ func test_merge_is_fair() -> void:
 	# Deux lignes pleines se rejoignent en (3, 1).
 	for y: int in [0, 2]:
 		factory.place(&"conveyor", Vector2i(3, y), SOUTH if y == 0 else NORTH)
-	_line(factory, Vector2i(3, 1), 4, EAST)
+	factory.place(&"merger_2", Vector2i(3, 1), EAST)
+	_line(factory, Vector2i(4, 1), 3, EAST)
 	_add_delivery(factory, Vector2i(7, 1))
 	var north: Building = factory.get_building_at(Vector2i(3, 0))
 	var south: Building = factory.get_building_at(Vector2i(3, 2))

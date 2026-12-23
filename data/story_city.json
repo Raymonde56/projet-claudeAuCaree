@@ -1,5 +1,5 @@
 {
-	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "drill", "assembler", "workshop"],
+	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler", "workshop"],
 	"objectives": [
 		{"id": "city_window", "goal": "houses", "item": "", "amount": 15, "unlocks": ["pylon"]},
 		{"id": "first_shift", "goal": "shifts", "item": "", "amount": 1, "unlocks": []},

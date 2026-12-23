@@ -1,5 +1,5 @@
 {
-	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "drill", "assembler"],
+	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler"],
 	"objectives": [
 		{"id": "ninth_house", "goal": "houses", "item": "", "amount": 9, "unlocks": []},
 		{"id": "first_agreement", "goal": "agreement", "item": "", "amount": 1, "unlocks": ["workshop"]},

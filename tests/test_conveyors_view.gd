@@ -95,13 +95,11 @@ func test_blocked_belts_stop_and_restart() -> void:
 
 func test_items_enter_a_junction_from_their_side() -> void:
 	var factory: FactorySystem = _make()
+	# Un tapis reçoit une ligne par l'arrière et un extracteur par le côté.
+	factory.zone.deposits[Vector2i(4, 4)] = true
 	factory.place(&"extractor", Vector2i(0, 5), EAST)
-	_line(factory, Vector2i(1, 5), 3, EAST)
-	factory.place(&"extractor", Vector2i(0, 7), EAST)
-	_line(factory, Vector2i(1, 7), 3, EAST)
-	# La ligne du bas remonte et rejoint celle du haut à angle droit.
-	_line(factory, Vector2i(4, 7), 2, NORTH)
-	_line(factory, Vector2i(4, 5), 8, EAST)
+	_line(factory, Vector2i(1, 5), 10, EAST)
+	factory.place(&"extractor", Vector2i(4, 4), SOUTH)
 	var view: ConveyorsView = ConveyorsView.new()
 	view.setup(factory)
 	var seen: Dictionary[int, bool] = {}
@@ -112,7 +110,7 @@ func test_items_enter_a_junction_from_their_side() -> void:
 		if junction != null and not junction.belts[0].paths.is_empty():
 			seen[junction.belts[0].paths[-1].x] = true
 	check(seen.has(0), "aucun item arrivé tout droit")
-	check(seen.has(ConveyorPath.get_turn(NORTH, EAST)), "aucun item arrivé par le côté")
+	check(seen.has(ConveyorPath.get_turn(SOUTH, EAST)), "aucun item arrivé par le côté")
 	view.free()
 
 
