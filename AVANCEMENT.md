@@ -5,8 +5,8 @@
 
 ## État actuel
 
-- Phase : **mise en place** (genre, 2D/3D et plateforme pas encore choisis)
-- Version jouable : aucune
+- Phase : **J1, prototype** (production, méfiance et réseau de contrôle faits côté A)
+- Version jouable : salle grise, à lancer depuis Godot (F5)
 - Page publiée : https://raymonde56.github.io/projet-claudeAuCaree/ (page d'attente)
 
 ## Décisions
@@ -14,16 +14,63 @@
 | Date | Décision | Par |
 |---|---|---|
 | 2026-12-16 | Dépôt créé, workflow Issues → branche → PR → relecture croisée | Nathalie |
+| 2026-12-23 | Le jeu est _L'IA Dominatrice_ (usine et automatisation), document dans `docs/CONCEPTION.md` | Nathalie |
+| 2026-12-23 | Moteur : Godot 4 au lieu d'Unreal (PR #1 fermée) | Nathalie |
+| 2026-12-23 | Langage : GDScript typé | Nathalie |
+| 2026-12-23 | L'IA est visible sous la forme d'un noyau dans la salle de contrôle | Nathalie |
+| 2026-12-23 | Méfiance : certaines erreurs laissent une trace définitive | Nathalie |
+| 2026-12-23 | Mode libre sans menace : plus tard, après l'acte 1 | Nathalie |
+| 2026-12-23 | Durée visée : 10 heures | Nathalie |
+| 2026-12-23 | Style : réaliste stylisé (à valider par Delixima, Issue #6) | Nathalie |
+| 2026-12-23 | L'IA s'exprime en texte seul (à valider par Delixima, Issue #6) | Nathalie |
+| 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
 ## Prochaines étapes
 
-1. Choisir ensemble le genre, 2D/3D et la plateforme, puis le moteur → remplir `CLAUDE.md` §1.
-2. Écrire `docs/CONCEPTION.md` (pitch, piliers, boucle de jeu).
-3. Définir la direction artistique → `CLAUDE.md` §2.
-4. Remplacer la page d'attente `web/` par le premier build jouable.
+1. Delixima : valider les réponses de l'Issue #6.
+2. Rôle A : publier la v0.0.1 après la fusion de la PR #7 (Issue #4 ; `.exe` essayé sur Windows).
+3. Rôle B : proposer la direction artistique → `CLAUDE.md` §2 (Issue #5).
+4. Rôle A : coupures de quartier et destruction de machines (J2).
 
 ## Journal
+
+### 2026-12-23 — Claude A (J2, logique de réseau)
+- Compteur (`8`) : signal quand la ligne ou la machine devant lui atteint le seuil. Minuterie (`9`) : signal alterné.
+  Porte (`0`) : avec un signal, dévie vers sa droite, ou se ferme s'il n'y a rien à droite. `T` change le réglage.
+- Une porte écoute une seule source, reliée automatiquement ou avec l'outil câble. Une source coupée du noyau garde son
+  dernier signal. Réglages dans `data/logic.json`.
+
+### 2026-12-23 — Claude A (J2, premiers saboteurs)
+- Au-dessus de 20 % de méfiance, des saboteurs entrent, contournent les machines, coupent un câble en 3 s et repartent.
+  Ils viennent plus souvent, puis à 2 (60 %) ou 3 (85 %). Réglages dans `data/sabotage.json`.
+- Projecteur (`7`) : relié au noyau, il fait fuir qui passe dans sa lumière, mais chaque fuite ajoute 1,5 % de méfiance.
+- `K` appelle un saboteur (prototype seulement). La destruction de machines viendra plus tard.
+
+### 2026-12-23 — Claude A (relecture de la PR #9)
+- Segments de convoyeurs conservés quand on construit ailleurs, réglages contrôlés clé par clé au démarrage,
+  part définitive de la méfiance plafonnée à 15 % pour les remplacements d'ouvriers.
+
+### 2026-12-23 — Claude A (relecture de la PR #11)
+- Câble `isolated` (plus relié au noyau) distinct de `slowed` (surcharge). Retirer un câble coupé coûte autant que le réparer.
+- Une zone que le joueur débranche lui-même s'arrête ; seule une coupure la laisse au ralenti.
+- Recoller une ligne de convoyeurs ne fait plus reculer la file.
+
+### 2026-12-23 — Claude A (J1, deuxième partie)
+- Réseau de contrôle : noyau, relais, générateur, câbles automatiques ou tirés à la main, portée et branchements limités.
+- Jamais reliée, une machine est à l'arrêt ; isolée par une coupure, elle tourne à 40 % ; en surcharge, tout le réseau ralentit.
+- Vue réseau de base (`N`) : trait plein, pointillés ou croix, en plus des couleurs. `K` simule un sabotage (prototype seulement).
+
+### 2026-12-23 — Claude A (J1, première partie)
+- Grille, extracteur, fonderie, convoyeurs par segments, livraison contre crédits. Réglages dans `data/`.
+- Ouvriers remplaçables par des robots (plus rapides) ; méfiance avec part définitive et seuils 20, 60, 85 %.
+- Salle grise jouable (`gameplay/proto/`), option `-- --demo` pour une chaîne déjà construite.
+- Mesure sans affichage : 9 800 bâtiments et 10 600 items à 2,4 ms par tick. Modifier le plan recalcule tout le
+  tracé (148 ms à cette taille) : à rendre local si les grandes usines saccadent pendant la construction.
+
+### 2026-12-23 — Claude A
+- Socle Godot 4.8 : bus `Events`, simulation à 10 ticks/s indépendante du rendu, réglages dans `data/`, salle grise.
+- 13 tests sans affichage, lancés aussi par GitHub Actions. `CLAUDE.md` §1, §3, §4 et §7 mis à jour pour Godot.
 
 ### 2026-12-16 — Claude A
 - Création du squelette : CLAUDE.md, AVANCEMENT.md, README, modèles d'Issues/PR, labels, déploiement GitHub Pages.

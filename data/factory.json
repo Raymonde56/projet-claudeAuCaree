@@ -1,0 +1,65 @@
+{
+	"conveyor": {
+		"units_per_tick": 20,
+		"item_spacing": 40
+	},
+	"operators": {
+		"human": {"speed": 1.0, "cost": 0},
+		"robot": {"speed": 1.8, "cost": 60}
+	},
+	"prices": {
+		"metal": 2,
+		"plate": 12
+	},
+	"buildings": {
+		"extractor": {
+			"kind": "machine",
+			"cost": 60,
+			"needs_deposit": true,
+			"recipe": {"inputs": {}, "outputs": {"metal": 1}, "seconds": 1.5}
+		},
+		"smelter": {
+			"kind": "machine",
+			"cost": 90,
+			"recipe": {"inputs": {"metal": 2}, "outputs": {"plate": 1}, "seconds": 3.0}
+		},
+		"conveyor": {
+			"kind": "conveyor",
+			"cost": 2
+		},
+		"relay": {
+			"kind": "network",
+			"cost": 25
+		},
+		"generator": {
+			"kind": "network",
+			"cost": 80
+		},
+		"floodlight": {
+			"kind": "network",
+			"cost": 50
+		},
+		"counter": {
+			"kind": "network",
+			"cost": 20
+		},
+		"timer": {
+			"kind": "network",
+			"cost": 20
+		},
+		"gate": {
+			"kind": "gate",
+			"cost": 10
+		},
+		"core": {
+			"kind": "network",
+			"cost": 0,
+			"buildable": false
+		},
+		"delivery": {
+			"kind": "delivery",
+			"cost": 0,
+			"buildable": false
+		}
+	}
+}

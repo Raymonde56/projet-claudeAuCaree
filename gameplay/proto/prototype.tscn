@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/proto/prototype.gd" id="1"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_camera.gd" id="2"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_view.gd" id="3"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_hud.gd" id="4"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_network_view.gd" id="6"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_humans_view.gd" id="7"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_logic_view.gd" id="9"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.45, 0.46, 0.46, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.78, 0.8, 0.82, 1)
+ambient_light_energy = 0.35
+
+
+[node name="Prototype" type="Node3D"]
+script = ExtResource("1")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-52, 35, 0)
+light_energy = 0.65
+shadow_enabled = true
+
+[node name="View" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="NetworkView" type="Node3D" parent="."]
+script = ExtResource("6")
+
+[node name="HumansView" type="Node3D" parent="."]
+script = ExtResource("7")
+
+[node name="LogicView" type="Node3D" parent="."]
+script = ExtResource("9")
+
+[node name="CameraPivot" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="Camera" type="Camera3D" parent="CameraPivot"]
+fov = 45.0
+
+[node name="Hud" type="CanvasLayer" parent="."]
+script = ExtResource("4")

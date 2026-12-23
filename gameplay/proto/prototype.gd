@@ -1,0 +1,413 @@
+extends Node3D
+## Salle grise jouable du jalon J1 : relie la souris et le clavier à la simulation.
+## Lancer avec « -- --demo » pour démarrer avec une chaîne déjà construite.
+
+## Outil de câblage : clic sur deux bâtiments pour les relier, sur un câble coupé pour le réparer.
+const CABLE: StringName = &"cable"
+const CABLE_HEIGHT: float = 0.75
+const NETWORK_VIEW_LIGHT: float = 0.35
+const BUILD_ACTIONS: Dictionary[StringName, StringName] = {
+	&"extractor": &"build_extractor",
+	&"smelter": &"build_smelter",
+	&"conveyor": &"build_conveyor",
+	&"relay": &"build_relay",
+	&"generator": &"build_generator",
+	CABLE: &"build_cable",
+	&"floodlight": &"build_floodlight",
+	&"counter": &"build_counter",
+	&"timer": &"build_timer",
+	&"gate": &"build_gate",
+}
+const THRESHOLD_MESSAGES: Dictionary[int, String] = {
+	20: "Les habitants commencent à parler de l'usine.",
+	60: "Des techniciens veulent inspecter l'usine.",
+	85: "Les habitants s'organisent contre l'usine.",
+}
+const STATE_NAMES: Dictionary[StringName, String] = {
+	&"idle": "en attente",
+	&"running": "en marche",
+	&"slowed": "ralentie",
+	&"unlinked": "à l'arrêt",
+}
+const GATE_STATE_NAMES: Dictionary[StringName, String] = {
+	&"open": "ouverte",
+	&"closed": "fermée",
+	&"diverted": "dévie à droite",
+}
+const NO_CELL: Vector2i = Vector2i(-1, -1)
+
+@onready var _simulation: Simulation = SimulationRunner.simulation
+@onready var _factory: FactorySystem = SimulationRunner.factory
+@onready var _mistrust: MistrustSystem = SimulationRunner.mistrust
+@onready var _network: NetworkSystem = SimulationRunner.network
+@onready var _sabotage: SabotageSystem = SimulationRunner.sabotage
+@onready var _logic: LogicSystem = SimulationRunner.logic
+var _tool: StringName = &""
+var _rotation: int = 0
+var _last_drag_cell: Vector2i = NO_CELL
+var _speed_before_pause: float = 1.0
+var _cable_start: Building = null
+
+@onready var _view: Node3D = $View
+@onready var _network_view: Node3D = $NetworkView
+@onready var _humans_view: Node3D = $HumansView
+@onready var _logic_view: Node3D = $LogicView
+@onready var _camera: Node3D = $CameraPivot
+@onready var _hud: CanvasLayer = $Hud
+
+
+func _ready() -> void:
+	if not SimulationRunner.is_ready():
+		_hud.show_errors(SimulationRunner.errors)
+		set_process(false)
+		set_process_unhandled_input(false)
+		return
+	_view.setup(_factory)
+	_network_view.setup(_network)
+	_humans_view.setup(_sabotage, _factory, _network)
+	_logic_view.setup(_logic, _factory)
+	_hud.setup(_factory.catalog, BUILD_ACTIONS)
+	_hud.tool_chosen.connect(_choose_tool)
+	_camera.setup(Vector3(_factory.zone.size.x - 1, 0, _factory.zone.size.y - 1) / 2.0)
+	Events.mistrust_threshold_crossed.connect(_on_threshold_crossed)
+	Events.human_action_started.connect(_on_human_action_started)
+	Events.network_link_changed.connect(_on_link_changed)
+	_sabotage.saboteur_spotted.connect(_hud.show_message.bind("Un saboteur a fui la lumière. Il racontera ce qu'il a vu."))
+	if "--demo" in OS.get_cmdline_user_args():
+		_build_demo()
+
+
+func _process(delta: float) -> void:
+	_view.refresh(_simulation.get_interpolation())
+	_network_view.refresh(delta, _simulation.speed)
+	_humans_view.refresh(_simulation.get_interpolation())
+	_logic_view.refresh()
+	_hud.show_energy(_network)
+	_hud.show_status(_factory, _mistrust, _simulation.speed)
+	_update_cursor()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var cell: Vector2i = _get_mouse_cell()
+	if event is InputEventMouseMotion:
+		_drag(cell)
+	elif event.is_action_pressed("build_place"):
+		_last_drag_cell = cell
+		_build(cell)
+	elif event.is_action_pressed("build_remove"):
+		_last_drag_cell = cell
+		_demolish(cell)
+	elif event.is_action_pressed("build_rotate"):
+		_rotate(cell)
+	elif event.is_action_pressed("toggle_operator"):
+		_toggle_operator(cell)
+	elif event.is_action_pressed("adjust_building"):
+		_adjust(cell)
+	elif event.is_action_pressed("toggle_network_view"):
+		_toggle_network_view()
+	elif event.is_action_pressed("debug_saboteur"):
+		_call_saboteur()
+	elif event.is_action_pressed("cancel_tool"):
+		_choose_tool(&"")
+	elif event.is_action_pressed("toggle_pause"):
+		_toggle_pause()
+	elif event.is_action_pressed("cycle_speed"):
+		_cycle_speed()
+	else:
+		for type_id: StringName in BUILD_ACTIONS:
+			if event.is_action_pressed(BUILD_ACTIONS[type_id]):
+				_choose_tool(type_id)
+
+
+func _choose_tool(type_id: StringName) -> void:
+	_tool = &"" if type_id == _tool else type_id
+	_cable_start = null
+	_hud.show_tool(_tool)
+
+
+func _get_mouse_cell() -> Vector2i:
+	var point: Vector3 = _camera.get_ground_point()
+	return Vector2i(roundi(point.x), roundi(point.z)) if point.is_finite() else NO_CELL
+
+
+func _update_cursor() -> void:
+	var cell: Vector2i = _get_mouse_cell()
+	var building: Building = _factory.get_building_at(cell)
+	_network_view.hide_guide()
+	if _tool == CABLE:
+		_view.hide_preview()
+		_hud.show_hint(_guide_cable(building))
+		return
+	if _tool == &"gate" and _can_replace(cell):
+		_view.show_preview(_tool, cell, building.rotation_steps, true)
+		_hud.show_hint("Clic : remplacer ce convoyeur par une porte")
+		return
+	if building != null:
+		_view.hide_preview()
+		_hud.show_hint(_describe(building))
+		return
+	if _tool == &"" or not _factory.zone.contains(cell):
+		_view.hide_preview()
+		_hud.show_hint("")
+		return
+	var state: StringName = _factory.check_placement(_tool, cell)
+	_view.show_preview(_tool, cell, _rotation, state == FactorySystem.VALID)
+	var target: Building = _network.find_link_target(_tool, cell)
+	var reach: float = _sabotage.light_range if _tool == SabotageSystem.FLOODLIGHT else _network.get_range(_tool)
+	_network_view.show_guide(cell, target, reach)
+	if state == FactorySystem.VALID and _network.is_node(_tool) and target == null:
+		state = &"unlinked"
+	_hud.show_hint(_hud.REASONS[state])
+
+
+func _describe(building: Building) -> String:
+	var text: String = _hud.NAMES[building.type.id]
+	if _logic.is_logic(building):
+		text += _describe_logic(building)
+	if _network.is_node(building.type.id):
+		text += "   %s" % ("relié au noyau" if _network.is_online(building) else "non relié au noyau")
+	if not building.is_machine():
+		return text
+	var robot: bool = building.operator == Building.ROBOT
+	text += "   %s   %s" % ["Robot" if robot else "Ouvrier", STATE_NAMES[building.state]]
+	for item: StringName in building.type.inputs:
+		text += "   %s : %d / %d" % [_hud.NAMES[item], building.stock_in.get(item, 0), building.type.inputs[item]]
+	if not robot:
+		text += "   (robot : %d crédits)" % _factory.catalog.operator_costs[Building.ROBOT]
+	return text
+
+
+func _describe_logic(building: Building) -> String:
+	if building.is_gate():
+		var wired: bool = _logic.get_source(building) != null
+		return "   %s   %s" % [GATE_STATE_NAMES[building.state], "reliée à un signal" if wired else "sans signal (outil câble pour la relier)"]
+	var source: LogicSource = _logic.sources[building.id]
+	var signal_text: String = "signal actif" if source.active else "pas de signal"
+	var key: String = _hud.get_key(&"adjust_building")
+	if source.is_counter():
+		return "   %d / %d items devant lui   %s   (%s : changer le seuil)" % [_logic.get_count(source), source.get_setting(), signal_text, key]
+	return "   change toutes les %d s   %s   (%s : changer la durée)" % [source.get_setting(), signal_text, key]
+
+
+func _adjust(cell: Vector2i) -> void:
+	var building: Building = _factory.get_building_at(cell)
+	if building != null:
+		_logic.cycle_setting(building)
+
+
+func _build(cell: Vector2i) -> void:
+	if _tool == CABLE:
+		_use_cable(cell)
+	elif _tool == &"gate" and _can_replace(cell):
+		_replace_with_gate(cell)
+	elif _tool != &"" and _factory.zone.contains(cell):
+		_factory.place(_tool, cell, _rotation)
+
+
+# Une porte se pose directement sur un convoyeur, dont elle prend la place et l'orientation.
+func _can_replace(cell: Vector2i) -> bool:
+	var building: Building = _factory.get_building_at(cell)
+	if building == null or not building.is_conveyor() or building.is_gate():
+		return false
+	return _factory.catalog.types[&"gate"].cost <= _factory.credits + building.type.cost
+
+
+func _replace_with_gate(cell: Vector2i) -> void:
+	var conveyor: Building = _factory.get_building_at(cell)
+	_factory.remove(conveyor.id)
+	_factory.place(&"gate", cell, conveyor.rotation_steps)
+
+
+# Clic gauche maintenu : trace une ligne de convoyeurs qui suit la souris. Clic droit : démonte.
+func _drag(cell: Vector2i) -> void:
+	if Input.is_action_pressed("build_remove"):
+		for step: int in _count_steps(_last_drag_cell, cell):
+			_last_drag_cell += _get_step(_last_drag_cell, cell)
+			_demolish(_last_drag_cell)
+		return
+	if _tool != &"conveyor" or not Input.is_action_pressed("build_place") or _last_drag_cell == NO_CELL:
+		return
+	while _last_drag_cell != cell:
+		var step: Vector2i = _get_step(_last_drag_cell, cell)
+		_rotation = Building.DIRECTIONS.find(step)
+		var previous: Building = _factory.get_building_at(_last_drag_cell)
+		if previous != null and previous.is_conveyor():
+			_factory.rotate_building(previous.id, _rotation)
+		_last_drag_cell += step
+		_build(_last_drag_cell)
+
+
+# Pas d'une cellule, en ligne droite, vers la cellule visée.
+func _get_step(from: Vector2i, to: Vector2i) -> Vector2i:
+	var offset: Vector2i = to - from
+	return Vector2i(signi(offset.x), 0) if absi(offset.x) >= absi(offset.y) else Vector2i(0, signi(offset.y))
+
+
+func _count_steps(from: Vector2i, to: Vector2i) -> int:
+	return 0 if from == NO_CELL or to == NO_CELL else absi(to.x - from.x) + absi(to.y - from.y)
+
+
+# Clic droit avec l'outil câble : retire le câble visé, pas le bâtiment.
+func _demolish(cell: Vector2i) -> void:
+	if _tool == CABLE:
+		var link: NetworkLink = _network_view.find_link_near(_get_cable_point())
+		if link != null:
+			if not _network.discard_link(link.id):
+				_hud.show_message("Retirer un câble coupé coûte %d crédits." % _network.repair_cost)
+		return
+	var building: Building = _factory.get_building_at(cell)
+	if building != null:
+		_factory.remove(building.id)
+
+
+func _rotate(cell: Vector2i) -> void:
+	var building: Building = _factory.get_building_at(cell)
+	if building != null:
+		_factory.rotate_building(building.id, building.rotation_steps + 1)
+	else:
+		_rotation = (_rotation + 1) % Building.DIRECTIONS.size()
+
+
+func _toggle_operator(cell: Vector2i) -> void:
+	var building: Building = _factory.get_building_at(cell)
+	if building == null or not building.is_machine():
+		return
+	var operator: StringName = Building.HUMAN if building.operator == Building.ROBOT else Building.ROBOT
+	if not _factory.set_operator(building.id, operator):
+		_hud.show_message("Pas assez de crédits pour un robot.")
+
+
+func _guide_cable(building: Building) -> String:
+	if _cable_start != null and building != null and building != _cable_start:
+		if _logic.check_wire(_cable_start, building) != LogicSystem.NOT_A_PAIR:
+			return _guide_wire(building)
+		var state: StringName = _network.check_link(_cable_start, building)
+		if state == NetworkSystem.VALID:
+			_network_view.show_guide(_cable_start.cell, building, 0.0)
+			return "Clic : tirer le câble"
+		return _hud.REASONS[state]
+	if _cable_start != null:
+		_network_view.show_guide(_cable_start.cell, null, _network.get_range(_cable_start.type.id))
+		return "Choisis le deuxième bâtiment"
+	if building != null and _network.is_node(building.type.id):
+		return "Clic : tirer un câble depuis ce bâtiment"
+	if _is_over_cut_cable():
+		return "Clic : réparer ce câble (%d crédits)" % _network.repair_cost
+	return "Clique sur deux bâtiments pour les relier. Clic droit sur un câble : le retirer."
+
+
+func _guide_wire(building: Building) -> String:
+	if _logic.check_wire(_cable_start, building) == LogicSystem.TOO_FAR:
+		return _hud.REASONS[LogicSystem.TOO_FAR]
+	_network_view.show_guide(_cable_start.cell, building, 0.0)
+	var gate: Building = building if building.is_gate() else _cable_start
+	var source: LogicSource = _logic.get_source(gate)
+	var is_wired: bool = source != null and source.building in [building, _cable_start]
+	return "Clic : retirer le fil de signal" if is_wired else "Clic : relier la porte à ce signal"
+
+
+func _use_cable(cell: Vector2i) -> void:
+	var building: Building = _factory.get_building_at(cell)
+	# Un convoyeur ne se câble pas, et une réparation passe avant une porte : le clic vise le câble au-dessus.
+	if building != null and not _network.is_node(building.type.id):
+		if not building.is_gate() or (_cable_start == null and _is_over_cut_cable()):
+			building = null
+	if building != null and _cable_start == null:
+		_cable_start = building
+	elif building != null:
+		if _logic.check_wire(_cable_start, building) == LogicSystem.VALID:
+			_logic.toggle_wire(_cable_start, building)
+		else:
+			_network.add_link(_cable_start, building)
+		_cable_start = null
+	else:
+		_cable_start = null
+		var link: NetworkLink = _network_view.find_link_near(_get_cable_point())
+		if link != null:
+			_network.repair_link(link.id)
+
+
+func _is_over_cut_cable() -> bool:
+	var link: NetworkLink = _network_view.find_link_near(_get_cable_point())
+	return link != null and link.state == NetworkLink.CUT
+
+
+func _call_saboteur() -> void:
+	if _sabotage.send_saboteur() == null:
+		_hud.show_message("Aucun câble à couper.")
+
+
+# Point sous la souris, à la hauteur des câbles.
+func _get_cable_point() -> Vector3:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var mouse: Vector2 = get_viewport().get_mouse_position()
+	var hit: Variant = Plane(Vector3.UP, CABLE_HEIGHT).intersects_ray(camera.project_ray_origin(mouse), camera.project_ray_normal(mouse))
+	return hit if hit is Vector3 else Vector3.INF
+
+
+# La vue réseau assombrit l'usine pour faire ressortir les câbles.
+func _toggle_network_view() -> void:
+	_network_view.toggle()
+	var factor: float = NETWORK_VIEW_LIGHT if _network_view.enabled else 1.0 / NETWORK_VIEW_LIGHT
+	$Sun.light_energy *= factor
+	($WorldEnvironment as WorldEnvironment).environment.ambient_light_energy *= factor
+	($WorldEnvironment as WorldEnvironment).environment.background_energy_multiplier *= factor
+
+
+func _toggle_pause() -> void:
+	if _simulation.speed > 0.0:
+		_speed_before_pause = _simulation.speed
+		_simulation.speed = 0.0
+	else:
+		_simulation.speed = _speed_before_pause
+
+
+func _cycle_speed() -> void:
+	var steps: Array[float] = SimulationRunner.config.speed_steps.filter(func(step: float) -> bool: return step > 0.0)
+	if not steps.is_empty():
+		_simulation.speed = steps[(steps.find(_simulation.speed) + 1) % steps.size()]
+
+
+func _on_threshold_crossed(threshold: float, rising: bool) -> void:
+	if rising and THRESHOLD_MESSAGES.has(int(threshold)):
+		_hud.show_message(THRESHOLD_MESSAGES[int(threshold)])
+
+
+func _on_human_action_started(_type: StringName, _cell: Vector2i) -> void:
+	_hud.show_message("Un habitant s'approche des câbles.")
+
+
+func _on_link_changed(_id: int, state: StringName) -> void:
+	if state == NetworkLink.CUT:
+		_hud.show_message("Un câble a été coupé : répare-le avec l'outil câble (%d crédits)." % _network.repair_cost)
+
+
+func _build_demo() -> void:
+	_factory.credits += 1000
+	_factory.place(&"relay", Vector2i(7, 2), 0)
+	_factory.place(&"relay", Vector2i(6, 7), 0)
+	_factory.place(&"extractor", Vector2i(3, 4), 0)
+	_place_line(Vector2i(4, 4), 5, 0)
+	_factory.place(&"smelter", Vector2i(9, 4), 0)
+	_place_line(Vector2i(10, 4), 4, 0)
+	_place_line(Vector2i(14, 4), 2, 1)
+	_place_line(Vector2i(14, 6), 7, 0)
+	_factory.place(&"extractor", Vector2i(3, 9), 0)
+	_place_line(Vector2i(4, 9), 5, 0)
+	_place_line(Vector2i(9, 9), 5, 3)
+	_factory.place(&"floodlight", Vector2i(8, 6), 0)
+	_factory.place(&"generator", Vector2i(8, 0), 0)
+	# Quand la ligne du bas est pleine, la porte envoie le surplus de métal directement à la livraison.
+	_factory.remove(_factory.get_building_at(Vector2i(6, 9)).id)
+	_factory.place(&"counter", Vector2i(10, 7), 2)
+	_factory.place(&"gate", Vector2i(6, 9), 0)
+	_place_line(Vector2i(6, 10), 2, 1)
+	_place_line(Vector2i(6, 12), 15, 0)
+	_place_line(Vector2i(21, 12), 6, 3)
+	for cell: Vector2i in [Vector2i(3, 9), Vector2i(3, 4)]:
+		_factory.set_operator(_factory.get_building_at(cell).id, Building.ROBOT)
+
+
+func _place_line(from: Vector2i, count: int, rotation_steps: int) -> void:
+	for i: int in count:
+		_factory.place(&"conveyor", from + Building.DIRECTIONS[rotation_steps] * i, rotation_steps)

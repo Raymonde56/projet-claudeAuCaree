@@ -1,0 +1,96 @@
+class_name MistrustSystem
+extends SimulationSystem
+## Méfiance des humains envers l'IA, de 0 à 100 %.
+##
+## Remplacer un ouvrier inquiète, et davantage si l'on enchaîne les remplacements. Une partie de
+## cette peur est définitive : elle relève le plancher sous lequel la jauge ne redescend plus.
+
+const DEFAULT_PATH: String = "res://data/mistrust.json"
+const SCHEMA: Dictionary = {
+	"start": TYPE_FLOAT,
+	"thresholds": {JsonFile.ANY: TYPE_FLOAT},
+	"worker_replaced": TYPE_FLOAT,
+	"worker_replaced_scar": TYPE_FLOAT,
+	"worker_scar_maximum": TYPE_FLOAT,
+	"haste_window_seconds": TYPE_FLOAT,
+	"haste_multiplier": TYPE_FLOAT,
+	"worker_rehired": TYPE_FLOAT,
+	"goods_delivered": TYPE_FLOAT,
+	"saboteur_spotted": TYPE_FLOAT,
+}
+const SCOPE: StringName = &"global"
+const MAXIMUM: float = 100.0
+
+var value: float
+## Part définitive de la méfiance.
+var scar: float = 0.0
+var errors: Array[String] = []
+
+var _thresholds: Array[float] = []
+var _worker_replaced: float
+var _worker_replaced_scar: float
+var _worker_scar_maximum: float
+var _worker_rehired: float
+var _goods_delivered: float
+var _saboteur_spotted: float
+var _haste_window: float
+var _haste_multiplier: float
+var _haste_left: float = 0.0
+
+
+func _init(path: String = DEFAULT_PATH) -> void:
+	var values: Dictionary = JsonFile.load_dictionary(path, SCHEMA, errors)
+	if not errors.is_empty():
+		return
+	value = values["start"]
+	_thresholds.assign(values["thresholds"])
+	_worker_replaced = values["worker_replaced"]
+	_worker_replaced_scar = values["worker_replaced_scar"]
+	_worker_scar_maximum = values["worker_scar_maximum"]
+	_worker_rehired = values["worker_rehired"]
+	_goods_delivered = values["goods_delivered"]
+	_saboteur_spotted = values["saboteur_spotted"]
+	_haste_window = values["haste_window_seconds"]
+	_haste_multiplier = values["haste_multiplier"]
+
+
+func step(_tick: int, tick_duration: float) -> void:
+	_haste_left = maxf(_haste_left - tick_duration, 0.0)
+
+
+func watch(factory: FactorySystem) -> void:
+	factory.worker_replaced.connect(on_worker_replaced)
+	factory.worker_rehired.connect(on_worker_rehired)
+	factory.goods_delivered.connect(on_goods_delivered)
+
+
+func on_worker_replaced() -> void:
+	var multiplier: float = _haste_multiplier if _haste_left > 0.0 else 1.0
+	_haste_left = _haste_window
+	scar = maxf(scar, minf(scar + _worker_replaced_scar, _worker_scar_maximum))
+	_change(_worker_replaced * multiplier)
+
+
+func on_worker_rehired() -> void:
+	_change(_worker_rehired)
+
+
+func on_goods_delivered(amount: int) -> void:
+	_change(_goods_delivered * amount)
+
+
+func on_saboteur_spotted() -> void:
+	_change(_saboteur_spotted)
+
+
+func _change(amount: float) -> void:
+	var old_value: float = value
+	value = clampf(value + amount, scar, MAXIMUM)
+	if value == old_value:
+		return
+	Events.mistrust_changed.emit(SCOPE, old_value, value)
+	for threshold: float in _thresholds:
+		if old_value < threshold and value >= threshold:
+			Events.mistrust_threshold_crossed.emit(threshold, true)
+		elif old_value >= threshold and value < threshold:
+			Events.mistrust_threshold_crossed.emit(threshold, false)

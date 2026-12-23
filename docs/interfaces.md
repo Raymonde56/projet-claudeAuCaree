@@ -2,20 +2,55 @@
 
 > Contrat entre les deux rôles. Ajoute une ligne **avant** d'utiliser une nouvelle interface.
 > Avec Godot : signaux de l'autoload `Events` (`autoload/events.gd`). **A émet, B réagit** ; B ne modifie jamais l'état de la simulation.
-> Lignes « proposé » : à confirmer quand le code existe.
+> « émis » : le signal fonctionne déjà. « proposé » : déclaré dans `Events`, données à confirmer quand le code existe.
 
 | Nom (signal) | Émis par | Utilisé par | Données | Notes |
 |---|---|---|---|---|
-| `building_placed` | A | B (pose animée, son) | id, type, cellule, rotation | proposé |
-| `building_removed` | A | B (démontage, poussière) | id, cause (joueur, sabotage) | proposé |
-| `build_preview_changed` | A | B (fantôme, ligne réseau) | type, cellule, état (valide, invalide, non relié) | proposé |
-| `machine_state_changed` | A | B (animation, son, lumière) | id, état (repos, marche, ralentie, panne) | proposé |
-| `flow_updated` | A | B (items sur convoyeurs, vue réseau) | id du segment, débit, contenu | par lots, à chaque tick |
-| `network_link_changed` | A | B (vue réseau, grésillement) | id du lien, état (actif, ralenti, coupé) | proposé |
+| `building_placed` | A | B (pose animée, son) | id, type, cellule, quarts de tour (0 = est, sens horaire) | émis |
+| `building_removed` | A | B (démontage, poussière) | id, cause (`player` ; `sabotage` plus tard) | émis |
+| `building_rotated` | A | B (rotation) | id, quarts de tour | émis |
+| `operator_changed` | A | B (ouvrier ou robot au poste) | id de la machine, `human` ou `robot` | émis |
+| `build_preview_changed` | A | B (fantôme, ligne réseau) | type, cellule, état | proposé ; `FactorySystem.check_placement()` donne déjà l'état : `valid`, `out_of_zone`, `occupied`, `no_deposit`, `too_expensive` |
+| `machine_state_changed` | A | B (animation, son, lumière) | id, état (`idle`, `running`, `slowed`, `unlinked` = à l'arrêt : jamais reliée, ou câble retiré par le joueur) | émis |
+| `flow_updated` | A | B (vue réseau) | id du segment, items sortis par seconde, nombre d'items | émis une fois par seconde |
+| `network_link_added` | A | B (câble qui se tend) | id du câble, id des deux bâtiments | émis |
+| `network_link_removed` | A | B (câble retiré) | id du câble | émis |
+| `network_link_changed` | A | B (vue réseau, grésillement) | id du câble, état (`active`, `slowed` = surcharge, `isolated` = plus relié au noyau, `cut`) | émis ; un câble naît `isolated`, son premier état suit au tick suivant |
+| `network_energy_changed` | A | B (jauge, bourdonnement) | énergie produite, énergie consommée | émis |
 | `zone_power_changed` | A | B (lampes qui s'éteignent, silence) | zone, alimentée ou non | proposé |
-| `delivery_completed` | A | B (retour visuel, son) | point, ressource, quantité | proposé |
-| `mistrust_changed` | A | B (jauge, musique) | village ou global, ancienne et nouvelle valeur | proposé |
-| `mistrust_threshold_crossed` | A | B (alerte, ambiance) | seuil (60, 85, 20), sens | proposé |
-| `human_action_started` | A | B (alerte, animation du personnage) | type (sabotage, coupure, infiltration), position | proposé |
+| `delivery_completed` | A | B (retour visuel, son) | id du point, ressource, quantité | émis |
+| `gate_state_changed` | A | B (battant de la porte, son) | id, état (`open`, `closed`, `diverted` = à droite) | émis |
+| `logic_signal_changed` | A | B (voyant, impulsion sur le fil) | id du compteur ou de la minuterie, actif ou non | émis |
+| `logic_wire_changed` | A | B (fil de signal) | id de la porte, id de la source (0 : plus de fil) | émis |
+| `logic_setting_changed` | A | B (affichage du réglage) | id du bloc, seuil en items ou durée en secondes | émis |
+| `mistrust_changed` | A | B (jauge, musique) | `global` (villages plus tard), ancienne et nouvelle valeur en % | émis ; part définitive dans `MistrustSystem.scar` |
+| `mistrust_threshold_crossed` | A | B (alerte, ambiance) | seuil (20, 60, 85), vrai si la méfiance monte | émis |
+| `human_action_started` | A | B (alerte) | type (`sabotage` ; coupure et infiltration plus tard), cellule d'entrée | émis quand un saboteur entre dans la zone |
+| `human_state_changed` | A | B (animation du personnage) | id, état (`approaching`, `cutting`, `fleeing`, `gone`) | émis ; à `gone`, retirer le personnage |
 | `story_entry_unlocked` | A | B (lecteur de journaux, message de l'IA) | id du texte, type (journal, message) | proposé |
 | `act_changed` | A | B (lumière, musique, titre) | acte | proposé |
+
+## Lecture directe de la simulation
+
+Pour dessiner les items, B **lit** l'usine à chaque image, sans jamais la modifier :
+
+- `SimulationRunner.factory.segments` : les segments de convoyeurs (`items` : ressources, de la sortie vers l'entrée).
+- `segment.get_positions(SimulationRunner.simulation.get_interpolation())` : positions déjà interpolées, donc fluides.
+- `segment.get_path_point(position)` : point du tracé en cellules, virages compris.
+- Appeler `factory.update_layout()` avant de lire, pour que les constructions faites en pause apparaissent.
+
+Exemple complet : `gameplay/proto/proto_view.gd`.
+
+Pour la vue réseau : `SimulationRunner.network.links` (câbles : `from`, `to`, `state`), `is_online(bâtiment)`,
+`get_energy_ratio()` (vitesse du réseau, de 0 à 1), et `find_link_target(type, cellule)` pour l'aperçu du futur câble.
+`get_distance_to_core(bâtiment)` donne le sens du courant : du plus petit au plus grand (-1 : non relié).
+Appeler `network.update_network()` avant de lire. Exemple : `gameplay/proto/proto_network_view.gd`.
+
+Pour les saboteurs : `SimulationRunner.sabotage.saboteurs` (`id`, `state`, `cut_left`) et
+`saboteur.get_position(interpolation)`, en cellules. Projecteurs : bâtiments `floodlight`, allumés si
+`network.is_online(bâtiment)`, portée `sabotage.light_range`. Exemple : `gameplay/proto/proto_humans_view.gd`.
+
+Pour la logique : `SimulationRunner.logic.sources` (compteurs et minuteries : `active`, `get_setting()`), `get_count(source)`
+et `wires` (porte -> source). Une porte (`building.is_gate()`) transporte ses items dans un segment d'une cellule : elle
+apparaît donc dans `factory.segments`. Pour savoir par où sortent les items d'un bâtiment, lire
+`get_exit_direction()` et non `rotation_steps` : une porte déviée sort à sa droite. Exemple : `gameplay/proto/proto_logic_view.gd`.
