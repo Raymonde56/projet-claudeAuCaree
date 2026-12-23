@@ -56,7 +56,7 @@ func has_item_at_exit() -> bool:
 
 ## Retire l'item de tête. Renvoie son dernier déplacement, à transmettre au segment suivant.
 func pop_front() -> int:
-	var move: int = _get_move(0)
+	var move: int = get_last_move(0)
 	var freed: int = _gaps[0] + _spacing
 	items.remove_at(0)
 	_gaps.remove_at(0)
@@ -79,8 +79,10 @@ func push_back(item: StringName, entry_move: int = 0) -> void:
 
 
 ## Remet un item à sa place après un changement de tracé, sans jamais en perdre.
-func restore_item(item: StringName, position: int) -> void:
+## `last_move` est son déplacement au dernier tick, pour que le rendu ne saute pas.
+func restore_item(item: StringName, position: int, last_move: int) -> void:
 	_append_at(item, position if items.is_empty() else mini(position, _tail - _spacing))
+	_moves.append(last_move)
 
 
 ## Positions des items depuis l'entrée. `interpolation` va de 0 (tick précédent) à 1 (tick actuel).
@@ -89,7 +91,7 @@ func get_positions(interpolation: float = 1.0) -> PackedFloat32Array:
 	var position: int = length + _spacing
 	for i: int in items.size():
 		position -= _spacing + _gaps[i]
-		positions.append(position - _get_move(i) * (1.0 - interpolation))
+		positions.append(position - get_last_move(i) * (1.0 - interpolation))
 	return positions
 
 
@@ -118,7 +120,8 @@ func _append_at(item: StringName, position: int) -> void:
 	_tail = position
 
 
-func _get_move(index: int) -> int:
+## Déplacement d'un item au dernier tick.
+func get_last_move(index: int) -> int:
 	if _tail_is_new and index == items.size() - 1:
 		return _tail_entry_move
 	return _moves[index] if index < _moves.size() else _speed

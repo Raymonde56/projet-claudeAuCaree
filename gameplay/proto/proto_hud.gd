@@ -80,6 +80,15 @@ func _process(delta: float) -> void:
 		_message.hide()
 
 
+## Réglages illisibles : le jeu n'a pas démarré, on dit quoi corriger.
+func show_errors(errors: Array[String]) -> void:
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var label: Label = _add_label(center)
+	label.text = "Le jeu ne peut pas démarrer, un fichier de réglages est abîmé :\n\n" + "\n".join(errors)
+
+
 func show_status(factory: FactorySystem, mistrust: MistrustSystem, speed: float) -> void:
 	_status.text = "Crédits : %d     Plaques livrées : %d     Ouvriers : %d   Robots : %d     %s" % [
 			factory.credits, factory.delivered.get(&"plate", 0),

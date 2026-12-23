@@ -38,8 +38,8 @@ func _count_items(factory: FactorySystem) -> int:
 
 
 func test_project_data_is_valid() -> void:
-	check_equal(FactoryCatalog.load_from_file().errors, PackedStringArray(), "factory.json")
-	check_equal(Zone.load_from_file().errors, PackedStringArray(), "zone_central.json")
+	check_equal(FactoryCatalog.load_from_file().errors, [] as Array[String], "factory.json")
+	check_equal(Zone.load_from_file().errors, [] as Array[String], "zone_central.json")
 
 
 func test_placement_rules() -> void:
@@ -172,3 +172,50 @@ func test_operator_needs_credits() -> void:
 	check(factory.set_operator(id, Building.ROBOT), "robot acheté")
 	check_equal(factory.credits, 0, "robot payé")
 	check(not factory.set_operator(id, Building.ROBOT), "déjà un robot")
+
+
+## Construire loin d'une ligne ne doit rien changer à son identifiant ni à son débit.
+func test_building_elsewhere_keeps_flow_count() -> void:
+	var factory: FactorySystem = _make()
+	factory.place(&"extractor", Vector2i(0, 0), EAST)
+	_line(factory, Vector2i(1, 0), 5, EAST)
+	_add_delivery(factory, Vector2i(6, 0))
+	_run(factory, 20.0)
+	var segment: ConveyorSegment = factory.segments[0]
+	var before: int = segment.total_out
+	for i: int in 100:
+		factory.place(&"conveyor", Vector2i(10 + i % 20, 10 + i / 20), EAST)
+		factory.step(i + 1, TICK)
+	check(segment in factory.segments, "segment conservé")
+	check(segment.total_out - before >= 6, "items comptés en 10 s : %d" % (segment.total_out - before))
+
+
+## Les items ne doivent pas bouger à l'écran quand on modifie leur ligne.
+func test_layout_change_does_not_move_items() -> void:
+	var factory: FactorySystem = _make()
+	_line(factory, Vector2i(5, 5), 6, EAST)
+	factory.update_layout()
+	for i: int in 23:
+		if factory.segments[0].has_room() and i % 5 != 4:
+			factory.segments[0].push_back(&"metal")
+		factory.step(i + 1, TICK)
+	for blocked: bool in [false, true]:
+		if blocked:
+			_run(factory, 30.0)
+		for interpolation: float in [0.0, 0.5, 1.0]:
+			var before: Array[Vector2] = _get_item_points(factory, interpolation)
+			var branch: Building = factory.place(&"conveyor", Vector2i(7, 4), SOUTH)
+			factory.update_layout()
+			check_equal(_get_item_points(factory, interpolation), before, "ligne coupée en deux, bloquée : %s" % blocked)
+			factory.remove(branch.id)
+			factory.update_layout()
+			check_equal(_get_item_points(factory, interpolation), before, "ligne recollée, bloquée : %s" % blocked)
+
+
+func _get_item_points(factory: FactorySystem, interpolation: float) -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	for segment: ConveyorSegment in factory.segments:
+		for position: float in segment.get_positions(interpolation):
+			points.append(segment.get_path_point(position))
+	points.sort()
+	return points

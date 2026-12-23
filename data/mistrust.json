@@ -3,6 +3,7 @@
 	"thresholds": [20.0, 60.0, 85.0],
 	"worker_replaced": 8.0,
 	"worker_replaced_scar": 2.0,
+	"worker_scar_maximum": 15.0,
 	"haste_window_seconds": 45.0,
 	"haste_multiplier": 1.5,
 	"worker_rehired": -4.0,

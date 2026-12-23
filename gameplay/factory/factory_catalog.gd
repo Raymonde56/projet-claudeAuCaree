@@ -4,18 +4,33 @@ extends RefCounted
 
 const DEFAULT_PATH: String = "res://data/factory.json"
 
+const SCHEMA: Dictionary = {
+	"conveyor": {"units_per_tick": TYPE_FLOAT, "item_spacing": TYPE_FLOAT},
+	"operators": {
+		"human": {"speed": TYPE_FLOAT, "cost": TYPE_FLOAT},
+		"robot": {"speed": TYPE_FLOAT, "cost": TYPE_FLOAT},
+	},
+	"prices": {JsonFile.ANY: TYPE_FLOAT},
+	"buildings": {JsonFile.ANY: {"kind": TYPE_STRING, "cost": TYPE_FLOAT}},
+}
+const RECIPE_SCHEMA: Dictionary = {
+	"inputs": {JsonFile.ANY: TYPE_FLOAT},
+	"outputs": {JsonFile.ANY: TYPE_FLOAT},
+	"seconds": TYPE_FLOAT,
+}
+
 var types: Dictionary[StringName, BuildingType] = {}
 var prices: Dictionary[StringName, int] = {}
 var operator_speeds: Dictionary[StringName, float] = {}
 var operator_costs: Dictionary[StringName, int] = {}
 var conveyor_units_per_tick: int
 var item_spacing: int
-var errors: PackedStringArray = []
+var errors: Array[String] = []
 
 
 static func load_from_file(path: String = DEFAULT_PATH) -> FactoryCatalog:
 	var catalog: FactoryCatalog = FactoryCatalog.new()
-	var values: Dictionary = JsonFile.load_dictionary(path, catalog.errors)
+	var values: Dictionary = JsonFile.load_dictionary(path, SCHEMA, catalog.errors)
 	if catalog.errors.is_empty():
 		catalog._read(values)
 	return catalog
@@ -25,12 +40,25 @@ func _read(values: Dictionary) -> void:
 	conveyor_units_per_tick = int(values["conveyor"]["units_per_tick"])
 	item_spacing = int(values["conveyor"]["item_spacing"])
 	# Sans cela, l'item suivant n'arrive pas pile au bout du convoyeur et le débit baisse.
-	if item_spacing % conveyor_units_per_tick != 0:
-		errors.append("conveyor.item_spacing doit être un multiple de units_per_tick")
+	if conveyor_units_per_tick < 1 or item_spacing < 1 or item_spacing % conveyor_units_per_tick != 0:
+		errors.append("conveyor.item_spacing doit être un multiple positif de units_per_tick")
 	for operator: String in values["operators"]:
 		operator_speeds[StringName(operator)] = values["operators"][operator]["speed"]
 		operator_costs[StringName(operator)] = int(values["operators"][operator]["cost"])
 	for resource: String in values["prices"]:
 		prices[StringName(resource)] = int(values["prices"][resource])
 	for type_id: String in values["buildings"]:
-		types[StringName(type_id)] = BuildingType.from_dictionary(type_id, values["buildings"][type_id])
+		_read_building(type_id, values["buildings"][type_id])
+
+
+func _read_building(type_id: String, values: Dictionary) -> void:
+	var label: String = "factory.json > buildings > %s" % type_id
+	if not BuildingType.KINDS.has(values["kind"]):
+		errors.append("%s > kind est inconnu : %s" % [label, values["kind"]])
+		return
+	if BuildingType.KINDS[values["kind"]] == BuildingType.Kind.MACHINE:
+		var count: int = errors.size()
+		JsonFile.check(values.get("recipe"), RECIPE_SCHEMA, label + " > recipe", errors)
+		if errors.size() > count:
+			return
+	types[StringName(type_id)] = BuildingType.from_dictionary(type_id, values)
