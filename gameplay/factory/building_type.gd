@@ -18,7 +18,10 @@ var id: StringName
 var kind: Kind
 var cost: int
 var buildable: bool
-var needs_deposit: bool
+## Ressource du gisement sur lequel ce bâtiment se pose (vide : n'importe où).
+var deposit: StringName
+## Point de livraison : part du prix qu'il paie. En dessous de 1, c'est un partage avec les habitants.
+var price_share: float
 ## Recette (machines seulement) : ressource -> quantité.
 var inputs: Dictionary[StringName, int] = {}
 var outputs: Dictionary[StringName, int] = {}
@@ -31,7 +34,8 @@ static func from_dictionary(type_id: String, values: Dictionary) -> BuildingType
 	type.kind = KINDS[values["kind"]]
 	type.cost = int(values["cost"])
 	type.buildable = values.get("buildable", true)
-	type.needs_deposit = values.get("needs_deposit", false)
+	type.deposit = StringName(values.get("deposit", ""))
+	type.price_share = values.get("price_share", 1.0)
 	if type.kind == Kind.MACHINE:
 		var recipe: Dictionary = values["recipe"]
 		type.inputs = _read_amounts(recipe["inputs"])

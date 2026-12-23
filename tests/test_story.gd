@@ -83,7 +83,7 @@ func test_first_zone_can_be_finished() -> void:
 	check_equal(_game.story.unlocked.back().type, StoryEntry.ENDING, "la fin est le dernier texte")
 	check(_game.simulation.tick * TICK > 240.0, "le chapitre dure plus de 4 minutes")
 	check(_highest_mistrust > 20.0, "la méfiance passe le seuil des premiers saboteurs (%.1f)" % _highest_mistrust)
-	check(_factory.locked.is_empty(), "tout est débloqué à la fin")
+	check_equal(_factory.locked.keys(), [&"drill", &"assembler"] as Array[StringName], "seul le chapitre suivant reste bloqué")
 
 
 func test_locked_buildings_are_refused() -> void:

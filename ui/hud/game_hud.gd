@@ -13,6 +13,8 @@ const HELP_GAP: int = 80
 const SANDBOX_HINT: String = "Relie un extracteur à la fonderie, puis au point de livraison. Chaque machine doit être câblée au noyau."
 
 var _strip: ResourceStrip
+var _village_plate: PanelContainer
+var _village_text: Label
 var _alerts: AlertStack
 var _gauge: MistrustGauge
 var _tools: ToolBar
@@ -37,6 +39,11 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	_strip = ResourceStrip.new()
 	_strip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	left.add_child(_strip)
+	_village_plate = UiPalette.make_panel(UiPalette.make_plate())
+	_village_plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_village_plate.hide()
+	left.add_child(_village_plate)
+	_village_text = UiPalette.add_label(_village_plate)
 	_alerts = AlertStack.new()
 	_alerts.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	left.add_child(_alerts)
@@ -92,6 +99,13 @@ func show_energy(network: NetworkSystem) -> void:
 	_strip.show_energy(network)
 	var ratio: float = network.get_energy_ratio()
 	_alerts.show_lasting(&"energy", "Surcharge : tout le réseau tourne à %d %%. Un générateur l'aiderait." % roundi(ratio * 100.0) if ratio < 1.0 else "")
+
+
+## Rien ne s'affiche tant que la carte n'a pas de village.
+func show_village(village: VillageSystem) -> void:
+	var total: int = village.get_houses().size()
+	_village_plate.visible = total > 0
+	_village_text.text = "Maisons éclairées : %d / %d" % [village.count_served(), total]
 
 
 func show_blackout(blackout: BlackoutSystem) -> void:

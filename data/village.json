@@ -1,0 +1,6 @@
+{
+	"calm_per_house_minute": -0.25,
+	"outage_grace_seconds": 15.0,
+	"outage_mistrust": 2.0,
+	"shared_mistrust": -0.4
+}

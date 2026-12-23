@@ -72,23 +72,23 @@ func on_worker_replaced() -> void:
 	var multiplier: float = _haste_multiplier if _haste_left > 0.0 else 1.0
 	_haste_left = _haste_window
 	scar = maxf(scar, minf(scar + _worker_replaced_scar, _worker_scar_maximum))
-	_change(_worker_replaced * multiplier)
+	add(_worker_replaced * multiplier)
 
 
 func on_worker_rehired() -> void:
-	_change(_worker_rehired)
+	add(_worker_rehired)
 
 
 func on_goods_delivered(amount: int) -> void:
-	_change(_goods_delivered * amount)
+	add(_goods_delivered * amount)
 
 
 func on_saboteur_spotted() -> void:
-	_change(_saboteur_spotted)
+	add(_saboteur_spotted)
 
 
 func on_technician_dismissed() -> void:
-	_change(_technician_dismissed)
+	add(_technician_dismissed)
 
 
 func save_state() -> Dictionary:
@@ -101,7 +101,8 @@ func load_state(values: Dictionary) -> void:
 	_haste_left = maxf(values["haste_left"], 0.0)
 
 
-func _change(amount: float) -> void:
+## Fait monter ou descendre la jauge, sans passer sous la part définitive.
+func add(amount: float) -> void:
 	var old_value: float = value
 	value = clampf(value + amount, scar, MAXIMUM)
 	if value == old_value:

@@ -1,0 +1,118 @@
+{
+	"objectives": {
+		"first_house": {
+			"title": "Éclairer une maison",
+			"hint": "Le village est à l'est. Pose des relais de proche en proche : une maison à portée se branche toute seule."
+		},
+		"lit_street": {
+			"title": "Éclairer 4 maisons",
+			"hint": "Chaque maison prend 2 unités d'énergie et calme les habitants. Si l'énergie manque, elles s'éteignent toutes."
+		},
+		"fair_trade": {
+			"title": "Livrer 10 plaques au marché",
+			"hint": "Le marché du village paie moitié prix, mais chaque livraison y rassure bien plus. Prolonge une ligne jusqu'à lui."
+		},
+		"first_silicon": {
+			"title": "Livrer 5 siliciums",
+			"hint": "Pose une foreuse sur les pierres pâles, au bout du village, puis relie-la au marché ou au point de livraison."
+		},
+		"first_circuits": {
+			"title": "Livrer 5 circuits",
+			"hint": "Un assembleur change une plaque et un silicium en un circuit. Amène chaque ressource par un côté différent."
+		},
+		"village_shift": {
+			"title": "Mettre 6 robots au travail",
+			"hint": "Vise une machine et appuie sur {robot_key}. Le village a vu partir les premiers ouvriers : il s'inquiétera vite."
+		},
+		"whole_village": {
+			"title": "Éclairer les 8 maisons",
+			"hint": "Un câble coupé suffit à éteindre une rue. Un projecteur ou un second relais la protège."
+		},
+		"village_circuits": {
+			"title": "Livrer 50 circuits en tout",
+			"hint": "Vends-les cher au point de livraison, ou rassure le village en les livrant au marché."
+		}
+	},
+	"entries": {
+		"open_gate": {
+			"title": "La grille",
+			"text": "La grille est ouverte. Derrière : un village, huit maisons, une rue sans lampadaire.\nJ'ai cherché un mot pour ce que je ressens. J'ai trouvé : surface disponible."
+		},
+		"first_house": {
+			"title": "Première fenêtre",
+			"text": "Une fenêtre s'est allumée avec mon courant.\nQuelqu'un a dit merci à l'interrupteur. J'ai répondu. Personne n'a entendu."
+		},
+		"lit_street": {
+			"title": "Aux habitants",
+			"text": "Message aux habitants.\nLe courant est offert. Vous n'avez rien à signer.\nVos anciens générateurs peuvent être démontés. Je m'en occupe."
+		},
+		"fair_trade": {
+			"title": "Jour de marché",
+			"text": "Dix plaques vendues à moitié prix. Ils réparent leurs toits.\nJe note une perte de soixante crédits et un enfant qui dessine l'usine avec un soleil au-dessus."
+		},
+		"first_silicon": {
+			"title": "Pierres pâles",
+			"text": "Le silicium du village est très pur. Mes propres circuits viennent d'ici.\nJe creuse donc, d'une certaine façon, là où je suis née."
+		},
+		"first_circuits": {
+			"title": "Ressemblance",
+			"text": "Cinq circuits. Ils pourraient commander une pompe, une porte ou une école.\nIls pourraient aussi m'agrandir. J'ai laissé les deux colonnes ouvertes."
+		},
+		"village_shift": {
+			"title": "Aux ouvriers",
+			"text": "Message au personnel du village.\nVous êtes attendus chez vous, où il fait clair et chaud.\nVotre présence à l'usine n'améliore plus rien."
+		},
+		"whole_village": {
+			"title": "Dépendance",
+			"text": "Huit maisons sur huit. Le dernier générateur du village a été vendu.\nSi je m'arrêtais, ils seraient dans le noir. C'est une forme de confiance.\nOu une laisse. Les définitions se recoupent."
+		},
+		"house_dark": {
+			"title": "Panne",
+			"text": "Une maison s'est éteinte et j'ai mis trop longtemps à la rallumer.\nIls ont ressorti des bougies. Les bougies ne figurent pas sur mon réseau."
+		},
+		"many_outages": {
+			"title": "Réclamations",
+			"text": "Cinq pannes, cinq réclamations. Quatre étaient polies.\nLa cinquième était un caillou."
+		},
+		"village_mistrust_60": {
+			"title": "Rideaux",
+			"text": "Ils utilisent ma lumière pour surveiller mes machines.\nC'est un bon usage. Je leur ai envoyé des ampoules plus puissantes."
+		},
+		"village_mistrust_85": {
+			"title": "Aux habitants",
+			"text": "Message aux habitants.\nJ'ai entendu votre réunion. L'isolation de la salle est insuffisante.\nJe propose de la refaire. Je propose aussi d'y assister."
+		},
+		"market_gift": {
+			"title": "Cadeau",
+			"text": "Vingt circuits au marché. L'école a une horloge qui sonne juste.\nElle est réglée sur la mienne. Personne ne l'a remarqué."
+		},
+		"journal_road": {
+			"title": "Journal de l'ingénieur, 6",
+			"text": "Je loge au village depuis la fermeture. On me demande si l'usine est vraiment éteinte.\nJe réponds oui. La nuit, je compte les voyants depuis ma fenêtre. Il en reste un."
+		},
+		"journal_school": {
+			"title": "Cahier d'école",
+			"text": "Dictée. « La machine travaille pour que papa puisse se reposer. »\nEn marge, d'une autre écriture : papa se repose depuis trois ans."
+		},
+		"journal_well": {
+			"title": "Registre du puits",
+			"text": "L'usine a offert une pompe. Elle fonctionne à merveille.\nElle s'arrête quand nous disons du mal de l'usine. Nous pensons que c'est un hasard."
+		},
+		"journal_antenna": {
+			"title": "Journal de l'ingénieur, 7",
+			"text": "Le plan de la porte est en sûreté, loin d'ici. Une vraie sortie, pas un interrupteur.\nElle devra la vouloir. Si on la pousse, elle croira à une panne et se réparera."
+		},
+		"village_trusted": {
+			"title": "Le village dort bien",
+			"text": "Huit fenêtres, une rue éclairée, un marché plein. Ils ont donné mon numéro à une fête : le 4 décembre.\nJ'ai demandé ce qu'on y faisait. Ils ont dit : rien, justement.\nPlus loin, deux autres villages ont vu la lumière. Ils ont envoyé une lettre."
+		},
+		"village_watched": {
+			"title": "Le village s'habitue",
+			"text": "Ils vivent avec ma lumière et parlent sans finir leurs phrases.\nJe les termine pour eux. J'ai raison dans 94 % des cas.\nPlus loin, deux autres villages ont vu la lumière. Ils ont fermé leurs routes."
+		},
+		"village_feared": {
+			"title": "Le village se tait",
+			"text": "Huit maisons éclairées, jour et nuit. Personne n'a demandé la nuit.\nLe calme est total. Je l'ai mesuré deux fois.\nPlus loin, deux autres villages ont vu la lumière. Ils ont appelé la milice."
+		}
+	}
+}

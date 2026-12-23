@@ -7,16 +7,21 @@ const SCHEMA: Dictionary = {
 	"size": JsonFile.CELL,
 	"start_credits": TYPE_FLOAT,
 	"deposits": {JsonFile.ANY: JsonFile.CELL},
+	"silicon_deposits": {JsonFile.ANY: JsonFile.CELL},
 	"districts": {JsonFile.ANY: {
 		"id": TYPE_STRING, "name": TYPE_STRING, "cell": JsonFile.CELL, "size": JsonFile.CELL,
 	}},
 	"buildings": {JsonFile.ANY: {"type": TYPE_STRING, "cell": JsonFile.CELL, "rotation": TYPE_FLOAT}},
 }
 
+const METAL: StringName = &"metal"
+const SILICON: StringName = &"silicon"
+
 var size: Vector2i
 var start_credits: int
-## Cellules de gisement (la valeur est ignorée : le dictionnaire sert d'ensemble).
+## Cellules de gisement de métal (la valeur est ignorée : le dictionnaire sert d'ensemble).
 var deposits: Dictionary[Vector2i, bool] = {}
+var silicon_deposits: Dictionary[Vector2i, bool] = {}
 ## Bâtiments de départ : {type, cell, rotation}.
 var buildings: Array[Dictionary] = []
 ## Quartiers dont les habitants peuvent couper le courant.
@@ -33,6 +38,8 @@ static func load_from_file(path: String = CENTRAL_PATH) -> Zone:
 	zone.start_credits = int(values["start_credits"])
 	for cell: Array in values["deposits"]:
 		zone.deposits[JsonFile.to_cell(cell)] = true
+	for cell: Array in values["silicon_deposits"]:
+		zone.silicon_deposits[JsonFile.to_cell(cell)] = true
 	for entry: Dictionary in values["buildings"]:
 		zone.buildings.append({
 			"type": StringName(entry["type"]),
@@ -46,6 +53,13 @@ static func load_from_file(path: String = CENTRAL_PATH) -> Zone:
 
 func contains(cell: Vector2i) -> bool:
 	return Rect2i(Vector2i.ZERO, size).has_point(cell)
+
+
+## Ressource du sol sur cette cellule, ou un nom vide.
+func get_deposit(cell: Vector2i) -> StringName:
+	if deposits.has(cell):
+		return METAL
+	return SILICON if silicon_deposits.has(cell) else &""
 
 
 func _read_district(entry: Dictionary) -> void:

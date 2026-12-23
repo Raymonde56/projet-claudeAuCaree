@@ -8,7 +8,7 @@ signal tool_chosen(type_id: StringName)
 const OPEN_ACTION: StringName = &"build_menu"
 ## Ordre fixe, dans le sens horaire depuis le haut : production, réseau, logique.
 const FAMILIES: Dictionary[String, Array] = {
-	"production": [&"extractor", &"smelter", &"conveyor"],
+	"production": [&"extractor", &"smelter", &"conveyor", &"drill", &"assembler"],
 	"réseau": [&"cable", &"relay", &"generator", &"floodlight"],
 	"logique": [&"gate", &"counter", &"timer"],
 }

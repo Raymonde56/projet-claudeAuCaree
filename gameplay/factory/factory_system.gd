@@ -9,6 +9,8 @@ signal building_condition_changed
 signal worker_replaced
 signal worker_rehired
 signal goods_delivered(amount: int)
+## Livraison à prix réduit, dans un village.
+signal goods_shared(amount: int)
 
 const VALID: StringName = &"valid"
 const OUT_OF_ZONE: StringName = &"out_of_zone"
@@ -21,6 +23,7 @@ const SAVE_SCHEMA: Dictionary = {
 	"credits": TYPE_FLOAT,
 	"next_id": TYPE_FLOAT,
 	"delivered": AMOUNTS,
+	"shared": AMOUNTS,
 	"buildings": {JsonFile.ANY: {
 		"id": TYPE_FLOAT, "type": TYPE_STRING, "cell": JsonFile.CELL, "rotation": TYPE_FLOAT,
 		"operator": TYPE_STRING, "state": TYPE_STRING, "working": TYPE_BOOL, "progress": TYPE_FLOAT,
@@ -43,6 +46,8 @@ var buildings: Dictionary[int, Building] = {}
 var segments: Array[ConveyorSegment] = []
 ## Ressource -> quantité livrée depuis le début.
 var delivered: Dictionary[StringName, int] = {}
+## La même chose pour les livraisons aux villages, déjà comptées dans `delivered`.
+var shared: Dictionary[StringName, int] = {}
 ## Bâtiments que l'histoire n'a pas encore débloqués (ensemble).
 var locked: Dictionary[StringName, bool] = {}
 
@@ -94,7 +99,7 @@ func check_placement(type_id: StringName, cell: Vector2i) -> StringName:
 		return OUT_OF_ZONE
 	if _by_cell.has(cell):
 		return OCCUPIED
-	if type.needs_deposit and not zone.deposits.has(cell):
+	if type.deposit != &"" and zone.get_deposit(cell) != type.deposit:
 		return NO_DEPOSIT
 	if type.cost > credits:
 		return TOO_EXPENSIVE
@@ -252,7 +257,8 @@ func save_state() -> Dictionary:
 	for id: int in items_by_conveyor:
 		for entry: Array in items_by_conveyor[id]:
 			items.append({"conveyor": id, "item": entry[0], "offset": entry[1], "last_move": entry[2]})
-	return {"credits": credits, "next_id": _next_id, "delivered": delivered, "buildings": saved_buildings, "items": items}
+	return {"credits": credits, "next_id": _next_id, "delivered": delivered, "shared": shared,
+			"buildings": saved_buildings, "items": items}
 
 
 ## Remplace les bâtiments de départ par ceux de la sauvegarde. À appeler avant de créer les autres
@@ -270,8 +276,17 @@ func load_state(values: Dictionary, errors: Array[String]) -> void:
 	_next_id = maxi(int(values["next_id"]), buildings.keys().max() + 1 if not buildings.is_empty() else 1)
 	for item: String in values["delivered"]:
 		delivered[StringName(item)] = int(values["delivered"][item])
+	for item: String in values["shared"]:
+		shared[StringName(item)] = int(values["shared"][item])
 	update_layout()
 	_load_items(values["items"], errors)
+
+
+## Ajoute les bâtiments d'origine d'une zone qui vient de s'agrandir.
+func add_missing_buildings() -> void:
+	for entry: Dictionary in zone.buildings:
+		if not _by_cell.has(entry["cell"]):
+			_add_building(catalog.types[entry["type"]], entry["cell"], entry["rotation"])
 
 
 func _load_building(entry: Dictionary, errors: Array[String]) -> void:
@@ -507,12 +522,20 @@ func _accept(consumer: Building, item: StringName, entry_move: int) -> void:
 		BuildingType.Kind.CONVEYOR, BuildingType.Kind.GATE:
 			consumer.segment.push_back(item, entry_move)
 		BuildingType.Kind.DELIVERY:
-			credits += catalog.prices[item]
-			delivered[item] = delivered.get(item, 0) + 1
-			Events.delivery_completed.emit(consumer.id, item, 1)
-			goods_delivered.emit(1)
+			_deliver(consumer, item)
 		BuildingType.Kind.MACHINE:
 			consumer.stock_in[item] = consumer.stock_in.get(item, 0) + 1
+
+
+func _deliver(point: Building, item: StringName) -> void:
+	credits += floori(catalog.prices[item] * point.type.price_share)
+	delivered[item] = delivered.get(item, 0) + 1
+	Events.delivery_completed.emit(point.id, item, 1)
+	if point.type.price_share >= 1.0:
+		goods_delivered.emit(1)
+	else:
+		shared[item] = shared.get(item, 0) + 1
+		goods_shared.emit(1)
 
 
 func _work(machine: Building, tick_duration: float) -> void:

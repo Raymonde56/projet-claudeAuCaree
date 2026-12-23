@@ -16,6 +16,8 @@ const BUILD_ACTIONS: Dictionary[StringName, StringName] = {
 	&"counter": &"build_counter",
 	&"timer": &"build_timer",
 	&"gate": &"build_gate",
+	&"drill": &"build_drill",
+	&"assembler": &"build_assembler",
 }
 const THRESHOLD_MESSAGES: Dictionary[int, String] = {
 	20: "Les habitants commencent à parler de l'usine.",
@@ -28,6 +30,11 @@ const STATE_NAMES: Dictionary[StringName, String] = {
 	&"slowed": "ralentie",
 	&"unlinked": "à l'arrêt",
 	&"broken": "détruite",
+}
+const HOUSE_STATE_NAMES: Dictionary[StringName, String] = {
+	&"waiting": "pas encore éclairée par l'usine : il faut un relais à portée",
+	&"served": "éclairée, ses habitants se calment",
+	&"outage": "en panne : répare le câble ou produis plus d'énergie",
 }
 const GATE_STATE_NAMES: Dictionary[StringName, String] = {
 	&"open": "ouverte",
@@ -51,6 +58,7 @@ const NO_CELL: Vector2i = Vector2i(-1, -1)
 @onready var _blackout: BlackoutSystem = SimulationRunner.blackout
 @onready var _infiltration: InfiltrationSystem = SimulationRunner.infiltration
 @onready var _logic: LogicSystem = SimulationRunner.logic
+@onready var _village: VillageSystem = SimulationRunner.village
 ## Null dans la salle d'essai.
 @onready var _story: StorySystem = SimulationRunner.story
 var _tool: StringName = &""
@@ -65,6 +73,7 @@ var _cable_start: Building = null
 @onready var _humans_view: Node3D = $HumansView
 @onready var _figures: FiguresView = $Figures
 @onready var _logic_view: Node3D = $LogicView
+@onready var _village_view: Node3D = $VillageView
 @onready var _district_view: Node3D = $DistrictView
 @onready var _effects: ThreatEffects = $Effects
 @onready var _camera: Node3D = $CameraPivot
@@ -87,6 +96,7 @@ func _ready() -> void:
 	_network_view.setup(_network, _factory.zone.size)
 	_logic_view.setup(_logic, _factory)
 	_district_view.setup(_blackout)
+	_village_view.setup(_factory, _village)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS, _story == null, _mistrust)
 	if _story != null:
 		_story_view.setup(_story, _menu, self, UiTexts.get_key(&"toggle_operator"))
@@ -103,6 +113,7 @@ func _ready() -> void:
 	Events.network_link_changed.connect(_on_link_changed)
 	Events.machine_state_changed.connect(_on_machine_state_changed)
 	Events.core_state_changed.connect(_on_core_state_changed)
+	Events.house_outage_blamed.connect(func(_id: int) -> void: _hud.show_message("Une maison est restée dans le noir : le village t'en veut."))
 	_sabotage.saboteur_spotted.connect(_hud.show_message.bind("Un saboteur a fui la lumière. Il racontera ce qu'il a vu.", true))
 	if "--demo" in OS.get_cmdline_user_args():
 		_build_demo()
@@ -123,10 +134,12 @@ func _process(delta: float) -> void:
 	_figures.refresh(_simulation)
 	_logic_view.refresh()
 	_district_view.refresh()
+	_village_view.refresh(_simulation.get_interpolation())
 	if _story != null:
 		_story_view.refresh()
 	_effects.refresh(delta, shown_speed)
 	_hud.show_energy(_network)
+	_hud.show_village(_village)
 	_hud.show_blackout(_blackout)
 	_hud.show_infiltration(_infiltration)
 	_hud.show_status(_factory, _mistrust, _simulation.speed)
@@ -220,19 +233,19 @@ func _update_cursor() -> void:
 	var building: Building = _factory.get_building_at(cell)
 	_network_view.hide_guide()
 	if _hud.is_build_menu_open():
-		_view.hide_preview()
+		_hide_preview()
 		_hud.show_hint("")
 		return
 	if _is_over_technician():
-		_view.hide_preview()
+		_hide_preview()
 		_hud.show_hint("Technicien   Clic : l'éconduire (la méfiance augmente)")
 		return
 	if building != null and building.is_broken() and _cable_start == null:
-		_view.hide_preview()
+		_hide_preview()
 		_hud.show_hint("%s : épave   Clic : réparer (%d crédits)" % [UiTexts.NAMES[building.type.id], _factory.get_repair_cost(building)])
 		return
 	if _tool == CABLE:
-		_view.hide_preview()
+		_hide_preview()
 		_hud.show_hint(_guide_cable(building))
 		return
 	if _tool == &"gate" and _can_replace(cell):
@@ -240,19 +253,19 @@ func _update_cursor() -> void:
 		_hud.show_hint("Clic : remplacer ce convoyeur par une porte")
 		return
 	if building != null:
-		_view.hide_preview()
+		_hide_preview()
 		_hud.show_hint(_describe(building))
 		return
 	if _tool == &"" and _story != null and cell in _story.hidden_journals.values():
-		_view.hide_preview()
+		_hide_preview()
 		_hud.show_hint("Un journal attend ici : pose un bâtiment relié au noyau à proximité pour le lire")
 		return
 	if _tool == &"" or not _factory.zone.contains(cell):
-		_view.hide_preview()
+		_hide_preview()
 		_hud.show_hint("")
 		return
 	var state: StringName = _factory.check_placement(_tool, cell)
-	_view.show_preview(_tool, cell, _rotation, state == FactorySystem.VALID)
+	_show_preview(cell, state == FactorySystem.VALID)
 	var target: Building = _network.find_link_target(_tool, cell)
 	var reach: float = _sabotage.light_range if _tool == SabotageSystem.FLOODLIGHT else _network.get_range(_tool)
 	_network_view.show_guide(cell, target, reach)
@@ -261,8 +274,25 @@ func _update_cursor() -> void:
 	_hud.show_hint(UiTexts.REASONS[state])
 
 
+func _show_preview(cell: Vector2i, is_valid: bool) -> void:
+	_hide_preview()
+	if _village_view.draws(_tool):
+		_village_view.show_preview(_tool, cell, _rotation, is_valid)
+	else:
+		_view.show_preview(_tool, cell, _rotation, is_valid)
+
+
+func _hide_preview() -> void:
+	_view.hide_preview()
+	_village_view.hide_preview()
+
+
 func _describe(building: Building) -> String:
 	var text: String = UiTexts.NAMES[building.type.id]
+	if building.type.id == VillageSystem.HOUSE:
+		return "%s   %s" % [text, HOUSE_STATE_NAMES[_village.get_house_state(building)]]
+	if building.type.id == VillageSystem.MARKET:
+		return "%s   paie moitié prix, mais chaque livraison rassure les habitants" % text
 	if _logic.is_logic(building):
 		text += _describe_logic(building)
 	if _network.is_node(building.type.id):

@@ -4,8 +4,6 @@ extends CanvasLayer
 const OBJECTIVE_WIDTH: float = 440.0
 const ENTRY_WIDTH: float = 560.0
 const EDGE: int = 24
-# Les messages se placent au-dessus de la barre de construction, sans cacher le point de livraison.
-const ENTRY_BOTTOM: int = 240
 const LETTERS_PER_SECOND: float = 45.0
 # Temps laissé pour lire : une base, plus un peu par lettre.
 const READ_SECONDS: float = 4.0
@@ -36,7 +34,7 @@ func setup(story: StorySystem, menu: CanvasLayer, world: Node3D, robot_key: Stri
 	_menu = menu
 	Events.story_entry_unlocked.connect(_on_entry_unlocked)
 	_build_objective_panel()
-	_entry_edge = _make_right_edge(ENTRY_BOTTOM)
+	_entry_edge = _make_right_edge()
 	for id: StringName in story.hidden_journals:
 		_lanterns[id] = _make_lantern(story.hidden_journals[id])
 		world.add_child(_lanterns[id])
@@ -44,13 +42,22 @@ func setup(story: StorySystem, menu: CanvasLayer, world: Node3D, robot_key: Stri
 
 func refresh() -> void:
 	var objective: Objective = _story.get_objective()
-	_objective_panel.visible = objective != null
+	_progress.visible = objective != null
+	_progress_text.visible = objective != null
 	if objective != null:
 		_objective_title.text = objective.title
 		_objective_hint.text = objective.hint.format({"robot_key": _robot_key})
 		_progress.max_value = objective.amount
 		_progress.value = _story.get_progress()
 		_progress_text.text = "%d / %d" % [floori(_story.get_progress()), roundi(objective.amount)]
+	else:
+		_show_finished()
+
+
+func _show_finished() -> void:
+	_objective_title.text = "Chapitre terminé"
+	var can_continue: bool = SimulationRunner.has_next_chapter()
+	_objective_hint.text = "Ouvre le menu (Échap) pour passer au chapitre suivant." if can_continue else "La suite arrive. L'usine peut continuer de tourner."
 
 
 func _process(delta: float) -> void:
@@ -83,7 +90,7 @@ func _build_objective_panel() -> void:
 	_objective_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_objective_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_objective_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_make_right_edge(EDGE).add_child(_objective_panel)
+	_make_right_edge().add_child(_objective_panel)
 	var box: VBoxContainer = ProtoUi.add_box(_objective_panel, 8)
 	_objective_title = ProtoUi.add_label(box, "", ProtoUi.TITLE_SIZE - 4, ProtoUi.AI_SIGNAL)
 	_objective_hint = ProtoUi.add_label(box, "")
@@ -97,12 +104,11 @@ func _build_objective_panel() -> void:
 
 
 # Cadre plein écran qui range son panneau contre le bord droit, à sa hauteur exacte.
-func _make_right_edge(bottom: int) -> MarginContainer:
+func _make_right_edge() -> MarginContainer:
 	var edge: MarginContainer = MarginContainer.new()
 	edge.set_anchors_preset(Control.PRESET_FULL_RECT)
 	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	edge.add_theme_constant_override("margin_bottom", bottom)
-	for side: String in ["left", "top", "right"]:
+	for side: String in ["left", "top", "right", "bottom"]:
 		edge.add_theme_constant_override("margin_" + side, EDGE)
 	add_child(edge)
 	return edge
@@ -116,6 +122,7 @@ func _show_entry(entry: StoryEntry) -> void:
 	_entry_panel.size_flags_vertical = Control.SIZE_SHRINK_END
 	_entry_edge.add_child(_entry_panel)
 	var box: VBoxContainer = ProtoUi.add_box(_entry_panel, 8)
+	Illustration.add_entry(box, entry, ENTRY_WIDTH - 2.0 * ProtoUi.MARGIN)
 	ProtoUi.add_label(box, entry.title, ProtoUi.TEXT_SIZE, accent)
 	_entry_text = ProtoUi.add_label(box, entry.text)
 	_entry_text.visible_characters = 0
