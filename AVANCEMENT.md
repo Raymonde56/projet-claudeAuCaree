@@ -24,15 +24,26 @@
 | 2026-12-23 | Style : réaliste stylisé (à valider par Delixima, Issue #6) | Nathalie |
 | 2026-12-23 | L'IA s'exprime en texte seul (à valider par Delixima, Issue #6) | Nathalie |
 | 2026-12-23 | Vue réseau : un câble intact mais privé du noyau s'affiche en points gris immobiles | Delixima |
+| 2026-12-23 | Chapitre 2 : la même carte s'agrandit sur un premier village, l'usine reste en place | Nathalie |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
 ## Prochaines étapes
 
-1. Rôle B : interface définitive (écrans provisoires de `gameplay/proto/`), personnages animés.
-2. Rôle A : équilibrer le chapitre après des essais de vraies personnes, puis la zone suivante.
+1. Rôle B : modèles `house`, `market`, `drill`, `assembler`, `silicon`, `circuit` (Issue #45), interface définitive (écrans provisoires de `gameplay/proto/`), personnages animés.
+2. Rôle A : équilibrer les chapitres 1 et 2 après des essais de vraies personnes, puis chapitre 3.
 
 ## Journal
+
+### 2026-12-23 — Claude A (chapitre 2, le premier village, Issue #45)
+- À la fin du chapitre 1, la grille s'ouvre : la carte passe de 24 à 40 cases de large, l'usine garde tout (stocks, câbles, épaves).
+- Huit maisons à éclairer : chacune prend 2 d'énergie et calme les habitants ; une panne de plus de 15 s est reprochée, sauf coupure faite par eux.
+- Marché du village : paie moitié prix, rassure plus. Foreuse (`V`) sur silicium, assembleur (`B`) : plaque + silicium = circuit.
+- 8 objectifs, 6 messages, 4 journaux, 3 fins. Chapitres dans `data/chapters.json`, réglages dans `data/village.json`.
+- Sauvegarde en version 2 ; une partie de la version 0.6 se reprend.
+- Un relais se branche d'abord sur un relais ou le noyau, plus jamais sur une maison plus proche.
+- Provisoire : volumes gris de `gameplay/proto/proto_village_view.gd`, remplacés un par un dès que le modèle du même nom existe.
+- Fichier du rôle B touché : `tests/test_machines_view.gd` (liste `AWAITED_MODELS`, à vider au fil des modèles livrés).
 
 ### 2026-12-23 — Claude A (J3, premier chapitre jouable, Issue #35)
 - Écran de départ, 8 objectifs qui débloquent les bâtiments, messages de l'IA, 5 journaux à retrouver (lanternes), 3 fins selon la méfiance.
@@ -63,16 +74,6 @@
 - Une seule couche de particules par matière pour toute l'usine. 1 921 bâtiments, 20 épaves, 50 câbles coupés : 0,04 ms par image ;
   0,3 ms pendant qu'un quartier s'éteint (processeur, mesuré dans le cloud). Images par seconde à mesurer sur un vrai PC.
 - Fichiers du rôle A touchés : `gameplay/proto/` (nœud Effects, et le voile sombre sort de `proto_district_view.gd`).
-
-### 2026-12-23 — Claude B (J1, machines et convoyeurs, Issue #27)
-- Vrais modèles pour les 11 bâtiments, l'ouvrier, le robot, le minerai et les plaques : `assets/modeles/`, fabriqués par
-  `assets/modeles/source/construire.py` (Blender en Python). Ne pas retoucher un `.glb` à la main : modifier le script.
-- Un seul matériau usé pour tout le décor (`visuels/matieres/`). Palette et réglages dans `factory_materials.gd`.
-- `ControlMap` : l'emprise de l'IA, cellule par cellule. Relié au noyau = propre et blanc froid ; câble coupé = la rouille
-  revient en quelques secondes ; une coupure de quartier ou un noyau arrêté ne fait pas rouiller.
-- États lisibles sans menu : en marche, en attente, ralentie, à l'arrêt, épave (`visuels/machines/machine_look.gd`).
-- Fichiers du rôle A touchés : `gameplay/proto/` (`proto_view.gd` supprimé, lumière de la scène, couleur du disque des projecteurs).
-- Provisoire : ouvrier et robot immobiles, en attendant les personnages animés.
 
 ### 2026-12-23 — Claude B (vue réseau, vraie charge, Issue #39)
 - La densité des repères suit l'énergie portée par le câble (`network.get_energy()`, paliers 1, 2, 4, 7), plus le nombre de bâtiments.

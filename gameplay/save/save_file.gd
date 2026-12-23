@@ -5,7 +5,7 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 1
+const VERSION: int = 2
 const DEFAULT_PATH: String = "user://partie.json"
 const BACKUP_SUFFIX: String = ".ancienne"
 const TEMP_SUFFIX: String = ".tmp"
@@ -35,12 +35,24 @@ static func write(values: Dictionary, path: String = DEFAULT_PATH) -> bool:
 static func read(path: String, schema: Dictionary, errors: Array[String]) -> Dictionary:
 	var found: Array[String] = []
 	var values: Dictionary = JsonFile.load_dictionary(path, VERSION_SCHEMA, found)
-	if found.is_empty() and int(values["version"]) != VERSION:
+	if found.is_empty() and not int(values["version"]) in range(1, VERSION + 1):
 		found.append("%s vient d'une autre version du jeu" % path.get_file())
+	if found.is_empty():
+		_upgrade(values)
 	if found.is_empty():
 		JsonFile.check(values, schema, path.get_file(), found)
 	errors.append_array(found)
 	return values if found.is_empty() else {}
+
+
+# Complète une partie enregistrée par une version plus ancienne du jeu.
+static func _upgrade(values: Dictionary) -> void:
+	# Version 2 : chapitres et villages.
+	if int(values["version"]) < 2:
+		values["chapter"] = 1.0
+		values["village"] = {"houses": [], "outages": 0.0}
+		if values.get("factory") is Dictionary:
+			values["factory"]["shared"] = {}
 
 
 static func remove(path: String = DEFAULT_PATH) -> void:

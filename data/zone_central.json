@@ -2,6 +2,7 @@
 	"size": [24, 14],
 	"start_credits": 320,
 	"deposits": [[2, 3], [3, 3], [2, 4], [3, 4], [2, 9], [3, 9], [2, 10], [3, 10]],
+	"silicon_deposits": [],
 	"districts": [
 		{"id": "north_mine", "name": "Mine nord", "cell": [0, 0], "size": [8, 7]},
 		{"id": "south_mine", "name": "Mine sud", "cell": [0, 7], "size": [8, 7]},

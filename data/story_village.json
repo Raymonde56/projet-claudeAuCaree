@@ -1,0 +1,33 @@
+{
+	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate"],
+	"objectives": [
+		{"id": "first_house", "goal": "houses", "item": "", "amount": 1, "unlocks": []},
+		{"id": "lit_street", "goal": "houses", "item": "", "amount": 4, "unlocks": []},
+		{"id": "fair_trade", "goal": "shared", "item": "plate", "amount": 10, "unlocks": ["drill"]},
+		{"id": "first_silicon", "goal": "delivered", "item": "silicon", "amount": 5, "unlocks": ["assembler"]},
+		{"id": "first_circuits", "goal": "delivered", "item": "circuit", "amount": 5, "unlocks": []},
+		{"id": "village_shift", "goal": "robots", "item": "", "amount": 6, "unlocks": []},
+		{"id": "whole_village", "goal": "houses", "item": "", "amount": 8, "unlocks": []},
+		{"id": "village_circuits", "goal": "delivered", "item": "circuit", "amount": 50, "unlocks": []}
+	],
+	"messages": [
+		{"id": "open_gate", "goal": "always", "item": "", "amount": 1},
+		{"id": "house_dark", "goal": "outages", "item": "", "amount": 1},
+		{"id": "many_outages", "goal": "outages", "item": "", "amount": 5},
+		{"id": "village_mistrust_60", "goal": "mistrust", "item": "", "amount": 60},
+		{"id": "village_mistrust_85", "goal": "mistrust", "item": "", "amount": 85},
+		{"id": "market_gift", "goal": "shared", "item": "circuit", "amount": 20}
+	],
+	"journals": [
+		{"id": "journal_road", "cell": [25, 4]},
+		{"id": "journal_school", "cell": [35, 4]},
+		{"id": "journal_well", "cell": [30, 11]},
+		{"id": "journal_antenna", "cell": [39, 12]}
+	],
+	"journal_range": 3.5,
+	"endings": [
+		{"id": "village_trusted", "below": 20},
+		{"id": "village_watched", "below": 60},
+		{"id": "village_feared", "below": 101}
+	]
+}

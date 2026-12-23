@@ -20,6 +20,7 @@ var sabotage: SabotageSystem
 var blackout: BlackoutSystem
 var infiltration: InfiltrationSystem
 var logic: LogicSystem
+var village: VillageSystem
 var story: StorySystem
 
 var _game: Game
@@ -66,6 +67,27 @@ func start_sandbox() -> void:
 	_use(Game.new(config, randi(), false))
 
 
+func has_next_chapter() -> bool:
+	return _game != null and _game.has_next_chapter()
+
+
+func get_chapter() -> int:
+	return _game.chapter
+
+
+func get_chapter_title() -> String:
+	return _game.chapters[_game.chapter - 1].title
+
+
+## Ouvre la carte du chapitre suivant autour de l'usine actuelle. Renvoie false si c'est impossible.
+func open_next_chapter() -> bool:
+	if not has_next_chapter():
+		return false
+	var game: Game = Game.new(config, randi(), true, _game.save_for_next_chapter())
+	_use(game)
+	return _game == game and save_game()
+
+
 func has_save() -> bool:
 	return SaveFile.exists(save_path)
 
@@ -107,5 +129,6 @@ func _use(game: Game) -> void:
 	blackout = game.blackout
 	infiltration = game.infiltration
 	logic = game.logic
+	village = game.village
 	story = game.story
 	_autosave_left = AUTOSAVE_SECONDS

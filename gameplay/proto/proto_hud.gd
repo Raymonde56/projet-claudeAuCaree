@@ -3,6 +3,8 @@ extends CanvasLayer
 
 signal tool_chosen(type_id: StringName)
 
+## Au-delà, les boutons de construction passent à la ligne.
+const TOOLBAR_WIDTH: float = 1260.0
 const PANEL_COLOR: Color = Color(0.13, 0.14, 0.15, 0.88)
 const TEXT_COLOR: Color = Color(0.9, 0.9, 0.87)
 const WARM_COLOR: Color = Color(0.86, 0.6, 0.28)
@@ -23,14 +25,20 @@ const NAMES: Dictionary[StringName, String] = {
 	&"counter": "Compteur",
 	&"timer": "Minuterie",
 	&"gate": "Porte",
+	&"drill": "Foreuse",
+	&"assembler": "Assembleur",
+	&"house": "Maison",
+	&"market": "Marché du village",
 	&"metal": "métal",
+	&"silicon": "silicium",
+	&"circuit": "circuits",
 	&"plate": "plaques",
 }
 const REASONS: Dictionary[StringName, String] = {
 	&"valid": "",
 	&"out_of_zone": "Hors de la zone",
 	&"occupied": "Emplacement occupé",
-	&"no_deposit": "À placer sur un gisement (dalles brunes)",
+	&"no_deposit": "À placer sur le bon gisement (pierres brunes : extracteur, pierres pâles : foreuse)",
 	&"too_expensive": "Pas assez de crédits",
 	&"unlinked": "Hors de portée du réseau : il faut un relais plus près",
 	&"not_a_node": "Ce bâtiment ne se branche pas au réseau",
@@ -49,6 +57,7 @@ var _bar_fill: StyleBoxFlat = StyleBoxFlat.new()
 var _hint: Label
 var _message: Label
 var _energy_label: Label
+var _village_label: Label
 var _blackout_label: Label
 var _infiltration_label: Label
 var _message_left: float = 0.0
@@ -65,6 +74,7 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	var top: VBoxContainer = _add_panel(root, Control.PRESET_TOP_LEFT)
 	_status = _add_label(top)
 	_energy_label = _add_label(top)
+	_village_label = _add_label(top)
 	_blackout_label = _add_label(top)
 	_blackout_label.add_theme_color_override("font_color", WARM_COLOR)
 	_infiltration_label = _add_label(top)
@@ -80,8 +90,10 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	_message.hide()
 
 	var bottom: VBoxContainer = _add_panel(root, Control.PRESET_BOTTOM_LEFT)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	var row: HFlowContainer = HFlowContainer.new()
+	row.custom_minimum_size.x = TOOLBAR_WIDTH
+	row.add_theme_constant_override("h_separation", 10)
+	row.add_theme_constant_override("v_separation", 6)
 	bottom.add_child(row)
 	for type_id: StringName in build_actions:
 		var button: Button = Button.new()
@@ -133,6 +145,13 @@ func show_status(factory: FactorySystem, mistrust: MistrustSystem, speed: float)
 	_mistrust_label.text = "Méfiance : %d %%   (dont %d %% définitifs)" % [roundi(mistrust.value), roundi(mistrust.scar)]
 	_mistrust_bar.value = mistrust.value
 	_bar_fill.bg_color = WARM_COLOR.lerp(DANGER_COLOR, clampf(mistrust.value / 85.0, 0.0, 1.0))
+
+
+## Rien ne s'affiche tant qu'il n'y a pas de village.
+func show_village(village: VillageSystem) -> void:
+	var total: int = village.get_houses().size()
+	_village_label.visible = total > 0
+	_village_label.text = "Maisons éclairées : %d / %d" % [village.count_served(), total]
 
 
 func show_energy(network: NetworkSystem) -> void:

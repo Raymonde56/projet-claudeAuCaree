@@ -140,8 +140,8 @@ func get_energy_ratio() -> float:
 	return 1.0 if energy_used <= energy_produced else float(energy_produced) / energy_used
 
 
-## Bâtiment auquel un nouveau bâtiment se brancherait ici : le plus proche du réseau actif,
-## sinon le plus proche tout court. Null si rien n'est à portée.
+## Bâtiment auquel un nouveau bâtiment se brancherait ici : d'abord sur le réseau actif, puis un noyau ou
+## un relais, puis le plus proche. Null si rien n'est à portée.
 func find_link_target(type_id: StringName, cell: Vector2i) -> Building:
 	if not is_node(type_id):
 		return null
@@ -309,6 +309,10 @@ func _is_full(building: Building) -> bool:
 func _is_better_target(candidate: Building, best: Building, cell: Vector2i) -> bool:
 	if is_online(candidate) != is_online(best):
 		return is_online(candidate)
+	# Un relais mène plus loin qu'une machine ou une maison, qui est au bout du réseau.
+	var is_hub: bool = get_range(candidate.type.id) > 0.0
+	if is_hub != (get_range(best.type.id) > 0.0):
+		return is_hub
 	return candidate.cell.distance_squared_to(cell) < best.cell.distance_squared_to(cell)
 
 

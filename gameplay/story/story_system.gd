@@ -2,10 +2,8 @@ class_name StorySystem
 extends SimulationSystem
 ## Histoire d'un acte : objectifs enchaînés, messages de l'IA, journaux que le réseau retrouve, et fin.
 ##
-## Les conditions sont dans data/story.json, les textes dans narration/.
+## Les conditions sont dans data/, les textes dans narration/ : voir data/chapters.json.
 
-const DEFAULT_PATH: String = "res://data/story.json"
-const TEXT_PATH: String = "res://narration/acte_1.json"
 const CONDITION_SCHEMA: Dictionary = {
 	"id": TYPE_STRING, "goal": TYPE_STRING, "item": TYPE_STRING, "amount": TYPE_FLOAT,
 }
@@ -30,6 +28,9 @@ const SAVE_SCHEMA: Dictionary = {
 }
 ## L'histoire n'a pas besoin d'être vérifiée à chaque tick.
 const CHECK_PERIOD_TICKS: int = 5
+const ENTRY_TYPES: Dictionary[String, StringName] = {
+	"messages": StoryEntry.MESSAGE, "journals": StoryEntry.JOURNAL, "endings": StoryEntry.ENDING,
+}
 
 var objectives: Array[Objective] = []
 ## Textes déjà lus ou reçus, du plus ancien au plus récent.
@@ -43,6 +44,7 @@ var _factory: FactorySystem
 var _network: NetworkSystem
 var _mistrust: MistrustSystem
 var _blackout: BlackoutSystem
+var _village: VillageSystem
 var _entries: Dictionary[StringName, StoryEntry] = {}
 var _messages: Array[Objective] = []
 # Fins possibles, de la méfiance la plus basse à la plus haute : [identifiant, méfiance maximale].
@@ -53,6 +55,9 @@ var _measures: Dictionary[StringName, Callable] = {
 	&"always": func(_item: StringName) -> float: return 1.0,
 	&"linked": _count_linked,
 	&"delivered": func(item: StringName) -> float: return _factory.delivered.get(item, 0),
+	&"shared": func(item: StringName) -> float: return _factory.shared.get(item, 0),
+	&"houses": func(_item: StringName) -> float: return _village.count_served(),
+	&"outages": func(_item: StringName) -> float: return _village.outages,
 	&"robots": func(_item: StringName) -> float: return _factory.count_operators(Building.ROBOT),
 	&"all_robots": _count_robots_if_alone,
 	&"energy": func(_item: StringName) -> float: return _network.energy_produced,
@@ -64,16 +69,23 @@ var _measures: Dictionary[StringName, Callable] = {
 }
 
 
+## `chapters` : les chapitres jusqu'à celui en cours. Les précédents ne donnent que leurs textes déjà lus.
 func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSystem, blackout: BlackoutSystem,
-		path: String = DEFAULT_PATH, text_path: String = TEXT_PATH) -> void:
+		village: VillageSystem, chapters: Array[Chapter]) -> void:
 	_factory = factory
 	_network = network
 	_mistrust = mistrust
 	_blackout = blackout
-	var values: Dictionary = JsonFile.load_dictionary(path, SCHEMA, errors)
-	var texts: Dictionary = JsonFile.load_dictionary(text_path, TEXT_SCHEMA, errors)
-	if errors.is_empty():
-		_read(values, texts)
+	_village = village
+	var values: Dictionary = {}
+	var texts: Dictionary = {}
+	for chapter: Chapter in chapters:
+		values = JsonFile.load_dictionary(chapter.story_path, SCHEMA, errors)
+		texts = JsonFile.load_dictionary(chapter.texts_path, TEXT_SCHEMA, errors)
+		if not errors.is_empty():
+			return
+		_read_entries(values, texts)
+	_read(values, texts)
 	if errors.is_empty():
 		_lock_buildings(values["start_unlocked"])
 
@@ -195,7 +207,7 @@ func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 
 # --- Lecture des fichiers ---
 
-func _read(values: Dictionary, texts: Dictionary) -> void:
+func _read_entries(values: Dictionary, texts: Dictionary) -> void:
 	for id: String in texts["entries"]:
 		var entry: StoryEntry = StoryEntry.new()
 		entry.id = StringName(id)
@@ -203,6 +215,13 @@ func _read(values: Dictionary, texts: Dictionary) -> void:
 		entry.title = texts["entries"][id]["title"]
 		entry.text = texts["entries"][id]["text"]
 		_entries[entry.id] = entry
+	for key: String in ["messages", "journals", "endings"]:
+		var type: StringName = ENTRY_TYPES[key]
+		for source: Dictionary in values[key]:
+			_set_entry_type(source["id"], type)
+
+
+func _read(values: Dictionary, texts: Dictionary) -> void:
 	for source: Dictionary in values["objectives"]:
 		var objective: Objective = _read_condition(source)
 		for type_id: String in source["unlocks"]:
@@ -216,15 +235,12 @@ func _read(values: Dictionary, texts: Dictionary) -> void:
 		objectives.append(objective)
 	for source: Dictionary in values["messages"]:
 		_messages.append(_read_condition(source))
-		_set_entry_type(source["id"], StoryEntry.MESSAGE)
 	for source: Dictionary in values["journals"]:
 		hidden_journals[StringName(source["id"])] = JsonFile.to_cell(source["cell"])
-		_set_entry_type(source["id"], StoryEntry.JOURNAL)
 		if not _factory.zone.contains(JsonFile.to_cell(source["cell"])):
 			errors.append("story.json : journal « %s » hors de la zone" % source["id"])
 	for source: Dictionary in values["endings"]:
 		_endings.append([StringName(source["id"]), source["below"]])
-		_set_entry_type(source["id"], StoryEntry.ENDING)
 	journal_range = values["journal_range"]
 	if objectives.is_empty() or _endings.is_empty():
 		errors.append("story.json : il faut au moins un objectif et une fin")
@@ -240,7 +256,7 @@ func _read_condition(source: Dictionary) -> Objective:
 		errors.append("story.json : mesure inconnue « %s »" % objective.goal)
 	if objective.goal == &"linked":
 		_check_building(objective.item)
-	if objective.goal == &"delivered" and not _factory.catalog.prices.has(objective.item):
+	if objective.goal in [&"delivered", &"shared"] and not _factory.catalog.prices.has(objective.item):
 		errors.append("story.json : ressource inconnue « %s »" % objective.item)
 	return objective
 

@@ -7,6 +7,7 @@ extends RefCounted
 
 const SAVE_SCHEMA: Dictionary = {
 	"tick": TYPE_FLOAT,
+	"chapter": TYPE_FLOAT,
 	"factory": FactorySystem.SAVE_SCHEMA,
 	"network": NetworkSystem.SAVE_SCHEMA,
 	"mistrust": MistrustSystem.SAVE_SCHEMA,
@@ -14,6 +15,7 @@ const SAVE_SCHEMA: Dictionary = {
 	"blackout": BlackoutSystem.SAVE_SCHEMA,
 	"infiltration": InfiltrationSystem.SAVE_SCHEMA,
 	"logic": LogicSystem.SAVE_SCHEMA,
+	"village": VillageSystem.SAVE_SCHEMA,
 	"story": StorySystem.SAVE_SCHEMA,
 }
 
@@ -25,15 +27,25 @@ var sabotage: SabotageSystem
 var blackout: BlackoutSystem
 var infiltration: InfiltrationSystem
 var logic: LogicSystem
+var village: VillageSystem
 ## Null dans la salle d'essai.
 var story: StorySystem
+## Numéro du chapitre en cours, à partir de 1.
+var chapter: int
+var chapters: Array[Chapter] = []
 var errors: Array[String] = []
 
 
 ## `saved` : contenu d'une sauvegarde déjà contrôlé avec SAVE_SCHEMA, ou vide pour une nouvelle partie.
 func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, saved: Dictionary = {}) -> void:
+	chapters = Chapter.load_all(errors)
+	# La salle d'essai utilise la plus grande carte.
+	chapter = int(saved.get("chapter", 1 if with_story else chapters.size()))
+	if chapter < 1 or chapter > chapters.size():
+		errors.append("chapitre inconnu : %d" % chapter)
+		return
 	var catalog: FactoryCatalog = FactoryCatalog.load_from_file()
-	var zone: Zone = Zone.load_from_file()
+	var zone: Zone = Zone.load_from_file(chapters[chapter - 1].zone_path)
 	if catalog.errors.is_empty():
 		zone.check_types(catalog)
 	mistrust = MistrustSystem.new()
@@ -44,6 +56,7 @@ func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, 
 	# Les autres systèmes lisent l'usine à leur création : elle est restaurée avant.
 	if not saved.is_empty():
 		factory.load_state(saved["factory"], errors)
+		factory.add_missing_buildings()
 		if not errors.is_empty():
 			return
 	_create_systems(random_seed, with_story)
@@ -56,10 +69,23 @@ func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, 
 	infiltration.technician_dismissed.connect(mistrust.on_technician_dismissed)
 	simulation = Simulation.new(config)
 	simulation.tick = int(saved.get("tick", 0))
-	var systems: Array[SimulationSystem] = [network, logic, factory, sabotage, blackout, infiltration, mistrust]
+	var systems: Array[SimulationSystem] = [network, logic, factory, sabotage, blackout, infiltration, village, mistrust]
 	if story != null:
 		systems.append(story)
 	systems.map(simulation.add_system)
+
+
+func has_next_chapter() -> bool:
+	return story != null and chapter < chapters.size()
+
+
+## Sauvegarde à charger pour ouvrir le chapitre suivant : la même partie, sur une carte plus grande.
+func save_for_next_chapter() -> Dictionary:
+	# Passer par le texte donne exactement ce qu'une lecture de fichier donnerait.
+	var values: Dictionary = JSON.parse_string(JSON.stringify(save_state(), "", false, true))
+	values["chapter"] = chapter + 1
+	values["story"]["objective"] = 0
+	return values
 
 
 func save_state() -> Dictionary:
@@ -67,6 +93,7 @@ func save_state() -> Dictionary:
 	network.update_network()
 	return {
 		"tick": simulation.tick,
+		"chapter": chapter,
 		"factory": factory.save_state(),
 		"network": network.save_state(),
 		"mistrust": mistrust.save_state(),
@@ -74,6 +101,7 @@ func save_state() -> Dictionary:
 		"blackout": blackout.save_state(),
 		"infiltration": infiltration.save_state(),
 		"logic": logic.save_state(),
+		"village": village.save_state(),
 		"story": story.save_state(),
 	}
 
@@ -85,9 +113,10 @@ func _create_systems(random_seed: int, with_story: bool) -> void:
 	blackout = BlackoutSystem.new(factory, network, mistrust, random_seed + 1)
 	infiltration = InfiltrationSystem.new(network, mistrust, sabotage, random_seed + 2)
 	logic = LogicSystem.new(factory, network)
-	errors = network.errors + sabotage.errors + blackout.errors + infiltration.errors + logic.errors
+	village = VillageSystem.new(factory, network, mistrust)
+	errors = network.errors + sabotage.errors + blackout.errors + infiltration.errors + logic.errors + village.errors
 	if with_story and errors.is_empty():
-		story = StorySystem.new(factory, network, mistrust, blackout)
+		story = StorySystem.new(factory, network, mistrust, blackout, village, chapters.slice(0, chapter))
 		errors = story.errors
 
 
@@ -98,5 +127,6 @@ func _load_systems(saved: Dictionary) -> void:
 	infiltration.load_state(saved["infiltration"], errors)
 	blackout.load_state(saved["blackout"])
 	logic.load_state(saved["logic"], errors)
+	village.load_state(saved["village"], errors)
 	story.load_state(saved["story"], errors)
 	network.update_network()
