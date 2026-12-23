@@ -28,7 +28,8 @@
 | `mistrust_threshold_crossed` | A | B (alerte, ambiance) | seuil (20, 60, 85), vrai si la méfiance monte | émis |
 | `human_action_started` | A | B (alerte) | type (`sabotage` = câble, `destruction` = machine, `blackout` = coupure annoncée, `infiltration` = technicien), cellule d'entrée ou centre du quartier | émis |
 | `human_state_changed` | A | B (animation du personnage) | id, état (`approaching`, `cutting`, `breaking` = frappe une machine, `fleeing`, `gone` ; technicien : `approaching`, `disabling`, `leaving`, `gone`) | émis ; à `gone`, retirer le personnage |
-| `story_entry_unlocked` | A | B (lecteur de journaux, message de l'IA) | id du texte, type (journal, message) | proposé |
+| `objective_completed` | A | B (son, retour visuel) | id de l'objectif franchi | émis ; l'objectif suivant est déjà en place dans `SimulationRunner.story` |
+| `story_entry_unlocked` | A | B (lecteur de journaux, message de l'IA) | id du texte, type (`message`, `journal`, `ending` = fin du chapitre) | émis ; le texte est le dernier de `story.unlocked` |
 | `act_changed` | A | B (lumière, musique, titre) | acte | proposé |
 
 ## Lecture directe de la simulation
@@ -44,11 +45,16 @@ Pour dessiner les items, B **lit** l'usine à chaque image, sans jamais la modif
 
 Exemple complet : `visuels/convoyeurs/conveyors_view.gd`.
 
+Pour les machines : `visuels/machines/machines_view.gd` lit `building.state`, `building.operator`, `building.network_speed`,
+`network.is_cabled(bâtiment)` et `network.is_core_enabled()`. Un nouveau bâtiment ou une nouvelle ressource dans `data/factory.json` demande un modèle
+`assets/modeles/<identifiant>.glb` (un test le vérifie). Entre visuels : `MachinesView.control_map` dit ce que l'IA tient, et
+`MachinesView.set_lamp_level(id, niveau)` baisse les lampes d'un bâtiment (0 = éteintes) sans changer son état.
+
 Pour la vue réseau : `SimulationRunner.network.links` (câbles : `from`, `to`, `state`), `is_online(bâtiment)`,
 `get_energy_ratio()` (vitesse du réseau, de 0 à 1), et `find_link_target(type, cellule)` pour l'aperçu du futur câble.
-`get_distance_to_core(bâtiment)` donne le sens du courant : du plus petit au plus grand (-1 : non relié).
+`get_distance_to_core(bâtiment)` : du plus petit au plus grand en s'éloignant du noyau (-1 : non relié).
 `get_energy(bâtiment)` : énergie produite (positive) ou consommée (négative), pour la charge des câbles.
-Appeler `network.update_network()` avant de lire. Exemple : `gameplay/proto/proto_network_view.gd`.
+Appeler `network.update_network()` avant de lire. Exemple : `visuels/reseau/network_view.gd`.
 
 Pour les saboteurs : `SimulationRunner.sabotage.saboteurs` (`id`, `state`, `work_left`, `link` ou `building` visé) et
 `saboteur.get_position(interpolation)`, en cellules. Projecteurs : bâtiments `floodlight`, allumés si
@@ -64,3 +70,12 @@ Pour la logique : `SimulationRunner.logic.sources` (compteurs et minuteries : `a
 et `wires` (porte -> source). Une porte (`building.is_gate()`) transporte ses items dans un segment d'une cellule : elle
 apparaît donc dans `factory.segments`. Pour savoir par où sortent les items d'un bâtiment, lire
 `get_exit_direction()` et non `rotation_steps` : une porte déviée sort à sa droite. Exemple : `gameplay/proto/proto_logic_view.gd`.
+
+Pour l'histoire : `SimulationRunner.story` (null dans la salle d'essai) donne `get_objective()` (`title`, `hint`, `amount`, `unlocks`),
+`get_progress()`, `unlocked` (textes reçus) et `hidden_journals` (journal -> cellule). `factory.locked` : bâtiments pas encore
+débloqués, refusés par `check_placement()` avec l'état `locked`. Textes dans `narration/`, conditions dans `data/story.json`.
+
+Une partie reprise peut contenir d'emblée des épaves, des câbles coupés, des visiteurs ou un noyau arrêté : une vue lit l'état
+dans son `setup()`, elle n'attend pas un signal. On ne change de partie (`start_new`, `start_saved`, `start_sandbox`) que depuis
+l'écran de départ, quand aucune vue n'existe. Une nouvelle donnée de simulation s'ajoute à `save_state()`, `load_state()` et au
+`SAVE_SCHEMA` de son système.

@@ -5,7 +5,6 @@ extends Node3D
 ## Outil de câblage : clic sur deux bâtiments pour les relier, sur un câble coupé pour le réparer.
 const CABLE: StringName = &"cable"
 const CABLE_HEIGHT: float = 0.75
-const NETWORK_VIEW_LIGHT: float = 0.35
 const BUILD_ACTIONS: Dictionary[StringName, StringName] = {
 	&"extractor": &"build_extractor",
 	&"smelter": &"build_smelter",
@@ -60,9 +59,9 @@ var _last_drag_cell: Vector2i = NO_CELL
 var _speed_before_pause: float = 1.0
 var _cable_start: Building = null
 
-@onready var _view: Node3D = $View
+@onready var _view: MachinesView = $View
 @onready var _conveyors: ConveyorsView = $Conveyors
-@onready var _network_view: Node3D = $NetworkView
+@onready var _network_view: NetworkView = $NetworkView
 @onready var _humans_view: Node3D = $HumansView
 @onready var _logic_view: Node3D = $LogicView
 @onready var _district_view: Node3D = $DistrictView
@@ -79,10 +78,10 @@ func _ready() -> void:
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
-	_view.setup(_factory)
-	_conveyors.setup(_factory)
-	_network_view.setup(_network)
+	_view.setup(_factory, _network)
+	_conveyors.setup(_factory, _view.control_map)
 	_humans_view.setup(_sabotage, _infiltration, _factory, _network)
+	_network_view.setup(_network, _factory.zone.size)
 	_logic_view.setup(_logic, _factory)
 	_district_view.setup(_blackout)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS, _story == null)
@@ -110,7 +109,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	_view.refresh(_simulation.get_interpolation())
+	_view.refresh((_simulation.tick + _simulation.get_interpolation()) * _simulation.tick_duration, delta)
 	_conveyors.refresh(_simulation.tick, _simulation.get_interpolation())
 	_network_view.refresh(delta, _simulation.speed)
 	_humans_view.refresh(_simulation.get_interpolation())
@@ -150,7 +149,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("adjust_building"):
 		_adjust(cell)
 	elif event.is_action_pressed("toggle_network_view"):
-		_toggle_network_view()
+		_network_view.toggle()
+		_humans_view.show_network_colors(_network_view.enabled)
 	elif event.is_action_pressed("open_memory"):
 		if _story != null:
 			_menu.open_memory()
@@ -470,15 +470,6 @@ func _get_cable_point() -> Vector3:
 	var mouse: Vector2 = get_viewport().get_mouse_position()
 	var hit: Variant = Plane(Vector3.UP, CABLE_HEIGHT).intersects_ray(camera.project_ray_origin(mouse), camera.project_ray_normal(mouse))
 	return hit if hit is Vector3 else Vector3.INF
-
-
-# La vue réseau assombrit l'usine pour faire ressortir les câbles.
-func _toggle_network_view() -> void:
-	_network_view.toggle()
-	var factor: float = NETWORK_VIEW_LIGHT if _network_view.enabled else 1.0 / NETWORK_VIEW_LIGHT
-	$Sun.light_energy *= factor
-	($WorldEnvironment as WorldEnvironment).environment.ambient_light_energy *= factor
-	($WorldEnvironment as WorldEnvironment).environment.background_energy_multiplier *= factor
 
 
 func _toggle_pause() -> void:

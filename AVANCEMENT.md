@@ -5,7 +5,7 @@
 
 ## État actuel
 
-- Phase : **J2** (côté A : réseau, logique et contre-mesures humaines faits)
+- Phase : **J3** (première zone jouable du début à la fin)
 - Version jouable : [v0.4.1](https://github.com/Raymonde56/projet-claudeAuCaree/releases/tag/v0.4.1), `.exe` Windows
 - Page publiée : https://raymonde56.github.io/projet-claudeAuCaree/ (page d'attente)
 
@@ -30,15 +30,45 @@
 
 1. Delixima : valider les réponses de l'Issue #6.
 2. Rôle B : habiller les machines et les convoyeurs (Issue #27), vue réseau définitive (Issue #28).
-3. Rôle A : narration et sauvegarde (J3), puis équilibrage de la méfiance, qui redescend vite grâce aux livraisons.
+3. Rôle A : équilibrer le chapitre après des essais de vraies personnes, puis la zone suivante.
 
 ## Journal
+
+### 2026-12-23 — Claude A (J3, premier chapitre jouable, Issue #35)
+- Écran de départ, 8 objectifs qui débloquent les bâtiments, messages de l'IA, 5 journaux à retrouver (lanternes), 3 fins selon la méfiance.
+- Sauvegarde versionnée dans `user://partie.json`, chaque minute et en quittant, avec la précédente en secours.
+  Une partie reprise continue comme l'originale (testé, saboteurs et hasard compris).
+- La partie est créée par `gameplay/simulation/game.gd`. `SimulationRunner` n'avance que si une scène de jeu est ouverte.
+- Équilibrage : une livraison ne fait plus baisser la méfiance que de 0,05 % (0,15 avant), sinon aucune menace n'apparaissait.
+- Écrans provisoires dans `gameplay/proto/` : l'interface définitive revient au rôle B. Touches d'essai réservées à la salle d'essai.
+
+### 2026-12-23 — Claude B (J1, machines et convoyeurs, Issue #27)
+- Vrais modèles pour les 11 bâtiments, l'ouvrier, le robot, le minerai et les plaques : `assets/modeles/`, fabriqués par
+  `assets/modeles/source/construire.py` (Blender en Python). Ne pas retoucher un `.glb` à la main : modifier le script.
+- Un seul matériau usé pour tout le décor (`visuels/matieres/`). Palette et réglages dans `factory_materials.gd`.
+- `ControlMap` : l'emprise de l'IA, cellule par cellule. Relié au noyau = propre et blanc froid ; câble coupé = la rouille
+  revient en quelques secondes ; une coupure de quartier ou un noyau arrêté ne fait pas rouiller.
+- États lisibles sans menu : en marche, en attente, ralentie, à l'arrêt, épave (`visuels/machines/machine_look.gd`).
+- Fichiers du rôle A touchés : `gameplay/proto/` (`proto_view.gd` supprimé, lumière de la scène, couleur du disque des projecteurs).
+- Provisoire : ouvrier et robot immobiles, en attendant les personnages animés.
+
+### 2026-12-23 — Claude B (vue réseau, vraie charge, Issue #39)
+- La densité des repères suit l'énergie portée par le câble (`network.get_energy()`, paliers 1, 2, 4, 7), plus le nombre de bâtiments.
+- Le flux montre le courant : il remonte d'un générateur vers le noyau. Un câble qui ne porte rien reste un simple trait.
 
 ### 2026-12-23 — Claude A (J2, infiltration)
 - Dès 60 % de méfiance, un technicien marche vers le noyau et le désactive en 12 s : toute l'usine tourne à 40 % pendant 20 s.
 - Un projecteur le ralentit de moitié. Un clic l'éconduit, pour 4 % de méfiance. `I` en appelle un (prototype).
 - Trajets et identifiants partagés entre saboteurs et techniciens : `Visitor` et `VisitorPaths`.
 - v0.4.1 publiée sur GitHub après un essai Windows de Nathalie (Issue #4).
+
+### 2026-12-23 — Claude B (J1, vue réseau, Issue #28)
+- `visuels/reseau/` remplace `gameplay/proto/proto_network_view.gd` : câbles en cuivre, flux animés par shader, trois lots de dessin.
+- Vue réseau (`N`) : elle s'ouvre depuis le noyau, le décor passe en gris par un post-traitement, sans toucher aux matériaux.
+  Actif : chevrons. Ralenti : trait haché et blocs. Coupé : trait rompu et croix. Isolé : points gris immobiles (absent du §2, à valider).
+- Densité des repères : nombre de bâtiments servis par le câble (paliers 2, 4, 7). Vitesse : énergie disponible.
+  L'énergie par bâtiment n'est pas lisible depuis les visuels : un accès dans `NetworkSystem` permettrait de compter l'énergie.
+- Fichiers du rôle A touchés : `gameplay/proto/` (scène, script, disque des projecteurs en gris dans la vue réseau).
 
 ### 2026-12-23 — Claude A (relecture de la PR #24)
 - Un générateur ne protège son quartier que si des câbles intacts le relient au noyau. Réglages impossibles refusés au démarrage.
