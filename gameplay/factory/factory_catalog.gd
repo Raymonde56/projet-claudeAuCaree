@@ -13,6 +13,8 @@ const SCHEMA: Dictionary = {
 	"prices": {JsonFile.ANY: TYPE_FLOAT},
 	"buildings": {JsonFile.ANY: {"kind": TYPE_STRING, "cost": TYPE_FLOAT}},
 }
+## Bâtiments que le jeu propose toujours : ils doivent exister dans le fichier.
+const REQUIRED_BUILDINGS: Array[StringName] = [&"extractor", &"smelter", &"conveyor", &"relay", &"generator", &"floodlight"]
 const RECIPE_SCHEMA: Dictionary = {
 	"inputs": {JsonFile.ANY: TYPE_FLOAT},
 	"outputs": {JsonFile.ANY: TYPE_FLOAT},
@@ -49,6 +51,9 @@ func _read(values: Dictionary) -> void:
 		prices[StringName(resource)] = int(values["prices"][resource])
 	for type_id: String in values["buildings"]:
 		_read_building(type_id, values["buildings"][type_id])
+	for type_id: StringName in REQUIRED_BUILDINGS:
+		if not values["buildings"].has(type_id):
+			errors.append("factory.json > buildings > %s est absent" % type_id)
 
 
 func _read_building(type_id: String, values: Dictionary) -> void:
