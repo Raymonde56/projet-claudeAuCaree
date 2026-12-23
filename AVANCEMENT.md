@@ -39,17 +39,17 @@
 
 ## Journal
 
-### 2026-12-24 — Claude B (fins illustrées des chapitres 2 à 5)
-- Cinq fins ont leur image : « Le village dort bien », « Vote annulé », « Droit de cité », « Coexistence sous contrôle », « La porte D ».
-- Les autres fins et journaux restent en texte seul en attendant leur image. Aucun code de jeu modifié.
-- Deux tests de plus : une image déjà en 16:9 n'est pas recoupée, et chaque image de fin porte l'identifiant d'une vraie fin.
-
 ### 2026-12-24 — Claude B (fusionneurs, répartiteurs, trieurs : modèles, Issue #62)
 - Demande de Delixima : des pièces à construire quand des tapis se rejoignent ou se séparent, au lieu d'une fusion implicite par le côté.
 - Huit modèles d'une case (double et triple ; simples et trieurs), leurs tapis, rouleaux et galets orientables, leurs icônes.
 - Chevron sortant : sortie. Chevron rentrant ou côté bas : entrée. Plateau au milieu du portique : ressource triée. Cadre orange qui bat : côté coincé.
 - Modèles `silicon`, `circuit` et `module` livrés, retirés de `AWAITED_MODELS`.
 - Pas encore constructibles : la logique attend l'avis du rôle A dans l'Issue #62. Rien n'est branché dans `ConveyorsView`.
+
+### 2026-12-24 — Claude B (fins illustrées des chapitres 2 à 5)
+- Cinq fins ont leur image : « Le village dort bien », « Vote annulé », « Droit de cité », « Coexistence sous contrôle », « La porte D ».
+- Les autres fins et journaux restent en texte seul en attendant leur image. Aucun code de jeu modifié.
+- Deux tests de plus : une image déjà en 16:9 n'est pas recoupée, et chaque image de fin porte l'identifiant d'une vraie fin.
 
 ### 2026-12-23 — Claude A (consolidation avant les essais, v0.12.1)
 - Joueurs aléatoires (sans affichage et dans la vraie scène), et 125 sauvegardes produites par les versions 0.6 à 0.11 : toutes se reprennent.
