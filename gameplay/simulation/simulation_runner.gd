@@ -10,6 +10,7 @@ var factory: FactorySystem
 var network: NetworkSystem
 var mistrust: MistrustSystem
 var sabotage: SabotageSystem
+var logic: LogicSystem
 var errors: Array[String] = []
 
 
@@ -43,7 +44,8 @@ func _start_game() -> Array[String]:
 	var new_factory: FactorySystem = FactorySystem.new(catalog, zone)
 	var new_network: NetworkSystem = NetworkSystem.new(new_factory)
 	var new_sabotage: SabotageSystem = SabotageSystem.new(new_factory, new_network, new_mistrust, randi())
-	found = new_network.errors + new_sabotage.errors
+	var new_logic: LogicSystem = LogicSystem.new(new_factory, new_network)
+	found = new_network.errors + new_sabotage.errors + new_logic.errors
 	if not found.is_empty():
 		return found
 	factory = new_factory
@@ -51,9 +53,11 @@ func _start_game() -> Array[String]:
 	mistrust = new_mistrust
 	mistrust.watch(factory)
 	sabotage = new_sabotage
+	logic = new_logic
 	sabotage.saboteur_spotted.connect(mistrust.on_saboteur_spotted)
 	simulation = Simulation.new(config)
 	simulation.add_system(network)
+	simulation.add_system(logic)
 	simulation.add_system(factory)
 	simulation.add_system(sabotage)
 	simulation.add_system(mistrust)

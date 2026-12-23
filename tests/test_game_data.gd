@@ -36,6 +36,11 @@ func _load_sabotage() -> Array:
 	return SabotageSystem.new(factory, NetworkSystem.new(factory), MistrustSystem.new(), 1, TEMP_PATH).errors
 
 
+func _load_logic() -> Array:
+	var factory: FactorySystem = FactorySystem.new(FactoryCatalog.load_from_file(), Zone.load_from_file())
+	return LogicSystem.new(factory, NetworkSystem.new(factory), TEMP_PATH).errors
+
+
 ## Retire ou remplace chaque valeur des vrais fichiers, une par une.
 func test_each_value_is_checked() -> void:
 	var loaders: Dictionary[String, Callable] = {
@@ -44,6 +49,7 @@ func test_each_value_is_checked() -> void:
 		MistrustSystem.DEFAULT_PATH: func() -> Array: return MistrustSystem.new(TEMP_PATH).errors,
 		NetworkSystem.DEFAULT_PATH: _load_network,
 		SabotageSystem.DEFAULT_PATH: _load_sabotage,
+		LogicSystem.DEFAULT_PATH: _load_logic,
 	}
 	for path: String in loaders:
 		var original: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))

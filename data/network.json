@@ -7,6 +7,8 @@
 		"relay": {"range": 6.5, "max_links": 6, "energy": -1},
 		"generator": {"range": 0.0, "max_links": 2, "energy": 8},
 		"floodlight": {"range": 0.0, "max_links": 1, "energy": -1},
+		"counter": {"range": 0.0, "max_links": 1, "energy": -1},
+		"timer": {"range": 0.0, "max_links": 1, "energy": -1},
 		"extractor": {"range": 0.0, "max_links": 2, "energy": -1},
 		"smelter": {"range": 0.0, "max_links": 2, "energy": -2}
 	}

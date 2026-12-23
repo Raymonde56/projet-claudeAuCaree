@@ -19,6 +19,9 @@ const NAMES: Dictionary[StringName, String] = {
 	&"core": "Noyau de l'IA",
 	&"cable": "Câble",
 	&"floodlight": "Projecteur",
+	&"counter": "Compteur",
+	&"timer": "Minuterie",
+	&"gate": "Porte",
 	&"metal": "métal",
 	&"plate": "plaques",
 }
@@ -74,7 +77,7 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 		button.toggle_mode = true
 		button.focus_mode = Control.FOCUS_NONE
 		button.add_theme_font_size_override("font_size", FONT_SIZE)
-		button.text = "%s  %s" % [_key(build_actions[type_id]), NAMES[type_id]]
+		button.text = "%s  %s" % [get_key(build_actions[type_id]), NAMES[type_id]]
 		if catalog.types.has(type_id):
 			button.text += " (%d)" % catalog.types[type_id].cost
 		button.pressed.connect(func() -> void: tool_chosen.emit(type_id))
@@ -83,11 +86,11 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	_hint = _add_label(bottom)
 	var help: Label = _add_label(bottom)
 	help.modulate.a = 0.75
-	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom   %s : vue réseau   %s : appeler un saboteur" % [
-			_key(&"build_rotate"), _key(&"toggle_operator"), _key(&"toggle_pause"), _key(&"cycle_speed"),
-			_key(&"camera_forward"), _key(&"camera_left"), _key(&"camera_back"), _key(&"camera_right"),
-			_key(&"camera_rotate_left"), _key(&"camera_rotate_right"),
-			_key(&"toggle_network_view"), _key(&"debug_saboteur")]
+	help.text = "Clic gauche : construire   Clic droit : démonter   %s : tourner   %s : ouvrier / robot   %s : pause   %s : vitesse\n%s%s%s%s : déplacer la vue   %s %s : la tourner   Molette : zoom   %s : vue réseau   %s : régler un bloc   %s : appeler un saboteur" % [
+			get_key(&"build_rotate"), get_key(&"toggle_operator"), get_key(&"toggle_pause"), get_key(&"cycle_speed"),
+			get_key(&"camera_forward"), get_key(&"camera_left"), get_key(&"camera_back"), get_key(&"camera_right"),
+			get_key(&"camera_rotate_left"), get_key(&"camera_rotate_right"),
+			get_key(&"toggle_network_view"), get_key(&"adjust_building"), get_key(&"debug_saboteur")]
 
 
 func _process(delta: float) -> void:
@@ -139,8 +142,8 @@ func show_message(text: String) -> void:
 	_message_left = MESSAGE_SECONDS
 
 
-# Nom de la touche sur le clavier de la personne (QWERTZ, AZERTY…).
-func _key(action: StringName) -> String:
+## Nom de la touche sur le clavier de la personne (QWERTZ, AZERTY…).
+func get_key(action: StringName) -> String:
 	for event: InputEvent in InputMap.action_get_events(action):
 		var key: InputEventKey = event as InputEventKey
 		if key == null:

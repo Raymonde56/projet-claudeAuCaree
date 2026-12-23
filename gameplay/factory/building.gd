@@ -9,6 +9,10 @@ const IDLE: StringName = &"idle"
 const RUNNING: StringName = &"running"
 const SLOWED: StringName = &"slowed"
 const UNLINKED: StringName = &"unlinked"
+## États d'une porte : elle laisse passer tout droit, ne prend plus rien, ou dévie vers sa droite.
+const OPEN: StringName = &"open"
+const CLOSED: StringName = &"closed"
+const DIVERTED: StringName = &"diverted"
 
 var id: int
 var type: BuildingType
@@ -30,15 +34,34 @@ var feeders: Array[Building] = []
 var next_feeder: int = 0
 ## Segment qui contient ce convoyeur (null pour les autres bâtiments).
 var segment: ConveyorSegment
+## Porte : signal reçu, et sortie actuelle (vrai = à droite). La sortie suit le signal avec un léger retard.
+var signal_active: bool = false
+var diverted: bool = false
+## Porte : un bâtiment peut recevoir les items à sa droite.
+var has_side_exit: bool = false
 
 
 func get_direction() -> Vector2i:
 	return DIRECTIONS[rotation_steps]
 
 
+## Direction de sortie des items : celle du bâtiment, sauf pour une porte qui dévie.
+func get_exit_direction() -> Vector2i:
+	return get_side_direction() if diverted else get_direction()
+
+
+func get_side_direction() -> Vector2i:
+	return DIRECTIONS[(rotation_steps + 1) % DIRECTIONS.size()]
+
+
 func is_machine() -> bool:
 	return type.kind == BuildingType.Kind.MACHINE
 
 
+## Vrai aussi pour une porte, qui transporte des items sur sa cellule.
 func is_conveyor() -> bool:
-	return type.kind == BuildingType.Kind.CONVEYOR
+	return type.kind == BuildingType.Kind.CONVEYOR or is_gate()
+
+
+func is_gate() -> bool:
+	return type.kind == BuildingType.Kind.GATE

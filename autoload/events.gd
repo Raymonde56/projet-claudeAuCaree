@@ -22,6 +22,12 @@ signal network_link_changed(link_id: int, state: StringName)
 signal zone_power_changed(zone: StringName, powered: bool)
 signal delivery_completed(point_id: int, resource: StringName, amount: int)
 
+# Logique de réseau
+signal gate_state_changed(id: int, state: StringName)
+signal logic_signal_changed(source_id: int, active: bool)
+signal logic_wire_changed(gate_id: int, source_id: int)
+signal logic_setting_changed(id: int, value: int)
+
 # Humains et méfiance (scope : identifiant du village, ou &"global")
 signal mistrust_changed(scope: StringName, old_value: float, new_value: float)
 signal mistrust_threshold_crossed(threshold: float, rising: bool)
