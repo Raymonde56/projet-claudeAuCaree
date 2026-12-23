@@ -7,6 +7,7 @@ extends Node
 var config: SimulationConfig
 var simulation: Simulation
 var factory: FactorySystem
+var network: NetworkSystem
 var mistrust: MistrustSystem
 var errors: Array[String] = []
 
@@ -38,10 +39,16 @@ func _start_game() -> Array[String]:
 	var found: Array[String] = catalog.errors + zone.errors + new_mistrust.errors
 	if not found.is_empty():
 		return found
-	factory = FactorySystem.new(catalog, zone)
+	var new_factory: FactorySystem = FactorySystem.new(catalog, zone)
+	var new_network: NetworkSystem = NetworkSystem.new(new_factory)
+	if not new_network.errors.is_empty():
+		return new_network.errors
+	factory = new_factory
+	network = new_network
 	mistrust = new_mistrust
 	mistrust.watch(factory)
 	simulation = Simulation.new(config)
+	simulation.add_system(network)
 	simulation.add_system(factory)
 	simulation.add_system(mistrust)
 	return found

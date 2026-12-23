@@ -219,3 +219,27 @@ func _get_item_points(factory: FactorySystem, interpolation: float) -> Array[Vec
 			points.append(segment.get_path_point(position))
 	points.sort()
 	return points
+
+
+## Recoller une ligne pendant que la file avance ne doit jamais faire reculer un item.
+func test_rejoined_line_never_moves_back() -> void:
+	for wait_ticks: int in 40:
+		var factory: FactorySystem = _make()
+		factory.place(&"extractor", Vector2i(0, 0), EAST)
+		_line(factory, Vector2i(1, 0), 10, EAST)
+		factory.place(&"smelter", Vector2i(11, 0), EAST)
+		_run(factory, 100.0)
+		var branch: Building = factory.place(&"conveyor", Vector2i(5, 1), 3)
+		for i: int in wait_ticks:
+			factory.step(i + 1, TICK)
+		check(factory.segments[0].items.size() > 5, "la file est pleine")
+		var before: Array[Vector2] = _get_item_points(factory, 1.0)
+		factory.remove(branch.id)
+		factory.update_layout()
+		check_equal(_get_item_points(factory, 1.0), before, "raccord après %d ticks" % wait_ticks)
+		for i: int in 5:
+			var previous: Array[Vector2] = _get_item_points(factory, 0.0)
+			var current: Array[Vector2] = _get_item_points(factory, 1.0)
+			for item: int in previous.size():
+				check(current[item].x >= previous[item].x, "recul après %d ticks" % wait_ticks)
+			factory.step(i + 1, TICK)

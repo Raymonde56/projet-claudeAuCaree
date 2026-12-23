@@ -27,6 +27,19 @@
 			"kind": "conveyor",
 			"cost": 2
 		},
+		"relay": {
+			"kind": "network",
+			"cost": 25
+		},
+		"generator": {
+			"kind": "network",
+			"cost": 80
+		},
+		"core": {
+			"kind": "network",
+			"cost": 0,
+			"buildable": false
+		},
 		"delivery": {
 			"kind": "delivery",
 			"cost": 0,

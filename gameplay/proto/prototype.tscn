@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://gameplay/proto/proto_camera.gd" id="2"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_view.gd" id="3"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_hud.gd" id="4"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_network_view.gd" id="6"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -26,6 +27,9 @@ shadow_enabled = true
 
 [node name="View" type="Node3D" parent="."]
 script = ExtResource("3")
+
+[node name="NetworkView" type="Node3D" parent="."]
+script = ExtResource("6")
 
 [node name="CameraPivot" type="Node3D" parent="."]
 script = ExtResource("2")
