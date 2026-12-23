@@ -11,6 +11,12 @@
 			"zone": "res://data/zone_village.json",
 			"story": "res://data/story_village.json",
 			"texts": "res://narration/acte_2.json"
+		},
+		{
+			"title": "La maison du syndicat",
+			"zone": "res://data/zone_union.json",
+			"story": "res://data/story_union.json",
+			"texts": "res://narration/acte_2_syndicat.json"
 		}
 	]
 }

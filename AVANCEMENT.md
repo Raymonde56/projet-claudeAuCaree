@@ -30,10 +30,19 @@
 
 ## Prochaines étapes
 
-1. Rôle B : modèles `house`, `market`, `drill`, `assembler`, `silicon`, `circuit` (Issue #45), interface définitive (écrans provisoires de `gameplay/proto/`), personnages animés.
-2. Rôle A : équilibrer les chapitres 1 et 2 après des essais de vraies personnes, puis chapitre 3.
+1. Rôle B : modèles `house`, `market`, `drill`, `assembler`, `silicon`, `circuit` (Issue #45), `hall`, `workshop`, `module` (Issue #52), interface définitive (écrans provisoires de `gameplay/proto/`), personnages animés.
+2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis la ville.
 
 ## Journal
+
+### 2026-12-23 — Claude A (chapitre 3, la maison du syndicat, Issue #52)
+- La carte s'agrandit à 56 cases : une cité ouvrière de 6 maisons, un second marché, la maison du syndicat.
+- Plus de 60 % de robots : préavis de 30 s, puis grève de 45 s, pendant laquelle les machines tenues par des ouvriers s'arrêtent.
+- Accord signé d'un clic sur la maison du syndicat : garder 4 ouvriers. Tenu, il calme ; rompu, +12 % de méfiance dont 4 définitifs.
+- Atelier (`H`) : circuit + plaque = module. Aucun robot ne peut le tenir.
+- 7 objectifs, 6 messages, 4 journaux, 3 fins. Réglages dans `data/union.json`. Sauvegarde en version 3, les anciennes sont converties.
+- À surveiller : bien éclairée, la carte garde la méfiance très basse. À régler après des essais de vraies personnes.
+- Fichiers du rôle B touchés : `ui/` (noms, menu circulaire, alerte de grève, icône provisoire) et `AWAITED_MODELS`.
 
 ### 2026-12-23 — Claude A (chapitre 2, le premier village, Issue #45)
 - À la fin du chapitre 1, la grille s'ouvre : la carte passe de 24 à 40 cases de large, l'usine garde tout (stocks, câbles, épaves).

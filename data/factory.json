@@ -12,7 +12,8 @@
 		"metal": 2,
 		"plate": 12,
 		"silicon": 4,
-		"circuit": 45
+		"circuit": 45,
+		"module": 130
 	},
 	"buildings": {
 		"extractor": {
@@ -36,6 +37,12 @@
 			"kind": "machine",
 			"cost": 140,
 			"recipe": {"inputs": {"plate": 1, "silicon": 1}, "outputs": {"circuit": 1}, "seconds": 4.0}
+		},
+		"workshop": {
+			"kind": "machine",
+			"cost": 160,
+			"human_only": true,
+			"recipe": {"inputs": {"circuit": 1, "plate": 1}, "outputs": {"module": 1}, "seconds": 6.0}
 		},
 		"conveyor": {
 			"kind": "conveyor",
@@ -82,6 +89,11 @@
 			"price_share": 0.5
 		},
 		"house": {
+			"kind": "network",
+			"cost": 0,
+			"buildable": false
+		},
+		"hall": {
 			"kind": "network",
 			"cost": 0,
 			"buildable": false

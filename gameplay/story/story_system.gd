@@ -45,6 +45,7 @@ var _network: NetworkSystem
 var _mistrust: MistrustSystem
 var _blackout: BlackoutSystem
 var _village: VillageSystem
+var _union: UnionSystem
 var _entries: Dictionary[StringName, StoryEntry] = {}
 var _messages: Array[Objective] = []
 # Fins possibles, de la méfiance la plus basse à la plus haute : [identifiant, méfiance maximale].
@@ -58,6 +59,10 @@ var _measures: Dictionary[StringName, Callable] = {
 	&"shared": func(item: StringName) -> float: return _factory.shared.get(item, 0),
 	&"houses": func(_item: StringName) -> float: return _village.count_served(),
 	&"outages": func(_item: StringName) -> float: return _village.outages,
+	&"agreement": func(_item: StringName) -> float: return float(_union.is_signed),
+	&"broken_agreements": func(_item: StringName) -> float: return _union.broken_agreements,
+	&"strikes": func(_item: StringName) -> float: return _union.strikes,
+	&"humans": func(_item: StringName) -> float: return _factory.count_operators(Building.HUMAN),
 	&"robots": func(_item: StringName) -> float: return _factory.count_operators(Building.ROBOT),
 	&"all_robots": _count_robots_if_alone,
 	&"energy": func(_item: StringName) -> float: return _network.energy_produced,
@@ -71,12 +76,13 @@ var _measures: Dictionary[StringName, Callable] = {
 
 ## `chapters` : les chapitres jusqu'à celui en cours. Les précédents ne donnent que leurs textes déjà lus.
 func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSystem, blackout: BlackoutSystem,
-		village: VillageSystem, chapters: Array[Chapter]) -> void:
+		village: VillageSystem, union: UnionSystem, chapters: Array[Chapter]) -> void:
 	_factory = factory
 	_network = network
 	_mistrust = mistrust
 	_blackout = blackout
 	_village = village
+	_union = union
 	var values: Dictionary = {}
 	var texts: Dictionary = {}
 	for chapter: Chapter in chapters:
