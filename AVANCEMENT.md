@@ -33,7 +33,6 @@
 | 2026-12-24 | Chapitre 4 : les ingénieurs du barrage, qui contrôlent l'usine ; la ville passe au chapitre 5 | Claude A, à confirmer |
 | 2026-12-24 | Mode libre : quatre cartes de l'histoire, sans menace ni méfiance, avec sa propre sauvegarde | Claude A, à confirmer |
 | 2026-12-24 | Prochaine étape : une démo du premier chapitre, à faire essayer pour régler l'équilibrage | Nathalie |
-| 2026-12-24 | Une machine coupée du noyau s'arrête complètement, au lieu de tourner à 40 % (Issue #103, change `docs/CONCEPTION.md` 5.1) | Delixima et Raymonde56 |
 | 2026-12-24 | Un ouvrier touche 10 crédits par minute, un robot se paie une fois (Issue #102) | Raymonde56, sur proposition de Delixima |
 | 2026-12-24 | Un câble coupé arrête ses machines ; quartier éteint et noyau arrêté restent au ralenti, 40 % (Issue #103) | Delixima et Raymonde56 |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
