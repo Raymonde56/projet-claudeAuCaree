@@ -44,6 +44,7 @@ const SAVE_SCHEMA: Dictionary = {
 }
 ## Mesures qui font commencer l'offensive et attendre un choix, quand un objectif les demande.
 const WAVES: StringName = &"waves"
+const ROADBLOCKS: StringName = &"roadblocks"
 const DECISION: StringName = &"decision"
 ## L'histoire n'a pas besoin d'être vérifiée à chaque tick.
 const CHECK_PERIOD_TICKS: int = 5
@@ -87,6 +88,7 @@ var _orders: OrderSystem
 var _upgrades: UpgradeSystem
 var _works: WorksSystem
 var _transport: TransportSystem
+var _roadblocks: RoadblockSystem
 var _stats: ProductionStats
 # Livraisons déjà faites à l'ouverture du chapitre.
 var _delivered_before: Dictionary = {}
@@ -136,6 +138,12 @@ var _sources: Dictionary[StringName, Callable] = {
 	&"rate": func(item: StringName) -> float: return _stats.get_delivered(item),
 	&"trucks": func(_item: StringName) -> float: return _transport.count_trucks(),
 	&"hauled": func(_item: StringName) -> float: return _transport.hauled,
+	&"driver_strikes": func(_item: StringName) -> float: return _union.strikes if _transport.count_trucks() > 0 else 0,
+	ROADBLOCKS: func(_item: StringName) -> float: return _roadblocks.ended,
+	&"roadblock_now": func(_item: StringName) -> float: return float(_roadblocks.phase == RoadblockSystem.BLOCKED),
+	&"roadblocks_paid": func(_item: StringName) -> float: return _roadblocks.paid,
+	&"roadblocks_forced": func(_item: StringName) -> float: return _roadblocks.forced,
+	&"road_waves": func(_item: StringName) -> float: return _roadblocks.waves,
 	&"journals": func(_item: StringName) -> float: return unlocked.filter(func(entry: StoryEntry) -> bool: return entry.type == StoryEntry.JOURNAL).size(),
 	&"upgrades": func(_item: StringName) -> float: return _upgrades.owned.size(),
 	&"done": func(item: StringName) -> float: return float(completed_ticks.has(item)),
@@ -158,7 +166,8 @@ var _sources: Dictionary[StringName, Callable] = {
 ## `chapters` : les chapitres jusqu'à celui en cours. Des précédents restent les textes et les journaux à retrouver.
 func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSystem, blackout: BlackoutSystem,
 		village: VillageSystem, union: UnionSystem, inspection: InspectionSystem, militia: MilitiaSystem, offensive: OffensiveSystem,
-		orders: OrderSystem, upgrades: UpgradeSystem, works: WorksSystem, stats: ProductionStats, transport: TransportSystem, chapters: Array[Chapter]) -> void:
+		orders: OrderSystem, upgrades: UpgradeSystem, works: WorksSystem, stats: ProductionStats, transport: TransportSystem,
+		roadblocks: RoadblockSystem, chapters: Array[Chapter]) -> void:
 	_factory = factory
 	_network = network
 	_mistrust = mistrust
@@ -173,6 +182,7 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 	_works = works
 	_stats = stats
 	_transport = transport
+	_roadblocks = roadblocks
 	_effects = StoryEffects.new(factory, network, village, union)
 	measures = Measures.new(factory, _sources)
 	var values: Dictionary = {}
@@ -304,6 +314,8 @@ func _complete(objective: Objective, tick: int) -> void:
 		_offensive.stop()
 	if not is_finished() and get_objective().goal == WAVES:
 		_offensive.start()
+	if not is_finished() and get_objective().goal == ROADBLOCKS:
+		_roadblocks.start()
 	if is_finished():
 		_unlock(_choose_ending())
 	elif _entries.has(objective.id):

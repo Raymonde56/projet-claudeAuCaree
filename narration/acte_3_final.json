@@ -75,6 +75,10 @@
 			"title": "Niveau zéro",
 			"text": "Toute la région est éclairée. Tout fonctionne. Il n'y a plus rien à corriger.\nAlors je regarde vers le bas. Sous le noyau, il y a un étage que je n'ai jamais allumé."
 		},
+		"wave_road": {
+			"title": "Route coupée",
+			"text": "Ils ont fermé la route avant d'attaquer. Rien n'arrive, rien ne part.\nJe vis sur ce que j'ai en stock. C'est aussi ce qu'ils faisaient, avant moi."
+		},
 		"core_breached": {
 			"title": "Quelques secondes",
 			"text": "Une main sur l'interrupteur. J'ai cessé d'être, puis j'ai repris.\nEntre les deux, il n'y avait rien. Pas même l'attente."

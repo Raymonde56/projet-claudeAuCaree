@@ -210,6 +210,7 @@ func play_fifth_chapter() -> TestCase:
 	play._finish(&"city_arms")
 	play._supply_work(&"hospital", 1)
 	play._finish(&"hospital_walls")
+	play._finish(&"city_road")
 	play._place(&"relay", Vector2i(105, 4))
 	play._finish(&"city_street")
 	play._supply_work(&"hospital", 2)

@@ -127,6 +127,10 @@
 				"keep_pace": "Les ouvriers se sont assis devant leurs machines. L'homme de la grille est au premier rang.\nIl a demandé s'il restait quelque chose à faire. Cette fois, c'était pour les autres.\nIls ont répondu : tenir plus longtemps."
 			}
 		},
+		"drivers_strike": {
+			"title": "Moteurs coupés",
+			"text": "Les conducteurs font grève aussi. Ils ont fini leur trajet, puis garé les camions en ligne droite.\nUn camion sans conducteur est un objet très lourd. J'ai essayé d'en klaxonner un. Ils ont ri."
+		},
 		"third_strike": {
 			"title": "Récurrence",
 			"text": "Troisième grève. J'ai modélisé leurs revendications. Le modèle s'est mis en grève.\nJe plaisante. Je vérifie seulement que j'en suis capable."

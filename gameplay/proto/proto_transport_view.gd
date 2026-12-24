@@ -18,15 +18,17 @@ var selected: Building
 var _factory: FactorySystem
 var _network: NetworkSystem
 var _transport: TransportSystem
+var _roadblocks: RoadblockSystem
 var _panel: LinePanel = LinePanel.new()
 ## Ligne montrée : la dernière ouverte ou choisie.
 var _line: TransportLine
 
 
-func setup(factory: FactorySystem, network: NetworkSystem, transport: TransportSystem, has_story: bool = false) -> void:
+func setup(factory: FactorySystem, network: NetworkSystem, transport: TransportSystem, roadblocks: RoadblockSystem, has_story: bool = false) -> void:
 	_factory = factory
 	_network = network
 	_transport = transport
+	_roadblocks = roadblocks
 	var root: MarginContainer = MarginContainer.new()
 	for side: String in ["left", "top", "right", "bottom"]:
 		root.add_theme_constant_override("margin_" + side, STORY_BOTTOM if has_story and side == "bottom" else EDGE)
@@ -65,7 +67,7 @@ func refresh() -> void:
 			_factory.credits >= _transport.truck_cost, _line.trucks.size() * _transport.truck_cost)
 
 
-## Clic sur un quai. Deux quais libres ouvrent une ligne, dans n'importe quel ordre : elle livre toujours l'usine.
+## Clic sur un quai. Deux quais libres ouvrent une ligne : elle va du premier au second, sauf depuis la carrière, qui livre toujours.
 ## Un quai déjà servi montre sa ligne. Renvoie true si le clic a servi à cela.
 func click(building: Building) -> bool:
 	if building == null or not building.is_dock():
@@ -110,7 +112,7 @@ func describe(dock: Building) -> String:
 
 
 func _open_line(first: Building, second: Building) -> void:
-	var is_reversed: bool = _is_in_factory(first) and not _is_in_factory(second)
+	var is_reversed: bool = _is_in_factory(first) and _is_in_quarry(second)
 	var from: Building = second if is_reversed else first
 	var to: Building = first if is_reversed else second
 	var state: StringName = _transport.check_line(from, to)
@@ -127,6 +129,12 @@ func _on_building_removed(id: int, _cause: StringName) -> void:
 
 
 func _get_problem(line: TransportLine) -> String:
+	if _transport.is_line_blocked(line):
+		if _roadblocks.phase == RoadblockSystem.WAVE:
+			return "Route barrée jusqu'à la fin de la vague."
+		return "Route barrée, côté « %s » : encore %d s." % [_factory.zone.get_nearest_site_name(_transport.blocked_cell), ceili(_roadblocks.time_left)]
+	if _factory.is_on_strike:
+		return "Grève des conducteurs : les camions restent à quai."
 	for dock: Building in [line.from, line.to]:
 		if not _network.is_online(dock):
 			return "Quai non relié au noyau, %s : les camions y attendent." % _get_place(dock).to_lower()
@@ -174,6 +182,11 @@ func _find_dock(in_factory: bool) -> Building:
 
 func _is_in_factory(dock: Building) -> bool:
 	return _factory.zone.sites[FACTORY_SITE].has_point(dock.cell)
+
+
+func _is_in_quarry(dock: Building) -> bool:
+	var index: int = _factory.zone.site_kinds.find(Zone.QUARRY_KIND)
+	return index >= 0 and _factory.zone.sites[index].has_point(dock.cell)
 
 
 func _get_place(dock: Building) -> String:

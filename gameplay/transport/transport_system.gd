@@ -7,6 +7,9 @@ extends SimulationSystem
 
 const DEFAULT_PATH: String = "res://data/transport.json"
 const DOCK: StringName = &"dock"
+const NO_CELL: Vector2i = Vector2i(-1, -1)
+## Distance à laquelle un camion s'arrête devant un barrage, en cellules.
+const BLOCK_GAP: float = 1.6
 const SCHEMA: Dictionary = {
 	"truck": {"cost": TYPE_FLOAT, "capacity": TYPE_FLOAT, "cells_per_second": TYPE_FLOAT, "gap": TYPE_FLOAT},
 	"dock_seconds": TYPE_FLOAT,
@@ -39,6 +42,8 @@ const TOO_EXPENSIVE: StringName = &"too_expensive"
 var lines: Array[TransportLine] = []
 ## Objets déchargés depuis le début.
 var hauled: int = 0
+## Cellule de route fermée par un barrage, ou NO_CELL.
+var blocked_cell: Vector2i = NO_CELL
 var truck_cost: int
 var truck_capacity: int
 var max_trucks: int
@@ -168,6 +173,11 @@ func get_line_capacity(line: TransportLine) -> float:
 	return trips * truck_capacity * 60.0
 
 
+## Vrai si un barrage ferme la route de cette ligne.
+func is_line_blocked(line: TransportLine) -> bool:
+	return blocked_cell != NO_CELL and line.road.has(blocked_cell)
+
+
 func count_trucks() -> int:
 	var count: int = 0
 	for line: TransportLine in lines:
@@ -215,7 +225,7 @@ func _advance(line: TransportLine, truck: Truck, tick_duration: float) -> void:
 
 
 func _drive(line: TransportLine, truck: Truck, stop: float, at_stop: StringName, tick_duration: float) -> void:
-	var room: float = _get_distance_ahead(line, truck) - _gap
+	var room: float = minf(_get_distance_ahead(line, truck) - _gap, _get_distance_to_block(line, truck) - BLOCK_GAP)
 	truck.position += clampf(room, 0.0, _speed * tick_duration)
 	if truck.position < stop:
 		return
@@ -227,9 +237,10 @@ func _drive(line: TransportLine, truck: Truck, stop: float, at_stop: StringName,
 	_set_state(line, truck, at_stop)
 
 
+# Les conducteurs sont des ouvriers : en grève, ils finissent leur trajet puis restent à quai.
 # Un camion part plein, ou à moitié vide si rien n'arrive depuis un moment.
 func _load(line: TransportLine, truck: Truck, tick_duration: float) -> void:
-	if line.from.network_speed <= 0.0 or line.from.is_broken():
+	if _factory.is_on_strike or line.from.network_speed <= 0.0 or line.from.is_broken():
 		return
 	truck.docked_seconds += tick_duration
 	var room: int = truck_capacity - truck.count_cargo()
@@ -245,7 +256,7 @@ func _load(line: TransportLine, truck: Truck, tick_duration: float) -> void:
 
 
 func _unload(line: TransportLine, truck: Truck, tick_duration: float) -> void:
-	if line.to.network_speed <= 0.0 or line.to.is_broken():
+	if _factory.is_on_strike or line.to.network_speed <= 0.0 or line.to.is_broken():
 		return
 	truck.docked_seconds += tick_duration
 	if truck.docked_seconds < dock_seconds:
@@ -270,6 +281,15 @@ func _get_distance_ahead(line: TransportLine, truck: Truck) -> float:
 		if other != truck and other.state != Truck.WAITING:
 			nearest = minf(nearest, fposmod(other.position - truck.position, lap))
 	return nearest
+
+
+# Distance jusqu'au barrage de devant. La route est la même au retour : il s'y rencontre deux fois par tour.
+func _get_distance_to_block(line: TransportLine, truck: Truck) -> float:
+	var lap: float = 2.0 * line.get_length()
+	var index: int = -1 if blocked_cell == NO_CELL else line.road.find(blocked_cell)
+	if index < 0:
+		return INF
+	return minf(fposmod(index - truck.position, lap), fposmod(lap - index - truck.position, lap))
 
 
 func _is_entry_free(line: TransportLine, truck: Truck) -> bool:

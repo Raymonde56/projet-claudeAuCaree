@@ -1,0 +1,13 @@
+{
+	"first_seconds": 45.0,
+	"rest_seconds": 100.0,
+	"hold_seconds": 120.0,
+	"dock_margin": 5,
+	"truck_margin": 4.0,
+	"price": 80.0,
+	"price_per_mistrust": 2.0,
+	"price_growth": 40.0,
+	"paid_mistrust": -1.5,
+	"forced_mistrust": 5.0,
+	"forced_scar": 1.0
+}

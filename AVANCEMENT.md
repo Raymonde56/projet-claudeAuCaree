@@ -67,6 +67,19 @@ Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste
 
 ## Journal
 
+### 2026-12-24 — Claude A : grève des conducteurs et barrages sur la route (Issue #135, v0.42.0)
+
+- **Basée sur la PR #134**, à fusionner après elle. Contenu ajouté pour l'Issue #102 : des événements, aucune quantité plus grande.
+- Dès le chapitre 3, une grève arrête aussi les camions : ils finissent leur trajet et restent à quai.
+- Chapitre 5, nouvel objectif « Passer 2 barrages sur la route » : la milice ferme une case de la route. Attendre (2 minutes), payer d'un clic (le prix
+  monte avec la méfiance et à chaque paiement) ou forcer avec l'outil Démonter (méfiance +5, dont 1 pour toujours). Un pylône armé garde sa part de route.
+- Chapitre 6 : une vague ferme la route jusqu'à sa fin. On peut seulement forcer.
+- Une ligne va maintenant du premier quai cliqué au second (usine vers village aussi). Depuis la carrière, elle livre toujours, dans les deux ordres de clic.
+- Sauvegarde version 23 : l'objectif en cours ne change pas. Réglages dans `data/roadblocks.json`, choisis par Claude A, à juger en jouant.
+- **Pour le rôle B** : `gameplay/proto/proto_roadblock_view.gd` est provisoire (grille, bidon et miliciens existants). Une fonction ajoutée dans `ui/hud/game_hud.gd`.
+- Laissé de côté : le pont fermé du chapitre 4 (la carte n'a pas de pont) et les conducteurs dans le quota de l'accord.
+- **À essayer sous Windows** : trouver un barrage loin de l'écran, le payer, le forcer ; la fluidité avec un barrage et six camions.
+
 ### 2026-12-24 — Claude A (les six chapitres avec la carrière et les camions, v0.41.0, Issue #105)
 - Accord de Nathalie (carte du 2026-12-24 : « Oui, mais après le chapitre 6 »), après celui de Delixima. Les six cartes ont l'usine murée à l'ouest,
   la route, la carrière, puis les villages 38 cellules plus à l'est et la rive sud 2 cellules plus bas. Une rue (x = 62) sépare la carrière du
