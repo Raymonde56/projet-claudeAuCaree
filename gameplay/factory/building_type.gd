@@ -4,7 +4,8 @@ extends RefCounted
 
 ## NETWORK : noyau, relais, générateur, projecteur, compteur, minuterie ; sans rôle dans la production.
 ## GATE : convoyeur d'une cellule qui peut se fermer ou dévier les items.
-enum Kind { MACHINE, CONVEYOR, DELIVERY, NETWORK, GATE }
+## JUNCTION : fusionneur, répartiteur ou trieur, d'une cellule aussi.
+enum Kind { MACHINE, CONVEYOR, DELIVERY, NETWORK, GATE, JUNCTION }
 
 const KINDS: Dictionary[String, Kind] = {
 	"machine": Kind.MACHINE,
@@ -12,7 +13,10 @@ const KINDS: Dictionary[String, Kind] = {
 	"delivery": Kind.DELIVERY,
 	"network": Kind.NETWORK,
 	"gate": Kind.GATE,
+	"junction": Kind.JUNCTION,
 }
+const SORT_INPUTS: String = "inputs"
+const SORT_OUTPUTS: String = "outputs"
 
 var id: StringName
 var kind: Kind
@@ -28,6 +32,13 @@ var price_share: float
 var inputs: Dictionary[StringName, int] = {}
 var outputs: Dictionary[StringName, int] = {}
 var recipe_seconds: float = 0.0
+## Côtés d'un aiguillage, en quarts de tour depuis l'avant dans le sens horaire : 0 avant, 1 droite, 2 arrière, 3 gauche.
+var input_sides: Array[int] = []
+var output_sides: Array[int] = []
+## Côtés qui portent une règle de tri (vide pour une pièce simple).
+var sorted_sides: Array[int] = []
+var sorts_inputs: bool = false
+var sorts_outputs: bool = false
 
 
 static func from_dictionary(type_id: String, values: Dictionary) -> BuildingType:
@@ -44,6 +55,13 @@ static func from_dictionary(type_id: String, values: Dictionary) -> BuildingType
 		type.inputs = _read_amounts(recipe["inputs"])
 		type.outputs = _read_amounts(recipe["outputs"])
 		type.recipe_seconds = recipe["seconds"]
+	if type.kind == Kind.JUNCTION:
+		type.input_sides.assign(values["inputs"].map(func(side: float) -> int: return int(side)))
+		type.output_sides.assign(values["outputs"].map(func(side: float) -> int: return int(side)))
+		type.sorts_inputs = values.get("sorts") == SORT_INPUTS
+		type.sorts_outputs = values.get("sorts") == SORT_OUTPUTS
+		if type.sorts_inputs or type.sorts_outputs:
+			type.sorted_sides = type.input_sides if type.sorts_inputs else type.output_sides
 	return type
 
 

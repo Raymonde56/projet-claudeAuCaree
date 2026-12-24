@@ -5,6 +5,8 @@ extends Node3D
 ## Outil de câblage : clic sur deux bâtiments pour les relier, sur un câble coupé pour le réparer.
 const CABLE: StringName = &"cable"
 const CABLE_HEIGHT: float = 0.75
+## Une même touche passe d'un aiguillage à l'autre.
+const SWITCH_ACTION: StringName = &"build_switch"
 const BUILD_ACTIONS: Dictionary[StringName, StringName] = {
 	&"extractor": &"build_extractor",
 	&"smelter": &"build_smelter",
@@ -16,6 +18,7 @@ const BUILD_ACTIONS: Dictionary[StringName, StringName] = {
 	&"counter": &"build_counter",
 	&"timer": &"build_timer",
 	&"gate": &"build_gate",
+	&"merger_2": SWITCH_ACTION,
 	&"drill": &"build_drill",
 	&"assembler": &"build_assembler",
 	&"workshop": &"build_workshop",
@@ -34,6 +37,8 @@ const STATE_NAMES: Dictionary[StringName, String] = {
 	&"broken": "détruite",
 }
 const DECISION_HINT: String = "Noyau de l'IA   Clic : descendre au niveau zéro et choisir ta fin"
+const REFUSED_HINT: String = "   bute sur un tapis déjà alimenté : pose un fusionneur (%s) à leur rencontre"
+const REFUSED_MESSAGE: String = "Deux tapis ne se rejoignent pas seuls : il faut un fusionneur (%s)."
 const UNARMED_HINT: String = "désarmé : il lui faut le noyau et assez d'énergie"
 const HOUSE_STATE_NAMES: Dictionary[StringName, String] = {
 	&"waiting": "pas encore éclairée par l'usine : il faut un relais à portée",
@@ -98,6 +103,7 @@ var _cable_start: Building = null
 @onready var _hud: GameHud = $Hud
 @onready var _story_view: CanvasLayer = $StoryView
 @onready var _production_view: CanvasLayer = $ProductionView
+@onready var _sort_view: CanvasLayer = $SortView
 @onready var _menu: CanvasLayer = $Menu
 
 
@@ -125,6 +131,7 @@ func _ready() -> void:
 	else:
 		_story_view.set_process(false)
 	_production_view.setup(SimulationRunner.stats, _factory.catalog, SimulationRunner.challenges)
+	_sort_view.setup(_factory)
 	_effects.lamp_level_changed.connect(_view.set_lamp_level)
 	_effects.setup(_factory, _network, _sabotage, _blackout)
 	_hud.tool_chosen.connect(_choose_tool)
@@ -191,7 +198,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("build_place"):
 		_last_drag_cell = cell
 		if not _dismiss_technician() and not _open_decision(cell) and not _repair(cell) and not _sign_agreement(cell) \
-				and not _accept_order_at(cell) and not _open_upgrades(cell):
+				and not _accept_order_at(cell) and not _open_upgrades(cell) and not _open_sorter(cell):
 			_build(cell)
 	elif event.is_action_pressed("build_remove"):
 		_last_drag_cell = cell
@@ -225,7 +232,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _story == null and _use_debug_key(event):
 		return
 	elif event.is_action_pressed("cancel_tool"):
-		if _tool == &"":
+		if _sort_view.visible:
+			_sort_view.hide()
+		elif _tool == &"":
 			_menu.open_pause()
 		else:
 			_choose_tool(&"")
@@ -234,6 +243,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("cycle_speed"):
 		_cycle_speed()
 	else:
+		if event.is_action_pressed(SWITCH_ACTION) and _tool in RadialMenu.SWITCHES:
+			_choose_next_switch()
+			return
 		for type_id: StringName in BUILD_ACTIONS:
 			if event.is_action_pressed(BUILD_ACTIONS[type_id]):
 				_choose_tool(type_id)
@@ -266,7 +278,15 @@ func _choose_tool(type_id: StringName) -> void:
 		return
 	_tool = &"" if type_id == _tool else type_id
 	_cable_start = null
+	_sort_view.hide()
 	_hud.show_tool(_tool)
+
+
+func _choose_next_switch() -> void:
+	var switches: Array[StringName] = RadialMenu.SWITCHES.filter(
+			func(type_id: StringName) -> bool: return not _factory.locked.has(type_id))
+	if switches.size() > 1:
+		_choose_tool(switches[(switches.find(_tool) + 1) % switches.size()])
 
 
 func _get_mouse_cell() -> Vector2i:
@@ -294,9 +314,9 @@ func _update_cursor() -> void:
 		_hide_preview()
 		_hud.show_hint(_guide_cable(building))
 		return
-	if _tool == &"gate" and _can_replace(cell):
+	if _can_replace(cell):
 		_view.show_preview(_tool, cell, building.rotation_steps, true)
-		_hud.show_hint("Clic : remplacer ce convoyeur par une porte")
+		_hud.show_hint("Clic : remplacer ce convoyeur   %s" % UiTexts.NAMES[_tool])
 		return
 	if building != null:
 		_hide_preview()
@@ -355,6 +375,10 @@ func _describe(building: Building) -> String:
 		return "%s   %s" % [text, "prêt à tirer" if _militia.is_armed(building) else UNARMED_HINT]
 	if _logic.is_logic(building):
 		text += _describe_logic(building)
+	if building.is_refused:
+		text += REFUSED_HINT % UiTexts.get_key(SWITCH_ACTION)
+	if building.is_sorter():
+		text += _describe_sorter(building)
 	if _network.is_node(building.type.id):
 		text += "   %s" % _describe_link(building)
 	if not building.is_machine():
@@ -378,6 +402,13 @@ func _describe_link(building: Building) -> String:
 	if _network.is_dark(building):
 		return "quartier privé de courant"
 	return "relié au noyau" if _network.is_online(building) else "non relié au noyau"
+
+
+func _describe_sorter(sorter: Building) -> String:
+	var text: String = ""
+	for side: int in sorter.sort_rules:
+		text += "   %s : %s" % [_sort_view.SIDE_NAMES[side], UiTexts.NAMES[sorter.sort_rules[side]]]
+	return text + "   Clic : régler le tri" if _tool == &"" else text
 
 
 func _describe_logic(building: Building) -> String:
@@ -472,27 +503,49 @@ func _open_upgrades(cell: Vector2i) -> bool:
 	return true
 
 
+# Sans outil, un clic sur un trieur ouvre ses réglages. Renvoie true si le clic a servi à cela.
+func _open_sorter(cell: Vector2i) -> bool:
+	_sort_view.hide()
+	var building: Building = _factory.get_building_at(cell)
+	if _tool != &"" or building == null or not building.is_sorter():
+		return false
+	_sort_view.open(building)
+	return true
+
+
 func _build(cell: Vector2i) -> void:
 	if _tool == CABLE:
 		_use_cable(cell)
-	elif _tool == &"gate" and _can_replace(cell):
-		_replace_with_gate(cell)
+	elif _can_replace(cell):
+		_replace_belt(cell)
 	elif _tool != &"" and _factory.zone.contains(cell):
 		_factory.place(_tool, cell, _rotation)
+		_warn_if_refused(cell)
 
 
-# Une porte se pose directement sur un convoyeur, dont elle prend la place et l'orientation.
+# Prévient quand le tapis posé ici ne livre pas, ou en prive un voisin.
+func _warn_if_refused(cell: Vector2i) -> void:
+	_factory.update_layout()
+	for offset: Vector2i in [Vector2i.ZERO] + Building.DIRECTIONS:
+		var building: Building = _factory.get_building_at(cell + offset)
+		if building != null and building.is_refused:
+			_hud.show_message(REFUSED_MESSAGE % UiTexts.get_key(SWITCH_ACTION))
+			return
+
+
+# Une porte ou un aiguillage se pose directement sur un convoyeur, dont il prend la place et l'orientation.
 func _can_replace(cell: Vector2i) -> bool:
 	var building: Building = _factory.get_building_at(cell)
-	if building == null or not building.is_conveyor() or building.is_gate():
+	if building == null or not building.is_belt() or not (_tool == &"gate" or _tool in RadialMenu.SWITCHES):
 		return false
-	return _factory.catalog.types[&"gate"].cost <= _factory.credits + building.type.cost
+	return _factory.catalog.types[_tool].cost <= _factory.credits + building.type.cost
 
 
-func _replace_with_gate(cell: Vector2i) -> void:
+func _replace_belt(cell: Vector2i) -> void:
 	var conveyor: Building = _factory.get_building_at(cell)
 	_factory.remove(conveyor.id)
-	_factory.place(&"gate", cell, conveyor.rotation_steps)
+	_factory.place(_tool, cell, conveyor.rotation_steps)
+	_warn_if_refused(cell)
 
 
 # Clic gauche maintenu : trace une ligne de convoyeurs qui suit la souris. Clic droit : démonte.

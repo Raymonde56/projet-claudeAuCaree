@@ -68,6 +68,9 @@ func track_paths(before: PackedFloat32Array, after: PackedFloat32Array, ticked: 
 			inside += 1
 			if ticked and before[i] < index * ConveyorSegment.CELL_UNITS:
 				entered += 1
+		if belts[index].is_pending():
+			# Un item qui attendait au bout d'un tapis refusé, puis raccordé, n'a pas suivi l'ancien trajet.
+			entered = maxi(entered, inside - belts[index].shown)
 		if index == 0:
 			entered = mini(maxi(entered, arrived), inside)
 		var belt: ConveyorBelt = belts[index]
@@ -85,7 +88,8 @@ func find_first_stopped(before: PackedFloat32Array, after: PackedFloat32Array, s
 	var last: float = -1.0
 	for i: int in after.size():
 		# Un écart plus grand que l'espacement : la file n'est plus serrée contre la sortie.
-		if after[i] < expected or after[i] != before[i]:
+		# L'item de tête peut attendre un peu avant le bout, derrière celui qui est arrêté dans le segment suivant.
+		if (i > 0 and after[i] < expected) or after[i] != before[i]:
 			break
 		last = after[i]
 		expected = after[i] - spacing

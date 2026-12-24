@@ -50,6 +50,7 @@ func test_menu_offers_every_building() -> void:
 	var offered: Array = []
 	for family: String in RadialMenu.FAMILIES:
 		offered.append_array(RadialMenu.FAMILIES[family])
+	offered.append_array(RadialMenu.SWITCHES.slice(1))
 	var catalog: FactoryCatalog = FactoryCatalog.load_from_file()
 	for type_id: StringName in catalog.types:
 		check_equal(offered.has(type_id), catalog.types[type_id].buildable, "%s dans le menu" % type_id)

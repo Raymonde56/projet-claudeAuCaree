@@ -15,6 +15,13 @@ const BROKEN: StringName = &"broken"
 const OPEN: StringName = &"open"
 const CLOSED: StringName = &"closed"
 const DIVERTED: StringName = &"diverted"
+## Côtés d'un bâtiment, en quarts de tour depuis son avant.
+const FRONT: int = 0
+const RIGHT: int = 1
+const BACK: int = 2
+const LEFT: int = 3
+## Une machine garde d'avance de quoi lancer ce nombre de recettes, et stocke autant de produits finis.
+const STOCK_RECIPES: int = 2
 const STATES: Array[StringName] = [IDLE, RUNNING, SLOWED, UNLINKED, BROKEN, OPEN, CLOSED, DIVERTED]
 
 var id: int
@@ -35,6 +42,10 @@ var progress: float = 0.0
 ## Bâtiments dont la sortie donne sur celui-ci.
 var feeders: Array[Building] = []
 var next_feeder: int = 0
+## Côté de sortie -> bâtiment qui reçoit les items.
+var exits: Dictionary[int, Building] = {}
+## Ce tapis bute sur un tapis déjà alimenté : il lui faut un fusionneur.
+var is_refused: bool = false
 ## Segment qui contient ce convoyeur (null pour les autres bâtiments).
 var segment: ConveyorSegment
 ## Porte : signal reçu, et sortie actuelle (vrai = à droite). La sortie suit le signal avec un léger retard.
@@ -42,6 +53,17 @@ var signal_active: bool = false
 var diverted: bool = false
 ## Porte : un bâtiment peut recevoir les items à sa droite.
 var has_side_exit: bool = false
+## Aiguillage : (côté d'entrée, côté de sortie) de chaque item, dans l'ordre de `segment.items`.
+var item_sides: Array[Vector2i] = []
+## Aiguillage : rang de la prochaine sortie à servir.
+var next_exit: int = 0
+## Trieur : côté -> ressource, JunctionRules.REST ou JunctionRules.CLOSED.
+var sort_rules: Dictionary[int, StringName] = {}
+## Trieur : côté qui le coince depuis un moment, ou JunctionRules.NO_SIDE.
+var jammed_side: int = JunctionRules.NO_SIDE
+## Côté qui coince en ce moment, et depuis combien de ticks.
+var jam_candidate: int = JunctionRules.NO_SIDE
+var jam_ticks: int = 0
 
 
 func get_direction() -> Vector2i:
@@ -54,7 +76,17 @@ func get_exit_direction() -> Vector2i:
 
 
 func get_side_direction() -> Vector2i:
-	return DIRECTIONS[(rotation_steps + 1) % DIRECTIONS.size()]
+	return get_direction_of(RIGHT)
+
+
+## Direction, sur la carte, d'un côté du bâtiment.
+func get_direction_of(side: int) -> Vector2i:
+	return DIRECTIONS[(rotation_steps + side) % DIRECTIONS.size()]
+
+
+## Côté qui touche la cellule voisine `neighbour`.
+func get_side_of(neighbour: Vector2i) -> int:
+	return posmod(DIRECTIONS.find(neighbour - cell) - rotation_steps, DIRECTIONS.size())
 
 
 func is_broken() -> bool:
@@ -65,13 +97,59 @@ func is_machine() -> bool:
 	return type.kind == BuildingType.Kind.MACHINE
 
 
-## Vrai aussi pour une porte, qui transporte des items sur sa cellule.
+## Vrai aussi pour une porte ou un aiguillage, qui transportent des items sur leur cellule.
 func is_conveyor() -> bool:
-	return type.kind == BuildingType.Kind.CONVEYOR or is_gate()
+	return is_belt() or is_gate() or is_junction()
+
+
+## Tapis simple.
+func is_belt() -> bool:
+	return type.kind == BuildingType.Kind.CONVEYOR
+
+
+## Fusionneur, répartiteur ou trieur.
+func is_junction() -> bool:
+	return type.kind == BuildingType.Kind.JUNCTION
+
+
+func is_sorter() -> bool:
+	return not type.sorted_sides.is_empty()
 
 
 func is_gate() -> bool:
 	return type.kind == BuildingType.Kind.GATE
+
+
+func wants_side_exit() -> bool:
+	return signal_active and has_side_exit
+
+
+## Faux tant qu'une porte est fermée ou change de sortie.
+func is_gate_ready() -> bool:
+	return state != CLOSED and diverted == wants_side_exit()
+
+
+## Quantité d'une ressource qu'une machine accepte de garder.
+func get_stock_limit(item: StringName) -> int:
+	return type.inputs.get(item, 0) * STOCK_RECIPES
+
+
+## Trajet d'un item dans un aiguillage : (côté d'entrée, côté de sortie).
+func get_item_sides(index: int) -> Vector2i:
+	return item_sides[index]
+
+
+## Items de cet aiguillage en route vers une sortie.
+func count_leaving(side: int) -> int:
+	var count: int = 0
+	for sides: Vector2i in item_sides:
+		if sides.y == side:
+			count += 1
+	return count
+
+
+func can_sort(side: int, rule: StringName, catalog: FactoryCatalog) -> bool:
+	return side in type.sorted_sides and (catalog.prices.has(rule) or rule in [JunctionRules.REST, JunctionRules.CLOSED])
 
 
 func save_state() -> Dictionary:
@@ -80,6 +158,7 @@ func save_state() -> Dictionary:
 		"operator": operator, "state": state, "working": working, "progress": progress,
 		"network_speed": network_speed, "stock_in": stock_in, "stock_out": stock_out,
 		"next_feeder": next_feeder, "signal_active": signal_active, "diverted": diverted,
+		"next_exit": next_exit, "sort_rules": sort_rules,
 	}
 
 
@@ -95,6 +174,12 @@ func load_state(values: Dictionary, catalog: FactoryCatalog) -> bool:
 	next_feeder = maxi(int(values["next_feeder"]), 0)
 	signal_active = values["signal_active"]
 	diverted = values["diverted"]
+	next_exit = maxi(int(values["next_exit"]), 0)
+	for side: String in values["sort_rules"]:
+		var rule: StringName = StringName(values["sort_rules"][side])
+		if not can_sort(int(side), rule, catalog):
+			return false
+		sort_rules[int(side)] = rule
 	return _load_stock(values["stock_in"], stock_in, catalog) and _load_stock(values["stock_out"], stock_out, catalog)
 
 

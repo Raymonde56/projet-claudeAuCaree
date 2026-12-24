@@ -1,7 +1,8 @@
 {
 	"conveyor": {
 		"units_per_tick": 20,
-		"item_spacing": 40
+		"item_spacing": 40,
+		"jam_seconds": 2.0
 	},
 	"operators": {
 		"human": {"speed": 1.0, "cost": 0},
@@ -77,6 +78,14 @@
 			"kind": "gate",
 			"cost": 10
 		},
+		"merger_2": {"kind": "junction", "cost": 4, "inputs": [3, 1], "outputs": [0]},
+		"merger_3": {"kind": "junction", "cost": 6, "inputs": [2, 3, 1], "outputs": [0]},
+		"splitter_2": {"kind": "junction", "cost": 6, "inputs": [2], "outputs": [3, 1]},
+		"splitter_3": {"kind": "junction", "cost": 8, "inputs": [2], "outputs": [0, 3, 1]},
+		"sort_merger_2": {"kind": "junction", "cost": 15, "inputs": [3, 1], "outputs": [0], "sorts": "inputs"},
+		"sort_merger_3": {"kind": "junction", "cost": 20, "inputs": [2, 3, 1], "outputs": [0], "sorts": "inputs"},
+		"sort_splitter_2": {"kind": "junction", "cost": 15, "inputs": [2], "outputs": [3, 1], "sorts": "outputs"},
+		"sort_splitter_3": {"kind": "junction", "cost": 20, "inputs": [2], "outputs": [0, 3, 1], "sorts": "outputs"},
 		"core": {
 			"kind": "network",
 			"cost": 0,

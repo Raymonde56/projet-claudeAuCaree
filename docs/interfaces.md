@@ -20,6 +20,7 @@
 | `core_state_changed` | A | B (noyau qui s'éteint, silence) | en marche ou non | émis quand un technicien arrête le noyau, puis à son redémarrage |
 | `zone_power_changed` | A | B (lampes qui s'éteignent, silence) | id du quartier (`Zone.districts`), alimenté ou non | émis quand un quartier s'éteint vraiment, puis au retour du courant ; rien si un générateur le garde alimenté |
 | `delivery_completed` | A | B (retour visuel, son) | id du point, ressource, quantité | émis |
+| `sort_rule_changed` | A | B (enseigne du trieur) | id, côté, règle (ressource, `sort_rest` ou `sort_closed`) | émis |
 | `gate_state_changed` | A | B (battant de la porte, son) | id, état (`open`, `closed`, `diverted` = à droite) | émis |
 | `logic_signal_changed` | A | B (voyant, impulsion sur le fil) | id du compteur ou de la minuterie, actif ou non | émis |
 | `logic_wire_changed` | A | B (fil de signal) | id de la porte, id de la source (0 : plus de fil) | émis |
@@ -53,6 +54,14 @@ Pour dessiner les items, B **lit** l'usine à chaque image, sans jamais la modif
 - `segment.get_positions(SimulationRunner.simulation.get_interpolation())` : positions déjà interpolées, donc fluides.
 - `segment.get_path_point(position)` : point du tracé en cellules, virages compris.
 - Appeler `factory.update_layout()` avant de lire, pour que les constructions faites en pause apparaissent.
+- Aiguillages (`building.is_junction()` : fusionneurs, répartiteurs, trieurs) : un segment d'une cellule chacun.
+  `building.get_item_sides(i)` donne le côté d'entrée et le côté de sortie de l'item `i` de `segment.items`. Côtés en quarts de tour
+  depuis l'avant, dans le sens horaire (0 avant, 1 droite, 2 arrière, 3 gauche) ; `building.get_direction_of(côté)` les met sur la carte.
+  Côtés d'un type : `type.input_sides`, `type.output_sides`, `type.sorted_sides`. Exemple : `visuels/convoyeurs/junctions_view.gd`.
+- Tri : `building.sort_rules` (côté -> ressource, `sort_rest` ou `sort_closed`), à changer avec `factory.set_sort_rule(id, côté, règle)`.
+  `building.jammed_side` : côté qui coince depuis 2 s, sinon -1.
+- `building.is_refused` : ce tapis bute sur un tapis déjà alimenté et ne livre plus ; il lui faut un fusionneur.
+- L'item de tête d'une file arrêtée peut attendre jusqu'à 40 unités avant le bout, derrière celui du segment suivant.
 - `building.feeders` et `building.next_feeder` : à un croisement, le dernier fournisseur servi est juste avant `next_feeder` ;
   le rendu s'en sert pour faire entrer l'item du bon côté.
 

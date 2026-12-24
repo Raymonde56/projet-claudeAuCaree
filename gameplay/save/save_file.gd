@@ -5,7 +5,7 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 8
+const VERSION: int = 9
 const DEFAULT_PATH: String = "user://partie.json"
 const BACKUP_SUFFIX: String = ".ancienne"
 const TEMP_SUFFIX: String = ".tmp"
@@ -95,6 +95,9 @@ static func _upgrade(values: Dictionary) -> void:
 			values["orders"]["streak"] = 0.0
 		if values.get("offensive") is Dictionary:
 			values["offensive"]["failures"] = 0.0
+	# Version 9 : aiguillages. Deux tapis ne se rejoignent plus sans fusionneur.
+	if int(values["version"]) < 9 and values.get("factory") is Dictionary:
+		JunctionUpgrade.apply(values["factory"])
 
 
 static func remove(path: String = DEFAULT_PATH) -> void:

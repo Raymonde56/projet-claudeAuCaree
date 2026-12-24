@@ -30,14 +30,18 @@ const SAVE_SCHEMA: Dictionary = {
 		"operator": TYPE_STRING, "state": TYPE_STRING, "working": TYPE_BOOL, "progress": TYPE_FLOAT,
 		"network_speed": TYPE_FLOAT, "stock_in": AMOUNTS, "stock_out": AMOUNTS, "next_feeder": TYPE_FLOAT,
 		"signal_active": TYPE_BOOL, "diverted": TYPE_BOOL,
+		"next_exit": TYPE_FLOAT, "sort_rules": {JsonFile.ANY: TYPE_STRING},
 	}},
 	"items": {JsonFile.ANY: {
 		"conveyor": TYPE_FLOAT, "item": TYPE_STRING, "offset": TYPE_FLOAT, "last_move": TYPE_FLOAT,
+		"entry": TYPE_FLOAT, "exit": TYPE_FLOAT,
 	}},
 }
 
-## Une machine garde d'avance de quoi lancer ce nombre de recettes, et stocke autant de produits finis.
-const STOCK_RECIPES: int = 2
+## Tapis qui se disputent l'entrée d'un autre : l'arrière passe d'abord, puis la droite, puis la gauche.
+const FEEDER_PRIORITY: Array[int] = [Building.BACK, Building.RIGHT, Building.LEFT]
+## Trajet noté pour un item hors d'un aiguillage.
+const STRAIGHT: Vector2i = Vector2i(Building.BACK, Building.FRONT)
 const FLOW_PERIOD_SECONDS: float = 1.0
 
 var catalog: FactoryCatalog
@@ -59,6 +63,9 @@ var is_on_strike: bool = false
 var _by_cell: Dictionary[Vector2i, Building] = {}
 var _machines: Array[Building] = []
 var _gates: Array[Building] = []
+var _junctions: Array[Building] = []
+# Segments dans l'ordre où ils avancent : ceux de l'aval d'abord.
+var _advance_order: Array[ConveyorSegment] = []
 # Bâtiments qui reçoivent des items : entrées de segment, machines, points de livraison.
 var _consumers: Array[Building] = []
 var _next_id: int = 1
@@ -79,10 +86,15 @@ func step(tick: int, tick_duration: float) -> void:
 	update_layout()
 	for gate: Building in _gates:
 		_update_gate(gate)
-	for segment: ConveyorSegment in segments:
-		segment.advance()
+	for junction: Building in _junctions:
+		_release_lost_item(junction)
+	for segment: ConveyorSegment in _advance_order:
+		segment.advance(_get_clearance(segment))
 	for consumer: Building in _consumers:
 		_pull(consumer)
+	for junction: Building in _junctions:
+		if junction.is_sorter():
+			_update_jam(junction, tick_duration)
 	for machine: Building in _machines:
 		_work(machine, tick_duration)
 	if credits < catalog.salvage_below and tick % maxi(roundi(catalog.salvage_seconds / tick_duration), 1) == 0:
@@ -133,6 +145,7 @@ func remove(id: int) -> bool:
 	_by_cell.erase(building.cell)
 	_machines.erase(building)
 	_gates.erase(building)
+	_junctions.erase(building)
 	_layout_changed = true
 	building_dropped.emit(building)
 	Events.building_removed.emit(id, &"player")
@@ -215,6 +228,17 @@ func set_gate_signal(gate: Building, active: bool) -> void:
 	gate.signal_active = active
 
 
+## Règle le tri d'un côté : une ressource, JunctionRules.REST ou JunctionRules.CLOSED. Renvoie false si c'est impossible.
+func set_sort_rule(id: int, side: int, rule: StringName) -> bool:
+	var sorter: Building = buildings.get(id)
+	if sorter == null or not sorter.can_sort(side, rule, catalog):
+		return false
+	if sorter.sort_rules[side] != rule:
+		sorter.sort_rules[side] = rule
+		Events.sort_rule_changed.emit(id, side, rule)
+	return true
+
+
 ## Quantité d'items sur la ligne d'un convoyeur, ou dans les stocks d'une machine.
 func count_items(building: Building) -> int:
 	if building.is_conveyor():
@@ -248,6 +272,10 @@ func _add_building(type: BuildingType, cell: Vector2i, rotation_steps: int) -> B
 	if building.is_gate():
 		_gates.append(building)
 		building.state = Building.OPEN
+	if building.is_junction():
+		_junctions.append(building)
+		for side: int in type.sorted_sides:
+			building.sort_rules[side] = JunctionRules.REST
 	_layout_changed = true
 	Events.building_placed.emit(building.id, type.id, cell, building.rotation_steps)
 	building_added.emit(building)
@@ -265,7 +293,8 @@ func save_state() -> Dictionary:
 	var items_by_conveyor: Dictionary[int, Array] = _collect_items(segments)
 	for id: int in items_by_conveyor:
 		for entry: Array in items_by_conveyor[id]:
-			items.append({"conveyor": id, "item": entry[0], "offset": entry[1], "last_move": entry[2]})
+			items.append({"conveyor": id, "item": entry[0], "offset": entry[1], "last_move": entry[2],
+					"entry": entry[3].x, "exit": entry[3].y})
 	return {"credits": credits, "next_id": _next_id, "delivered": delivered, "shared": shared, "produced": produced,
 			"buildings": saved_buildings, "items": items}
 
@@ -277,6 +306,7 @@ func load_state(values: Dictionary, errors: Array[String]) -> void:
 	_by_cell.clear()
 	_machines.clear()
 	_gates.clear()
+	_junctions.clear()
 	for entry: Dictionary in values["buildings"]:
 		_load_building(entry, errors)
 	if not errors.is_empty():
@@ -319,9 +349,13 @@ func _load_items(entries: Array, errors: Array[String]) -> void:
 		if conveyor == null or not conveyor.is_conveyor() or not catalog.prices.has(StringName(entry["item"])):
 			errors.append("item impossible : %s" % entry["item"])
 			return
+		var sides: Vector2i = Vector2i(int(entry["entry"]), int(entry["exit"]))
+		if conveyor.is_junction() and not (sides.x in conveyor.type.input_sides and sides.y in conveyor.type.output_sides):
+			errors.append("trajet impossible : %s" % entry["item"])
+			return
 		var offset: int = clampi(int(entry["offset"]), -ConveyorSegment.CELL_UNITS, ConveyorSegment.CELL_UNITS)
 		var last_move: int = clampi(int(entry["last_move"]), 0, catalog.conveyor_units_per_tick)
-		items_by_conveyor.get_or_add(conveyor.id, []).append([StringName(entry["item"]), offset, last_move])
+		items_by_conveyor.get_or_add(conveyor.id, []).append([StringName(entry["item"]), offset, last_move, sides])
 	_restore_items(segments, items_by_conveyor)
 
 
@@ -335,6 +369,7 @@ func update_layout() -> void:
 	_layout_changed = false
 	_link_feeders()
 	_rebuild_segments()
+	_sort_segments()
 	_consumers.clear()
 	for building: Building in buildings.values():
 		if building.is_conveyor() and building.segment.conveyors[0] != building:
@@ -343,8 +378,12 @@ func update_layout() -> void:
 			_consumers.append(building)
 
 
-func _get_target(building: Building) -> Building:
-	return _get_target_toward(building, building.get_direction())
+func _get_output_sides(building: Building) -> Array[int]:
+	if building.is_junction():
+		return building.type.output_sides
+	if building.is_gate():
+		return [Building.FRONT, Building.RIGHT]
+	return [Building.FRONT]
 
 
 func _get_target_toward(building: Building, direction: Vector2i) -> Building:
@@ -355,6 +394,8 @@ func _get_target_toward(building: Building, direction: Vector2i) -> Building:
 		return null
 	if target.type.kind == BuildingType.Kind.DELIVERY:
 		return target
+	if target.is_junction():
+		return target if target.get_side_of(building.cell) in target.type.input_sides else null
 	# Deux bâtiments face à face ne s'alimentent pas.
 	return null if target.get_direction() == -direction else target
 
@@ -362,15 +403,38 @@ func _get_target_toward(building: Building, direction: Vector2i) -> Building:
 func _link_feeders() -> void:
 	for building: Building in buildings.values():
 		building.feeders.clear()
+		building.exits.clear()
+		building.is_refused = false
 	for building: Building in buildings.values():
-		var target: Building = _get_target(building)
-		if target != null:
-			target.feeders.append(building)
+		for side: int in _get_output_sides(building):
+			var target: Building = _get_target_toward(building, building.get_direction_of(side))
+			if target != null:
+				building.exits[side] = target
+				target.feeders.append(building)
+	for building: Building in buildings.values():
+		if building.is_belt():
+			_keep_one_belt(building)
 	for gate: Building in _gates:
-		var side: Building = _get_target_toward(gate, gate.get_side_direction())
-		gate.has_side_exit = side != null
-		if side != null:
-			side.feeders.append(gate)
+		gate.has_side_exit = gate.exits.has(Building.RIGHT)
+
+
+# Un tapis n'en reçoit qu'un autre : pour en réunir deux, il faut un fusionneur. Les machines ne comptent pas.
+# Le choix dépend de la place des tapis, jamais de l'ordre de construction.
+func _keep_one_belt(belt: Building) -> void:
+	var by_side: Dictionary[int, Building] = {}
+	for feeder: Building in belt.feeders:
+		if feeder.is_conveyor():
+			by_side[belt.get_side_of(feeder.cell)] = feeder
+	var is_fed: bool = false
+	for side: int in FEEDER_PRIORITY:
+		if not by_side.has(side):
+			continue
+		if is_fed:
+			var refused: Building = by_side[side]
+			belt.feeders.erase(refused)
+			refused.exits.erase(refused.get_side_of(belt.cell))
+			refused.is_refused = true
+		is_fed = true
 
 
 # Un segment dont le tracé n'a pas changé est gardé tel quel, avec son identifiant et son compteur.
@@ -409,11 +473,9 @@ func _build_segments() -> void:
 			_trace_segment(conveyor)
 
 
-# Une porte occupe toujours un segment à elle seule.
+# Une porte ou un aiguillage occupe toujours un segment à lui seul.
 func _continues_previous(conveyor: Building) -> bool:
-	if conveyor.is_gate() or conveyor.feeders.size() != 1:
-		return false
-	return conveyor.feeders[0].is_conveyor() and not conveyor.feeders[0].is_gate()
+	return conveyor.is_belt() and conveyor.feeders.size() == 1 and conveyor.feeders[0].is_belt()
 
 
 func _trace_segment(start: Building) -> void:
@@ -426,11 +488,38 @@ func _trace_segment(start: Building) -> void:
 		conveyor.segment = segment
 		segment.conveyors.append(conveyor)
 		segment.length += ConveyorSegment.CELL_UNITS
-		var target: Building = _get_target(conveyor)
-		conveyor = target if target != null and target.is_conveyor() and _continues_previous(target) else null
+		var target: Building = conveyor.exits.get(Building.FRONT) if conveyor.is_belt() else null
+		conveyor = target if target != null and _continues_previous(target) else null
 
 
-# Convoyeur -> liste de [item, position dans la cellule, dernier déplacement], du premier au dernier.
+# Parcours en profondeur : un segment est rangé après tous ceux qu'il alimente. Une boucle est coupée quelque part.
+func _sort_segments() -> void:
+	_advance_order.clear()
+	var seen: Dictionary[ConveyorSegment, bool] = {}
+	for start: ConveyorSegment in segments:
+		if seen.has(start):
+			continue
+		seen[start] = true
+		var stack: Array[ConveyorSegment] = [start]
+		while not stack.is_empty():
+			var next: ConveyorSegment = _find_unseen_exit(stack.back(), seen)
+			if next != null:
+				seen[next] = true
+				stack.append(next)
+				continue
+			var segment: ConveyorSegment = stack.pop_back()
+			segment.rank = _advance_order.size()
+			_advance_order.append(segment)
+
+
+func _find_unseen_exit(segment: ConveyorSegment, seen: Dictionary[ConveyorSegment, bool]) -> ConveyorSegment:
+	for target: Building in segment.conveyors.back().exits.values():
+		if target.is_conveyor() and not seen.has(target.segment):
+			return target.segment
+	return null
+
+
+# Convoyeur -> liste de [item, position dans la cellule, dernier déplacement, trajet], du premier au dernier.
 func _collect_items(from: Array[ConveyorSegment]) -> Dictionary[int, Array]:
 	var result: Dictionary[int, Array] = {}
 	for segment: ConveyorSegment in from:
@@ -441,7 +530,9 @@ func _collect_items(from: Array[ConveyorSegment]) -> Dictionary[int, Array]:
 			var id: int = segment.conveyors[index].id
 			if not result.has(id):
 				result[id] = []
-			result[id].append([segment.items[i], position - index * ConveyorSegment.CELL_UNITS, segment.get_last_move(i)])
+			var conveyor: Building = segment.conveyors[index]
+			result[id].append([segment.items[i], position - index * ConveyorSegment.CELL_UNITS, segment.get_last_move(i),
+					conveyor.get_item_sides(i) if conveyor.is_junction() else STRAIGHT])
 	return result
 
 
@@ -453,6 +544,53 @@ func _restore_items(into: Array[ConveyorSegment], items_by_conveyor: Dictionary[
 				var offset: int = entry[1]
 				var last_move: int = entry[2]
 				segment.restore_item(item, index * ConveyorSegment.CELL_UNITS + offset, last_move)
+				if segment.conveyors[index].is_junction():
+					segment.conveyors[index].item_sides.append(entry[3])
+
+
+# Distance que la tête d'un segment garde avec sa sortie : l'item parti juste avant peut y être encore arrêté.
+func _get_clearance(segment: ConveyorSegment) -> int:
+	if segment.items.is_empty():
+		return 0
+	var last: Building = segment.conveyors.back()
+	var target: Building = last.exits.get(_get_head_side(last))
+	# Dans une boucle, le segment suivant n'a pas encore avancé : on ne le compte pas, sinon tout se fige.
+	if target == null or not target.is_conveyor() or target.segment.rank >= segment.rank:
+		return 0
+	if target.is_junction() and not target.item_sides.is_empty() \
+			and target.item_sides.back().x != target.get_side_of(last.cell):
+		return 0
+	return target.segment.get_clearance()
+
+
+# Côté par lequel sort l'item de tête d'un convoyeur.
+func _get_head_side(conveyor: Building) -> int:
+	if conveyor.is_junction():
+		return conveyor.item_sides[0].y
+	return Building.RIGHT if conveyor.diverted else Building.FRONT
+
+
+# --- Aiguillages ---
+
+# Un item dont la sortie n'est plus raccordée en prend une autre.
+func _release_lost_item(junction: Building) -> void:
+	if junction.item_sides.is_empty() or junction.exits.has(junction.item_sides[0].y):
+		return
+	var side: int = JunctionRules.choose_exit(junction, junction.segment.items[0], catalog)
+	if side != JunctionRules.NO_SIDE:
+		junction.item_sides[0].y = side
+
+
+func _update_jam(sorter: Building, tick_duration: float) -> void:
+	var waiting: Dictionary[int, StringName] = {}
+	for feeder: Building in sorter.feeders:
+		var item: StringName = _peek_output(feeder, sorter)
+		if item != &"":
+			waiting[sorter.get_side_of(feeder.cell)] = item
+	var side: int = JunctionRules.find_jam(sorter, waiting, catalog)
+	sorter.jam_ticks = sorter.jam_ticks + 1 if side == sorter.jam_candidate else 0
+	sorter.jam_candidate = side
+	sorter.jammed_side = side if sorter.jam_ticks * tick_duration >= catalog.jam_seconds else JunctionRules.NO_SIDE
 
 
 # --- Portes ---
@@ -460,8 +598,8 @@ func _restore_items(into: Array[ConveyorSegment], items_by_conveyor: Dictionary[
 # Une porte ne change de sortie qu'une fois vide, pour que ses items ne sautent pas de côté. Un item
 # resté au bout est bloqué par la suite de la ligne : il part alors avec la nouvelle sortie.
 func _update_gate(gate: Building) -> void:
-	var wanted: bool = _wants_side_exit(gate)
-	if gate.diverted != wanted and (gate.segment.items.is_empty() or gate.segment.has_item_at_exit()):
+	var wanted: bool = gate.wants_side_exit()
+	if gate.diverted != wanted and (gate.segment.items.is_empty() or _is_blocked(gate)):
 		gate.diverted = wanted
 	var state: StringName = Building.DIVERTED if gate.diverted else Building.OPEN
 	if gate.signal_active and not gate.has_side_exit:
@@ -471,12 +609,11 @@ func _update_gate(gate: Building) -> void:
 		Events.gate_state_changed.emit(gate.id, state)
 
 
-func _wants_side_exit(gate: Building) -> bool:
-	return gate.signal_active and gate.has_side_exit
-
-
-func _is_gate_ready(gate: Building) -> bool:
-	return gate.state != Building.CLOSED and gate.diverted == _wants_side_exit(gate)
+func _is_blocked(gate: Building) -> bool:
+	if gate.segment.has_item_at_exit():
+		return true
+	var clearance: int = _get_clearance(gate.segment)
+	return clearance > 0 and gate.segment.is_head_held(clearance) and gate.exits[_get_head_side(gate)].segment.is_tail_still()
 
 
 # --- Production ---
@@ -489,17 +626,17 @@ func _pull(consumer: Building) -> void:
 		var index: int = (first + offset) % count
 		var feeder: Building = consumer.feeders[index]
 		var item: StringName = _peek_output(feeder, consumer)
-		if item == &"" or not _can_accept(consumer, item):
+		if item == &"" or not _can_accept(consumer, feeder, item):
 			continue
-		_accept(consumer, item, _take_output(feeder, item))
+		_accept(consumer, feeder, item, _take_output(feeder, item))
 		consumer.next_feeder = (index + 1) % count
 
 
 func _peek_output(feeder: Building, consumer: Building) -> StringName:
-	if feeder.is_gate() and feeder.cell + feeder.get_exit_direction() != consumer.cell:
-		return &""
 	if feeder.is_conveyor():
-		return feeder.segment.items[0] if feeder.segment.has_item_at_exit() else &""
+		if not feeder.segment.has_item_at_exit() or feeder.exits.get(_get_head_side(feeder)) != consumer:
+			return &""
+		return feeder.segment.items[0]
 	for item: StringName in feeder.stock_out:
 		if feeder.stock_out[item] > 0:
 			return item
@@ -508,29 +645,39 @@ func _peek_output(feeder: Building, consumer: Building) -> StringName:
 
 # Renvoie le dernier déplacement de l'item, pour que le rendu reste continu.
 func _take_output(feeder: Building, item: StringName) -> int:
+	if feeder.is_junction():
+		feeder.item_sides.pop_front()
 	if feeder.is_conveyor():
 		return feeder.segment.pop_front()
 	feeder.stock_out[item] -= 1
 	return 0
 
 
-func _can_accept(consumer: Building, item: StringName) -> bool:
+func _can_accept(consumer: Building, feeder: Building, item: StringName) -> bool:
 	if consumer.is_broken():
 		return false
 	match consumer.type.kind:
 		BuildingType.Kind.CONVEYOR:
 			return consumer.segment.has_room()
 		BuildingType.Kind.GATE:
-			return _is_gate_ready(consumer) and consumer.segment.has_room()
+			return consumer.is_gate_ready() and consumer.segment.has_room()
+		BuildingType.Kind.JUNCTION:
+			return consumer.segment.has_room() \
+					and JunctionRules.allows_entry(consumer, item, consumer.get_side_of(feeder.cell)) \
+					and JunctionRules.choose_exit(consumer, item, catalog) != JunctionRules.NO_SIDE
 		BuildingType.Kind.DELIVERY:
 			return catalog.prices.has(item)
-	var needed: int = consumer.type.inputs.get(item, 0)
-	return consumer.stock_in.get(item, 0) < needed * STOCK_RECIPES
+	return consumer.stock_in.get(item, 0) < consumer.get_stock_limit(item)
 
 
-func _accept(consumer: Building, item: StringName, entry_move: int) -> void:
+func _accept(consumer: Building, feeder: Building, item: StringName, entry_move: int) -> void:
 	match consumer.type.kind:
 		BuildingType.Kind.CONVEYOR, BuildingType.Kind.GATE:
+			consumer.segment.push_back(item, entry_move)
+		BuildingType.Kind.JUNCTION:
+			var side: int = JunctionRules.choose_exit(consumer, item, catalog)
+			consumer.next_exit = (consumer.type.output_sides.find(side) + 1) % consumer.type.output_sides.size()
+			consumer.item_sides.append(Vector2i(consumer.get_side_of(feeder.cell), side))
 			consumer.segment.push_back(item, entry_move)
 		BuildingType.Kind.DELIVERY:
 			_deliver(consumer, item)
@@ -578,7 +725,7 @@ func _advance_recipe(machine: Building, tick_duration: float) -> void:
 
 func _start_recipe(machine: Building) -> bool:
 	for item: StringName in machine.type.outputs:
-		if machine.stock_out.get(item, 0) >= machine.type.outputs[item] * STOCK_RECIPES:
+		if machine.stock_out.get(item, 0) >= machine.type.outputs[item] * Building.STOCK_RECIPES:
 			return false
 	for item: StringName in machine.type.inputs:
 		if machine.stock_in.get(item, 0) < machine.type.inputs[item]:

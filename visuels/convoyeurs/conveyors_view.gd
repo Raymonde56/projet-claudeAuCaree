@@ -21,6 +21,10 @@ var _belt_material: ShaderMaterial
 var _item_materials: Array[ShaderMaterial] = []
 ## Virage -> lot de convoyeurs.
 var _belt_batches: Dictionary[int, InstanceBatch] = {}
+## Type d'aiguillage -> lot de ses tapis et rouleaux.
+var _junction_batches: Dictionary[StringName, InstanceBatch] = {}
+var _junctions: JunctionsView = JunctionsView.new()
+var _frame_material: ShaderMaterial
 ## Ressource -> lot d'items.
 var _item_batches: Dictionary[StringName, InstanceBatch] = {}
 ## Identifiant du convoyeur -> tapis.
@@ -29,6 +33,7 @@ var _lines: Array[ConveyorLine] = []
 var _layout_changed: bool = true
 var _belts_changed: bool = false
 var _last_tick: int = NEVER
+var _redraws: int = 0
 
 
 ## Sans `control_map`, tout reste usé.
@@ -37,9 +42,11 @@ func setup(factory: FactorySystem, control_map: ControlMap = null) -> void:
 	_area = AABB(Vector3(-1.0, 0.0, -1.0), Vector3(factory.zone.size.x + 1.0, VIEW_HEIGHT, factory.zone.size.y + 1.0))
 	_control_map = control_map
 	_belt_material = _connect_control(FactoryMaterials.make(BELT_SHADER))
-	var frame_material: ShaderMaterial = _connect_control(FactoryMaterials.make_tiled_material())
+	_frame_material = _connect_control(FactoryMaterials.make_tiled_material())
 	for turn: int in TURNS:
-		_belt_batches[turn] = _add_batch(ConveyorMesh.build(turn, _belt_material, frame_material))
+		_belt_batches[turn] = _add_batch(ConveyorMesh.build(turn, _belt_material, _frame_material))
+	add_child(_junctions)
+	_junctions.setup(factory, _area, control_map)
 	Events.building_placed.connect(func(_id: int, _type: StringName, _cell: Vector2i, _steps: int) -> void: _layout_changed = true)
 	Events.building_removed.connect(func(_id: int, _cause: StringName) -> void: _layout_changed = true)
 	Events.building_rotated.connect(func(_id: int, _steps: int) -> void: _layout_changed = true)
@@ -57,6 +64,7 @@ func refresh(tick: int, interpolation: float) -> void:
 	if rebuilt or tick != _last_tick:
 		_redraw(tick)
 	_commit_belts()
+	_junctions.refresh(interpolation)
 	_belt_material.set_shader_parameter("belt_phase", _get_phase(tick, interpolation))
 	for material: ShaderMaterial in _item_materials:
 		material.set_shader_parameter("interpolation", interpolation)
@@ -86,7 +94,7 @@ func _rebuild_lines() -> void:
 	for line: ConveyorLine in _lines:
 		old_lines[line.segment.conveyors[0].id] = line
 	_lines.clear()
-	for batch: InstanceBatch in _belt_batches.values():
+	for batch: InstanceBatch in _belt_batches.values() + _junction_batches.values():
 		batch.clear()
 	var old_belts: Dictionary[int, ConveyorBelt] = _belts
 	_belts = {}
@@ -96,6 +104,8 @@ func _rebuild_lines() -> void:
 			var belt: ConveyorBelt = old_belts.get(conveyor.id)
 			if belt == null:
 				belt = ConveyorBelt.new()
+			if belt.shown_at != _redraws:
+				belt.shown = 0
 			_belts[conveyor.id] = belt
 			line_belts.append(belt)
 		var line: ConveyorLine = ConveyorLine.new(segment, line_belts)
@@ -106,11 +116,15 @@ func _rebuild_lines() -> void:
 		for i: int in line_belts.size():
 			_add_belt(line_belts[i], segment.conveyors[i])
 	_belts_changed = true
+	_junctions.rebuild()
 
 
 func _add_belt(belt: ConveyorBelt, conveyor: Building) -> void:
 	var turn: int = belt.entry.x
 	belt.batch = _belt_batches[turn]
+	if conveyor.is_junction():
+		turn = 0
+		belt.batch = _get_junction_batch(conveyor.type)
 	belt.slot = belt.batch.add(conveyor.cell, conveyor.get_exit_direction(), Vector4(belt.offset, float(belt.moving), turn, 0.0))
 
 
@@ -119,6 +133,7 @@ func _add_belt(belt: ConveyorBelt, conveyor: Building) -> void:
 func _redraw(tick: int) -> void:
 	var ticked: bool = tick != _last_tick
 	_last_tick = tick
+	_redraws += 1
 	for batch: InstanceBatch in _item_batches.values():
 		batch.clear()
 	var phase: float = _get_phase(tick, 0.0)
@@ -136,7 +151,7 @@ func _commit_belts() -> void:
 	if not _belts_changed:
 		return
 	_belts_changed = false
-	for batch: InstanceBatch in _belt_batches.values():
+	for batch: InstanceBatch in _belt_batches.values() + _junction_batches.values():
 		batch.commit()
 
 
@@ -154,10 +169,17 @@ func _draw_items(line: ConveyorLine, before: PackedFloat32Array, after: PackedFl
 		else:
 			cell = item_cell
 			belt = line.belts[cell]
+			belt.shown_at = _redraws
 			rank = 0
+		belt.shown = rank + 1
 		var path: Vector2i = belt.paths[rank] if belt.tracked else belt.entry
 		var moved: float = (after[i] - before[i]) / ConveyorSegment.CELL_UNITS
-		_get_item_batch(items[i]).add(conveyors[cell].cell, conveyors[cell].get_exit_direction(),
+		var exit: Vector2i = conveyors[cell].get_exit_direction()
+		if conveyors[cell].is_junction():
+			var sides: Vector2i = conveyors[cell].get_item_sides(i)
+			exit = conveyors[cell].get_direction_of(sides.y)
+			path = Vector2i(JunctionsView.get_turn(sides), 0)
+		_get_item_batch(items[i]).add(conveyors[cell].cell, exit,
 				Vector4(after[i] / ConveyorSegment.CELL_UNITS - cell, moved, path.x, path.y))
 
 
@@ -185,6 +207,15 @@ func _get_phase(tick: int, interpolation: float) -> float:
 
 
 # --- Modèles ---
+
+func _get_junction_batch(type: BuildingType) -> InstanceBatch:
+	if not _junction_batches.has(type.id):
+		var mesh: Mesh = JunctionMesh.build_merger(type.input_sides, _belt_material, _frame_material)
+		if type.output_sides.size() > 1:
+			mesh = JunctionMesh.build_splitter(type.output_sides, _belt_material, _frame_material)
+		_junction_batches[type.id] = _add_batch(mesh)
+	return _junction_batches[type.id]
+
 
 func _get_item_batch(item: StringName) -> InstanceBatch:
 	if not _item_batches.has(item):
