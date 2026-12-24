@@ -74,6 +74,10 @@ Pour dessiner les items, B **lit** l'usine à chaque image, sans jamais la modif
 
 Exemple complet : `visuels/convoyeurs/conveyors_view.gd`.
 
+Pour l'argent : `factory.accounts.get_full_items(id du point de livraison)` donne les ressources payées au prix réduit en ce moment ;
+`factory.catalog.demands` (unités par minute et par quai au prix fort), `surplus_share`, `wage_per_minute` et `wage_floor` sont les réglages.
+Pour un objectif à tenir : `objective.hold_seconds` (0 : l'atteindre suffit) et `story.get_hold_left()`. Un objectif `rate` compte par minute.
+
 Pour les machines : `visuels/machines/machines_view.gd` lit `building.state`, `building.operator`, `building.network_speed`,
 `network.is_cabled(bâtiment)` et `network.is_core_enabled()`. Un nouveau bâtiment ou une nouvelle ressource dans `data/factory.json` demande un modèle
 `assets/modeles/<identifiant>.glb` (un test le vérifie). Entre visuels : `MachinesView.control_map` dit ce que l'IA tient, et

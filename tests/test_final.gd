@@ -166,7 +166,9 @@ func test_whole_game_leads_to_the_door() -> void:
 	for i: int in 60:
 		if _game.mistrust.value < 20.0:
 			break
+		# L'habitude s'arrête à 24 % : seules les commandes tenues et les cadeaux au marché vont plus bas.
 		play._repair_everything()
+		play._accept_order()
 		_run(10.0)
 	check(_game.story.choose(&"final_door"), "la porte s'ouvre (méfiance %.0f)" % _game.mistrust.value)
 	_run(1.0)
