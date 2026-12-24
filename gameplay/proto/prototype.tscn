@@ -22,6 +22,9 @@
 [ext_resource type="Script" path="res://visuels/machines/village_view.gd" id="village_view"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_sort_view.gd" id="sort_view"]
 
+[ext_resource type="Script" path="res://visuels/transport/transport_view.gd" id="transport_view"]
+[ext_resource type="Script" path="res://visuels/journaux/journals_view.gd" id="journals_view"]
+
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
 sky_top_color = Color(0.725, 0.741, 0.722, 1)
 sky_horizon_color = Color(0.794, 0.806, 0.792, 1)
@@ -73,6 +76,9 @@ script = ExtResource("3")
 [node name="Conveyors" type="Node3D" parent="."]
 script = ExtResource("8")
 
+[node name="TransportView" type="Node3D" parent="."]
+script = ExtResource("transport_view")
+
 [node name="NetworkView" type="Node3D" parent="."]
 script = ExtResource("6")
 
@@ -111,6 +117,9 @@ script = ExtResource("4")
 
 [node name="StoryView" type="CanvasLayer" parent="."]
 script = ExtResource("story_view")
+
+[node name="JournalsView" type="Node3D" parent="."]
+script = ExtResource("journals_view")
 
 [node name="GuideView" type="Node3D" parent="."]
 script = ExtResource("guide_view")

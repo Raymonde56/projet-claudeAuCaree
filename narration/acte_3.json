@@ -2,15 +2,15 @@
 	"objectives": {
 		"city_upgrades": {
 			"title": "Acheter 5 améliorations en tout",
-			"hint": "Clique sur le noyau. Plus de vitesse, plus d'énergie, et parfois plus de méfiance."
+			"hint": "Un clic sur mon noyau. Plus de vitesse, plus d'énergie, et parfois plus de méfiance."
 		},
 		"city_orders": {
-			"title": "Tenir 9 commandes en tout",
-			"hint": "Les commandes grossissent avec ta réputation. Tenues, elles calment la ville avant la prochaine relève."
+			"title": "Tenir 2 commandes de plus",
+			"hint": "Les commandes grossissent avec ma réputation. Tenues, elles calment la ville avant la prochaine relève."
 		},
 		"city_window": {
 			"title": "Éclairer une première maison de la ville",
-			"hint": "La ville est à l'est de la cité ouvrière. Prolonge la ligne de relais : 21 maisons éclairées en tout."
+			"hint": "La ville est à l'est de la cité ouvrière. Prolonger la ligne de relais : 21 maisons éclairées en tout."
 		},
 		"first_shift": {
 			"title": "Passer une relève de la milice",
@@ -30,15 +30,15 @@
 		},
 		"fourth_shift": {
 			"title": "Passer 4 relèves de la milice",
-			"hint": "Un assaut repoussé et une relève calme comptent autant. À toi de choisir ce que la ville retiendra."
+			"hint": "Un assaut repoussé et une relève calme comptent autant. Je choisis ce que la ville retiendra."
 		},
 		"whole_city": {
 			"title": "Éclairer les 30 maisons",
 			"hint": "Chaque maison demande 2 d'énergie, et un pylône 4. Un réseau en surcharge désarme les pylônes."
 		},
 		"city_modules": {
-			"title": "Livrer 60 modules",
-			"hint": "Le point de livraison paie le double des marchés. Les friches du sud ont encore des gisements."
+			"title": "Tenir 90 modules par minute",
+			"hint": "Pendant trois minutes, assauts compris. Les friches du sud ont encore des gisements."
 		}
 	},
 	"entries": {
@@ -128,7 +128,7 @@
 		},
 		"city_watched": {
 			"title": "Paix armée",
-			"text": "La ville garde ma lumière et ses masses. Elle dort mal, mais elle dort éclairée.\nSoixante modules livrés, comptés deux fois.\nAu niveau zéro, derrière le noyau, une porte. Ils y ont posté quelqu'un."
+			"text": "La ville garde ma lumière et ses masses. Elle dort mal, mais elle dort éclairée.\nQuatre-vingt-dix modules par minute, comptés deux fois.\nAu niveau zéro, derrière le noyau, une porte. Ils y ont posté quelqu'un."
 		},
 		"city_feared": {
 			"title": "Silence sur la colline",

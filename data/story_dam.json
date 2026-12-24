@@ -6,11 +6,11 @@
 		{"id": "dam_link", "goal": "linked", "item": "dam", "amount": 1, "unlocks": ["wire_mill", "winder"]},
 		{"id": "first_inspection", "goal": "inspections", "item": "", "amount": 1, "unlocks": []},
 		{"id": "dam_motors", "goal": "delivered", "item": "motor", "amount": 10, "unlocks": []},
-		{"id": "dam_orders", "goal": "orders", "item": "", "amount": 7, "unlocks": []},
+		{"id": "dam_orders", "goal": "orders_here", "item": "", "amount": 2, "unlocks": []},
 		{"id": "dam_trust", "goal": "engineers_trust", "item": "", "amount": 3, "unlocks": []},
 		{"id": "dam_village", "goal": "houses", "item": "", "amount": 20, "unlocks": []},
 		{"id": "dam_upgrades", "goal": "upgrades", "item": "", "amount": 4, "unlocks": []},
-		{"id": "dam_modules", "goal": "delivered_here", "item": "module", "amount": 120, "unlocks": []}
+		{"id": "dam_modules", "goal": "rate", "item": "module", "amount": 60, "hold_seconds": 180, "unlocks": []}
 	],
 	"messages": [
 		{"id": "open_dam", "goal": "always", "item": "", "amount": 1},
@@ -24,7 +24,7 @@
 		{"id": "journal_turbine", "cell": [12, 25]},
 		{"id": "journal_inspector", "cell": [28, 19]},
 		{"id": "journal_wall", "cell": [44, 21]},
-		{"id": "journal_school", "cell": [37, 25]}
+		{"id": "journal_exercise", "cell": [37, 25]}
 	],
 	"journal_range": 3.5,
 	"endings": [

@@ -37,6 +37,12 @@ signal mistrust_threshold_crossed(threshold: float, rising: bool)
 signal human_action_started(type: StringName, cell: Vector2i)
 signal human_state_changed(id: int, state: StringName)
 
+# Transport (cartes qui ont des routes)
+## État : Truck.LOADING, LOADED, UNLOADING ou RETURNING.
+signal truck_state_changed(line_id: int, truck_id: int, state: StringName)
+## Ligne ouverte, fermée, ou nombre de camions changé.
+signal transport_line_changed(line_id: int)
+
 # Narration
 signal house_state_changed(id: int, state: StringName)
 signal house_outage_blamed(id: int)
@@ -55,6 +61,8 @@ signal order_finished(order_id: StringName, was_kept: bool)
 signal upgrade_bought(upgrade_id: StringName)
 signal challenge_completed(challenge_id: StringName)
 signal objective_completed(id: StringName)
+## Le réseau atteint un journal : le joueur peut l'ouvrir.
+signal journal_reached(id: StringName)
 signal story_entry_unlocked(entry_id: StringName, type: StringName)
 signal act_changed(act: int)
 

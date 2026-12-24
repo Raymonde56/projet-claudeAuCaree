@@ -82,7 +82,7 @@ func test_trust_brings_energy_and_speed() -> void:
 	check_equal(_inspection.trust, 2, "confiance")
 	check_equal(_game.network.energy_produced - before, 24, "énergie de la centrale")
 	check(absf(_factory.tuning - 1.12) < 0.0001, "machines réglées")
-	check_equal(_factory.credits - credits, 1200, "primes")
+	check_equal(_factory.credits - credits, 300, "primes")
 	_pass_inspections(3)
 	check_equal(_inspection.trust, 3, "confiance au maximum")
 	check_equal(_inspection.streak, 5, "série honnête")
@@ -235,6 +235,17 @@ func test_older_city_save_keeps_its_chapter() -> void:
 	check(_inspection.is_present(), "centrale ajoutée")
 
 
+## Le cahier d'école du chapitre 4 portait le nom de celui du chapitre 2 : une ancienne partie garde le premier, l'autre reste à lire.
+func test_older_save_can_find_both_school_books() -> void:
+	var values: Dictionary = Game.new(_config, 3).save_for_next_chapter()
+	values["chapter"] = 4
+	values["story"]["unlocked"].append("journal_school")
+	_use(Game.new(_config, 5, true, JSON.parse_string(JSON.stringify(values, "", false, true))))
+	check_equal(_game.errors, [] as Array[String], "reprise")
+	check(not _game.story.hidden_journals.has(&"journal_school"), "déjà lu")
+	check(_game.story.hidden_journals.has(&"journal_exercise"), "reste à lire")
+
+
 ## Une partie de la version 12 garde son objectif, et les machines qu'il aurait débloquées.
 func test_older_save_skips_the_motor_objective() -> void:
 	for place: Vector2i in [Vector2i(2, 2), Vector2i(3, 3), Vector2i(4, 5), Vector2i(9, 10)]:
@@ -271,7 +282,6 @@ func play_dam_chapter() -> TestCase:
 	play._repair_everything()
 	play._finish(&"dam_house")
 	for cell: Vector2i in [Vector2i(24, 19), Vector2i(12, 21)]:
-		play._wait_credits(90)
 		play._place(&"mast", cell)
 	play._finish(&"dam_masts")
 	play._finish(&"dam_link")
@@ -281,12 +291,11 @@ func play_dam_chapter() -> TestCase:
 	play._finish(&"dam_orders")
 	play._finish(&"dam_trust")
 	for cell: Vector2i in [Vector2i(41, 22), Vector2i(29, 23)]:
-		play._wait_credits(25)
 		play._place(&"relay", cell)
 	play._finish(&"dam_village")
 	play._buy_upgrades(4)
 	play._finish(&"dam_upgrades")
-	play._finish(&"dam_modules")
+	play._finish_rate(&"dam_modules")
 	check(_game.story.is_finished(), "chapitre terminé")
 	check_equal(_factory.locked.keys(), [&"arm_line", &"pylon"] as Array[StringName], "il ne manque que la ville")
 	check_equal(play.failures, PackedStringArray(), "partie")
@@ -295,7 +304,6 @@ func play_dam_chapter() -> TestCase:
 
 # Dans la friche est : une fonderie et une tréfileuse nourrissent la bobineuse, qui livre au marché du barrage.
 func _build_motor_line(play: TestCase) -> void:
-	play._wait_credits(900)
 	for cell: Vector2i in [Vector2i(36, 20), Vector2i(41, 20), Vector2i(46, 19)]:
 		play._place(&"relay", cell)
 	for cell: Vector2i in [Vector2i(47, 16), Vector2i(48, 18)]:

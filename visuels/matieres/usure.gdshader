@@ -6,6 +6,8 @@ shader_type spatial;
 // Vrai pour un bâtiment : l'usure suit l'objet, et l'IA le tient tout entier ou pas du tout.
 // Faux pour les pièces répétées (châssis) : l'usure suit le monde et se raccorde d'une cellule à l'autre.
 uniform bool whole_object = true;
+// Vrai pour un camion : ses taches le suivent, et il se salit ou se nettoie en passant d'une cellule à l'autre.
+uniform bool is_vehicle = false;
 uniform vec3 signal_color : source_color;
 uniform vec3 sodium_color : source_color;
 uniform vec3 ember_color : source_color;
@@ -31,7 +33,11 @@ varying vec3 wear_normal;
 void vertex() {
 	material_id = int(floor(UV.x));
 	vec3 origin = MODEL_MATRIX[3].xyz;
-	if (whole_object) {
+	if (is_vehicle) {
+		wear_point = VERTEX;
+		wear_normal = NORMAL;
+		control = sample_control(origin.xz);
+	} else if (whole_object) {
 		// Décalage propre à chaque bâtiment : deux machines voisines n'ont pas les mêmes taches.
 		wear_point = VERTEX + vec3(origin.x * 1.37, 0.0, origin.z * 2.11);
 		wear_normal = NORMAL;

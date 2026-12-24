@@ -5,7 +5,7 @@
 	"trust_maximum": 3,
 	"energy_per_trust": 12,
 	"speed_per_trust": 0.06,
-	"reward_per_trust": 400,
+	"reward_per_trust": 100,
 	"passed_mistrust": -3.0,
 	"failed_mistrust": 1.5,
 	"forged_scar": 1.0,

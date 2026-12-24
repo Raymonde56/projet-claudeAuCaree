@@ -48,6 +48,8 @@ static func has_room(target: Building, from: Building, item: StringName, coming:
 			return catalog.prices.has(item)
 		BuildingType.Kind.MACHINE:
 			return target.stock_in.get(item, 0) + coming < target.get_stock_limit(item)
+		BuildingType.Kind.DOCK:
+			return target.get_stored() + coming < target.type.capacity
 		BuildingType.Kind.GATE:
 			if not target.is_gate_ready():
 				return false

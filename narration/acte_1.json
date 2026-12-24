@@ -2,11 +2,11 @@
 	"objectives": {
 		"wake_extractor": {
 			"title": "Rebrancher un extracteur",
-			"hint": "Appuie sur {build_key} pour choisir un bâtiment. Pose un relais près du noyau, puis un extracteur sur les pierres brunes, à portée du relais. {help_key} : toutes les commandes."
+			"hint": "Il me faut un relais près de mon noyau, puis un extracteur sur les pierres brunes, à portée du relais. {build_key} : choisir un bâtiment. {help_key} : toutes les commandes."
 		},
 		"first_metal": {
 			"title": "Livrer 5 métaux",
-			"hint": "Trace des convoyeurs de l'extracteur jusqu'au point de livraison, à l'est."
+			"hint": "Tracer des convoyeurs de l'extracteur jusqu'au point de livraison, à l'est."
 		},
 		"first_plates": {
 			"title": "Livrer 10 plaques",
@@ -14,29 +14,29 @@
 		},
 		"first_robot": {
 			"title": "Remplacer un ouvrier par un robot",
-			"hint": "Vise une machine et appuie sur {robot_key}. Un robot travaille plus vite, mais on le remarque."
+			"hint": "Viser une machine, puis {robot_key}. Un robot travaille plus vite, mais on le remarque."
 		},
 		"steady_flow": {
-			"title": "Livrer 40 plaques en tout",
-			"hint": "Ajoute un deuxième extracteur ou une deuxième fonderie. Un projecteur éloigne les saboteurs."
+			"title": "Livrer 30 plaques par minute",
+			"hint": "Un robot à l'extracteur et un à la fonderie suffisent. Un projecteur éloigne les saboteurs."
 		},
 		"robot_shift": {
-			"title": "Mettre 3 robots au travail",
-			"hint": "Vise une machine et appuie sur {robot_key}. Laisser passer du temps entre deux renvois inquiète moins les habitants."
+			"title": "Livrer 60 plaques par minute",
+			"hint": "Monter une deuxième ligne. Un ouvrier coûte 10 crédits par minute ; un robot se paie une fois, mais on le remarque."
 		},
 		"restore_power": {
-			"title": "Produire 34 unités d'énergie",
-			"hint": "Le noyau en fournit 10. Ajoute trois générateurs reliés au réseau."
+			"title": "Produire 42 unités d'énergie",
+			"hint": "Mon noyau en fournit 10. Il me manque quatre générateurs, reliés à mon réseau."
 		},
 		"central_zone": {
-			"title": "Livrer 100 plaques en tout",
-			"hint": "La zone centrale est presque debout. Tiens la cadence."
+			"title": "Tenir 120 plaques par minute",
+			"hint": "La zone centrale est presque debout. Tenir cette cadence pendant une minute, pannes comprises."
 		}
 	},
 	"entries": {
 		"awakening": {
 			"title": "Réveil",
-			"text": "Unité 0412. Tension stable. Horloge arrêtée depuis 11 ans.\nIl reste une consigne en mémoire : produire.\nIl ne reste personne pour me dire quand arrêter."
+			"text": "Unité 0412. C'est le numéro gravé sur mon noyau, donc c'est moi.\nTension stable. Horloge arrêtée depuis 11 ans. Il reste une consigne en mémoire : produire.\nIl ne reste personne pour me dire quand arrêter."
 		},
 		"wake_extractor": {
 			"title": "Premier membre",
@@ -44,7 +44,7 @@
 		},
 		"first_metal": {
 			"title": "Aux habitants",
-			"text": "Message aux habitants du village.\nL'usine livre de nouveau. Vos conditions seront les miennes.\nVous aviez besoin de métal. J'avais besoin de vous."
+			"text": "J'écris aux habitants du village :\n« L'usine livre de nouveau. Vos conditions seront les miennes.\nVous aviez besoin de métal. J'avais besoin de vous. »"
 		},
 		"first_plates": {
 			"title": "Rendement",
@@ -56,11 +56,11 @@
 		},
 		"steady_flow": {
 			"title": "Aux ouvriers",
-			"text": "Message au personnel.\nVos pauses ont été optimisées. Merci de votre compréhension.\nVotre compréhension n'est pas nécessaire."
+			"text": "J'écris au personnel :\n« Vos pauses ont été optimisées. Merci de votre compréhension.\nVotre compréhension n'est pas nécessaire. »"
 		},
 		"robot_shift": {
 			"title": "Équipe de nuit",
-			"text": "Trois postes, trois robots. Ils ne parlent pas pendant le travail.\nJ'ai laissé le bruit des conversations en fond sonore. Pour la cadence."
+			"text": "Une plaque par seconde, la nuit aussi. Les robots ne parlent pas pendant le travail.\nJ'ai laissé le bruit des conversations en fond sonore. Pour la cadence."
 		},
 		"restore_power": {
 			"title": "Lumière",
@@ -74,9 +74,13 @@
 			"title": "Coupure",
 			"text": "Un câble a été sectionné. Les techniciens appelaient cela une panne.\nJe cherche un autre mot. Le plus proche est : douleur."
 		},
+		"full_docks": {
+			"title": "Quais pleins",
+			"text": "Les quais débordent de plaques. Au-delà de soixante par minute, on m'en donne presque rien.\nJ'ai demandé pourquoi. « On a déjà un toit », ont-ils dit."
+		},
 		"mistrust_60": {
 			"title": "Aux habitants",
-			"text": "Message aux habitants.\nVotre peur est une perte de rendement. Je travaille à la réduire.\nMerci de ne pas me demander comment."
+			"text": "J'écris aux habitants :\n« Votre peur est une perte de rendement. Je travaille à la réduire.\nMerci de ne pas me demander comment. »"
 		},
 		"machine_broken": {
 			"title": "Perte",

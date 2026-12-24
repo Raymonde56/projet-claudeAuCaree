@@ -46,6 +46,7 @@
 | `challenge_completed` | A | B (fête, son) | identifiant du défi réussi | émis |
 | `objective_completed` | A | B (son, retour visuel) | id de l'objectif franchi | émis ; l'objectif suivant est déjà en place dans `SimulationRunner.story` |
 | `story_entry_unlocked` | A | B (lecteur de journaux, message de l'IA) | id du texte, type (`message`, `journal`, `ending` = fin du chapitre) | émis ; le texte est le dernier de `story.unlocked` |
+| `journal_reached` | A | B (lanterne qui s'éclaire, repère à cliquer) | id du journal | émis une fois par journal et par partie ouverte ; `story.open_journal(id)` le lit |
 | `act_changed` | A | B (lumière, musique, titre) | acte | proposé |
 
 ## Lecture directe de la simulation
@@ -74,6 +75,16 @@ Pour dessiner les items, B **lit** l'usine à chaque image, sans jamais la modif
 
 Exemple complet : `visuels/convoyeurs/conveyors_view.gd`.
 
+Pour le transport (cartes avec des routes, Issue #105) : `SimulationRunner.transport.lines` ; une `TransportLine` a `from` et `to` (quais), `road`
+(cellules de route) et `trucks`. `truck.position` fait le tour de la ligne : 0 au départ, `line.get_length()` à l'arrivée, le double au retour ;
+interpoler depuis `truck.last_position`. `truck.state` (`Truck.WAITING`, pas encore sur la route, puis `LOADING`, `LOADED`, `UNLOADING`, `RETURNING`) et
+`truck.count_cargo()`. Signaux : `truck_state_changed(ligne, camion, état)` et `transport_line_changed(ligne)`. Routes et terrains : `zone.roads`, `zone.sites`.
+Exemple complet : `visuels/transport/transport_view.gd`. Pas encore là : `road_blocked_changed` et `deposit_depleted`, prévus pour les étapes suivantes.
+
+Pour l'argent : `factory.accounts.get_full_items(id du point de livraison)` donne les ressources payées au prix réduit en ce moment ;
+`factory.catalog.demands` (unités par minute et par quai au prix fort), `surplus_share`, `wage_per_minute` et `wage_floor` sont les réglages.
+Pour un objectif à tenir : `objective.hold_seconds` (0 : l'atteindre suffit) et `story.get_hold_left()`. Un objectif `rate` compte par minute.
+
 Pour les machines : `visuels/machines/machines_view.gd` lit `building.state`, `building.operator`, `building.network_speed`,
 `network.is_cabled(bâtiment)` et `network.is_core_enabled()`. Un nouveau bâtiment ou une nouvelle ressource dans `data/factory.json` demande un modèle
 `assets/modeles/<identifiant>.glb` (un test le vérifie). Entre visuels : `MachinesView.control_map` dit ce que l'IA tient, et
@@ -81,7 +92,7 @@ Pour les machines : `visuels/machines/machines_view.gd` lit `building.state`, `b
 
 Pour la vue réseau : `SimulationRunner.network.links` (câbles : `from`, `to`, `state`), `is_online(bâtiment)`,
 `get_energy_ratio()` (vitesse du réseau, de 0 à 1), `get_energy_balance()` (consommation et production qui la fixent),
-`severed_machines` (machines coupées du noyau), `get_cut_speed()` (leur vitesse), et `find_link_target(type, cellule)` pour l'aperçu du futur câble.
+`severed_machines` (machines coupées du noyau), `get_cut_speed()` (leur vitesse, 0 : un câble coupé arrête ; `dark_speed` dans `network.json` règle le ralenti d'un quartier éteint ou d'un noyau arrêté), et `find_link_target(type, cellule)` pour l'aperçu du futur câble.
 `get_distance_to_core(bâtiment)` : du plus petit au plus grand en s'éloignant du noyau (-1 : non relié).
 `get_energy(bâtiment)` : énergie produite (positive) ou consommée (négative), pour la charge des câbles.
 Appeler `network.update_network()` avant de lire. Exemple : `visuels/reseau/network_view.gd`.
@@ -119,8 +130,13 @@ apparaît donc dans `factory.segments`. Pour savoir par où sortent les items d'
 `get_exit_direction()` et non `rotation_steps` : une porte déviée sort à sa droite. Exemple : `gameplay/proto/proto_logic_view.gd`.
 
 Pour l'histoire : `SimulationRunner.story` (null dans la salle d'essai) donne `get_objective()` (`title`, `hint`, `amount`, `unlocks`),
-`get_progress()`, `unlocked` (textes reçus) et `hidden_journals` (journal -> cellule). `factory.locked` : bâtiments pas encore
+`get_progress()`, `unlocked` (textes reçus), `hidden_journals` (journal pas encore lu -> cellule) et `reached_journals` (ceux que le réseau
+atteint : `open_journal(id)` ouvre le journal, qui arrive alors par `story_entry_unlocked`). `factory.locked` : bâtiments pas encore
 débloqués, refusés par `check_placement()` avec l'état `locked`. Textes dans `narration/`, conditions dans `data/story.json`.
+
+Pour lire un journal : `JournalReader` (`ui/journal/`), ouvert par `open_journal(texte)` du menu, arrête le jeu et se joue avec `show_at(secondes)`.
+Les journaux qui attendent sont dessinés par `visuels/journaux/journals_view.gd`, leur repère à cliquer par `JournalMarker`.
+Un nouveau journal demande un identifiant unique dans toute l'histoire ; son image, facultative, va dans `assets/illustrations/journaux/`.
 
 Pour les chapitres : `SimulationRunner.get_chapter()`, `get_chapter_title()`, `has_next_chapter()` et `open_next_chapter()`. La carte
 suivante s'ouvre dans une scène intermédiaire (`gameplay/proto/proto_chapter.tscn`), jamais pendant qu'une vue existe.

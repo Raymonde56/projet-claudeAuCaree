@@ -45,6 +45,8 @@ func setup(factory: FactorySystem, control_map: ControlMap = null) -> void:
 	_frame_material = _connect_control(FactoryMaterials.make_tiled_material())
 	for turn: int in TURNS:
 		_belt_batches[turn] = _add_batch(ConveyorMesh.build(turn, _belt_material, _frame_material))
+		# Un tapis est trop bas pour une ombre visible de haut, et tous ceux de la carte la paieraient.
+		_belt_batches[turn].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_junctions)
 	_junctions.setup(factory, _area, control_map)
 	Events.building_placed.connect(func(_id: int, _type: StringName, _cell: Vector2i, _steps: int) -> void: _layout_changed = true)

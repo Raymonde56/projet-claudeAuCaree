@@ -17,7 +17,8 @@ var texture: ImageTexture
 var _size: Vector2i
 var _values: PackedFloat32Array = []
 var _targets: PackedFloat32Array = []
-var _settled: bool = true
+## Cellules qui n'ont pas encore atteint leur valeur.
+var _moving: PackedInt32Array = []
 
 
 func _init(zone_size: Vector2i) -> void:
@@ -52,26 +53,30 @@ func update_targets(factory: FactorySystem, network: NetworkSystem) -> void:
 	# Une machine qui échappe à l'IA reste rouillée, même entourée de machines reliées.
 	for cell: Vector2i in lost:
 		_targets[_get_index(cell)] = 0.0
-	_settled = false
+	_moving.clear()
+	for i: int in _values.size():
+		if _values[i] != _targets[i]:
+			_moving.append(i)
 
 
 ## Fait avancer les transitions. `delta` en secondes réelles : le décor vit aussi pendant la pause.
 func advance(delta: float) -> void:
-	if _settled:
+	if _moving.is_empty():
 		return
-	_settled = true
-	for i: int in _values.size():
-		if _values[i] == _targets[i]:
-			continue
+	var still_moving: PackedInt32Array = []
+	for i: int in _moving:
 		var speed: float = GAIN_PER_SECOND if _values[i] < _targets[i] else LOSS_PER_SECOND
 		_values[i] = move_toward(_values[i], _targets[i], speed * delta)
-		_settled = false
+		if _values[i] != _targets[i]:
+			still_moving.append(i)
+	_moving = still_moving
 	texture.update(_make_image())
 
 
 ## Passe tout de suite à l'état final (chargement d'une partie).
 func finish() -> void:
 	_values = _targets.duplicate()
+	_moving.clear()
 	texture.update(_make_image())
 
 

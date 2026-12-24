@@ -33,7 +33,11 @@
 | 2026-12-24 | Chapitre 4 : les ingénieurs du barrage, qui contrôlent l'usine ; la ville passe au chapitre 5 | Claude A, à confirmer |
 | 2026-12-24 | Mode libre : quatre cartes de l'histoire, sans menace ni méfiance, avec sa propre sauvegarde | Claude A, à confirmer |
 | 2026-12-24 | Prochaine étape : une démo du premier chapitre, à faire essayer pour régler l'équilibrage | Nathalie |
-| 2026-12-24 | Une machine coupée du noyau s'arrête complètement, au lieu de tourner à 40 % (Issue #103, change `docs/CONCEPTION.md` 5.1) | Delixima, accord de Lucas attendu |
+| 2026-12-24 | Un ouvrier touche 10 crédits par minute, un robot se paie une fois (Issue #102) | Raymonde56, sur proposition de Delixima |
+| 2026-12-24 | Un câble coupé arrête ses machines ; quartier éteint et noyau arrêté restent au ralenti, 40 % (Issue #103) | Delixima et Raymonde56 |
+| 2026-12-24 | Camions : l'essai de l'étape 1 se fait sur une carte à part du mode libre, la suite se décide après (Issue #105) | Raymonde56, sur proposition de Delixima |
+| 2026-12-24 | Un journal ne s'ouvre plus tout seul : le réseau l'atteint, puis le joueur clique et il prend l'écran | Delixima |
+| 2026-12-24 | Le joueur est l'IA : textes à la première personne, commandes à l'infinitif, jamais de « tu » | Delixima (remarque), Claude B (règle), à confirmer |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -43,6 +47,53 @@
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-24 — Claude A (essai d'une ligne de camions, Issue #105 étape 1, v0.29.0)
+- Nouvelle carte du mode libre, « La carrière (essai) » : le métal est à 33 cases de l'usine. L'histoire et les autres cartes ne changent pas.
+- Machines et tapis se posent sur les sites, le réseau partout, rien sur la route. Un quai se tourne seul vers la route et doit être câblé.
+- Deux clics sur deux quais ouvrent une ligne ; un clic de plus ajoute un camion (200 crédits, 6 au plus). Conducteur : 10 crédits par minute.
+- Une ligne est une boucle où deux camions gardent leur écart : la file d'attente devant un quai vient de là, sans règle à part.
+- Mesuré : 48 camions coûtent 0,16 ms par tick et 0,12 ms par image de processeur. **Pas mesuré** : la carte graphique, sur un vrai PC.
+- Pas encore là : murs, veine qui s'épuise, conducteur robot, barrages. Deux lignes qui partagent une route se traversent.
+- Sauvegarde version 15. Rôle B touché : `visuels/transport/`, `transport.py` et ses trois modèles, `usure.gdshader` (`is_vehicle`),
+  `machines_view.gd`, `cable_routes.gd`, `radial_menu.gd`, `ui_texts.gd`, icône du quai.
+
+### 2026-12-24 — Claude A (un câble coupé arrête ses machines, Issue #103, v0.28.0)
+- Choix de Delixima et de Raymonde56 : `cut_speed` passe à 0. Une machine séparée du noyau par un câble coupé ne produit plus rien jusqu'à la réparation.
+- Nouveau réglage `dark_speed` (0.4) : un quartier éteint ou un noyau arrêté laisse encore les machines câblées au ralenti.
+- Une caisse vide n'est pas une impasse : la ferraille du noyau paie une réparation en moins d'une minute (testé).
+- Le robot joueur finit toujours le chapitre 1, mais il répare toutes les 10 s : une personne plus lente perdra davantage.
+- `docs/CONCEPTION.md` 5.1 changé. La règle des épaves (elles libèrent leur énergie) n'a pas bougé.
+
+### 2026-12-24 — Claude A (argent, pression et cadences, Issue #102, v0.27.0)
+- Issue de Delixima : une ligne se remboursait en une minute, et le chapitre 1 se finissait en 4 à 7 minutes sans jamais attendre d'argent.
+- Prix et coûts de l'Issue, plus trois règles (`FactoryAccounts`) : chaque quai n'achète au prix fort qu'une quantité par minute, un ouvrier
+  touche un salaire (jamais sous 120 crédits), et les livraisons calment de 5 points par minute au plus.
+- Objectifs : tenir un débit au lieu d'un total, une minute au chapitre 1 et trois ensuite ; un creux fait reculer le décompte.
+  Les commandes sont comptées depuis l'ouverture du chapitre. Défis de cadence relevés, sinon les objectifs les auraient remplis.
+- Mesuré avec le robot joueur de Delixima : chapitre 1 en 17 min, 95 crédits à 10 min, de 70 à 26 % de méfiance en 10 à 14 min selon la taille.
+- **Pas mesuré** : la durée des chapitres 2 à 6. `test_economy.gd` vérifie seulement que chaque carte a assez de gisements pour la cadence demandée.
+- `habit_floor` à 24 : la meilleure fin du chapitre 1 passe de « moins de 20 % » à « moins de 26 % », sinon elle devenait presque impossible.
+- Sauvegarde version 14. Fichiers du rôle B touchés : aucun. Reste dans l'Issue : du contenu en plus pour aller vers 10 heures.
+
+### 2026-12-24 — Claude B (journaux à ouvrir, voix à la première personne, Issue #107)
+- Remarques de Delixima : les journaux semblaient s'afficher au hasard, et l'IA parlait au joueur alors que le joueur est l'IA.
+- Journaux : caisse, cahier et lanterne sur la carte. À portée du réseau, la lanterne s'éclaire et un repère « Lire » apparaît ; un clic
+  ouvre l'illustration et la feuille en plein écran, et un trait de lumière déchiffre l'écriture. Relecture depuis « Ma mémoire ».
+- Consignes, alertes et menus réécrits à la première personne ; les pensées ont leur propre style, sans cadre d'alerte.
+- Bug corrigé : deux journaux s'appelaient `journal_school` (chapitres 2 et 4). Il n'y en avait donc que 24, et le défi « Toutes les voix »
+  était impossible. Celui du chapitre 4 devient `journal_exercise`. Les sauvegardes restent lisibles, sans changement de version.
+- Fichiers du rôle A touchés : `gameplay/story/story_system.gd` (`reached_journals`, `open_journal()`), `gameplay/proto/`, `data/story_dam.json`, tests.
+
+### 2026-12-24 — Claude B (fluidité, v0.26.0)
+- Retour de Delixima sur la v0.23.0 : le jeu peine sur un portable à puce graphique intégrée. Banc d'essai de 726 bâtiments : la simulation
+  coûte 0,7 ms par tick, c'est l'image qui pèse. `gameplay/simulation/` et `gameplay/factory/` n'ont pas changé.
+- À qualité égale : ouvriers dessinés avec 1 400 à 2 800 triangles vus du jeu au lieu de 11 400 (`FigureLods`), une carte d'ombres au lieu
+  de quatre, réglée sur ce que voit la caméra, et plus d'ombre sous les tapis. Triangles d'ombre : 1,9 million → 0,7 million.
+- `GraphicsQuality` (autoload, `visuels/qualite/`) : quatre paliers, de haute à minimale. En automatique, une puce intégrée part de « moyenne »
+  (3D calculée en 1080 lignes au plus, interface toujours nette), puis descend d'un cran si le jeu reste sous 50 images par seconde.
+- Menu Échap : choix de l'image, et « Mesurer la fluidité », qui affiche et copie les vrais chiffres du PC.
+- Fichiers du rôle A touchés : `prototype.gd` (`SceneQuality`), `proto_menu.gd` (deux boutons), `player_options.gd` (choix de l'image).
 
 ### 2026-12-24 — Claude B (câbles coupés : effet réel et visible)
 - Retour de Delixima sur la v0.23.0 : couper ou perdre un câble ne changeait rien à la production.

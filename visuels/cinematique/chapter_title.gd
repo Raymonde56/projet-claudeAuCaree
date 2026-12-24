@@ -11,7 +11,7 @@ const TITLE_START: float = 4.6
 const TITLE_FADE: float = 0.7
 const TITLE_SLIDE: float = 26.0
 const TITLE_END: float = 10.4
-const NEWCOMERS: String = "De nouveaux habitants. Ils ne te connaissent pas encore : la méfiance remonte."
+const NEWCOMERS: String = "De nouveaux habitants. Ils ne me connaissent pas encore : la méfiance remonte."
 const LAST_STAND: String = "Toutes les villes se rassemblent. La méfiance remonte."
 const SKIP_TEXT: String = "passer"
 

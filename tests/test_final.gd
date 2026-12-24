@@ -148,7 +148,7 @@ func test_offensive_is_saved() -> void:
 func test_whole_game_leads_to_the_door() -> void:
 	var play: TestCase = _open_final()
 	_factory.credits += 3000
-	play._finish(&"last_harvest")
+	play._finish_rate(&"last_harvest")
 	play._finish(&"final_orders")
 	# Le noyau n'a plus de branchement libre : un relais de plus porte les pylônes et leur énergie.
 	play._place(&"relay", Vector2i(13, 3))
@@ -163,10 +163,13 @@ func test_whole_game_leads_to_the_door() -> void:
 	check(_game.story.is_choosing(), "devant le choix")
 	play._place(&"relay", Vector2i(74, 16))
 	_run(2.0)
+	check(_game.story.open_journal(&"journal_plan"), "le plan de la porte est lu")
 	for i: int in 60:
 		if _game.mistrust.value < 20.0:
 			break
+		# L'habitude s'arrête à 24 % : seules les commandes tenues et les cadeaux au marché vont plus bas.
 		play._repair_everything()
+		play._accept_order()
 		_run(10.0)
 	check(_game.story.choose(&"final_door"), "la porte s'ouvre (méfiance %.0f)" % _game.mistrust.value)
 	_run(1.0)
@@ -201,4 +204,4 @@ func test_missed_journals_can_still_be_found() -> void:
 	check(_game.story.hidden_journals.has(&"journal_core"), "journal du chapitre 1")
 	_factory.place(&"relay", Vector2i(13, 3), 0)
 	_run(1.0)
-	check(not _game.story.hidden_journals.has(&"journal_core"), "retrouvé au dernier chapitre")
+	check(_game.story.open_journal(&"journal_core"), "retrouvé au dernier chapitre")

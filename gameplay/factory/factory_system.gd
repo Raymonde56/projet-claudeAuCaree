@@ -20,6 +20,9 @@ const OCCUPIED: StringName = &"occupied"
 const NO_DEPOSIT: StringName = &"no_deposit"
 const TOO_EXPENSIVE: StringName = &"too_expensive"
 const LOCKED: StringName = &"locked"
+const ON_ROAD: StringName = &"on_road"
+const OUTSIDE_SITE: StringName = &"outside_site"
+const NO_ROAD: StringName = &"no_road"
 const AMOUNTS: Dictionary = {JsonFile.ANY: TYPE_FLOAT}
 const SAVE_SCHEMA: Dictionary = {
 	"credits": TYPE_FLOAT,
@@ -27,6 +30,7 @@ const SAVE_SCHEMA: Dictionary = {
 	"delivered": AMOUNTS,
 	"shared": AMOUNTS,
 	"produced": AMOUNTS,
+	"accounts": FactoryAccounts.SAVE_SCHEMA,
 	"buildings": {JsonFile.ANY: {
 		"id": TYPE_FLOAT, "type": TYPE_STRING, "cell": JsonFile.CELL, "rotation": TYPE_FLOAT,
 		"operator": TYPE_STRING, "state": TYPE_STRING, "working": TYPE_BOOL, "progress": TYPE_FLOAT,
@@ -49,6 +53,7 @@ const FLOW_PERIOD_SECONDS: float = 1.0
 var catalog: FactoryCatalog
 var zone: Zone
 var credits: int
+var accounts: FactoryAccounts
 var buildings: Dictionary[int, Building] = {}
 var segments: Array[ConveyorSegment] = []
 ## Ressource -> quantité livrée depuis le début.
@@ -61,6 +66,8 @@ var produced: Dictionary[StringName, int] = {}
 var locked: Dictionary[StringName, bool] = {}
 ## Grève : les machines tenues par des ouvriers ne tournent plus.
 var is_on_strike: bool = false
+## Conducteurs de camions, payés comme les ouvriers des machines.
+var drivers: int = 0
 ## Réglage fin des machines : multiplie la vitesse de toutes. Seuls les ingénieurs du barrage le changent.
 var tuning: float = 1.0
 
@@ -81,6 +88,7 @@ var _flow_totals: Dictionary[int, int] = {}
 func _init(factory_catalog: FactoryCatalog, factory_zone: Zone) -> void:
 	catalog = factory_catalog
 	zone = factory_zone
+	accounts = FactoryAccounts.new(catalog)
 	credits = zone.start_credits
 	for entry: Dictionary in zone.buildings:
 		_add_building(catalog.types[entry["type"]], entry["cell"], entry["rotation"])
@@ -88,6 +96,8 @@ func _init(factory_catalog: FactoryCatalog, factory_zone: Zone) -> void:
 
 func step(tick: int, tick_duration: float) -> void:
 	update_layout()
+	accounts.step(tick_duration)
+	credits -= accounts.take_wages(count_paid_workers(), credits, tick_duration)
 	for gate: Building in _gates:
 		_update_gate(gate)
 	for junction: Building in _junctions:
@@ -122,6 +132,12 @@ func check_placement(type_id: StringName, cell: Vector2i) -> StringName:
 		return OUT_OF_ZONE
 	if _by_cell.has(cell):
 		return OCCUPIED
+	if zone.roads.has(cell):
+		return ON_ROAD
+	if type.kind != BuildingType.Kind.NETWORK and not zone.is_on_site(cell):
+		return OUTSIDE_SITE
+	if type.kind == BuildingType.Kind.DOCK and zone.find_road_side(cell, 0) == Zone.NO_SIDE:
+		return NO_ROAD
 	if type.deposit != &"" and zone.get_deposit(cell) != type.deposit:
 		return NO_DEPOSIT
 	if type.cost > credits:
@@ -135,7 +151,15 @@ func place(type_id: StringName, cell: Vector2i, rotation_steps: int) -> Building
 	if not type.buildable or check_placement(type_id, cell) != VALID:
 		return null
 	credits -= type.cost
-	return _add_building(type, cell, rotation_steps)
+	return _add_building(type, cell, get_placed_rotation(type_id, cell, rotation_steps))
+
+
+## Orientation qu'aura le bâtiment : un quai se tourne seul vers la route.
+func get_placed_rotation(type_id: StringName, cell: Vector2i, rotation_steps: int) -> int:
+	if catalog.types[type_id].kind != BuildingType.Kind.DOCK:
+		return rotation_steps
+	var side: int = zone.find_road_side(cell, rotation_steps)
+	return rotation_steps if side == Zone.NO_SIDE else side
 
 
 ## Démonte un bâtiment et rembourse son prix, moins la réparation pour une épave. Les robots ne sont
@@ -159,7 +183,7 @@ func remove(id: int) -> bool:
 func rotate_building(id: int, rotation_steps: int) -> void:
 	var building: Building = buildings.get(id)
 	var steps: int = posmod(rotation_steps, Building.DIRECTIONS.size())
-	if building == null or not building.type.buildable or building.rotation_steps == steps:
+	if building == null or not building.type.buildable or building.rotation_steps == steps or building.is_dock():
 		return
 	building.rotation_steps = steps
 	_layout_changed = true
@@ -247,15 +271,15 @@ func set_sort_rule(id: int, side: int, rule: StringName) -> bool:
 func count_items(building: Building) -> int:
 	if building.is_conveyor():
 		return building.segment.items.size() if building.segment != null else 0
-	var total: int = 0
-	for stock: Dictionary[StringName, int] in [building.stock_in, building.stock_out]:
-		for amount: int in stock.values():
-			total += amount
-	return total
+	return building.get_stored()
 
 
 func count_wrecks() -> int:
 	return buildings.values().filter(func(building: Building) -> bool: return building.is_broken()).size()
+
+
+func count_paid_workers() -> int:
+	return count_operators(Building.HUMAN) + drivers
 
 
 func count_operators(operator: StringName) -> int:
@@ -304,6 +328,7 @@ func save_state() -> Dictionary:
 			items.append({"conveyor": id, "item": entry[0], "offset": entry[1], "last_move": entry[2],
 					"entry": entry[3].x, "exit": entry[3].y})
 	return {"credits": credits, "next_id": _next_id, "delivered": delivered, "shared": shared, "produced": produced,
+			"accounts": accounts.save_state(),
 			"buildings": saved_buildings, "items": items}
 
 
@@ -327,6 +352,7 @@ func load_state(values: Dictionary, errors: Array[String]) -> void:
 		shared[StringName(item)] = int(values["shared"][item])
 	for item: String in values["produced"]:
 		produced[StringName(item)] = int(values["produced"][item])
+	accounts.load_state(values["accounts"])
 	update_layout()
 	_load_items(values["items"], errors)
 
@@ -391,11 +417,12 @@ func _get_output_sides(building: Building) -> Array[int]:
 		return building.type.output_sides
 	if building.is_gate():
 		return [Building.FRONT, Building.RIGHT]
-	return [Building.FRONT]
+	# L'avant d'un quai est à la route : ce qui est déchargé sort par l'arrière.
+	return [Building.BACK] if building.is_dock() else [Building.FRONT]
 
 
 func _get_target_toward(building: Building, direction: Vector2i) -> Building:
-	if not building.is_machine() and not building.is_conveyor():
+	if not building.is_machine() and not building.is_conveyor() and not building.is_dock():
 		return null
 	var target: Building = _by_cell.get(building.cell + direction)
 	if target == null or target.type.kind == BuildingType.Kind.NETWORK:
@@ -675,6 +702,8 @@ func _can_accept(consumer: Building, feeder: Building, item: StringName) -> bool
 					and JunctionRules.choose_exit(consumer, item, catalog) != JunctionRules.NO_SIDE
 		BuildingType.Kind.DELIVERY:
 			return catalog.prices.has(item)
+		BuildingType.Kind.DOCK:
+			return consumer.get_stored() < consumer.type.capacity
 	return consumer.stock_in.get(item, 0) < consumer.get_stock_limit(item)
 
 
@@ -689,12 +718,12 @@ func _accept(consumer: Building, feeder: Building, item: StringName, entry_move:
 			consumer.segment.push_back(item, entry_move)
 		BuildingType.Kind.DELIVERY:
 			_deliver(consumer, item)
-		BuildingType.Kind.MACHINE:
+		BuildingType.Kind.MACHINE, BuildingType.Kind.DOCK:
 			consumer.stock_in[item] = consumer.stock_in.get(item, 0) + 1
 
 
 func _deliver(point: Building, item: StringName) -> void:
-	credits += floori(catalog.prices[item] * point.type.price_share)
+	credits += accounts.sell(point, item)
 	delivered[item] = delivered.get(item, 0) + 1
 	Events.delivery_completed.emit(point.id, item, 1)
 	item_delivered.emit(item)
