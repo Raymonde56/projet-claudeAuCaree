@@ -176,7 +176,7 @@ func make_ghost(type_id: StringName, material: Material) -> Node3D:
 		var belt: MeshInstance3D = MeshInstance3D.new()
 		belt.mesh = ConveyorMesh.build(0, null, null)
 		root.add_child(belt)
-	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"drill", &"assembler", &"workshop", &"counter"]:
+	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"drill", &"assembler", &"workshop", &"wire_mill", &"winder", &"arm_line", &"counter"]:
 		root.add_child(make_arrow())
 	if _factory.catalog.types.has(type_id):
 		for side: int in _factory.catalog.types[type_id].output_sides:

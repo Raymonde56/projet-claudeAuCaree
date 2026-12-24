@@ -42,11 +42,12 @@ func _init() -> void:
 	show_tool(&"", 0)
 
 
-## Au centre, sauf si l'outil est si long qu'il couvrirait `neighbor` : il glisse alors vers la droite.
+## Au centre, sauf si l'outil ou le texte est si long qu'il couvrirait `neighbor` : il glisse alors vers la droite.
 func keep_clear_of(neighbor: Control) -> void:
 	_neighbor = neighbor
-	_tool_panel.minimum_size_changed.connect(_place)
-	_tool_panel.visibility_changed.connect(_place)
+	for panel: PanelContainer in [_tool_panel, _hint_panel]:
+		panel.minimum_size_changed.connect(_place)
+		panel.visibility_changed.connect(_place)
 	neighbor.resized.connect(_place)
 	get_parent_control().resized.connect(_place)
 	_place()
@@ -54,9 +55,11 @@ func keep_clear_of(neighbor: Control) -> void:
 
 ## Glissement vers la droite pour laisser libre ce qui finit à `taken`, dans une fenêtre large de `width`.
 func get_shift(width: float, taken: float) -> float:
-	if not _tool_panel.visible:
-		return 0.0
-	return maxf(0.0, taken + NEIGHBOR_GAP - (width - _tool_panel.get_combined_minimum_size().x) / 2.0)
+	var shift: float = 0.0
+	for panel: PanelContainer in [_tool_panel, _hint_panel]:
+		if panel.visible:
+			shift = maxf(shift, taken + NEIGHBOR_GAP - (width - panel.get_combined_minimum_size().x) / 2.0)
+	return shift
 
 
 func show_hint(text: String) -> void:

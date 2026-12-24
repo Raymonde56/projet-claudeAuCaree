@@ -50,7 +50,8 @@ func show_status(factory: FactorySystem, speed: float) -> void:
 
 func show_energy(network: NetworkSystem) -> void:
 	var overloaded: bool = network.get_energy_ratio() < 1.0
-	_energy.text = "%d / %d" % [network.energy_used, network.energy_produced]
+	var balance: Vector2i = network.get_energy_balance()
+	_energy.text = "%d / %d" % [balance.x, balance.y]
 	_energy_word.text = "surcharge" if overloaded else "énergie"
 	if overloaded == _shows_overload:
 		return

@@ -158,7 +158,7 @@ func test_second_chapter_can_be_finished() -> void:
 	_finish(&"village_circuits")
 	check(_game.story.is_finished(), "chapitre terminé")
 	check_equal(_game.story.unlocked.back().type, StoryEntry.ENDING, "la fin est le dernier texte")
-	check_equal(_factory.locked.keys(), [&"workshop", &"mast", &"pylon"] as Array[StringName], "il ne manque que les chapitres suivants")
+	check_equal(_factory.locked.keys(), [&"workshop", &"wire_mill", &"winder", &"arm_line", &"mast", &"pylon"] as Array[StringName], "il ne manque que les chapitres suivants")
 
 
 func _wait_credits(amount: int) -> void:
@@ -233,6 +233,19 @@ func test_market_pays_half_and_calms() -> void:
 	check_equal(_factory.credits - credits, 6, "moitié prix")
 	check(absf(_game.mistrust.value - 49.6) < 0.001, "méfiance")
 	check_equal(_factory.shared[&"plate"], 1, "livraison au village comptée")
+
+
+# Un bras rapporte, mais inquiète plus que la livraison n'apaise, à l'usine comme au marché.
+func test_delivered_arms_worry() -> void:
+	_open_village()
+	for cell: Vector2i in [Vector2i(21, 6), Vector2i(30, 7)]:
+		_game.mistrust.scar = 0.0
+		_game.mistrust.value = 0.0
+		_factory._deliver(_factory.get_building_at(cell), &"arm")
+		check(_game.mistrust.value > 0.0, "méfiance en %s (%.2f)" % [cell, _game.mistrust.value])
+		_game.mistrust.value = 50.0
+		_factory._deliver(_factory.get_building_at(cell), &"arm")
+		check(_game.mistrust.value >= 50.0, "méfiance haute en %s (%.2f)" % [cell, _game.mistrust.value])
 
 
 func test_too_many_gifts_become_a_habit() -> void:
