@@ -69,6 +69,25 @@
 - Porte : l'aiguille (`gate_arm.glb`) tourne dans une couronne ; le trait posé dessus garde la couleur de l'état.
 - Fichiers du rôle B touchés : `jonctions.py` (la porte y passe, elle sort de `construire.py`), `render_icons.gd`, neuf icônes. v0.19.0.
 
+### 2026-12-24 — Claude B (masse et tournevis au contact)
+- Demande de Delixima : les masses ne tapaient pas les machines, les tournevis tournaient dans le vide.
+- Cause : profondeur des machines écrite à la main (jusqu'à 80 cm d'erreur avec les nouveaux modèles) ; tournevis pointé vers un creux du noyau.
+- `MachineShape` lit la vraie surface d'un modèle. `HammerStrikes` y cherche où frapper : à plat ou par l'arête, en pleine tôle, les deux poings
+  sur le manche, sans rien traverser, jamais sur une pièce mobile. Un modèle refait n'a rien à régler.
+- Les frappeurs se tiennent à côté du pupitre et des poteaux de câble.
+- `core` : une trappe et une vis par côté (`batiments.py`), la pointe du tournevis dessus.
+- Fichiers du rôle A touchés : `proto_militia_view.gd` (geste sur mesure), `tests/test_figures.gd`.
+
+### 2026-12-24 — Claude B (mains à l'échelle, pince posée sur le vrai câble)
+- Demande de Delixima : doigts bien trop longs, pince qui ne touche pas ou mal le câble.
+- Mains : notre squelette étirait les doigts deux fois trop par rapport à la paume. Une seule échelle pour toute la main, poing refait.
+  Les quatre modèles humains sont refabriqués.
+- Pince : plus de hauteur fixe. `WorkStance.to_cut` lit la hauteur et la pente du vrai tracé (`CablePath`), `PoseAtlas.fit_cut` calcule
+  le geste une fois par câble. Les lames arrivent ouvertes par-dessous, encadrent le câble, puis mordent.
+- Tests : 300 câbles au hasard et 61 câbles d'usines entières, lames de part et d'autre du câble ; proportions de la main.
+- Milicien : bord du gilet net dans le dos, étincelles sur ses coups (`find_militia_hit_point`).
+- Fichiers du rôle A touchés : `prototype.gd` et `proto_militia_view.gd` (branchement des étincelles), `tests/`.
+
 ### 2026-12-24 — Claude A (deuxième série de modèles, v0.18.0)
 - Validés par Nathalie : extracteur, fonderie, relais, projecteur, compteur, minuterie, gisement de fer, minerai, plaque et convoyeurs. Bornes, goulottes, hauteurs et pièces mobiles n'ont pas bougé.
 - Ces modèles se fabriquent maintenant avec `assets/modeles/source/machines.py` ; `construire.py` garde les personnages, la porte et les bornes de câble.
