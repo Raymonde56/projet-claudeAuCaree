@@ -118,6 +118,10 @@ Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste
   tient qu'une cadence réduite : le temps d'une vraie personne reste à mesurer (« Copier le bilan »).
 - Sauvegardes inchangées (version 21) : mêmes objectifs, dans le même ordre.
 
+### 2026-12-24 — Claude B (la halle ne cache plus les cases, v0.39.1)
+- Le côté de la charpente placé entre la caméra et les machines s'efface en fondu, puis revient quand la caméra tourne ou monte. Son ombre et le
+  muret restent. Seuils en tête de `hall_frame.gd` (`COVER_LIMITS`). Remarque de Claude A à la relecture de la PR 126.
+
 ### 2026-12-24 — Claude A (la vieille veine, Issue #105, v0.39.0)
 - Nouvelle carte du mode libre, « La vieille veine (essai) » : l'usine du chapitre 1 avec son métal, une carrière au loin, 420 crédits. Chaque cellule de
   la veine donne 600 métaux (dix minutes d'un ouvrier), puis 20 % de son débit : jamais d'impasse. La carrière ne s'épuise pas.
