@@ -100,12 +100,20 @@ func has_save() -> bool:
 	return SaveFile.exists(save_path)
 
 
+## Chapitre de la partie enregistrée, sans l'ouvrir ; 1 s'il n'y a rien à reprendre.
+func get_saved_chapter() -> int:
+	for path: String in _get_save_paths():
+		var found: Array[String] = []
+		var values: Dictionary = SaveFile.read(path, Game.SAVE_SCHEMA, found)
+		if found.is_empty():
+			return int(values["chapter"])
+	return 1
+
+
 ## Reprend la dernière partie, ou la précédente si le fichier est abîmé. Renvoie false si aucune des
 ## deux n'est lisible : la partie en cours ne change pas.
 func start_saved() -> bool:
-	for path: String in [save_path, save_path + SaveFile.BACKUP_SUFFIX]:
-		if not FileAccess.file_exists(path):
-			continue
+	for path: String in _get_save_paths():
 		var found: Array[String] = []
 		var values: Dictionary = SaveFile.read(path, Game.SAVE_SCHEMA, found)
 		if found.is_empty():
@@ -122,6 +130,12 @@ func start_saved() -> bool:
 func save_game() -> bool:
 	_autosave_left = AUTOSAVE_SECONDS
 	return story != null and SaveFile.write(_game.save_state(), save_path)
+
+
+# La dernière partie, puis la précédente.
+func _get_save_paths() -> Array[String]:
+	var paths: Array[String] = [save_path, save_path + SaveFile.BACKUP_SUFFIX]
+	return paths.filter(func(path: String) -> bool: return FileAccess.file_exists(path))
 
 
 func _use(game: Game) -> void:

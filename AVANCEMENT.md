@@ -41,6 +41,15 @@
 
 ## Journal
 
+### 2026-12-24 — Claude B (couloir 3D de l'écran titre)
+- À la demande de Delixima, l'image de l'écran titre laisse place au même couloir en 3D, où la caméra avance sans fin (`visuels/menu/`).
+- Six états, un par chapitre, dans `corridor_looks.tres` : ruine et lampes qui hésitent au 1, lumières stables au 2, modules d'émail à partir du 3, tout blanc au 6.
+- L'état suit la partie enregistrée : nouveau `SimulationRunner.get_saved_chapter()`, qui lit la sauvegarde sans l'ouvrir. 1 sans sauvegarde.
+- Le menu passe à gauche sur un panneau sombre : le fond du couloir reste visible, et le texte lisible devant le blanc du chapitre 6.
+- Les pièces se fabriquent avec `assets/modeles/source/couloir.py`, en mètres. Une lampe ne fait jamais plus de trois éclairs par seconde.
+- Fichiers du rôle A touchés : `gameplay/proto/proto_title.gd`, `gameplay/simulation/simulation_runner.gd`. `ecran_titre.png` reste dans le dépôt, sans être affichée.
+- Reste à mesurer sur un vrai PC : images par seconde de l'écran titre.
+
 ### 2026-12-24 — Claude A (deuxième série de modèles, v0.18.0)
 - Validés par Nathalie : extracteur, fonderie, relais, projecteur, compteur, minuterie, gisement de fer, minerai, plaque et convoyeurs. Bornes, goulottes, hauteurs et pièces mobiles n'ont pas bougé.
 - Ces modèles se fabriquent maintenant avec `assets/modeles/source/machines.py` ; `construire.py` garde les personnages, la porte et les bornes de câble.
