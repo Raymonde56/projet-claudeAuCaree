@@ -180,17 +180,39 @@ func test_third_chapter_can_be_finished() -> void:
 	play._finish(&"first_modules")
 	play._finish(&"shared_modules")
 	play._finish(&"union_orders")
-	play._place(&"smelter", Vector2i(16, 13))
+	play._supply_work(&"school", 1)
+	play._finish(&"school_walls")
+	for x: int in [15, 16, 17]:
+		play._place(&"smelter", Vector2i(x, 13))
 	play._finish(&"hired_workers")
+	play._supply_work(&"school", 2)
+	play._finish(&"school_roof")
 	play._repair_everything()
 	play._finish(&"both_villages")
+	_open_second_line(play)
+	play._finish(&"second_line")
 	play._buy_upgrades(3)
 	play._finish(&"union_upgrades")
+	play._supply_work(&"school", 3)
+	play._finish(&"school_machines")
 	play._finish_rate(&"union_modules")
 	check(_game.story.is_finished(), "chapitre terminé")
 	check_equal(_factory.locked.keys(), [&"wire_mill", &"winder", &"arm_line", &"mast", &"pylon"] as Array[StringName], "il ne manque que les chapitres suivants")
 	check(_union.is_signed, "accord tenu")
 	check_equal(play.failures, PackedStringArray(), "partie")
+
+
+# Une boucle par le sud : quatre relais, du noyau au bout du premier village.
+func _open_second_line(play: TestCase) -> void:
+	var path: Array[Vector2i] = [_game.network.get_core().cell, Vector2i(15, 5), Vector2i(20, 8), Vector2i(21, 12), Vector2i(27, 12), Vector2i(33, 10)]
+	for cell: Vector2i in path.slice(1, 5):
+		play._place(&"relay", cell)
+	play._repair_everything()
+	for i: int in path.size() - 1:
+		var from: Building = _factory.get_building_at(path[i])
+		var to: Building = _factory.get_building_at(path[i + 1])
+		if _game.network.find_link(from, to) == null:
+			check(_game.network.add_link(from, to) != null, "câble %s à %s (%s)" % [path[i], path[i + 1], _game.network.check_link(from, to)])
 
 
 # L'atelier prend la place d'un convoyeur entre l'assembleur et le marché. Une porte et une minuterie

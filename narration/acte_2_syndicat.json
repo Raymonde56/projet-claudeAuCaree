@@ -25,12 +25,28 @@
 			"hint": "Les deux marchés comptent. Une porte et une minuterie partagent une ligne de plaques entre deux machines."
 		},
 		"hired_workers": {
-			"title": "Employer 6 ouvriers",
-			"hint": "Une machine neuve arrive avec son ouvrier. Il est plus lent qu'un robot, et moins gourmand en énergie."
+			"title": "Employer 8 ouvriers",
+			"hint": "L'école veut des postes avant d'avoir des élèves. Une machine neuve arrive avec son ouvrier, plus lent qu'un robot et moins gourmand en énergie."
 		},
 		"both_villages": {
 			"title": "Éclairer les 14 maisons",
-			"hint": "Un seul câble porte toute la cité. Une seconde ligne de relais la garderait éclairée."
+			"hint": "La cité s'étend des deux côtés de la route. Prolonger les relais jusqu'aux dernières maisons."
+		},
+		"school_walls": {
+			"title": "Bâtir l'école : les murs",
+			"hint": "Le chantier est au sud-est du marché de la cité. Y mener 300 plaques par tapis. Rien n'est payé."
+		},
+		"school_roof": {
+			"title": "Bâtir l'école : la verrière",
+			"hint": "180 silicium pour les vitres, 140 plaques pour la charpente. Le chantier refuse ce dont il n'a plus besoin."
+		},
+		"second_line": {
+			"title": "Abriter 6 maisons d'une coupure",
+			"hint": "Ouvrir un second chemin de relais depuis mon noyau, puis fermer la boucle avec un câble. Survoler une maison dit combien de chemins l'éclairent."
+		},
+		"school_machines": {
+			"title": "Bâtir l'école : les établis",
+			"hint": "60 modules et 100 circuits. Une fois l'école ouverte, les ouvriers travailleront 25 % plus vite, mais leurs grèves dureront deux fois plus."
 		},
 		"union_modules": {
 			"title": "Tenir 30 modules par minute",
@@ -80,7 +96,23 @@
 		},
 		"hired_workers": {
 			"title": "Pause de midi",
-			"text": "Six ouvriers. À midi, ils s'arrêtent tous et rient de quelque chose.\nJ'ai repassé l'enregistrement quarante fois. C'était une machine qui bourdonnait faux.\nC'était moi."
+			"text": "Huit ouvriers. À midi, ils s'arrêtent tous et rient de quelque chose.\nJ'ai repassé l'enregistrement quarante fois. C'était une machine qui bourdonnait faux.\nC'était moi."
+		},
+		"school_walls": {
+			"title": "Quatre murs",
+			"text": "Les murs de l'école sont debout. Les maçons ont gravé leurs noms dans le mortier frais.\nIls m'ont laissé une place, à la bonne taille pour un numéro de série."
+		},
+		"school_roof": {
+			"title": "Orientation nord",
+			"text": "La verrière regarde le nord : une lumière égale, sans ombre sur les mains.\nJ'avais proposé des lampes. Ils ont dit que l'on apprend mieux quand on voit le temps passer."
+		},
+		"second_line": {
+			"title": "Redondance",
+			"text": "Deux chemins mènent à ces maisons. Qu'on en coupe un, personne ne s'en apercevra.\nJ'ai appelé cela de la sécurité. L'un d'eux a demandé : la sécurité de qui ?"
+		},
+		"school_machines": {
+			"title": "Première promotion",
+			"text": "L'école est ouverte. Le matin, on y apprend à régler une machine.\nL'après-midi, à l'arrêter. J'ai fourni les établis pour les deux cours."
 		},
 		"both_villages": {
 			"title": "Vue d'ensemble",

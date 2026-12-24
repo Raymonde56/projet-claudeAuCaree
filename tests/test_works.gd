@@ -4,6 +4,7 @@ extends TestCase
 const PATH: String = "user://test_chantier.json"
 const TOWER: StringName = &"water_tower"
 const VILLAGE: int = 2
+const CITY: int = 3
 
 var _config: SimulationConfig = SimulationConfig.load_from_file()
 var _game: Game = _open(VILLAGE)
@@ -143,6 +144,46 @@ func test_the_tower_rises_piece_by_piece() -> void:
 
 func _count_visible(view: WorksView) -> int:
 	return view._pieces[TOWER].filter(func(piece: WorksView.Piece) -> bool: return piece.mesh.visible).size()
+
+
+func test_the_school_trains_workers_and_their_strikes() -> void:
+	var game: Game = _open(CITY)
+	var work: WorksSystem.Work = game.works.works[&"school"]
+	var speed: float = game.factory.catalog.operator_speeds[Building.HUMAN]
+	game.union._start_strike()
+	var strike: float = game.union.time_left
+	for stage: Dictionary in work.stages:
+		check(is_equal_approx(game.factory.catalog.operator_speeds[Building.HUMAN], speed), "aucun effet avant la fin")
+		for item: StringName in stage:
+			for i: int in stage[item]:
+				game.factory._accept(work.site, null, item, 0)
+	check(work.is_finished(), "école ouverte")
+	check(is_equal_approx(game.factory.catalog.operator_speeds[Building.HUMAN], speed * 1.25), "ouvriers formés")
+	game.union._start_strike()
+	check_equal(game.union.time_left, strike * 2.0, "grèves plus longues")
+	var copy: Game = Game.new(_config, 1, true, JSON.parse_string(JSON.stringify(game.save_state(), "", false, true)))
+	check_equal(copy.errors, [] as Array[String], "reprise")
+	check(is_equal_approx(copy.factory.catalog.operator_speeds[Building.HUMAN], speed * 1.25), "effet compté une seule fois")
+
+
+# Une partie de la version 17, au chapitre 3, garde son objectif.
+func test_older_saves_find_the_school() -> void:
+	var expected: Dictionary[int, StringName] = {4: &"union_orders", 5: &"hired_workers", 6: &"both_villages", 7: &"union_upgrades", 8: &"union_modules"}
+	for old_index: int in expected:
+		var values: Dictionary = JSON.parse_string(JSON.stringify(_open(CITY).save_state(), "", false, true))
+		values["version"] = 17
+		values["story"]["objective"] = old_index
+		values["works"]["works"] = values["works"]["works"].filter(func(entry: Dictionary) -> bool: return entry["id"] != "school")
+		values["factory"]["buildings"] = values["factory"]["buildings"].filter(func(entry: Dictionary) -> bool: return entry["type"] != "school")
+		var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
+		file.store_string(JSON.stringify(values, "", false, true))
+		file.close()
+		var errors: Array[String] = []
+		var copy: Game = Game.new(_config, 1, true, SaveFile.read(PATH, Game.SAVE_SCHEMA, errors))
+		SaveFile.remove(PATH)
+		check_equal(errors + copy.errors, [] as Array[String], "lecture")
+		check_equal(copy.story.get_objective().id, expected[old_index], "ancien rang %d" % old_index)
+		check(copy.works.works.has(&"school"), "un chantier l'attend")
 
 
 # Une partie de la version 15 garde son objectif, et trouve un chantier neuf.

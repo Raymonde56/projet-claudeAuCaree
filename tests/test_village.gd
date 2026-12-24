@@ -98,9 +98,9 @@ func _shrink_footing() -> void:
 	work.site.needs[&"plate"] = SMALL_FOOTING
 
 
-# Ce joueur n'a pas de ligne de silicium ni de circuits vers le chantier : ils lui sont donnés.
-func _supply_tower(stage: int) -> void:
-	var work: WorksSystem.Work = _game.works.works[&"water_tower"]
+# Ce joueur n'a pas de ligne de silicium ni de circuits vers ses chantiers : ils lui sont donnés.
+func _supply_work(id: StringName, stage: int) -> void:
+	var work: WorksSystem.Work = _game.works.works[id]
 	while work.stage < stage:
 		for item: StringName in work.get_needs().keys():
 			if work.stage < stage and work.site.needs[item] > 0:
@@ -183,7 +183,7 @@ func test_second_chapter_can_be_finished() -> void:
 		_wait_credits(_factory.catalog.operator_costs[Building.ROBOT])
 		check(_factory.set_operator(_factory.get_building_at(cell).id, Building.ROBOT), "robot en %s" % cell)
 	_finish(&"village_shift")
-	_supply_tower(2)
+	_supply_work(&"water_tower", 2)
 	_finish(&"tower_tank")
 	for cell: Vector2i in [Vector2i(14, 1), Vector2i(16, 1), Vector2i(14, 3)]:
 		_place(&"generator", cell)
@@ -192,7 +192,7 @@ func test_second_chapter_can_be_finished() -> void:
 	_finish(&"whole_village")
 	_buy_upgrades(1)
 	_finish(&"village_upgrade")
-	_supply_tower(3)
+	_supply_work(&"water_tower", 3)
 	_finish(&"tower_pumps")
 	_finish_rate(&"village_circuits")
 	check(_game.story.is_finished(), "chapitre terminé")

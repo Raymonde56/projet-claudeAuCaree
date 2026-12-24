@@ -99,6 +99,7 @@ Pour la vue réseau : `SimulationRunner.network.links` (câbles : `from`, `to`, 
 `get_energy_ratio()` (vitesse du réseau, de 0 à 1), `get_energy_balance()` (consommation et production qui la fixent),
 `severed_machines` (machines coupées du noyau), `get_cut_speed()` (leur vitesse, 0 : un câble coupé arrête ; `dark_speed` dans `network.json` règle le ralenti d'un quartier éteint ou d'un noyau arrêté), et `find_link_target(type, cellule)` pour l'aperçu du futur câble.
 `get_distance_to_core(bâtiment)` : du plus petit au plus grand en s'éloignant du noyau (-1 : non relié).
+`is_sheltered(bâtiment)` : vrai si aucune coupure en amont ne peut l'éteindre à elle seule.
 `get_energy(bâtiment)` : énergie produite (positive) ou consommée (négative), pour la charge des câbles.
 Appeler `network.update_network()` avant de lire. Exemple : `visuels/reseau/network_view.gd`.
 

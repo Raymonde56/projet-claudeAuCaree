@@ -76,6 +76,8 @@ var _core_enabled: bool = true
 var _dark_area: Rect2i = Rect2i()
 var _next_id: int = 1
 var _changed: bool = true
+# Bâtiments reliés par deux chemins. Calculé à la demande, vidé à chaque changement du réseau.
+var _sheltered: Dictionary[int, bool] = {}
 
 
 func _init(factory: FactorySystem, path: String = DEFAULT_PATH) -> void:
@@ -105,6 +107,7 @@ func update_network() -> void:
 	if not _changed:
 		return
 	_changed = false
+	_sheltered.clear()
 	_find_online()
 	_measure_energy()
 	_apply_states()
@@ -163,6 +166,22 @@ func get_links(building: Building) -> Array[NetworkLink]:
 	var result: Array[NetworkLink] = []
 	result.assign(_links_by_building.get(building.id, []))
 	return result
+
+
+## Vrai si le dernier câble avant ce bâtiment part d'un relais que deux chemins relient au noyau : aucune coupure plus
+## haut dans le réseau ne l'éteint à elle seule.
+func is_sheltered(building: Building) -> bool:
+	if not is_online(building):
+		return false
+	if _sheltered.is_empty():
+		_sheltered = SecondPaths.find(self)
+	return get_links(building).any(func(link: NetworkLink) -> bool:
+		return link.state != NetworkLink.CUT and _sheltered.has(link.get_other(building).id))
+
+
+func count_sheltered(type_id: StringName) -> int:
+	return _factory.buildings.values().filter(func(building: Building) -> bool:
+		return building.type.id == type_id and is_sheltered(building)).size()
 
 
 ## Énergie produite (positive) ou consommée (négative) par un bâtiment, son robot compris.

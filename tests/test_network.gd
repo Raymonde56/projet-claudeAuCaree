@@ -318,3 +318,55 @@ func test_a_stopped_core_reports_no_overload() -> void:
 	_run()
 	check_equal(_network.get_energy_ratio(), 1.0, "rien n'est alimenté")
 	check_equal(_network.severed_machines, 0, "les câbles sont intacts")
+
+
+# Un relais au bout d'un seul câble n'abrite rien ; une boucle abrite tout ce qu'elle porte, mais pas ce qui pend au bout.
+func test_a_loop_shelters_what_it_carries() -> void:
+	var first: Building = _place(&"relay", 15, 5)
+	var second: Building = _place(&"relay", 14, 9)
+	_place(&"extractor", 19, 5)
+	_place(&"extractor", 19, 11)
+	_run()
+	check_equal(_network.count_sheltered(&"extractor"), 0, "sans boucle")
+	check(_network.find_link(first, second) != null or _network.add_link(first, second) != null, "entre les relais")
+	check(_network.find_link(_network.get_core(), second) != null or _network.add_link(_network.get_core(), second) != null, "retour au noyau")
+	_run()
+	check_equal(_network.count_sheltered(&"extractor"), 2, "boucle fermée")
+	_place(&"relay", 21, 5)
+	_place(&"extractor", 26, 5)
+	_run()
+	check_equal(_network.count_sheltered(&"extractor"), 2, "la machine au bout de l'impasse n'est pas abritée")
+	_network.cut_link(_network.find_link(first, second).id)
+	_run()
+	check_equal(_network.count_sheltered(&"extractor"), 0, "la boucle est rompue")
+	for machine: Building in _factory.buildings.values().filter(func(building: Building) -> bool: return building.type.id == &"extractor"):
+		check(_network.is_online(machine), "mais aucune machine ne s'éteint")
+
+
+# Vérifie le calcul rapide contre la définition : couper chaque câble, un par un.
+func test_sheltered_buildings_survive_any_cut() -> void:
+	for cell: Vector2i in [Vector2i(15, 5), Vector2i(14, 9), Vector2i(20, 7), Vector2i(18, 11), Vector2i(25, 9), Vector2i(30, 7), Vector2i(29, 12)]:
+		_factory.place(&"relay", cell, 0)
+	var hubs: Array = _factory.buildings.values()
+	for i: int in hubs.size():
+		for j: int in i:
+			if (i * 7 + j * 3) % 4 != 0:
+				_network.add_link(hubs[i], hubs[j])
+	_run()
+	var found: Dictionary[int, bool] = SecondPaths.find(_network)
+	var expected: Dictionary[int, bool] = {}
+	for building: Building in hubs:
+		if _network.is_online(building):
+			expected[building.id] = true
+	for link: NetworkLink in _network.links.values():
+		_network.cut_link(link.id)
+		_run()
+		for id: int in expected.keys():
+			if not _network.is_online(_factory.buildings[id]):
+				expected.erase(id)
+		_network.repair_link(link.id)
+		_run()
+	found.sort()
+	expected.sort()
+	check_equal(found, expected, "mêmes bâtiments")
+	check(expected.size() > 1 and expected.size() < hubs.size() + 1, "%d sur %d" % [expected.size(), hubs.size()])
