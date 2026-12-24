@@ -51,12 +51,32 @@
 
 ## Journal
 
-### 2026-12-24 — Claude A (l'hôpital de la ville, chapitre 5, v0.35.0, Issue #125)
+### 2026-12-24 — Claude A (l'hôpital de la ville, chapitre 5, v0.36.0, Issue #125)
 - Quatrième grand chantier : murs (360 plaques), salles (220 silicium, 120 circuits), bloc (24 bras, 80 modules). En service, une décharge
   de pylône inquiète deux fois moins ; un milicien encaisse une décharge de plus avant de fuir.
 - Nouvel objectif `city_shelter` : deux pylônes abrités d'une coupure. Pour cela, un pylône accepte maintenant 2 câbles.
 - Sauvegarde version 20 : l'objectif en cours est gardé. Modèle `hospital.glb`, dans `chantiers.py`.
 - Quantités et effets jamais essayés par une personne.
+
+### 2026-12-24 — Claude B (décor de l'usine et de la carrière, Issue #105 étape 2)
+- Champ facultatif `kind` d'un site, dans les cartes : `factory` dresse la charpente d'une halle sans toit, `quarry` creuse des gradins de roche
+  autour d'un sol en gravier, avec une vieille grue. Essayé sur `zone_transport.json` ; les cartes de l'histoire ne changent pas.
+- Le relief et les pans de mur ne se dressent qu'au bord de la carte : aucune cellule constructible n'est prise. Un poteau s'efface devant un quai.
+- Modèles : `assets/modeles/source/sites.py`. Code : `hall_frame.gd`, `pit_mesh.gd`, `site_borders.gd`. Fichier du rôle A touché : `zone.gd`.
+- Les câbles choisissent leurs prises pour passer entre les poteaux (`HallFrame.find_posts`, `cable_routes.gd`).
+- **Pas mesuré** : la fluidité sur une vraie carte graphique.
+
+### 2026-12-24 — Claude B (visuels et fenêtre de l'essai des camions, Issue #105 étape 1, v0.35.0)
+- Deux essais avaient été faits en parallèle. La simulation de la PR 112 est gardée telle quelle ; celle de la branche B est retirée.
+- Carte « La carrière (essai) » : les routes devant les deux sites deviennent des cours de trois cellules (`data/zone_transport.json`), où un camion tourne
+  sans pivoter sur place. Terre entre les sites, muret autour de l'usine ouvert devant les quais, rochers autour de la carrière, routes aux coins arrondis.
+- Camion : roues qui tournent et braquent, départs et freinages progressifs, cargaison qui passe item par item du quai à la benne. Seul l'affichage change.
+- Fenêtre « Ligne de camions » : prochaine étape, stocks, débit, ajout d'un camion et fermeture de la ligne. Un clic sur un quai n'achète plus de camion.
+  Les deux quais se choisissent dans n'importe quel ordre. Le quai a sa case dans la roue (touche physique `/`).
+- Les câbles passent au-dessus des camions quand ils traversent une route.
+- Les flèches de la route suivent le temps du jeu : elles s'arrêtent en pause, et leur boucle se referme sans saut devant le quai de départ.
+- Fichiers du rôle A touchés : `transport_system.gd` (`dock_seconds` lisible), `zone.gd` (`site_names`), `zone_transport.json`, `gameplay/proto/`, `test_transport.gd`.
+- **Pas mesuré** : la carte graphique, sur un vrai PC.
 
 ### 2026-12-24 — Claude A (la halle des turbines, chapitre 4, v0.34.0, Issue #123)
 - Troisième grand chantier : radier (340 plaques), voûte (240 fils, 160 silicium), rotors (40 moteurs, 60 modules). En service, la centrale

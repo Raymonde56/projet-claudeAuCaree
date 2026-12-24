@@ -1,0 +1,172 @@
+class_name ProtoTransportView
+extends CanvasLayer
+## Relie la fenêtre des lignes (LinePanel) et les clics sur les quais à la simulation. Cartes à routes seulement.
+
+signal message_sent(text: String)
+signal place_asked(center: Vector3)
+
+const EDGE: int = 24
+const FACTORY_SITE: int = 0
+
+## Premier quai choisi pour une nouvelle ligne.
+var selected: Building
+
+var _factory: FactorySystem
+var _network: NetworkSystem
+var _transport: TransportSystem
+var _panel: LinePanel = LinePanel.new()
+## Ligne montrée : la dernière ouverte ou choisie.
+var _line: TransportLine
+
+
+func setup(factory: FactorySystem, network: NetworkSystem, transport: TransportSystem) -> void:
+	_factory = factory
+	_network = network
+	_transport = transport
+	var root: MarginContainer = MarginContainer.new()
+	for side: String in ["left", "top", "right", "bottom"]:
+		root.add_theme_constant_override("margin_" + side, EDGE)
+	root.theme = preload("res://ui/theme/theme.tres")
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+	_panel.setup(factory.zone.site_names, transport.truck_cost)
+	root.add_child(_panel)
+	_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_panel.buy_pressed.connect(func() -> void: _transport.add_truck(_line))
+	_panel.close_pressed.connect(func() -> void: _transport.remove_line(_line))
+	_panel.place_pressed.connect(func(index: int) -> void: place_asked.emit(get_site_center(index)))
+	Events.building_removed.connect(_on_building_removed)
+	refresh()
+
+
+func get_site_center(index: int) -> Vector3:
+	var center: Vector2 = Rect2(_factory.zone.sites[index]).get_center()
+	return Vector3(center.x - 0.5, 0.0, center.y - 0.5)
+
+
+func refresh() -> void:
+	if not _line in _transport.lines:
+		_line = null if _transport.lines.is_empty() else _transport.lines.back()
+	_panel.show_advice(_get_advice())
+	if _line == null:
+		_panel.hide_line()
+		return
+	_panel.show_line("%s  >  %s" % [_get_place(_line.from), _get_place(_line.to)], _get_problem(_line))
+	_panel.show_stocks(_get_stock(_line.from), _get_stock(_line.to))
+	_panel.show_trucks(_line.trucks.size(), _transport.max_trucks, floori(_transport.get_line_capacity(_line)),
+			_factory.credits >= _transport.truck_cost, _line.trucks.size() * _transport.truck_cost)
+
+
+## Clic sur un quai. Deux quais libres ouvrent une ligne, dans n'importe quel ordre : elle livre toujours l'usine.
+## Un quai déjà servi montre sa ligne. Renvoie true si le clic a servi à cela.
+func click(building: Building) -> bool:
+	if building == null or not building.is_dock():
+		selected = null
+		return false
+	if selected == null:
+		var line: TransportLine = _transport.get_line_of(building)
+		if line == null:
+			selected = building
+		else:
+			_line = line
+		return true
+	if selected != building:
+		_open_line(selected, building)
+	selected = null
+	return true
+
+
+## Renvoie true s'il y avait un choix à abandonner.
+func cancel() -> bool:
+	var was_choosing: bool = selected != null
+	selected = null
+	return was_choosing
+
+
+func describe(dock: Building) -> String:
+	var text: String = "%s, %s   %s items" % [UiTexts.NAMES[dock.type.id], _get_place(dock).to_lower(), _get_stock(dock)]
+	if not _network.is_online(dock):
+		text += "   non relié au noyau : aucun camion n'est servi"
+	if selected == dock:
+		return "%s\nQuai choisi. Clic sur l'autre quai : ouvrir la ligne   Clic ici : annuler" % text
+	if selected != null:
+		var state: StringName = _transport.check_line(selected, dock)
+		if state != TransportSystem.VALID:
+			return "%s\n%s" % [text, UiTexts.REASONS[state]]
+		return "%s\nClic : ouvrir la ligne, %d cases de route (premier camion : %d crédits)" % [
+				text, _transport.find_road(selected, dock).size(), _transport.truck_cost]
+	var line: TransportLine = _transport.get_line_of(dock)
+	if line == null:
+		return "%s\nClic : choisir ce quai pour une ligne de camions" % text
+	return "%s\n%s" % [text, "Les camions chargent ici" if line.from == dock else "Les camions déchargent ici, la marchandise sort par l'arrière"]
+
+
+func _open_line(first: Building, second: Building) -> void:
+	var is_reversed: bool = _is_in_factory(first) and not _is_in_factory(second)
+	var from: Building = second if is_reversed else first
+	var to: Building = first if is_reversed else second
+	var state: StringName = _transport.check_line(from, to)
+	if state != TransportSystem.VALID:
+		message_sent.emit(UiTexts.REASONS[state])
+		return
+	_line = _transport.add_line(from, to)
+	message_sent.emit("Ligne ouverte : %s vers %s. Le premier camion est en route." % [_get_place(from), _get_place(to)])
+
+
+func _on_building_removed(id: int, _cause: StringName) -> void:
+	if selected != null and selected.id == id:
+		selected = null
+
+
+func _get_problem(line: TransportLine) -> String:
+	for dock: Building in [line.from, line.to]:
+		if not _network.is_online(dock):
+			return "Quai non relié au noyau, %s : les camions y attendent." % _get_place(dock).to_lower()
+	if line.to.get_stored() >= line.to.type.capacity:
+		return "Le quai d'arrivée est plein : rien ne l'évacue assez vite."
+	return ""
+
+
+# Une étape à la fois, dans l'ordre où elle sert. Vide dès qu'un camion a de quoi livrer.
+func _get_advice() -> String:
+	var source: Building = _line.from if _line != null else _find_dock(false)
+	var target: Building = _line.to if _line != null else _find_dock(true)
+	if source == null:
+		return "Poser un quai à la carrière, au bord de la route.   %s : construire" % UiTexts.get_key(&"build_menu")
+	if source.feeders.is_empty():
+		return "Extraire du métal à la carrière et l'amener au quai par un tapis."
+	if target == null:
+		return "Poser un quai à l'usine, au bord de la route."
+	if target.exits.is_empty():
+		return "À l'usine, mener un tapis de l'arrière du quai au point de livraison, par une fonderie si possible."
+	if not _network.is_online(target) or not _network.is_online(source):
+		return "Relier les deux quais au noyau : des relais se posent aussi sur la terre, le long de la route."
+	if _line == null:
+		if selected == null:
+			return "Cliquer sur un quai, puis sur l'autre : la ligne s'ouvre avec son premier camion."
+		return "Cliquer sur l'autre quai, %s." % ("à la carrière" if _is_in_factory(selected) else "à l'usine")
+	return ""
+
+
+func _find_dock(in_factory: bool) -> Building:
+	for building: Building in _factory.buildings.values():
+		if building.is_dock() and _is_in_factory(building) == in_factory:
+			return building
+	return null
+
+
+func _is_in_factory(dock: Building) -> bool:
+	return _factory.zone.sites[FACTORY_SITE].has_point(dock.cell)
+
+
+func _get_place(dock: Building) -> String:
+	for index: int in _factory.zone.sites.size():
+		if _factory.zone.sites[index].has_point(dock.cell):
+			return _factory.zone.site_names[index]
+	return ""
+
+
+func _get_stock(dock: Building) -> String:
+	return "%d / %d" % [dock.get_stored(), dock.type.capacity]

@@ -45,7 +45,8 @@ var errors: Array[String] = []
 var _factory: FactorySystem
 var _speed: float
 var _gap: float
-var _dock_seconds: float
+## Durée d'un chargement ou d'un déchargement.
+var dock_seconds: float
 var _patience: float
 var _shortest_road: int
 var _next_line: int = 1
@@ -61,7 +62,7 @@ func _init(factory: FactorySystem) -> void:
 	truck_capacity = int(values["truck"]["capacity"])
 	_speed = values["truck"]["cells_per_second"]
 	_gap = values["truck"]["gap"]
-	_dock_seconds = values["dock_seconds"]
+	dock_seconds = values["dock_seconds"]
 	_patience = values["patience_seconds"]
 	max_trucks = int(values["max_trucks_per_line"])
 	_shortest_road = int(values["shortest_road"])
@@ -159,9 +160,9 @@ func find_road(from: Building, to: Building) -> Array[Vector2i]:
 
 ## Objets par minute que la ligne porte au mieux, avec ses camions actuels.
 func get_line_capacity(line: TransportLine) -> float:
-	var lap: float = 2.0 * line.get_length() / _speed + 2.0 * _dock_seconds
+	var lap: float = 2.0 * line.get_length() / _speed + 2.0 * dock_seconds
 	# Le quai ne sert qu'un camion à la fois.
-	var trips: float = minf(line.trucks.size() / lap, 1.0 / (_dock_seconds + _gap / _speed))
+	var trips: float = minf(line.trucks.size() / lap, 1.0 / (dock_seconds + _gap / _speed))
 	return trips * truck_capacity * 60.0
 
 
@@ -237,7 +238,7 @@ func _load(line: TransportLine, truck: Truck, tick_duration: float) -> void:
 			truck.cargo[item] = truck.cargo.get(item, 0) + moved
 			room -= moved
 	var is_ready: bool = room == 0 or (room < truck_capacity and truck.docked_seconds >= _patience)
-	if is_ready and truck.docked_seconds >= _dock_seconds:
+	if is_ready and truck.docked_seconds >= dock_seconds:
 		_set_state(line, truck, Truck.LOADED)
 
 
@@ -245,7 +246,7 @@ func _unload(line: TransportLine, truck: Truck, tick_duration: float) -> void:
 	if line.to.network_speed <= 0.0 or line.to.is_broken():
 		return
 	truck.docked_seconds += tick_duration
-	if truck.docked_seconds < _dock_seconds:
+	if truck.docked_seconds < dock_seconds:
 		return
 	var room: int = line.to.type.capacity - _factory.count_items(line.to)
 	for item: StringName in truck.cargo:
