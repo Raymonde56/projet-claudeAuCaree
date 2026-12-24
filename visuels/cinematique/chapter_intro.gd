@@ -87,7 +87,7 @@ func setup(plan: ChapterPlan, factory: FactorySystem, machines: MachinesView, ga
 		_add_fire(place)
 	_titles = ChapterTitle.new()
 	add_child(_titles)
-	_titles.setup(chapter, title, plan.has_gate())
+	_titles.setup(chapter, title, plan.has_newcomers)
 	show_at(0.0)
 
 
@@ -176,13 +176,13 @@ func _show_night(night: float) -> void:
 func _prepare_lamps() -> void:
 	for building: Building in _factory.buildings.values():
 		# Au dernier chapitre, les machines du joueur s'allument aussi. Avant, seul le nouveau quartier attend sa lumière.
-		if _machines.get_model(building.id) == null or (_plan.has_gate() and not _plan.lamp_times.has(building.cell)):
+		if _machines.get_model(building.id) == null or (_plan.has_newcomers and not _plan.lamp_times.has(building.cell)):
 			continue
 		_lamps[building.id] = _plan.get_wave_time(building.cell)
 		if building.type.id != VillageSystem.HOUSE:
 			continue
 		_lights[building.id] = _add_light(Vector3(building.cell.x, HOUSE_LIGHT_HEIGHT, building.cell.y), HOUSE_LIGHT_RANGE)
-	if _plan.has_gate():
+	if _plan.has_newcomers:
 		_hero_light = _add_light(Vector3(_plan.hero.x, 0.0, _plan.hero.y) + HERO_LIGHT_PLACE, HERO_LIGHT_RANGE)
 
 

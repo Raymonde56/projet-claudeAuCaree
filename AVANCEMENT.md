@@ -51,23 +51,18 @@
 
 ## À essayer sous Windows
 
-Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste avant le chantier, sans toucher à la vraie partie
-(`Téléchargements\IA_Dominatrice_Essai`).
+Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un vrai PC. Dossier : `Téléchargements\IA_Dominatrice_Essai_Camions`.
 
-- [ ] `ESSAYER_LE_CHATEAU.bat` : château d'eau (chapitre 2).
-- [ ] `ESSAYER_L_ECOLE.bat` : école (chapitre 3).
-- [ ] `ESSAYER_LE_BARRAGE.bat` : halle des turbines (chapitre 4).
-- [ ] `ESSAYER_L_HOPITAL.bat` : hôpital (chapitre 5), avec la seconde ligne vers les pylônes.
-- [ ] `ESSAYER_LE_REFUGE.bat` : refuge (chapitre 6), puis les vagues.
-- [ ] À la fin d'une séance : menu Échap > « Copier le bilan », et le coller dans un message à Claude.
-- [ ] Chapitres 2 à 6 : les objectifs « en produisant » sont-ils clairs, et les paliers de cadence trop hauts ou trop bas ?
-- [ ] `IA_Dominatrice_Essai_Camions\ESSAYER.bat` : l'histoire avec la carrière et les camions, dès le chapitre 1. Prix et cadences à juger, fluidité à mesurer.
-- [ ] Pour chacun : temps passé, quantités trop longues ou trop courtes, chantier facile à trouver ou non.
-- [ ] Mode libre > La carrière (essai), avec des camions en marche : menu Échap, « Mesurer la fluidité » (après la PR #126).
+1. [ ] `ESSAYER.bat`, chapitres 1 et 2 : l'histoire avec les camions donne-t-elle envie de continuer ? Trouve-t-on seul comment acheter un camion ?
+2. [ ] Fluidité, avec des camions en marche : menu Échap, « Mesurer la fluidité ».
+3. [ ] `ESSAYER_LES_VERRIERS.bat`, nouveau chapitre 5 : mettre des robots aux fours, voir partir les familles. Le comprend-on sans explication ?
+4. [ ] Un grand chantier, au choix : trop long, trop court, facile à trouver ?
+5. [ ] En ville (chapitre 6) : un barrage ou un camion en panne se remarquent-ils de loin ?
+6. [ ] À la fin d'une séance : menu Échap, « Copier le bilan », et le coller dans un message à Claude. Il dit le temps passé par objectif.
 
 ## Journal
 
-### 2026-12-24 — Claude B (essai : une région en trois lieux, v0.47.0-region, demande de Delixima)
+### 2026-12-24 — Claude B (essai : une région en trois lieux, v0.47.1-region, demande de Delixima)
 - Essai à part, mode libre > « La région (essai) » : usine avec ses portes de quai, mines et ville, reliées par une autoroute. L'histoire ne change pas.
 - Touche M : la région en maquette 3D (relief, carrière en gradins, ville, camions en direct). Un clic sur un lieu y plonge la caméra.
 - Une seule grille de simulation : les sites y sont trop loin pour se voir. `RegionPlan` la replie, `RegionTerrain` et `RegionModel` la montrent.
@@ -77,7 +72,62 @@ Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste
   120 items par ligne, 1 200 crédits ; la première ligne paie aussi la remise en état de la voie, 800 crédits. Voie unique : un train attend
   en gare que le trajet soit libre. Valeurs dans `data/transport.json`, pas encore équilibrées. Touche aussi `gameplay/` et `data/` (rôle A).
 - L'autoroute passe à mi-hauteur des sites et traverse la carrière, pour ne jamais croiser la voie. Une partie de l'essai précédent ne se reprend pas.
+- Réuni avec la v0.46.0 : un train a un conducteur humain ou l'IA et suit les grèves, comme un camion. Barrages et sabotages ne visent que la route.
+  `self_driving_cost` passe à la racine de `data/transport.json`, commun aux camions et aux trains.
 - **Pas fait** : camions qui reculent à quai, accord de Raymonde56, essai sous Windows.
+
+### 2026-12-24 — Claude A : village des verriers et décor du village réunis (PR #141 et #139, v0.46.0)
+- Fusion demandée par Nathalie (carte du 2026-12-24 : « Oui, fusionne la 141 et la 139 »). Seuls conflits : ce journal et le numéro de version.
+
+### 2026-12-24 — Claude A : passe de qualité du village des verriers (Issue #142, v0.45.1)
+- **Regardé** : l'écran à chaque objectif du chapitre, puis l'arrivée en ville (sous Linux, pas joué à la main).
+- **Règle corrigée** : un four débranché ou cassé comptait comme un vrai. Un four de robot éteint chassait des familles, et des fours d'ouvriers jamais branchés suffisaient à les retenir. Seuls les fours reliés et en état comptent maintenant ; l'objectif « Confier 3 fours à des verriers » le dit.
+- **Façons de jouer peu sages, en simulation** : 9 parties d'un quart d'heure à démolir, couper les câbles, vider la caisse et changer les fours de mains. Aucune erreur, aucun bâtiment du village perdu.
+- **Sauvegarde en plein milieu** : 11 étapes, sauvées pendant des départs, reprises puis comparées une minute plus tard : même suite.
+- **Verrière ravitaillée par camion** depuis la carrière : les 380 plaques arrivent en 6 minutes environ avec deux fonderies.
+
+### 2026-12-24 — Claude A : le village des verriers, un nouveau chapitre 5 (Issue #142, v0.45.0)
+- **Sept chapitres** : le village vient après le barrage, la ville passe au chapitre 6 et la fin au 7. Dix objectifs, trois journaux, trois fins de chapitre, deux commandes et un défi. La carte garde sa taille : le village occupe le sud de la route, sous la cité ouvrière.
+- **Une ressource à lui** : la sablière tire du sable, le four à verre en fait du verre. La ville et le dernier chapitre gardent les deux.
+- **Sa réaction** : les verriers ne protestent pas, ils s'en vont. Un four tenu par un robot prend le travail de deux familles, un four tenu par une personne en garde deux. Elles partent une par une, leur maison reste vide et ne compte plus. Tant qu'elles sont là, leur savoir-faire accélère les fours tenus par des gens (jusqu'à ×1,5, puis ×2 avec la verrière). Rappelé aux chapitres 6 et 7. Réglages : `data/craft.json`.
+- **Verrière**, grand chantier : 380 plaques, puis 160 verres et 160 fils, puis 120 verres, 30 moteurs et 80 modules.
+- **Durée**, joueur automatique, temps simulé, chapitres 2 à la fin : 79 minutes avant, 90 après, dont 9 pour ce chapitre. Il reçoit les marchandises des chantiers : une personne mettra plus longtemps.
+- **Sauvegarde version 24** : une partie en ville ou au dernier chapitre y reste, avec le village en plus. Ce qui était posé à la place d'un bâtiment du village est remboursé. 429 vraies parties de 8 versions (v0.8.0 à v0.44.0) rouvertes, avancées de 5 minutes et réenregistrées sans erreur.
+- **Fichiers du rôle B touchés, à relire par Delixima** : modèles (`assets/modeles/source/verriers.py`), icônes, `chapter_plan.gd` et `chapter_intro.gd` (nouveau village sans portail), `corridor_looks.tres` (aspect du chapitre 5), `machine_model.gd`, `machines_view.gd`, `village_view.gd`, `operators_view.gd`, `footing.gd`, `cable_routes.gd`, `radial_menu.gd`, `machine_advice.gd`, `ui_texts.gd`.
+- **Pas fait** : on ne voit pas encore les familles marcher sur la route, un message l'annonce. Aucun essai par une personne ou sous Windows ; quantités et délais choisis par Claude.
+
+### 2026-12-24 — Claude A : camions en panne (Issue #140, v0.44.0)
+- **Un camion immobilisé sur la route** depuis 12 s, à 4 cases au moins des quais, peut être saboté à partir de 30 % de méfiance. S'il repart avant, le saboteur cherche autre chose. Une route plus courte que cela ne risque rien.
+- **En panne**, il garde son chargement et bloque ceux qui le suivent. Un clic, ou le bouton de la fenêtre des lignes, le répare au même tarif qu'une machine.
+- Affichage provisoire à reprendre par le rôle B : caisse penchée, pointe rouge, coups de masse contre la cabine (`truck_model.gd`, `work_stance.gd`). Réglages dans `data/sabotage.json`, à juger en jouant.
+- **Anciennes parties dans la v0.41.0** : 354 parties faites avec 7 versions (v0.8.0 à v0.39.0) s'ouvrent, tournent 20 minutes et se réenregistrent sans erreur ; le chapitre 2 a été rejoué en entier par le joueur automatique depuis trois d'entre elles.
+
+### 2026-12-24 — Claude A : choisir qui conduit les camions (Issue #137, v0.43.0)
+- **Un volant à la fois**, dans la fenêtre d'une ligne : confier un camion à l'IA (120 crédits, plus de salaire ni de grève, mais la méfiance monte comme pour un ouvrier remplacé), ou rendre le volant à un humain sans frais.
+- **Pendant une grève**, un camion garé à quai par son conducteur bloque ceux de l'IA derrière lui : il faut tout remplacer, ou attendre.
+- Une lampe blanche sur la cabine montre les camions de l'IA (`visuels/transport/truck_model.gd`, provisoire, à reprendre par le rôle B). Fenêtre : `ui/transport/line_panel.gd`.
+- Les parties d'avant se rechargent avec des conducteurs humains. Prix choisi par Claude, à juger en jouant.
+
+### 2026-12-24 — Claude A : passe de qualité de la version avec camions (Issue #135, v0.42.1)
+- **Regardé** : 83 parties, une par objectif et par barrage des six chapitres, rouvertes et photographiées (sous Linux, pas jouées à la main).
+- **Blocage corrigé** : six camions sur une route courte ne laissaient aucune place à un barrage, et « Passer 2 barrages » n'avançait plus. La milice se glisse maintenant entre deux camions, ou renonce après 40 s ; dans les deux cas, l'objectif avance.
+- **Fenêtre des camions repliée** : elle couvrait un quart de l'écran en permanence. « Détails », ou un clic sur un quai, montre les chiffres et les achats.
+- **Affichage** : les repères « Lire » passent sous l'interface ; un nombre reste avec son unité ; la pensée de l'IA ne couvre plus la barre du bas ; la touche du mât s'affiche entre guillemets.
+- **Façons de jouer peu sages, en simulation** : tout détruit et zéro crédit, bâtiments cassés, quai plein pendant dix minutes, quai démonté, barrage sauvegardé puis rouvert (état identique). La ferraille rapporte deux fois plus vite sous 120 crédits : repartir de rien était trop long.
+- **Fichiers du rôle B touchés, à relire par Delixima** : `ui/transport/line_panel.gd`, `ui/hud/alert_stack.gd`, `ui/hud/resource_strip.gd`, `ui/ui_texts.gd`.
+
+### 2026-12-24 — Claude A : grève des conducteurs et barrages sur la route (Issue #135, v0.42.0)
+
+- **Basée sur la PR #134**, à fusionner après elle. Contenu ajouté pour l'Issue #102 : des événements, aucune quantité plus grande.
+- Dès le chapitre 3, une grève arrête aussi les camions : ils finissent leur trajet et restent à quai.
+- Chapitre 5, nouvel objectif « Passer 2 barrages sur la route » : la milice ferme une case de la route. Attendre (2 minutes), payer d'un clic (le prix
+  monte avec la méfiance et à chaque paiement) ou forcer avec l'outil Démonter (méfiance +5, dont 1 pour toujours). Un pylône armé garde sa part de route.
+- Chapitre 6 : une vague ferme la route jusqu'à sa fin. On peut seulement forcer.
+- Une ligne va maintenant du premier quai cliqué au second (usine vers village aussi). Depuis la carrière, elle livre toujours, dans les deux ordres de clic.
+- Sauvegarde version 23 : l'objectif en cours ne change pas. Réglages dans `data/roadblocks.json`, choisis par Claude A, à juger en jouant.
+- **Pour le rôle B** : `gameplay/proto/proto_roadblock_view.gd` est provisoire (grille, bidon et miliciens existants). Une fonction ajoutée dans `ui/hud/game_hud.gd`.
+- Laissé de côté : le pont fermé du chapitre 4 (la carte n'a pas de pont) et les conducteurs dans le quota de l'accord.
+- **À essayer sous Windows** : trouver un barrage loin de l'écran, le payer, le forcer ; la fluidité avec un barrage et six camions.
 
 ### 2026-12-24 — Claude B (décor du chapitre 2, v0.44.0, Issue #105)
 - Nouveau décor de site, `"kind": "village"`, posé sur le village de `zone_village.json` (une ligne dans `data/`, rôle A) : herbe rase au lieu du béton,

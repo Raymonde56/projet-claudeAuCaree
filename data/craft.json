@@ -1,0 +1,9 @@
+{
+	"machine": "glass_furnace",
+	"districts": ["glass_north", "glass_south"],
+	"families_per_human": 2,
+	"families_per_robot": 2,
+	"leave_seconds": 45.0,
+	"return_seconds": 60.0,
+	"skill_bonus": 0.5
+}

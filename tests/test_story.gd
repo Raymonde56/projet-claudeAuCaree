@@ -62,6 +62,9 @@ func _live() -> void:
 	for building: Building in _factory.buildings.values():
 		if building.is_broken():
 			_factory.repair_building(building.id)
+	for line: TransportLine in _game.transport.lines:
+		for truck: Truck in line.trucks:
+			_game.transport.repair_truck(truck)
 
 
 func _hire_robot(cell: Vector2i) -> void:
@@ -120,7 +123,7 @@ func test_first_zone_can_be_finished() -> void:
 	var minutes: float = _game.simulation.tick * TICK / 60.0
 	check(minutes > 15.0 and minutes < 40.0, "le chapitre dure une demi-heure (%.1f min)" % minutes)
 	check(_highest_mistrust > 20.0, "la méfiance passe le seuil des premiers saboteurs (%.1f)" % _highest_mistrust)
-	check_equal(_factory.locked.keys(), [&"drill", &"assembler", &"workshop", &"wire_mill", &"winder", &"arm_line", &"mast", &"pylon"] as Array[StringName], "seul le chapitre suivant reste bloqué")
+	check_equal(_factory.locked.keys(), [&"drill", &"assembler", &"workshop", &"wire_mill", &"winder", &"arm_line", &"sand_pit", &"glass_furnace", &"mast", &"pylon"] as Array[StringName], "seul le chapitre suivant reste bloqué")
 
 
 # Deux extracteurs et deux fonderies à la carrière, puis les deux quais. Celui de l'usine rejoint la livraison.

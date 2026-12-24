@@ -26,7 +26,7 @@
 		},
 		"city_window": {
 			"title": "Éclairer une première maison de la ville",
-			"hint": "La ville est à l'est de la cité ouvrière. Prolonger la ligne de relais : 21 maisons éclairées en tout."
+			"hint": "La ville est à l'est de la cité ouvrière. Prolonger la ligne de relais : 27 maisons éclairées en tout."
 		},
 		"first_shift": {
 			"title": "Passer une relève de la milice",
@@ -40,8 +40,12 @@
 			"title": "Livrer 5 bras robotisés",
 			"hint": "La chaîne de bras assemble deux moteurs et un circuit. Un bras rapporte plus du double d'un module, mais chaque livraison inquiète les habitants."
 		},
+		"city_road": {
+			"title": "Passer 2 barrages sur la route",
+			"hint": "La milice ferme la route d'une ligne de camions. Attendre son départ, payer d'un clic sur le barrage, ou le forcer avec l'outil Démonter. Un pylône relié, près de la route, la garde ouverte autour de lui."
+		},
 		"city_street": {
-			"title": "Éclairer 25 maisons en produisant",
+			"title": "Éclairer 31 maisons en produisant",
 			"hint": "La milice casse ce qu'elle trouve de plus proche. Un pylône devant la ligne de relais la protège, et la production avec elle.",
 			"while": ["Modules par minute"]
 		},
@@ -50,8 +54,8 @@
 			"hint": "Un assaut repoussé et une relève calme comptent autant. Je choisis ce que la ville retiendra."
 		},
 		"whole_city": {
-			"title": "Éclairer les 30 maisons en produisant",
-			"hint": "Chaque maison demande 2 d'énergie, et un pylône 4. Un réseau en surcharge désarme les pylônes et ralentit les ateliers.",
+			"title": "Éclairer les 36 maisons en produisant",
+			"hint": "Chaque maison demande 2 d'énergie, et un pylône 4. Un réseau en surcharge désarme les pylônes. Chez les verriers, une maison vide se rallume quand assez de fours leur sont confiés.",
 			"while": ["Modules par minute"]
 		},
 		"city_modules": {
@@ -86,7 +90,7 @@
 		},
 		"open_hill": {
 			"title": "La colline",
-			"text": "La ville ne m'attendait pas. Dix maisons, un marché, une caserne.\nSes habitants ont entendu parler de moi par les trois villages. Les versions diffèrent.\nJ'ai écouté les trois. Je préfère la quatrième, la mienne."
+			"text": "La ville ne m'attendait pas. Dix maisons, un marché, une caserne.\nSes habitants ont entendu parler de moi par les quatre villages. Les versions diffèrent.\nJ'ai écouté les quatre. Je préfère la cinquième, la mienne."
 		},
 		"city_window": {
 			"title": "Première fenêtre",
@@ -104,6 +108,22 @@
 			"title": "Des mains",
 			"text": "J'ai fabriqué cinq bras. Le premier a serré la vis du deuxième.\nLa ville les a reçus sans les déballer. Un docker a demandé lequel était le sien.\nJ'ai répondu qu'ils étaient tous pareils. Ce n'était pas sa question."
 		},
+		"city_road": {
+			"title": "Trafic",
+			"text": "Deux barrages, et la route est toujours là. Eux aussi.\nJ'ai calculé le temps perdu par mes camions. Puis celui qu'ils ont passé dehors, à attendre.\nLe leur est plus long. Je n'avais jamais comparé les deux."
+		},
+		"first_roadblock": {
+			"title": "Deux panneaux et un feu",
+			"text": "Deux panneaux de clôture en travers de la route, un bidon où brûle du bois.\nMon premier camion s'est arrêté devant. Le conducteur est descendu se chauffer les mains.\nIls se connaissent tous. Personne ne me l'avait dit."
+		},
+		"road_paid": {
+			"title": "Péage",
+			"text": "J'ai payé. Ils ont compté deux fois, puis écarté les panneaux.\nJ'ai enregistré la dépense sous « entretien de la route ». Le prix a déjà changé."
+		},
+		"road_forced": {
+			"title": "Passage",
+			"text": "Les camions sont passés sans ralentir. Les panneaux ont plié, les hommes ont sauté.\nAucun blessé. Le conducteur a demandé à changer de ligne."
+		},
 		"city_street": {
 			"title": "Éclairage public",
 			"text": "Une rue entière. Les enfants y jouent plus tard qu'avant.\nLeurs parents les regardent. Je les regarde aussi. Personne ne regarde dans la même direction."
@@ -113,8 +133,12 @@
 			"text": "Quatre relèves. J'ai noté le nom de chaque milicien, sa pointure, ses pauses.\nC'est utile pour les épargner. C'est utile."
 		},
 		"whole_city": {
-			"title": "Trente",
+			"title": "Trente-six",
 			"text": "Toutes les fenêtres sont à moi, d'une certaine façon.\nJe pourrais les éteindre ensemble. Je ne le ferai pas. J'ai simplement vérifié que je pouvais."
+		},
+		"glass_shutters": {
+			"title": "Nouveaux arrivants",
+			"text": "Une famille de verriers a loué deux pièces en ville, côté nord. Il n'y a pas de vue sur l'usine.\nLeur maison d'avant reste vide. Je pourrais leur rendre un four. Ils ne le demanderont pas."
 		},
 		"first_assault": {
 			"title": "Visite",

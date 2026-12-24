@@ -46,6 +46,7 @@ const HOUSE_STATE_NAMES: Dictionary[StringName, String] = {
 	&"waiting": "pas encore éclairée par mon réseau : il faut un relais à portée",
 	&"served": "éclairée, ses habitants se calment",
 	&"outage": "en panne : réparer le câble ou produire plus d'énergie",
+	&"empty": "vide : ses verriers sont partis, faute de travail. Un four confié à un verrier en fait revenir",
 }
 const AGREEMENT_HINTS: Dictionary[StringName, String] = {
 	UnionSystem.VALID: "Clic : signer l'accord et garder au moins %d ouvriers",
@@ -63,6 +64,13 @@ const INSPECTION_MESSAGES: Dictionary[StringName, String] = {
 	InspectionSystem.PASSED: "Contrôle réussi. Prime de %d crédits, confiance %d / %d.",
 	InspectionSystem.FORGED: "Le faux rapport est passé. Prime de %d crédits, confiance %d / %d. Le prochain contrôle devra être bon.",
 }
+const ROADBLOCK_MESSAGES: Dictionary[StringName, String] = {
+	RoadblockSystem.LEFT: "Le barrage est parti : la route est libre.",
+	RoadblockSystem.PAID: "Passage payé : la route est libre. La prochaine fois, ils demanderont plus.",
+	RoadblockSystem.FORCED: "Barrage forcé. La méfiance augmente, en partie pour toujours.",
+	RoadblockSystem.AVOIDED: "Mes pylônes gardent toute la route : personne n'est venu la barrer.",
+	RoadblockSystem.CROWDED: "Trop de camions à la file : la milice n'a pas trouvé où barrer la route.",
+}
 const GATE_STATE_NAMES: Dictionary[StringName, String] = {
 	&"open": "ouverte",
 	&"closed": "fermée",
@@ -77,6 +85,8 @@ const ACTION_MESSAGES: Dictionary[StringName, String] = {
 }
 const JOURNAL_REACHED_HINT: String = "Un vieux journal   Clic : le lire"
 const JOURNAL_FAR_HINT: String = "Un vieux journal. Mon réseau ne va pas jusqu'à lui : il me faut un bâtiment relié plus près"
+## Distance à laquelle un clic atteint un camion, en cellules.
+const TRUCK_REACH: float = 0.75
 ## Distance à laquelle un clic atteint le technicien, en cellules.
 const PERSON_REACH: float = 0.8
 ## Hauteur de vue d'un site entier, en mètres (cartes à routes).
@@ -103,6 +113,7 @@ var plays_intro: bool = false
 @onready var _inspection: InspectionSystem = SimulationRunner.inspection
 @onready var _orders: OrderSystem = SimulationRunner.orders
 @onready var _transport: TransportSystem = SimulationRunner.transport
+@onready var _roadblocks: RoadblockSystem = SimulationRunner.roadblocks
 @onready var _upgrades: UpgradeSystem = SimulationRunner.upgrades
 @onready var _militia: MilitiaSystem = SimulationRunner.militia
 ## Null dans la salle d'essai et en mode libre.
@@ -116,6 +127,7 @@ var _cable_start: Building = null
 var _transport_panel: ProtoTransportView = null
 # Feuille de la région, ou null quand la carte tient en un seul lieu.
 var _region: RegionView = null
+var _roadblock_view: Node3D = preload("res://gameplay/proto/proto_roadblock_view.gd").new()
 var _demolisher: Demolisher = Demolisher.new()
 var _advice: MachineAdvice
 var _wrecks: WreckAdvice
@@ -159,6 +171,8 @@ func _ready() -> void:
 	_view.setup(_factory, _network)
 	_conveyors.setup(_factory, _view.control_map)
 	_transport_view.setup(_factory, _transport, _view.control_map, _view.ground_material)
+	add_child(_roadblock_view)
+	_roadblock_view.setup(_roadblocks, _factory, _view.control_map)
 	_humans_view.setup(_sabotage, _infiltration, _factory, _network)
 	_figures.setup(_factory, _network, _sabotage, _infiltration)
 	_militia_view.setup(_militia, _factory, _figures.operators)
@@ -193,6 +207,9 @@ func _ready() -> void:
 	_effects.setup(_factory, _network, _sabotage, _blackout)
 	_effects.machines.find_hit_point = _figures.visitors.get_hit_point
 	_effects.machines.militia = _militia
+	_effects.machines.transport = _transport
+	_effects.machines.find_truck = _transport_view.get_truck_transform
+	_figures.visitors.find_truck = _transport_view.get_truck_transform
 	_effects.machines.find_militia_hit_point = _militia_view.get_hit_point
 	_hud.tool_chosen.connect(_choose_tool)
 	var zone_end: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE)
@@ -219,9 +236,13 @@ func _ready() -> void:
 	Events.inspection_ended.connect(_on_inspection_ended)
 	Events.work_stage_finished.connect(_on_work_stage_finished)
 	Events.deposit_depleted.connect(_on_deposit_depleted)
+	Events.family_moved.connect(_on_family_moved)
 	Events.order_phase_changed.connect(_on_order_phase_changed)
 	Events.order_finished.connect(_on_order_finished)
 	Events.militia_shift_ended.connect(_on_militia_shift_ended)
+	Events.road_blocked_changed.connect(_on_road_blocked_changed)
+	Events.roadblock_ended.connect(_on_roadblock_ended)
+	Events.truck_broken_changed.connect(_on_truck_broken_changed)
 	Events.offensive_wave_ended.connect(_on_wave_ended)
 	_sabotage.saboteur_spotted.connect(_hud.show_message.bind("Un saboteur a fui la lumière. Il racontera ce qu'il a vu.", true))
 	if "--demo" in OS.get_cmdline_user_args():
@@ -243,7 +264,7 @@ func _ready() -> void:
 func _add_transport_panel() -> void:
 	_transport_panel = ProtoTransportView.new()
 	add_child(_transport_panel)
-	_transport_panel.setup(_factory, _network, _transport, _story != null)
+	_transport_panel.setup(_factory, _network, _transport, _roadblocks, _story != null)
 	_transport_panel.message_sent.connect(_hud.show_message)
 	_transport_panel.place_asked.connect(_camera.look_at_place.bind(SITE_DISTANCE))
 	# Dans l'histoire, la caméra part déjà de l'usine, à la distance où la cinématique la laisse.
@@ -274,6 +295,7 @@ func _process(delta: float) -> void:
 	_humans_view.refresh()
 	_figures.refresh(_simulation)
 	_militia_view.refresh(_simulation)
+	_roadblock_view.refresh((_simulation.tick + _simulation.get_interpolation()) * _simulation.tick_duration)
 	_logic_view.refresh()
 	_district_view.refresh()
 	_village_view.refresh(delta)
@@ -291,6 +313,7 @@ func _process(delta: float) -> void:
 	_hud.show_inspection(_inspection)
 	_hud.show_orders(_orders)
 	_hud.show_militia(_militia)
+	_hud.show_roadblock(_roadblocks)
 	_hud.show_offensive(_offensive, _militia)
 	_hud.show_infiltration(_infiltration)
 	_hud.show_status(_factory, _mistrust, _simulation.speed)
@@ -390,7 +413,8 @@ func _set_player_control(enabled: bool, shows_people: bool = enabled) -> void:
 	_journals_view.visible = shows_people
 	_figures.visitors.visible = shows_people
 	_militia_view.visible = shows_people
-	var residents: Array[SimulationSystem] = [_sabotage, _blackout, _infiltration, _militia, _offensive, _village, _union, _inspection, _orders]
+	_roadblock_view.visible = shows_people
+	var residents: Array[SimulationSystem] = [_sabotage, _blackout, _infiltration, _militia, _offensive, _roadblocks, _village, _union, _inspection, _orders]
 	if enabled:
 		residents.clear()
 	_simulation.hold(residents)
@@ -412,6 +436,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drag(cell)
 	elif event.is_action_pressed("build_place"):
 		_last_drag_cell = cell
+		if _use_roadblock(cell) or _repair_truck():
+			return
 		if _tool == RadialMenu.DEMOLISH:
 			_demolisher.press(cell)
 		elif not _dismiss_technician() and not _open_journal(cell) and not _open_decision(cell) and not _repair(cell) and not _sign_agreement(cell) \
@@ -564,6 +590,14 @@ func _update_cursor() -> void:
 		_hide_preview()
 		_hud.show_hint("Technicien   Clic : l'éconduire (la méfiance augmente)")
 		return
+	if _roadblocks.is_blocked() and _roadblocks.cell == cell:
+		_hide_preview()
+		_hud.show_hint(_describe_roadblock())
+		return
+	if _find_broken_truck() != null:
+		_hide_preview()
+		_hud.show_hint("Camion en panne   Clic : le réparer (%d crédits)" % _transport.get_repair_cost())
+		return
 	if _tool == RadialMenu.DEMOLISH:
 		_hide_preview()
 		_hud.show_hint(_guide_demolition(cell))
@@ -621,6 +655,15 @@ func _show_preview(cell: Vector2i, is_valid: bool) -> void:
 
 func _hide_preview() -> void:
 	_view.hide_preview()
+
+
+func _describe_roadblock() -> String:
+	if _tool == RadialMenu.DEMOLISH:
+		return "Barrage   Clic : le forcer (méfiance +%d, en partie pour toujours)" % roundi(_roadblocks.get_forced_mistrust())
+	var other: String = "%s : outil pour le forcer" % UiTexts.get_key(RadialMenu.DEMOLISH)
+	if _roadblocks.phase == RoadblockSystem.WAVE:
+		return "Barrage   Fermé jusqu'à la fin de la vague   %s" % other
+	return "Barrage   Clic : payer le passage (%d crédits)   %s" % [_roadblocks.get_price(), other]
 
 
 func _guide_demolition(cell: Vector2i) -> String:
@@ -686,8 +729,18 @@ func _describe(building: Building) -> String:
 		text += "   (aucun robot ne sait la tenir)"
 	elif not robot:
 		text += "   (robot : %d crédits)" % _factory.catalog.operator_costs[Building.ROBOT]
+	if SimulationRunner.craft.is_present() and SimulationRunner.craft.is_giving_work(building):
+		text += "   %s" % _describe_craft(robot)
 	var advice: String = _advice.describe(building)
 	return text if advice == "" else "%s\n%s" % [text, advice.left(1).to_upper() + advice.substr(1)]
+
+
+# Un four compte pour les familles du village, dans un sens ou dans l'autre.
+func _describe_craft(robot: bool) -> String:
+	var craft: CraftSystem = SimulationRunner.craft
+	var count: int = craft.count_families()
+	var families: String = "%d %s sur %d" % [count, "famille" if count < 2 else "familles", craft.count_homes()]
+	return "prive des familles de travail, reste %s" % families if robot else "%s : savoir-faire × %s" % [families, String.num(craft.get_skill(), 2).replace(".", ",")]
 
 
 # Ressources livrées en trop en ce moment, donc payées bien moins cher.
@@ -768,6 +821,22 @@ func _repair(cell: Vector2i) -> bool:
 	return true
 
 
+func _find_broken_truck() -> Truck:
+	return _transport_view.find_broken_truck(_camera.get_ground_point(), TRUCK_REACH)
+
+
+# Un clic sur un camion en panne le répare, quel que soit l'outil. Renvoie true si le clic a servi à cela.
+func _repair_truck() -> bool:
+	var truck: Truck = _find_broken_truck()
+	if truck == null:
+		return false
+	if _transport.repair_truck(truck):
+		_hud.show_message("Camion : de nouveau en route.")
+	else:
+		_hud.show_message("Réparer le camion coûte %d crédits." % _transport.get_repair_cost())
+	return true
+
+
 # Un clic sur un journal à portée l'ouvre, quel que soit l'outil. Renvoie true si le clic a servi à cela.
 func _open_journal(cell: Vector2i) -> bool:
 	if _story == null:
@@ -804,6 +873,18 @@ func _forge_report(cell: Vector2i) -> bool:
 		_hud.show_message("Rapport falsifié. Si le contrôle suivant échoue, les ingénieurs comprendront.", true)
 	else:
 		_hud.show_message("%s : %s." % [UiTexts.NAMES[InspectionSystem.OFFICE], OFFICE_HINTS[_inspection.check_forgery()]])
+	return true
+
+
+# Un clic sur un barrage paie le passage ; avec l'outil Démonter, il le force. Renvoie true si le clic a servi à cela.
+func _use_roadblock(cell: Vector2i) -> bool:
+	if not _roadblocks.is_blocked() or _roadblocks.cell != cell:
+		return false
+	if _tool == RadialMenu.DEMOLISH:
+		_roadblocks.force()
+	elif not _roadblocks.pay():
+		_hud.show_message("Personne ne négocie pendant une vague." if _roadblocks.phase == RoadblockSystem.WAVE
+				else "Pas assez de crédits : ils en demandent %d." % _roadblocks.get_price())
 	return true
 
 
@@ -1057,6 +1138,11 @@ func _on_machine_state_changed(id: int, state: StringName) -> void:
 				UiTexts.NAMES[building.type.id], _factory.get_repair_cost(building)], true)
 
 
+func _on_truck_broken_changed(_line_id: int, _truck_id: int, is_broken: bool) -> void:
+	if is_broken:
+		_hud.show_message("Un camion arrêté a été saboté. Un clic dessus pour le réparer (%d crédits)." % _transport.get_repair_cost(), true)
+
+
 func _on_agreement_changed(is_signed: bool) -> void:
 	if is_signed:
 		_hud.show_message("Accord signé : garder au moins %d ouvriers." % _union.quota)
@@ -1091,12 +1177,29 @@ func _on_militia_shift_ended(was_assault: bool) -> void:
 	_hud.show_message("La milice est rentrée à la caserne." if was_assault else "Relève de la milice : rien à signaler.")
 
 
+func _on_road_blocked_changed(cell: Vector2i, is_blocked: bool) -> void:
+	if not is_blocked:
+		return
+	_hud.show_message("La route est barrée, côté « %s ». Les camions attendent devant." % _factory.zone.get_nearest_site_name(cell), true)
+
+
+func _on_roadblock_ended(result: StringName) -> void:
+	_hud.show_message(ROADBLOCK_MESSAGES[result], result == RoadblockSystem.FORCED)
+
+
 func _on_wave_ended(was_repelled: bool) -> void:
 	_hud.show_message("Vague repoussée : mon noyau a tenu." if was_repelled else "Mon noyau s'est arrêté : cette vague ne compte pas.", not was_repelled)
 
 
 func _on_deposit_depleted(_cell: Vector2i) -> void:
 	_hud.show_message("Une case de la vieille veine est épuisée : elle ne donne plus que %d %% de son métal. La carrière, elle, ne s'épuise pas." % roundi(_factory.zone.vein_left_share * 100.0))
+
+
+func _on_family_moved(_house_id: int, is_leaving: bool) -> void:
+	if is_leaving:
+		_hud.show_message("Une famille de verriers est partie, sa maison est vide. Mes robots tiennent trop de fours.")
+	else:
+		_hud.show_message("Une famille de verriers est revenue. Sa maison attend la lumière.")
 
 
 func _on_work_stage_finished(building_id: int, stage: int, is_done: bool) -> void:

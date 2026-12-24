@@ -30,7 +30,7 @@
 		},
 		"lit_region": {
 			"title": "Remettre la région en état",
-			"hint": "Trente maisons éclairées, aucun câble coupé, aucune épave, pendant deux minutes. J'aurai ensuite un choix à faire. Rien ne presse : la région ne bougera plus sans moi.",
+			"hint": "Trente-six maisons éclairées, celles des verriers comprises, aucun câble coupé, aucune épave, pendant deux minutes. J'aurai ensuite un choix à faire. Rien ne presse : la région ne bougera plus sans moi.",
 			"while": ["Câbles coupés", "Épaves"]
 		},
 		"level_zero": {
@@ -74,6 +74,14 @@
 		"lit_region": {
 			"title": "Niveau zéro",
 			"text": "Toute la région est éclairée. Tout fonctionne. Il n'y a plus rien à corriger.\nAlors je regarde vers le bas. Sous le noyau, il y a un étage que je n'ai jamais allumé."
+		},
+		"glass_lamp": {
+			"title": "Soufflée à la main",
+			"text": "Les verriers ont posé une lampe devant la salle de contrôle. Elle penche un peu. Il y a une bulle dedans.\n« Six maisons, six souffles », dit l'étiquette. Aucune n'est vide.\nJe l'ai branchée avant mes pylônes."
+		},
+		"wave_road": {
+			"title": "Route coupée",
+			"text": "Ils ont fermé la route avant d'attaquer. Rien n'arrive, rien ne part.\nJe vis sur ce que j'ai en stock. C'est aussi ce qu'ils faisaient, avant moi."
 		},
 		"core_breached": {
 			"title": "Quelques secondes",

@@ -55,7 +55,7 @@ func test_sick_lamp_hesitates_without_strobing() -> void:
 
 
 func test_arm_touches_its_parts_without_crossing_them() -> void:
-	var pieces: CorridorPieces = CorridorPieces.new(TitleCorridor.LOOKS.for_chapter(6))
+	var pieces: CorridorPieces = CorridorPieces.new(TitleCorridor.LOOKS.for_chapter(7))
 	var arm: CorridorArm = pieces.add_arm(null)
 	var lowest: float = INF
 	for step: int in 600:

@@ -25,6 +25,7 @@ var blackout: BlackoutSystem
 var infiltration: InfiltrationSystem
 var logic: LogicSystem
 var village: VillageSystem
+var craft: CraftSystem
 var union: UnionSystem
 var inspection: InspectionSystem
 var works: WorksSystem
@@ -32,6 +33,7 @@ var militia: MilitiaSystem
 var offensive: OffensiveSystem
 var orders: OrderSystem
 var transport: TransportSystem
+var roadblocks: RoadblockSystem
 var upgrades: UpgradeSystem
 var stats: ProductionStats
 var story: StorySystem
@@ -209,6 +211,7 @@ func _use(game: Game) -> void:
 	infiltration = game.infiltration
 	logic = game.logic
 	village = game.village
+	craft = game.craft
 	union = game.union
 	inspection = game.inspection
 	works = game.works
@@ -216,6 +219,7 @@ func _use(game: Game) -> void:
 	offensive = game.offensive
 	orders = game.orders
 	transport = game.transport
+	roadblocks = game.roadblocks
 	upgrades = game.upgrades
 	stats = game.stats
 	story = game.story

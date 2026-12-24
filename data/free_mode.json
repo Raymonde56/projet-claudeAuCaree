@@ -54,6 +54,6 @@
 		}
 	],
 	"removed_buildings": ["hall", "barracks", "dam", "office", "water_tower", "school", "turbine_hall", "hospital"],
-	"locked_buildings": ["floodlight", "pylon"],
+	"locked_buildings": ["floodlight", "pylon", "sand_pit", "glass_furnace"],
 	"removed_upgrades": ["spare_parts"]
 }

@@ -23,6 +23,8 @@
 		"wire_mill": {"range": 0.0, "max_links": 2, "energy": -2},
 		"winder": {"range": 0.0, "max_links": 2, "energy": -3},
 		"arm_line": {"range": 0.0, "max_links": 2, "energy": -4},
+		"sand_pit": {"range": 0.0, "max_links": 2, "energy": -1},
+		"glass_furnace": {"range": 0.0, "max_links": 2, "energy": -3},
 		"hall": {"range": 0.0, "max_links": 2, "energy": -1},
 		"barracks": {"range": 0.0, "max_links": 0, "energy": 0},
 		"dam": {"range": 0.0, "max_links": 3, "energy": 0},

@@ -44,11 +44,19 @@ signal truck_state_changed(line_id: int, truck_id: int, state: StringName)
 signal transport_line_changed(line_id: int)
 ## La voie ferrée abandonnée vient d'être remise en état.
 signal rail_restored
+## Un camion vient de tomber en panne, ou d'être réparé.
+signal truck_broken_changed(line_id: int, truck_id: int, is_broken: bool)
+## Un barrage ferme cette cellule de route, ou la rouvre.
+signal road_blocked_changed(cell: Vector2i, is_blocked: bool)
+## Résultat : RoadblockSystem.LEFT, PAID, FORCED AVOIDED (les pylônes gardaient toute la route) ou CROWDED (trop de camions).
+signal roadblock_ended(result: StringName)
 ## Une cellule de veine ne donne plus que son reste.
 signal deposit_depleted(cell: Vector2i)
 
 # Narration
 signal house_state_changed(id: int, state: StringName)
+## Une famille d'artisans quitte sa maison (`is_leaving`), ou y revient.
+signal family_moved(house_id: int, is_leaving: bool)
 signal house_outage_blamed(id: int)
 signal union_phase_changed(phase: StringName)
 signal union_agreement_changed(is_signed: bool)

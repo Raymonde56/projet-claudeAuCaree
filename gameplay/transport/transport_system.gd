@@ -12,9 +12,13 @@ extends SimulationSystem
 const DEFAULT_PATH: String = "res://data/transport.json"
 const DOCK: StringName = &"dock"
 const STATION: StringName = FactorySystem.STATION
+const NO_CELL: Vector2i = Vector2i(-1, -1)
+## Distance à laquelle un camion s'arrête devant un barrage, en cellules.
+const BLOCK_GAP: float = 1.6
 const SCHEMA: Dictionary = {
 	"truck": VehicleSpec.SCHEMA,
 	"train": VehicleSpec.SCHEMA,
+	"self_driving_cost": TYPE_FLOAT,
 	"rail": {"repair_cost": TYPE_FLOAT, "clearance": TYPE_FLOAT},
 }
 const SAVE_SCHEMA: Dictionary = {
@@ -45,12 +49,18 @@ const TOO_EXPENSIVE: StringName = &"too_expensive"
 var lines: Array[TransportLine] = []
 ## Objets déchargés depuis le début.
 var hauled: int = 0
+## Camions sabotés depuis le début.
+var breakdowns: int = 0
+## Cellule de route fermée par un barrage, ou NO_CELL.
+var blocked_cell: Vector2i = NO_CELL
 var truck_spec: VehicleSpec
 var train_spec: VehicleSpec
 var truck_cost: int:
 	get: return truck_spec.cost
 var max_trucks: int:
 	get: return truck_spec.max_per_line
+## Prix pour confier un camion ou un train à l'IA.
+var self_driving_cost: int
 ## Vrai dès que la voie ferrée est remise en état.
 var is_rail_restored: bool = false
 var rail_repair_cost: int
@@ -70,6 +80,7 @@ func _init(factory: FactorySystem) -> void:
 		return
 	truck_spec = VehicleSpec.new(values["truck"])
 	train_spec = VehicleSpec.new(values["train"])
+	self_driving_cost = int(values["self_driving_cost"])
 	rail_repair_cost = int(values["rail"]["repair_cost"])
 	_rail_clearance = values["rail"]["clearance"]
 	if not truck_spec.is_valid() or not train_spec.is_valid():
@@ -82,6 +93,8 @@ func step(_tick: int, tick_duration: float) -> void:
 		for truck: Truck in line.trucks:
 			truck.last_position = truck.position
 			_advance(line, truck, tick_duration)
+			var is_still: bool = truck.is_on_road() and truck.position == truck.last_position
+			truck.still_seconds = truck.still_seconds + tick_duration if is_still else 0.0
 
 
 # --- Lignes ---
@@ -148,10 +161,79 @@ func add_truck(line: TransportLine) -> Truck:
 	return added
 
 
+## Confie à l'IA un camion conduit par un humain. Renvoie false s'il n'y en a plus, ou sans argent.
+func replace_driver(line: TransportLine) -> bool:
+	var truck: Truck = _find_truck(line, false)
+	if truck == null or not _factory.spend(self_driving_cost):
+		return false
+	truck.is_self_driven = true
+	_count_drivers()
+	_factory.worker_replaced.emit()
+	Events.transport_line_changed.emit(line.id)
+	return true
+
+
+## Rend le volant d'un camion à un humain, sans frais. Renvoie false si l'IA n'en conduit aucun.
+func rehire_driver(line: TransportLine) -> bool:
+	var truck: Truck = _find_truck(line, true)
+	if truck == null:
+		return false
+	truck.is_self_driven = false
+	_count_drivers()
+	_factory.worker_rehired.emit()
+	Events.transport_line_changed.emit(line.id)
+	return true
+
+
+## Met un camion en panne (sabotage), jamais un train. Il garde son chargement et sa place sur la route.
+func break_truck(truck: Truck) -> void:
+	var line: TransportLine = get_line_of_truck(truck)
+	if line == null or line.is_rail or truck.is_broken:
+		return
+	truck.is_broken = true
+	breakdowns += 1
+	Events.truck_broken_changed.emit(line.id, truck.id, true)
+
+
+## Répare un camion. Renvoie false s'il n'est pas en panne ou si les crédits manquent.
+func repair_truck(truck: Truck) -> bool:
+	var line: TransportLine = get_line_of_truck(truck)
+	if line == null or not truck.is_broken or not _factory.spend(get_repair_cost()):
+		return false
+	truck.is_broken = false
+	truck.still_seconds = 0.0
+	Events.truck_broken_changed.emit(line.id, truck.id, false)
+	return true
+
+
+func get_repair_cost() -> int:
+	return ceili(truck_cost * _factory.catalog.repair_share)
+
+
+func get_line_of_truck(truck: Truck) -> TransportLine:
+	for line: TransportLine in lines:
+		if truck in line.trucks:
+			return line
+	return null
+
+
+func get_truck(id: int) -> Truck:
+	for line: TransportLine in lines:
+		for truck: Truck in line.trucks:
+			if truck.id == id:
+				return truck
+	return null
+
+
+## Crédits rendus si la ligne ferme : une panne se paie, comme pour une épave démontée.
+func get_refund(line: TransportLine) -> int:
+	return line.trucks.size() * line.spec.cost - line.count_broken() * get_repair_cost()
+
+
 ## Ferme une ligne. Les camions sont remboursés, comme un bâtiment démonté ; leur chargement est perdu.
 func remove_line(line: TransportLine) -> void:
 	lines.erase(line)
-	_factory.credits += line.trucks.size() * line.spec.cost
+	_factory.credits += get_refund(line)
 	_count_drivers()
 	Events.transport_line_changed.emit(line.id)
 
@@ -194,6 +276,11 @@ func get_line_capacity(line: TransportLine) -> float:
 	return trips * line.spec.capacity * 60.0
 
 
+## Vrai si un barrage ferme la route de cette ligne.
+func is_line_blocked(line: TransportLine) -> bool:
+	return blocked_cell != NO_CELL and line.road.has(blocked_cell)
+
+
 func count_trucks() -> int:
 	var count: int = 0
 	for line: TransportLine in lines:
@@ -214,8 +301,25 @@ func _make_line(id: int, from: Building, to: Building) -> TransportLine:
 	return line
 
 
+# Un camion à quai d'abord : pendant une grève, c'est lui qui bloque les autres.
+func _find_truck(line: TransportLine, is_self_driven: bool) -> Truck:
+	var found: Array[Truck] = line.trucks.filter(func(truck: Truck) -> bool: return truck.is_self_driven == is_self_driven)
+	for truck: Truck in found:
+		if truck.is_docked():
+			return truck
+	return null if found.is_empty() else found[0]
+
+
 func _count_drivers() -> void:
-	_factory.drivers = count_trucks()
+	_factory.robot_drivers = 0
+	for line: TransportLine in lines:
+		_factory.robot_drivers += line.count_self_driven()
+	_factory.drivers = count_trucks() - _factory.robot_drivers
+
+
+# Les conducteurs sont des ouvriers : en grève, ils finissent leur trajet puis restent à quai.
+func _is_striking(truck: Truck) -> bool:
+	return _factory.is_on_strike and not truck.is_self_driven
 
 
 func _on_building_dropped(building: Building) -> void:
@@ -243,9 +347,11 @@ func _advance(line: TransportLine, truck: Truck, tick_duration: float) -> void:
 
 
 func _drive(line: TransportLine, truck: Truck, stop: float, at_stop: StringName, tick_duration: float) -> void:
+	if truck.is_broken:
+		return
 	if line.is_rail and not _is_rolling(line, truck) and not _is_track_free(line):
 		return
-	var room: float = _get_distance_ahead(line, truck) - line.spec.gap
+	var room: float = minf(_get_distance_ahead(line, truck) - line.spec.gap, _get_distance_to_block(line, truck) - BLOCK_GAP)
 	truck.position += clampf(room, 0.0, line.spec.speed * tick_duration)
 	if truck.position < stop:
 		return
@@ -259,7 +365,7 @@ func _drive(line: TransportLine, truck: Truck, stop: float, at_stop: StringName,
 
 # Un camion part plein, ou à moitié vide si rien n'arrive depuis un moment.
 func _load(line: TransportLine, truck: Truck, tick_duration: float) -> void:
-	if line.from.network_speed <= 0.0 or line.from.is_broken():
+	if _is_striking(truck) or line.from.network_speed <= 0.0 or line.from.is_broken():
 		return
 	truck.docked_seconds += tick_duration
 	var room: int = line.spec.capacity - truck.count_cargo()
@@ -275,7 +381,7 @@ func _load(line: TransportLine, truck: Truck, tick_duration: float) -> void:
 
 
 func _unload(line: TransportLine, truck: Truck, tick_duration: float) -> void:
-	if line.to.network_speed <= 0.0 or line.to.is_broken():
+	if _is_striking(truck) or line.to.network_speed <= 0.0 or line.to.is_broken():
 		return
 	truck.docked_seconds += tick_duration
 	if truck.docked_seconds < line.spec.dock_seconds:
@@ -329,6 +435,15 @@ func _get_distance_ahead(line: TransportLine, truck: Truck) -> float:
 	return nearest
 
 
+# Distance jusqu'au barrage de devant. La route est la même au retour : il s'y rencontre deux fois par tour.
+func _get_distance_to_block(line: TransportLine, truck: Truck) -> float:
+	var lap: float = 2.0 * line.get_length()
+	var index: int = -1 if blocked_cell == NO_CELL else line.road.find(blocked_cell)
+	if index < 0:
+		return INF
+	return minf(fposmod(index - truck.position, lap), fposmod(lap - index - truck.position, lap))
+
+
 func _is_entry_free(line: TransportLine, truck: Truck) -> bool:
 	var lap: float = 2.0 * line.get_length()
 	for other: Truck in line.trucks:
@@ -351,7 +466,8 @@ func save_state() -> Dictionary:
 	for line: TransportLine in lines:
 		saved.append({"id": line.id, "from": line.from.id, "to": line.to.id,
 				"trucks": line.trucks.map(func(truck: Truck) -> Dictionary: return truck.save_state())})
-	return {"next_line": _next_line, "next_truck": _next_truck, "lines": saved, "hauled": hauled, "rail_restored": is_rail_restored}
+	return {"next_line": _next_line, "next_truck": _next_truck, "lines": saved, "hauled": hauled, "breakdowns": breakdowns,
+			"rail_restored": is_rail_restored}
 
 
 func load_state(values: Dictionary, load_errors: Array[String]) -> void:
@@ -372,6 +488,7 @@ func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 			line.trucks.append(truck)
 	# Absent des parties enregistrées avant ce compteur.
 	hauled = maxi(int(values.get("hauled", 0)), 0)
+	breakdowns = maxi(int(values.get("breakdowns", 0)), 0)
 	_next_line = maxi(int(values["next_line"]), _next_line)
 	_next_truck = maxi(int(values["next_truck"]), _next_truck)
 	_count_drivers()
@@ -384,6 +501,10 @@ func _load_truck(line: TransportLine, values: Dictionary) -> Truck:
 	truck.position = clampf(values["position"], 0.0, 2.0 * line.get_length())
 	truck.last_position = truck.position
 	truck.docked_seconds = maxf(values["docked_seconds"], 0.0)
+	# Absent des parties d'avant : un humain conduit.
+	truck.is_self_driven = values.get("is_self_driven", false) == true
+	truck.is_broken = values.get("is_broken", false) == true and truck.is_on_road()
+	truck.still_seconds = maxf(float(values.get("still_seconds", 0.0)), 0.0)
 	for item: String in values["cargo"]:
 		if not _factory.catalog.prices.has(StringName(item)):
 			return null

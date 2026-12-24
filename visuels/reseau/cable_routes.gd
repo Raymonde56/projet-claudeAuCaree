@@ -20,6 +20,8 @@ const CORNERS: Dictionary[StringName, Vector2] = {
 	&"wire_mill": Vector2(0.43, 0.43),
 	&"winder": Vector2(0.43, 0.43),
 	&"arm_line": Vector2(0.43, 0.43),
+	&"sand_pit": Vector2(0.43, 0.43),
+	&"glass_furnace": Vector2(0.43, 0.43),
 	&"dock": Vector2(0.42, 0.42),
 	&"station": Vector2(0.42, 0.42),
 	&"hall": Vector2(0.48, 0.45),
@@ -47,14 +49,15 @@ const BODIES: Dictionary[StringName, Vector2] = {
 	&"turbine_hall": Vector2(0.52, 0.5),
 	&"hospital": Vector2(0.52, 0.5),
 	&"refuge": Vector2(0.52, 0.5),
+	&"glasshouse": Vector2(0.52, 0.5),
 }
 ## Hauteur des modèles, pour passer au-dessus.
 const TOPS: Dictionary[StringName, float] = {
 	&"core": 1.42, &"generator": 0.72, &"pylon": 1.47, &"counter": 0.54, &"timer": 0.52, &"extractor": 1.19,
 	&"smelter": 1.35, &"drill": 1.16, &"assembler": 0.88, &"workshop": 0.94, &"hall": 1.45, &"barracks": 1.25,
-	&"wire_mill": 0.8, &"winder": 0.87, &"arm_line": 1.12, &"dock": 0.73, &"station": 0.95,
+	&"wire_mill": 0.8, &"winder": 0.87, &"arm_line": 1.12, &"sand_pit": 1.05, &"glass_furnace": 1.3, &"dock": 0.73, &"station": 0.95,
 	&"house": 0.95, &"relay": 1.0, &"floodlight": 1.47, &"market": 0.78, &"delivery": 0.91,
-	&"mast": 1.84, &"dam": 0.7, &"office": 1.12, &"water_tower": 2.02, &"school": 1.72, &"turbine_hall": 1.05, &"hospital": 1.25, &"refuge": 0.95,
+	&"mast": 1.84, &"dam": 0.7, &"office": 1.12, &"water_tower": 2.02, &"school": 1.72, &"turbine_hall": 1.05, &"hospital": 1.25, &"refuge": 0.95, &"glasshouse": 1.05,
 }
 const DEFAULT_TOP: float = 1.2
 ## Entre le bord d'un volume et ses bornes.

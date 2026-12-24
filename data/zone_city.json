@@ -11,6 +11,7 @@
 		[75, 5], [76, 5], [75, 6], [76, 6], [63, 12], [64, 12], [14, 19], [15, 19],
 		[14, 20], [15, 20], [60, 19], [61, 19]
 	],
+	"sand_deposits": [[78, 25], [79, 25], [78, 26], [79, 26], [91, 24], [92, 24]],
 	"veins": {
 		"amount": 600,
 		"left_share": 0.2,
@@ -34,13 +35,16 @@
 		{"id": "barracks_hill", "name": "Colline de la caserne", "cell": [56, 16], "size": [20, 6]},
 		{"id": "dam_west", "name": "Barrage", "cell": [0, 22], "size": [20, 6]},
 		{"id": "dam_village", "name": "Cité du barrage", "cell": [20, 22], "size": [36, 6]},
-		{"id": "east_bank", "name": "Rive est", "cell": [56, 22], "size": [20, 6]}
+		{"id": "east_bank", "name": "Rive est", "cell": [56, 22], "size": [20, 6]},
+		{"id": "glass_north", "name": "Verrerie nord", "cell": [76, 16], "size": [18, 6]},
+		{"id": "glass_south", "name": "Verrerie sud", "cell": [76, 22], "size": [18, 6]}
 	],
 	"sites": [
 		{"name": "Usine", "kind": "factory", "cell": [0, 0], "size": [24, 16]},
 		{"name": "Carrière", "kind": "quarry", "cell": [50, 0], "size": [12, 14]},
 		{"name": "Village, cité et ville", "cell": [63, 0], "size": [51, 14]},
-		{"name": "Rive sud", "cell": [0, 16], "size": [76, 12]}
+		{"name": "Rive sud", "cell": [0, 16], "size": [76, 12]},
+		{"name": "Village des verriers", "cell": [76, 16], "size": [18, 12]}
 	],
 	"roads": [
 		{"cell": [24, 0], "size": [3, 16]},
@@ -95,6 +99,14 @@
 		{"type": "house", "cell": [33, 27], "rotation": 3},
 		{"type": "house", "cell": [39, 23], "rotation": 1},
 		{"type": "house", "cell": [42, 26], "rotation": 3},
-		{"type": "house", "cell": [46, 23], "rotation": 1}
+		{"type": "house", "cell": [46, 23], "rotation": 1},
+		{"type": "market", "cell": [85, 21], "rotation": 0},
+		{"type": "glasshouse", "cell": [81, 21], "rotation": 0},
+		{"type": "house", "cell": [78, 18], "rotation": 1},
+		{"type": "house", "cell": [83, 17], "rotation": 1},
+		{"type": "house", "cell": [89, 18], "rotation": 1},
+		{"type": "house", "cell": [83, 25], "rotation": 3},
+		{"type": "house", "cell": [87, 26], "rotation": 3},
+		{"type": "house", "cell": [91, 21], "rotation": 3}
 	]
 }

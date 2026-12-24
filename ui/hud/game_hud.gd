@@ -183,6 +183,16 @@ func show_militia(militia: MilitiaSystem) -> void:
 	_alerts.show_lasting(&"militia", alert)
 
 
+## Barrage sur une route : temps avant son départ. Pendant une vague, il dure autant qu'elle.
+func show_roadblock(roadblocks: RoadblockSystem) -> void:
+	var text: String = ""
+	if roadblocks.phase == RoadblockSystem.BLOCKED:
+		text = "Barrage sur la route : il part dans %d s. Clic dessus : payer %d crédits" % [ceili(roadblocks.time_left), roadblocks.get_price()]
+	elif roadblocks.phase == RoadblockSystem.WAVE:
+		text = "Route fermée pendant la vague : mes camions attendent"
+	_alerts.show_lasting(&"roadblock", text)
+
+
 ## Offensive du dernier chapitre : temps avant la vague, puis nombre d'assaillants restants.
 func show_offensive(offensive: OffensiveSystem, militia: MilitiaSystem) -> void:
 	var text: String = ""

@@ -5,7 +5,7 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 22
+const VERSION: int = 24
 const DEFAULT_PATH: String = "user://partie.json"
 const FREE_PATH: String = "user://partie_libre.json"
 const DEMO_PATH: String = "user://partie_demo.json"
@@ -29,11 +29,17 @@ const TURBINE_OBJECTIVES: Dictionary[int, Array] = {4: [5, 8, 10, 12]}
 const HOSPITAL_OBJECTIVES: Dictionary[int, Array] = {5: [4, 6, 9, 12]}
 # Objectifs ajoutés par la version 21, même forme : les trois étapes du refuge.
 const REFUGE_OBJECTIVES: Dictionary[int, Array] = {6: [1, 3, 5]}
+# Objectif ajouté par la version 23, même forme : les barrages sur la route.
+const ROAD_OBJECTIVES: Dictionary[int, Array] = {5: [5]}
 # Avant la version 14, les commandes étaient comptées depuis le début de la partie : total que demandait déjà le
 # chapitre précédent.
 const ORDERS_BEFORE: Dictionary[int, float] = {3: 2.0, 4: 5.0, 5: 7.0, 6: 9.0}
 ## Chapitre ajouté par la version 10 : les suivants ont changé de numéro.
 const ENGINEERS_CHAPTER: float = 4.0
+## Chapitre ajouté par la version 24, de même.
+const GLASS_CHAPTER: float = 5.0
+const GLASS_ZONE: String = "res://data/zone_glass.json"
+const GLASS_DISTRICTS: Array[StringName] = [&"glass_north", &"glass_south"]
 const VERSION_SCHEMA: Dictionary = {"version": TYPE_FLOAT}
 
 
@@ -72,6 +78,14 @@ static func read(path: String, schema: Dictionary, errors: Array[String]) -> Dic
 		if not FileAccess.file_exists(path + OLD_MAPS_SUFFIX):
 			DirAccess.copy_absolute(path, path + OLD_MAPS_SUFFIX)
 		MapUpgrade.apply(values)
+	# Version 23 : barrages, avec leur objectif. Après MapUpgrade, qui compte les objectifs de la version 21.
+	if found.is_empty() and int(values["version"]) < 23:
+		_skip_objectives(values, ROAD_OBJECTIVES)
+	# Version 24 : village des verriers, un chapitre de plus avant la ville. Une partie déjà en ville y reste, avec le
+	# village en plus. En dernier : tout ce qui précède compte les chapitres comme avant.
+	if found.is_empty() and int(values["version"]) < 24 and values.has("chapter") and values["chapter"] >= GLASS_CHAPTER:
+		MapUpgrade.clear_cells(values, list_glass_cells())
+		values["chapter"] += 1.0
 	errors.append_array(found)
 	return values if found.is_empty() else {}
 
@@ -163,6 +177,16 @@ static func _upgrade(values: Dictionary) -> void:
 	# Version 21 : refuge du dernier chapitre, avec ses objectifs.
 	if int(values["version"]) < 21:
 		_skip_objectives(values, REFUGE_OBJECTIVES)
+
+
+## Où se dressent les bâtiments du village des verriers. Une ancienne partie a pu y faire passer une ligne de relais.
+static func list_glass_cells() -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var zone: Zone = Zone.load_from_file(GLASS_ZONE)
+	for entry: Dictionary in zone.buildings:
+		if zone.districts.any(func(district: District) -> bool: return district.id in GLASS_DISTRICTS and district.contains(entry["cell"])):
+			cells.append(entry["cell"])
+	return cells
 
 
 static func _add_accounts(values: Dictionary) -> void:

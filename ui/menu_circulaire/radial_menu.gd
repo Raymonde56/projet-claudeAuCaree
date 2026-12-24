@@ -23,7 +23,8 @@ const DEMOLISH_FAMILY: String = "outils"
 const GROUPS: Dictionary[StringName, Array] = {
 	&"relay": [[&"mast"]],
 	&"dock": [[&"station"]],
-	&"smelter": [[&"wire_mill"]],
+	&"extractor": [[&"sand_pit"]],
+	&"smelter": [[&"wire_mill"], [&"glass_furnace"]],
 	&"assembler": [[&"winder"], [&"arm_line"]],
 	&"conveyor": [
 		[&"merger_2", &"merger_3"], [&"splitter_2", &"splitter_3"], [&"sort_merger_2", &"sort_merger_3"],

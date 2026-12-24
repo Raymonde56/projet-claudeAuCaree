@@ -46,6 +46,8 @@ class Departure:
 
 var saboteurs: FigureCrowd
 var technicians: FigureCrowd
+## fonction(Truck) -> Transform3D : place d'un camion à l'écran.
+var find_truck: Callable = Callable()
 
 var _sabotage: SabotageSystem
 var _infiltration: InfiltrationSystem
@@ -125,7 +127,7 @@ func _move(figure: Figure, interpolation: float, delta: float) -> void:
 		if figure.stance != null:
 			point = point.lerp(figure.stance.place, smoothstep(0.0, 1.0, closeness))
 		point = _operators.footing.push_away(point, ROOM)
-	else:
+	elif figure.stance != null:
 		point = figure.stance.place
 	figure.walker.move_to(point, _operators.footing.get_ground(point), delta)
 	if acting and figure.stance != null:
@@ -163,6 +165,9 @@ func _find_stance(figure: Figure) -> void:
 	var end: Vector2 = visitor.position if visitor.path.is_empty() else Vector2(visitor.path.back())
 	if target is NetworkLink:
 		figure.stance = WorkStance.to_cut(_operators.footing, target, end, SIZE)
+	elif target is Truck:
+		if find_truck.is_valid():
+			figure.stance = WorkStance.to_hit_truck(_operators.footing, find_truck.call(target), end, SIZE)
 	elif visitor is Technician:
 		figure.stance = WorkStance.to_repair(_operators.footing, target, end, SIZE)
 	else:
@@ -258,14 +263,16 @@ func _choose_clip(visitor: Visitor) -> FigureClips.Clip:
 			return FigureClips.Clip.REPAIR
 	if visitor is Technician:
 		return FigureClips.Clip.STRIDE
-	return FigureClips.Clip.SNEAK if (visitor as Saboteur).building == null else FigureClips.Clip.SNEAK_HAMMER
+	return FigureClips.Clip.SNEAK_HAMMER if (visitor as Saboteur).is_breaker() else FigureClips.Clip.SNEAK
 
 
-# Machine, câble ou noyau visé.
+# Machine, camion, câble ou noyau visé.
 func _get_target(visitor: Visitor) -> Object:
 	if visitor is Technician:
 		return _network.get_core()
 	var saboteur: Saboteur = visitor
+	if saboteur.truck != null:
+		return saboteur.truck
 	return saboteur.link if saboteur.building == null else saboteur.building
 
 

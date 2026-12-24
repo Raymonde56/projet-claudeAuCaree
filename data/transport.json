@@ -7,5 +7,6 @@
 		"cost": 1200, "capacity": 120, "cells_per_second": 5, "gap": 8,
 		"dock_seconds": 8, "patience_seconds": 60, "max_per_line": 1, "shortest_way": 24
 	},
+	"self_driving_cost": 120,
 	"rail": {"repair_cost": 800, "clearance": 8}
 }

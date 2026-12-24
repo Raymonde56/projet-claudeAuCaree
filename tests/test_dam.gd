@@ -213,9 +213,10 @@ func test_inspection_is_saved() -> void:
 ## Une partie déjà en ville avant l'arrivée des ingénieurs y reste, avec le barrage en plus au sud.
 func test_older_city_save_keeps_its_chapter() -> void:
 	var values: Dictionary = Game.new(_config, 3).save_for_next_chapter()
-	values["chapter"] = 5
+	values["chapter"] = 6
 	values = JSON.parse_string(JSON.stringify(Game.new(_config, 5, true, values).save_state(), "", false, true))
 	values["version"] = 9
+	forget_glass_village(values)
 	values["chapter"] = 4.0
 	values.erase("inspection")
 	var added: Array = values["factory"]["buildings"].filter(
@@ -230,8 +231,8 @@ func test_older_city_save_keeps_its_chapter() -> void:
 	_use(Game.new(_config, 1, true, SaveFile.read(PATH, Game.SAVE_SCHEMA, errors)))
 	SaveFile.remove(PATH)
 	check_equal(errors + _game.errors, [] as Array[String], "reprise")
-	check_equal(_game.chapter, 5, "toujours en ville")
-	check_equal(_game.village.get_houses().size(), 30, "maisons du barrage ajoutées")
+	check_equal(_game.chapter, 6, "toujours en ville")
+	check_equal(_game.village.get_houses().size(), 36, "maisons du barrage et des verriers ajoutées")
 	check(_inspection.is_present(), "centrale ajoutée")
 
 
@@ -345,7 +346,7 @@ func play_dam_chapter() -> TestCase:
 	play._finish(&"turbine_rotors")
 	play._finish_rate(&"dam_modules")
 	check(_game.story.is_finished(), "chapitre terminé")
-	check_equal(_factory.locked.keys(), [&"arm_line", &"pylon"] as Array[StringName], "il ne manque que la ville")
+	check_equal(_factory.locked.keys(), [&"arm_line", &"sand_pit", &"glass_furnace", &"pylon"] as Array[StringName], "il ne manque que les chapitres suivants")
 	check_equal(play.failures, PackedStringArray(), "partie")
 	return play
 

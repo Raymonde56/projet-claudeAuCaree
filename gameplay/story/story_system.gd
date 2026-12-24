@@ -44,6 +44,7 @@ const SAVE_SCHEMA: Dictionary = {
 }
 ## Mesures qui font commencer l'offensive et attendre un choix, quand un objectif les demande.
 const WAVES: StringName = &"waves"
+const ROADBLOCKS: StringName = &"roadblocks"
 const DECISION: StringName = &"decision"
 ## L'histoire n'a pas besoin d'être vérifiée à chaque tick.
 const CHECK_PERIOD_TICKS: int = 5
@@ -87,7 +88,9 @@ var _orders: OrderSystem
 var _upgrades: UpgradeSystem
 var _works: WorksSystem
 var _transport: TransportSystem
+var _roadblocks: RoadblockSystem
 var _stats: ProductionStats
+var _craft: CraftSystem
 # Livraisons déjà faites à l'ouverture du chapitre.
 var _delivered_before: Dictionary = {}
 var _shared_before: Dictionary = {}
@@ -113,6 +116,13 @@ var _sources: Dictionary[StringName, Callable] = {
 	&"delivered_here": func(item: StringName) -> float: return _factory.delivered.get(item, 0) - _delivered_before.get(String(item), 0.0),
 	&"shared_here": func(item: StringName) -> float: return _factory.shared.get(item, 0) - _shared_before.get(String(item), 0.0),
 	&"houses": func(_item: StringName) -> float: return _village.count_served(),
+	&"families": func(_item: StringName) -> float: return _craft.count_families(),
+	&"empty_houses": func(_item: StringName) -> float: return _craft.count_empty(),
+	&"craftsmen": func(_item: StringName) -> float: return _craft.count_craftsmen(),
+	# Zéro tant que l'usine ne leur confie rien : ceux qu'elle n'a jamais concurrencés ne lui doivent rien.
+	&"kept_families": func(_item: StringName) -> float: return _craft.count_families() if _craft.count_craftsmen() > 0 else 0,
+	&"departures": func(_item: StringName) -> float: return _craft.departures,
+	&"returns": func(_item: StringName) -> float: return _craft.returns,
 	&"sheltered": func(item: StringName) -> float: return _network.count_sheltered(item),
 	&"outages": func(_item: StringName) -> float: return _village.outages,
 	&"agreement": func(_item: StringName) -> float: return float(_union.is_signed),
@@ -136,6 +146,14 @@ var _sources: Dictionary[StringName, Callable] = {
 	&"rate": func(item: StringName) -> float: return _stats.get_delivered(item),
 	&"trucks": func(_item: StringName) -> float: return _transport.count_trucks(),
 	&"hauled": func(_item: StringName) -> float: return _transport.hauled,
+	&"breakdowns": func(_item: StringName) -> float: return _transport.breakdowns,
+	&"driver_strikes": func(_item: StringName) -> float: return _union.strikes if _transport.count_trucks() > 0 else 0,
+	ROADBLOCKS: func(_item: StringName) -> float: return _roadblocks.ended,
+	&"roadblock_now": func(_item: StringName) -> float: return float(_roadblocks.phase == RoadblockSystem.BLOCKED),
+	&"roadblocks_paid": func(_item: StringName) -> float: return _roadblocks.paid,
+	&"roadblocks_forced": func(_item: StringName) -> float: return _roadblocks.forced,
+	&"robot_drivers": func(_item: StringName) -> float: return _factory.robot_drivers,
+	&"road_waves": func(_item: StringName) -> float: return _roadblocks.waves,
 	&"journals": func(_item: StringName) -> float: return unlocked.filter(func(entry: StoryEntry) -> bool: return entry.type == StoryEntry.JOURNAL).size(),
 	&"upgrades": func(_item: StringName) -> float: return _upgrades.owned.size(),
 	&"done": func(item: StringName) -> float: return float(completed_ticks.has(item)),
@@ -158,7 +176,8 @@ var _sources: Dictionary[StringName, Callable] = {
 ## `chapters` : les chapitres jusqu'à celui en cours. Des précédents restent les textes et les journaux à retrouver.
 func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSystem, blackout: BlackoutSystem,
 		village: VillageSystem, union: UnionSystem, inspection: InspectionSystem, militia: MilitiaSystem, offensive: OffensiveSystem,
-		orders: OrderSystem, upgrades: UpgradeSystem, works: WorksSystem, stats: ProductionStats, transport: TransportSystem, chapters: Array[Chapter]) -> void:
+		orders: OrderSystem, upgrades: UpgradeSystem, works: WorksSystem, stats: ProductionStats, transport: TransportSystem,
+		roadblocks: RoadblockSystem, craft: CraftSystem, chapters: Array[Chapter]) -> void:
 	_factory = factory
 	_network = network
 	_mistrust = mistrust
@@ -173,6 +192,8 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 	_works = works
 	_stats = stats
 	_transport = transport
+	_roadblocks = roadblocks
+	_craft = craft
 	_effects = StoryEffects.new(factory, network, village, union)
 	measures = Measures.new(factory, _sources)
 	var values: Dictionary = {}
@@ -304,6 +325,8 @@ func _complete(objective: Objective, tick: int) -> void:
 		_offensive.stop()
 	if not is_finished() and get_objective().goal == WAVES:
 		_offensive.start()
+	if not is_finished() and get_objective().goal == ROADBLOCKS:
+		_roadblocks.start()
 	if is_finished():
 		_unlock(_choose_ending())
 	elif _entries.has(objective.id):

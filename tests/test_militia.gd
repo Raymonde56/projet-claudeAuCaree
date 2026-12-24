@@ -1,7 +1,7 @@
 extends TestCase
-## Chapitre 5 : relèves de la milice, assauts et pylônes, puis le chapitre joué du début à la fin.
+## Chapitre 6 : relèves de la milice, assauts et pylônes, puis le chapitre joué du début à la fin.
 
-const DamTest: GDScript = preload("res://tests/test_dam.gd")
+const GlassTest: GDScript = preload("res://tests/test_glass.gd")
 const TICK: float = 0.1
 const PATH: String = "user://test_militia.json"
 const BARRACKS_CELL: Vector2i = Vector2i(71, 17)
@@ -135,7 +135,7 @@ func test_the_hospital_heals_the_militia() -> void:
 	check(pylon != null and _militia.shots > 0, "le pylône a tiré")
 	check(absf(_game.mistrust.value - 35.0 - 0.2 * _militia.shots) < 0.3, "deux fois moins d'inquiétude")
 	var values: Dictionary = Game.new(_config, 3).save_for_next_chapter()
-	values["chapter"] = 5
+	values["chapter"] = 6
 	for entry: Dictionary in _game.works.save_state()["works"]:
 		if entry["id"] == &"hospital":
 			values["works"] = {"works": [entry]}
@@ -144,13 +144,14 @@ func test_the_hospital_heals_the_militia() -> void:
 	check_equal([copy.militia.extra_nerve, copy.militia.shot_share], [1, 0.5], "effet compté une seule fois")
 
 
-# Une partie de la version 19, au chapitre 5, reprend son chapitre et trouve le nouveau chantier.
+# Une partie de la version 19, en ville (chapitre 5 à cette époque), reprend son chapitre et trouve le nouveau chantier.
 func test_older_save_finds_the_hospital() -> void:
 	for old_index: int in [3, 4, 5, 6, 7, 8, 9]:
 		var values: Dictionary = Game.new(_config, 3).save_for_next_chapter()
-		values["chapter"] = 5
+		values["chapter"] = 6
 		values = JSON.parse_string(JSON.stringify(Game.new(_config, 5, true, values).save_state(), "", false, true))
 		values["version"] = 19
+		forget_glass_village(values)
 		values["story"]["objective"] = float(old_index)
 		var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
 		file.store_string(JSON.stringify(values, "", false, true))
@@ -186,18 +187,17 @@ func test_robots_unsettle_people() -> void:
 	check(absf(_game.mistrust.value - 20.72) < 0.001, "0,12 %% par robot et par minute (%.3f)" % _game.mistrust.value)
 
 
-func test_fifth_chapter_can_be_finished() -> void:
-	play_fifth_chapter()
+func test_city_chapter_can_be_finished() -> void:
+	play_city_chapter()
 
 
-## Joue tout le jeu jusqu'à la fin du chapitre 5. Sert aussi au test du dernier chapitre.
-func play_fifth_chapter() -> TestCase:
+## Joue tout le jeu jusqu'à la fin du chapitre 6. Sert aussi au test du dernier chapitre.
+func play_city_chapter() -> TestCase:
 	var play: TestCase = _open_city()
-	check_equal(_game.village.get_houses().size(), 30, "maisons")
+	check_equal(_game.village.get_houses().size(), 36, "maisons")
 	check(_factory.locked.has(&"pylon"), "pylône à débloquer")
 	_factory.credits = 4000
-	for cell: Vector2i in [Vector2i(10, 14), Vector2i(14, 14), Vector2i(22, 14), Vector2i(18, 15)]:
-		play._place(&"generator", cell)
+	play._place(&"generator", Vector2i(10, 14))
 	for cell: Vector2i in [Vector2i(93, 4), Vector2i(99, 4)]:
 		play._place(&"relay", cell)
 	play._repair_everything()
@@ -210,6 +210,7 @@ func play_fifth_chapter() -> TestCase:
 	play._finish(&"city_arms")
 	play._supply_work(&"hospital", 1)
 	play._finish(&"hospital_walls")
+	play._finish(&"city_road")
 	play._place(&"relay", Vector2i(105, 4))
 	play._finish(&"city_street")
 	play._supply_work(&"hospital", 2)
@@ -239,7 +240,8 @@ func _open_second_line(play: TestCase) -> void:
 	for i: int in path.size() - 1:
 		links.append([path[i], path[i + 1]])
 	for cell: Vector2i in path.slice(1):
-		play._place(&"relay", cell)
+		if _factory.get_building_at(cell) == null:
+			play._place(&"relay", cell)
 	play._repair_everything()
 	for pylon: Vector2i in [Vector2i(98, 7), Vector2i(96, 5)]:
 		for relay: Vector2i in [Vector2i(93, 4), Vector2i(99, 4), Vector2i(99, 9)]:
@@ -269,12 +271,12 @@ func _build_arm_line(play: TestCase) -> void:
 	play._place(&"arm_line", Vector2i(38, 20), 2)
 
 
-# Partie arrivée au bout du chapitre 4, puis carte de la ville.
+# Partie arrivée au bout du chapitre 5, puis carte de la ville.
 func _open_city() -> TestCase:
-	var dam: TestCase = DamTest.new()
-	var play: TestCase = dam.play_dam_chapter()
-	check_equal(dam.failures, PackedStringArray(), "chapitre 4")
-	_use(Game.new(_config, 10, true, dam._game.save_for_next_chapter()))
+	var glass: TestCase = GlassTest.new()
+	var play: TestCase = glass.play_glass_chapter()
+	check_equal(glass.failures, PackedStringArray(), "chapitre 5")
+	_use(Game.new(_config, 10, true, glass._game.save_for_next_chapter()))
 	check_equal(_game.errors, [] as Array[String], "ouverture")
 	play._game = _game
 	play._factory = _factory
@@ -284,7 +286,7 @@ func _open_city() -> TestCase:
 func test_assault_is_saved() -> void:
 	_use(Game.new(_config, 3))
 	var values: Dictionary = _game.save_for_next_chapter()
-	values["chapter"] = 5
+	values["chapter"] = 6
 	values["mistrust"]["value"] = 70.0
 	_use(Game.new(_config, 5, true, values))
 	check_equal(_game.errors, [] as Array[String], "ouverture")

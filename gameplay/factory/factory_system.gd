@@ -78,8 +78,12 @@ var is_on_strike: bool = false
 var drivers: int = 0
 ## Gardiens payés sans tenir de machine, embauchés par un choix de l'histoire.
 var gate_keepers: int = 0
+## Camions conduits par l'IA.
+var robot_drivers: int = 0
 ## Réglage fin des machines : multiplie la vitesse de toutes. Seuls les ingénieurs du barrage le changent.
 var tuning: float = 1.0
+## Machine -> vitesse que le savoir-faire des artisans donne à un ouvrier qui la tient (CraftSystem).
+var craft_speeds: Dictionary[StringName, float] = {}
 
 ## Unités déjà extraites de chaque cellule d'une veine. Démonter la machine ne la remplit pas.
 var dug: Dictionary[Vector2i, int] = {}
@@ -232,6 +236,12 @@ func set_operator(id: int, operator: StringName) -> bool:
 	else:
 		worker_rehired.emit()
 	return true
+
+
+## Vitesse de la personne ou du robot qui tient cette machine, améliorations et savoir-faire compris.
+func get_operator_speed(machine: Building) -> float:
+	var craft: float = craft_speeds.get(machine.type.id, 1.0) if machine.operator == Building.HUMAN else 1.0
+	return catalog.operator_speeds.get(machine.operator, 1.0) * craft
 
 
 ## Vitesse accordée par le réseau de contrôle (0 à 1).
@@ -829,7 +839,7 @@ func _work(machine: Building, tick_duration: float) -> void:
 func _advance_recipe(machine: Building, tick_duration: float) -> void:
 	var recipe_ticks: float = machine.type.recipe_seconds / tick_duration
 	var vein_share: float = zone.vein_left_share if is_vein_empty(machine.cell) else 1.0
-	machine.progress += catalog.operator_speeds[machine.operator] * tuning * machine.network_speed * vein_share
+	machine.progress += get_operator_speed(machine) * tuning * machine.network_speed * vein_share
 	if machine.progress < recipe_ticks:
 		return
 	machine.progress -= recipe_ticks

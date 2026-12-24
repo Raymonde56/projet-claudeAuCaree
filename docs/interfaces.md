@@ -28,8 +28,9 @@
 | `mistrust_changed` | A | B (jauge, musique) | `global` (villages plus tard), ancienne et nouvelle valeur en % | émis ; part définitive dans `MistrustSystem.scar` |
 | `mistrust_threshold_crossed` | A | B (alerte, ambiance) | seuil (20, 60, 85), vrai si la méfiance monte | émis |
 | `human_action_started` | A | B (alerte) | type (`sabotage` = câble, `destruction` = machine, `blackout` = coupure annoncée, `infiltration` = technicien, `assault` = milice, `offensive` = vague du dernier chapitre), cellule d'entrée ou centre du quartier | émis |
-| `human_state_changed` | A | B (animation du personnage) | id, état (`approaching`, `cutting`, `breaking` = frappe une machine, `fleeing`, `gone` ; technicien : `approaching`, `disabling`, `leaving`, `gone` ; milicien : `approaching`, `breaking`, `retreating`, `gone`) | émis ; à `gone`, retirer le personnage |
-| `house_state_changed` | A | B (fenêtres qui s'allument ou s'éteignent) | id de la maison, état (`waiting` = jamais éclairée par l'usine, `served`, `outage` = panne) | émis |
+| `human_state_changed` | A | B (animation du personnage) | id, état (`approaching`, `cutting`, `breaking` = frappe une machine ou un camion, `fleeing`, `gone` ; technicien : `approaching`, `disabling`, `leaving`, `gone` ; milicien : `approaching`, `breaking`, `retreating`, `gone`) | émis ; à `gone`, retirer le personnage |
+| `house_state_changed` | A | B (fenêtres qui s'allument ou s'éteignent) | id de la maison, état (`waiting` = jamais éclairée par l'usine, `served`, `outage` = panne, `empty` = la famille est partie) | émis |
+| `family_moved` | A | B (départ ou retour d'une famille, son) | id de la maison, vrai si elle part | émis ; à illustrer : personne ne se déplace encore à l'écran |
 | `house_outage_blamed` | A | B (alerte, son) | id de la maison restée trop longtemps en panne | émis une fois par panne |
 | `union_phase_changed` | A | B (drapeau, banderoles, son) | `calm`, `notice` (préavis), `strike` (grève) | émis ; en grève, les machines tenues par des ouvriers passent à `idle` |
 | `union_agreement_changed` | A | B (signature, alerte) | accord signé ou rompu | émis |
@@ -83,11 +84,26 @@ Pour le transport (cartes avec des routes, Issue #105) : `SimulationRunner.trans
 interpoler depuis `truck.last_position`. `truck.state` (`Truck.WAITING`, pas encore sur la route, puis `LOADING`, `LOADED`, `UNLOADING`, `RETURNING`) et
 `truck.count_cargo()`. Signaux : `truck_state_changed(ligne, camion, état)` et `transport_line_changed(ligne)`. Routes et terrains : `zone.roads`, `zone.sites`.
 Exemple complet : `visuels/transport/transport_view.gd`. Nouveau : `zone.site_names` (noms des terrains, dans l'ordre de `zone.sites` ; le premier est
-l'usine) et `transport.dock_seconds`. À l'écran, un camion suit `LineRoute` et non les cellules : devant un quai, une cour (trois cellules de route de large, la
-route qui en sort en face) lui laisse la place de tourner. Sans cour, il fait demi-tour sur place. Pas encore là : `road_blocked_changed`, prévu pour une étape suivante.
+l'usine) et `line.spec.dock_seconds`. À l'écran, un camion suit `LineRoute` et non les cellules : devant un quai, une cour (trois cellules de route de large, la
+route qui en sort en face) lui laisse la place de tourner. Sans cour, il fait demi-tour sur place.
 `zone.site_kinds` : décor de chaque terrain, lu dans le champ facultatif `kind` de `sites` (`"factory"` : charpente et pans de mur ; `"quarry"` :
 gravier et gradins de roche, hors de la carte seulement ; `"village"` : herbe, sentiers des portes au marché, potagers sur des cellules libres,
 clôtures, arbres et ruines hors de la carte). Sans ce champ, un terrain garde ses bords simples.
+
+Conducteurs (Issue #137) : `truck.is_self_driven` (l'IA conduit), `line.count_self_driven()`, `transport.self_driving_cost`. Le joueur agit par
+`replace_driver(ligne)` et `rehire_driver(ligne)`, un camion à la fois ; `Events.transport_line_changed` suit. À l'écran, `TruckModel.show_self_driven()`
+allume une lampe blanche sur la cabine, provisoire.
+
+Trains : mêmes conducteurs et mêmes grèves que les camions (`line.is_rail`). Ni barrage ni sabotage : `break_truck()` les ignore.
+
+Pannes (Issue #140) : `truck.is_broken`, `line.count_broken()`, `transport.repair_truck(camion)`, `transport.get_repair_cost()`. Signal
+`truck_broken_changed(ligne, camion, en panne)`. Un saboteur qui vise un camion a `saboteur.truck` ; `saboteur.is_breaker()` dit s'il porte une masse.
+À l'écran, `transport_view.get_truck_transform(camion)` donne sa place ; `TruckModel.show_broken()` penche la caisse et pose une pointe rouge, provisoire.
+
+Barrages (Issue #135) : `SimulationRunner.roadblocks` ; `phase` (`RoadblockSystem.OPEN`, `BLOCKED` ou `WAVE`, route fermée par une vague), `cell` (cellule
+fermée), `time_left`, `get_price()`. Le joueur agit par `pay()` et `force()`. Signaux : `road_blocked_changed(cellule, fermée)` et `roadblock_ended(résultat)`. `time_left` négatif : la milice cherche une place entre les camions.
+Les camions s'arrêtent à `TransportSystem.BLOCK_GAP` cellules, dans les deux sens. Affichage provisoire à reprendre par le rôle B :
+`gameplay/proto/proto_roadblock_view.gd`, avec des modèles existants. Pendant une grève (`factory.is_on_strike`), les camions finissent leur trajet et restent à quai.
 
 Les cartes de l'histoire ont toutes des routes et des sites ; celles du mode libre (`zone_free_*.json`) sont à part. `zone.get_view_center()` : où la
 caméra commence, au milieu de l'usine.
@@ -173,9 +189,14 @@ Pour changer de scène : `SceneTransition.leave(action, secondes, plongée)` (au
 1 (noir) : caméras et interfaces le lisent. Un clic ou une touche accélère. Une scène qui a son propre voile noir appelle `clear()`.
 
 Pour le village : `SimulationRunner.village` donne `get_houses()`, `get_house_state(maison)` et `count_served()`. Le marché est un
-bâtiment `market`. Gisements : `zone.deposits` (métal) et `zone.silicon_deposits`. `visuels/machines/village_view.gd`
+bâtiment `market`. Gisements : `zone.deposits` (métal), `zone.silicon_deposits` et `zone.sand_deposits` (facultatif), ou `zone.get_cells(ressource)`. `visuels/machines/village_view.gd`
 règle les fenêtres des maisons, le drapeau du syndicat et la lampe des pylônes avec `MachinesView.get_model(id)` : `is_dark` éteint un
 modèle selon l'état du bâtiment, `get_part(&"Flag")` donne une pièce à part.
+
+Pour les verriers (chapitre 5) : `SimulationRunner.craft` donne `is_present()`, `is_home(maison)`, `count_families()`, `count_homes()` et
+`get_skill()` (vitesse donnée aux fours tenus par un ouvrier). La vitesse d'une machine se lit par `factory.get_operator_speed(machine)`, qui en
+tient compte. Réglages : `data/craft.json`. Une cinématique sans portail montre un nouveau village si la carte garde sa taille
+(`ChapterPlan.has_newcomers`).
 
 Pour l'interface : `ui/hud/game_hud.gd` reçoit l'état à chaque image (`show_status`, `show_energy`, `show_hint`…) et émet `tool_chosen`.
 `show_message(texte, menace)` ajoute une alerte. Un nouveau bâtiment constructible demande son nom et son rôle dans `ui/ui_texts.gd`,

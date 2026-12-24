@@ -2,7 +2,7 @@ class_name VillageView
 extends Node3D
 ## Ce que les bâtiments des habitants disent d'eux-mêmes, en plus de leur modèle. Lit la simulation, sans la modifier.
 ##
-##   maison    fenêtres ambre sur ses vieilles lampes, blanches quand l'usine l'éclaire, noires pendant une panne
+##   maison    fenêtres ambre sur ses vieilles lampes, blanches quand l'usine l'éclaire, noires pendant une panne ou une fois vide
 ##   syndicat  drapeau ambre au calme, rouille pendant un préavis, en berne pendant une grève, blanc une fois l'accord signé
 ##   centrale  lampes allumées et turbine en marche quand elle est reliée au noyau
 ##   pylône    lampe allumée seulement quand il est prêt à tirer
@@ -53,7 +53,7 @@ func refresh(delta: float) -> void:
 	for building: Building in _shown:
 		match building.type.id:
 			VillageSystem.HOUSE:
-				_machines.get_model(building.id).is_dark = _village.get_house_state(building) == VillageSystem.OUTAGE
+				_machines.get_model(building.id).is_dark = _village.get_house_state(building) in [VillageSystem.OUTAGE, VillageSystem.EMPTY]
 			MilitiaSystem.PYLON:
 				_machines.get_model(building.id).is_dark = not _militia.is_armed(building)
 			InspectionSystem.DAM:

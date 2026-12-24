@@ -9,7 +9,7 @@
 		"robot": {"speed": 1.8, "cost": 180}
 	},
 	"repair_share": 0.5,
-	"salvage": {"below": 120, "period_seconds": 2.0},
+	"salvage": {"below": 120, "period_seconds": 1.0},
 	"prices": {
 		"metal": 1,
 		"plate": 5,
@@ -18,7 +18,9 @@
 		"module": 36,
 		"wire": 1,
 		"motor": 22,
-		"arm": 100
+		"arm": 100,
+		"sand": 1,
+		"glass": 9
 	},
 	"demand": {
 		"metal": 60,
@@ -28,7 +30,9 @@
 		"module": 10,
 		"wire": 60,
 		"motor": 12,
-		"arm": 5
+		"arm": 5,
+		"sand": 60,
+		"glass": 20
 	},
 	"surplus_share": 0.2,
 	"wages": {"per_minute": 10, "floor": 120},
@@ -75,6 +79,17 @@
 			"kind": "machine",
 			"cost": 650,
 			"recipe": {"inputs": {"motor": 2, "circuit": 1}, "outputs": {"arm": 1}, "seconds": 8.0}
+		},
+		"sand_pit": {
+			"kind": "machine",
+			"cost": 160,
+			"deposit": "sand",
+			"recipe": {"inputs": {}, "outputs": {"sand": 1}, "seconds": 1.0}
+		},
+		"glass_furnace": {
+			"kind": "machine",
+			"cost": 300,
+			"recipe": {"inputs": {"sand": 2}, "outputs": {"glass": 1}, "seconds": 4.0}
 		},
 		"conveyor": {
 			"kind": "conveyor",
@@ -147,6 +162,11 @@
 			"price_share": 0.5
 		},
 		"school": {
+			"kind": "site",
+			"cost": 0,
+			"buildable": false
+		},
+		"glasshouse": {
 			"kind": "site",
 			"cost": 0,
 			"buildable": false

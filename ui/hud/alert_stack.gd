@@ -29,11 +29,12 @@ func show_lasting(id: StringName, text: String) -> void:
 	if not _lasting.has(id):
 		_lasting[id] = _make_alert("", true)
 		move_child(_lasting[id], _lasting.size() - 1)
-	(_lasting[id].get_meta(&"label") as Label).text = text
+	(_lasting[id].get_meta(&"label") as Label).text = UiTexts.keep_units(text)
 	_lasting[id].show()
 
 
-func show_message(text: String, is_threat: bool) -> void:
+func show_message(message: String, is_threat: bool) -> void:
+	var text: String = UiTexts.keep_units(message)
 	# Le même refus répété ne remplit pas l'écran.
 	for i: int in _messages.size():
 		if (_messages[i].get_meta(&"label") as Label).text == text:

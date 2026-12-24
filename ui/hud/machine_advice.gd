@@ -109,6 +109,6 @@ func _is_full(building: Building) -> bool:
 
 static func _name_missing(item: StringName) -> String:
 	const PARTITIVES: Dictionary[StringName, String] = {
-		&"metal": "du métal", &"silicon": "du silicium", &"wire": "du fil",
+		&"metal": "du métal", &"silicon": "du silicium", &"wire": "du fil", &"sand": "du sable",
 	}
 	return PARTITIVES.get(item, "des %s" % UiTexts.NAMES[item])

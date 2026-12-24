@@ -2,6 +2,8 @@ class_name UiTexts
 extends RefCounted
 ## Noms, explications et raisons affichés par l'interface.
 
+static var _glued: RegEx = null
+
 const NAMES: Dictionary[StringName, String] = {
 	&"extractor": "Extracteur",
 	&"smelter": "Fonderie",
@@ -33,6 +35,8 @@ const NAMES: Dictionary[StringName, String] = {
 	&"wire_mill": "Tréfileuse",
 	&"winder": "Bobineuse",
 	&"arm_line": "Chaîne de bras",
+	&"sand_pit": "Sablière",
+	&"glass_furnace": "Four à verre",
 	&"dock": "Quai de camions",
 	&"station": "Gare",
 	&"house": "Maison",
@@ -42,6 +46,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"school": "École d'apprentissage",
 	&"turbine_hall": "Halle des turbines",
 	&"hospital": "Hôpital de la ville",
+	&"glasshouse": "Verrière",
 	&"refuge": "Refuge des familles",
 	&"barracks": "Caserne de la milice",
 	&"dam": "Centrale du barrage",
@@ -55,6 +60,8 @@ const NAMES: Dictionary[StringName, String] = {
 	&"wire": "fil",
 	&"motor": "moteurs",
 	&"arm": "bras",
+	&"sand": "sable",
+	&"glass": "verres",
 }
 ## Fin d'identifiant -> taille d'une pièce qui existe en double et en triple.
 const SIZE_NAMES: Dictionary[String, String] = {"_2": "double", "_3": "triple"}
@@ -67,6 +74,8 @@ const DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"wire_mill": "Étire un métal en deux fils.",
 	&"winder": "Enroule trois fils autour d'une plaque : un moteur.",
 	&"arm_line": "Monte deux moteurs et un circuit en bras robotisé. Chaque bras livré inquiète.",
+	&"sand_pit": "Tire le sable clair du village des verriers.",
+	&"glass_furnace": "Fond deux sables en un verre. Tenu par un robot, il prive deux familles de travail.",
 	&"dock": "Se pose au bord d'une route. Deux quais reliés font une ligne de camions.",
 	&"station": "Se pose le long de la voie ferrée. Deux gares reliées font une ligne de train : peu de trajets, d'énormes charges.",
 	&"conveyor": "Porte les items. Clic maintenu pour tracer une ligne.",
@@ -99,7 +108,7 @@ const REASONS: Dictionary[StringName, String] = {
 	&"on_rail": "La voie ferrée doit rester libre",
 	&"no_rail": "Une gare se pose le long de la voie ferrée, au sud du site",
 	&"station_near": "Trop près d'une autre gare : un train entier doit tenir devant chacune",
-	&"no_deposit": "À placer sur le bon gisement (pierres brunes : extracteur, pierres pâles : foreuse)",
+	&"no_deposit": "À placer sur le bon gisement (pierres brunes : extracteur, pierres pâles : foreuse, sable clair : sablière)",
 	&"too_expensive": "Pas assez de crédits",
 	&"unlinked": "Hors de portée du réseau : il faut un relais plus près",
 	&"not_a_node": "Ce bâtiment ne se branche pas au réseau",
@@ -155,6 +164,13 @@ static func get_key(action: StringName) -> String:
 	return "?"
 
 
+## Garde sur la même ligne un nombre et son unité, une fraction, et la ponctuation double avec le mot d'avant.
+static func keep_units(text: String) -> String:
+	if _glued == null:
+		_glued = RegEx.create_from_string("(?<=\\d) (?=(?:s|%|crédits?|unités?)(?![\\p{L}\\d]))|(?<=\\d) (?=[/×])|(?<=[/×]) (?=\\S)| (?=[:;?!»%])|(?<=«) ")
+	return _glued.sub(text, "\u00a0", true)
+
+
 ## 12400 -> « 12 400 », avec une espace insécable.
 static func format_number(value: int) -> String:
 	var digits: String = str(absi(value))
@@ -169,6 +185,7 @@ const WORK_EFFECTS: Dictionary[StringName, String] = {
 	&"school": "les ouvriers travaillent 25 % plus vite, mais leurs grèves durent deux fois plus.",
 	&"turbine_hall": "la centrale donne moitié plus d'énergie, mais un contrôle raté coûte deux degrés de confiance.",
 	&"hospital": "une décharge de pylône inquiète deux fois moins, mais un milicien soigné en encaisse une de plus.",
+	&"glasshouse": "le savoir-faire des verriers compte double, mais une famille sans travail part deux fois plus vite.",
 	&"refuge": "deux assaillants de moins à chaque vague, mais les vagues se suivent de plus près.",
 }
 

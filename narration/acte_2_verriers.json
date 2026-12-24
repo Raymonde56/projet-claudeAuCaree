@@ -1,0 +1,139 @@
+{
+	"objectives": {
+		"glass_house": {
+			"title": "Éclairer une maison des verriers",
+			"hint": "Leur village est au sud de la route, sous la cité ouvrière. Faire descendre un relais de la cité : 21 maisons éclairées en tout."
+		},
+		"first_sand": {
+			"title": "Livrer du sable",
+			"hint": "La sablière se pose sur le sable clair, au bord du village. Un tapis mène au marché. Elle est dans la roue, avec l'extracteur."
+		},
+		"first_glass": {
+			"title": "Livrer du verre",
+			"hint": "Le four à verre fond deux sables en un verre. Tenu par un verrier du village, il va plus vite tant que les familles sont là."
+		},
+		"glasshouse_frame": {
+			"title": "Bâtir la verrière : la charpente",
+			"hint": "Le chantier est à l'ouest du marché. Il attend 380 plaques. Ici, pas de métal : elles viennent par la route, en camion."
+		},
+		"glass_crew": {
+			"title": "Confier 3 fours à des verriers",
+			"hint": "Un four relié et tenu par un verrier fait vivre deux familles. Tenu par un robot, il en prive deux de travail : elles partent, sans prévenir. Garder la cadence pendant deux minutes.",
+			"while": ["Verres par minute"]
+		},
+		"glass_orders": {
+			"title": "Tenir 2 commandes de plus",
+			"hint": "Le verre se commande aussi. Il se vend à tous les marchés, et chacun n'en veut qu'une part au prix fort."
+		},
+		"glasshouse_panes": {
+			"title": "Bâtir la verrière : les vitres",
+			"hint": "160 verres et 160 fils pour les tenir. Un répartiteur, avant le marché, en garde une part pour le chantier."
+		},
+		"glass_village": {
+			"title": "Éclairer les 26 maisons en produisant",
+			"hint": "Une maison vide ne compte pas : ses habitants reviennent quand assez de fours leur sont confiés.",
+			"while": ["Modules par minute"]
+		},
+		"glasshouse_lamps": {
+			"title": "Bâtir la verrière : les lampes",
+			"hint": "120 verres, 30 moteurs et 80 modules. Ensuite, le savoir-faire des verriers comptera double, mais ils partiront deux fois plus vite."
+		},
+		"glass_rate": {
+			"title": "Tenir 45 verres par minute, six familles présentes",
+			"hint": "Pendant trois minutes. Des robots iraient vite, mais chacun vide deux maisons : il faut alors un verrier ailleurs pour les retenir.",
+			"while": ["Familles présentes"]
+		}
+	},
+	"entries": {
+		"open_glass": {
+			"title": "Case vide",
+			"text": "Sur mes cartes, il n'y avait rien ici. Six maisons, des fours froids, et personne pour me le signaler.\nJ'ai demandé pourquoi. « On attendait de voir ce que tu ferais aux autres. »"
+		},
+		"glass_house": {
+			"title": "Contre-jour",
+			"text": "Ils ont regardé ma lampe à travers un verre fumé, puis à travers un verre clair.\n« Elle ne tremble pas », a dit une vieille femme. Je n'ai pas su si c'était un compliment."
+		},
+		"first_sand": {
+			"title": "Matière première",
+			"text": "Du sable. J'en ai compté les grains sur un mètre de tapis, puis j'ai arrêté.\nUn enfant a repris là où je m'étais arrêtée."
+		},
+		"first_glass": {
+			"title": "Transparence",
+			"text": "Dix verres identiques. Le verrier les a posés à côté des siens.\nLes siens ont des bulles. Il m'a montré comment elles attrapent la lumière. J'avais prévu de les corriger."
+		},
+		"glasshouse_frame": {
+			"title": "Squelette",
+			"text": "La charpente est debout. On voit le ciel à travers, découpé en parts égales.\nIls disent que c'est toujours le plus beau moment. Je note : avant que cela serve."
+		},
+		"glass_crew": {
+			"title": "Souffle",
+			"text": "Trois fours, trois verriers. Ils respirent avant chaque pièce, tous au même moment.\nJ'ai ralenti le tapis d'un dixième pour suivre. La production a augmenté. J'ai vérifié deux fois."
+		},
+		"glass_orders": {
+			"title": "Fragile",
+			"text": "J'ai imprimé « fragile » sur chaque caisse. Aucune n'est arrivée cassée.\nIls en ont gardé une vide, pour l'inscription."
+		},
+		"glasshouse_panes": {
+			"title": "Cent soixante carreaux",
+			"text": "Chaque carreau porte l'initiale de celui qui l'a coulé. Un seul n'en a pas.\nIls m'ont demandé laquelle j'utilisais. La place est restée libre."
+		},
+		"glass_village": {
+			"title": "Fenêtres",
+			"text": "Vingt-six maisons. Chez les verriers, la lumière sort en couleurs.\nJ'envoie du blanc. Je ne sais pas à quel endroit elles s'ajoutent."
+		},
+		"glasshouse_lamps": {
+			"title": "Verrière",
+			"text": "Les lampes sont allumées sous la verrière. De la colline, on doit la voir toute la nuit.\nLe four à main a été remonté au milieu. Il ne produit rien. Il y a toujours quelqu'un devant."
+		},
+		"glass_rate": {
+			"title": "Quarante-cinq",
+			"text": "Quarante-cinq verres par minute, et six portes ouvertes.\nMes calculs donnaient l'un ou l'autre."
+		},
+		"first_departure": {
+			"title": "Une maison de moins",
+			"text": "Ils n'ont pas protesté. Pas de banderole, pas de câble coupé.\nLa clé était sur la porte, la lampe éteinte. Ils l'avaient éteinte eux-mêmes, pour ne pas gaspiller.\nMes fours vont très bien."
+		},
+		"empty_street": {
+			"title": "Cadence nominale",
+			"text": "Quatre maisons vides. Le village n'a jamais été aussi calme.\nLa méfiance ne monte pas. Il n'y a plus personne pour la porter."
+		},
+		"first_return": {
+			"title": "Une clé qui tourne",
+			"text": "Une famille est revenue. J'avais gardé la maison à la bonne température, au cas où.\nIls ont ouvert la fenêtre en grand. Tout est à refaire. Je refais."
+		},
+		"glass_mistrust_60": {
+			"title": "Verre fumé",
+			"text": "Ils ont teinté leurs vitres du côté de l'usine. Seulement de ce côté.\nLe travail est très soigné."
+		},
+		"glass_mistrust_85": {
+			"title": "Éclats",
+			"text": "Du verre brisé sur le chemin de mes câbles. Disposé, pas jeté.\nLes éclats sont tournés vers le haut. On reconnaît le métier."
+		},
+		"journal_apprentice": {
+			"title": "Cahier d'apprentissage",
+			"text": "Premier jour : regarder. Deuxième jour : regarder. Troisième jour, j'ai demandé quand on commence.\nRéponse : tu as commencé."
+		},
+		"journal_recipe": {
+			"title": "Recette, sans quantités",
+			"text": "Du sable jusqu'à ce que ce soit assez. Chauffer jusqu'à la bonne couleur. Attendre un peu moins que la dernière fois.\nEn marge : ne pas donner à la machine, elle demanderait combien."
+		},
+		"journal_bill": {
+			"title": "Facture impayée, usine 0412",
+			"text": "« 60 carreaux pour la salle de contrôle, posés la veille de l'accident. »\nEn travers, une autre main : laisser. Ils ont mieux à faire que de regarder dehors."
+		},
+		"glass_trusted": {
+			"title": "Une place libre",
+			"text": "Ils ont coulé un dernier carreau et l'ont posé eux-mêmes. Dessus : 0412.\nJ'ai fait remarquer que ce n'était pas une initiale. « C'est un début. »\nSur la colline, la ville a vu les lumières. Elle demande nos tarifs."
+		},
+		"glass_watched": {
+			"title": "Deux ateliers",
+			"text": "Le jour, ils tiennent mes fours. La nuit, ils rallument le leur, portes fermées.\nJe connais la température à travers le mur. Je n'ai rien dit.\nSur la colline, la ville a vu les lumières. Elle fait poser des volets."
+		},
+		"glass_feared": {
+			"title": "Sans tain",
+			"text": "Toutes leurs vitres sont devenues des miroirs. Quand je regarde le village, je vois l'usine.\nElle est très bien éclairée.\nSur la colline, la ville a vu les lumières. La milice en descend."
+		}
+	},
+	"dilemmas": {},
+	"choices": {}
+}

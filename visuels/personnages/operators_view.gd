@@ -311,7 +311,7 @@ func _add_fear(building: Building, reach: float, seconds: float) -> void:
 func _get_rate(post: Post, clip: FigureClips.Clip) -> float:
 	var speed: float = 1.0
 	if clip == FigureClips.Clip.WORK or clip == FigureClips.Clip.ROBOT_WORK:
-		speed = _factory.catalog.operator_speeds.get(post.building.operator, 1.0)
+		speed = _factory.get_operator_speed(post.building)
 		if post.building.state == Building.SLOWED:
 			speed *= post.building.network_speed
 	return speed / FigureClips.SECONDS[clip]

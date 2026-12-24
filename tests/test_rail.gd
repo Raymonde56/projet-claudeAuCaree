@@ -159,3 +159,20 @@ func test_the_model_of_the_region_shows_the_same_trip() -> void:
 		for i: int in route.size() - 1:
 			check(route[i].distance_to(route[i + 1]) < 3.0, "saut dans le trajet en %s" % route[i])
 	check(plan.has_branch(1) and not plan.has_branch(0), "embranchement des mines")
+
+
+func test_a_train_has_a_driver_but_no_saboteur() -> void:
+	_start()
+	var mine: Building = _place(MINE)
+	mine.stock_in[PLATE] = _transport.train_spec.capacity
+	var line: TransportLine = _transport.add_line(mine, _place(FACTORY_WEST))
+	_transport.break_truck(line.trucks[0])
+	check_equal(_transport.breakdowns, 0, "on ne sabote pas un train")
+	_factory.is_on_strike = true
+	_run(20.0)
+	check_equal(line.trucks[0].count_cargo(), 0, "en grève, le train reste en gare")
+	check(_transport.replace_driver(line), "l'IA prend les commandes")
+	_run(1.0)
+	check_equal(line.trucks[0].count_cargo(), _transport.train_spec.capacity, "et charge malgré la grève")
+	_transport.remove_line(line)
+	check_equal(_factory.robot_drivers, 0, "plus personne aux commandes")

@@ -346,6 +346,13 @@ func is_armed(pylon: Building) -> bool:
 	return not pylon.is_broken() and _network.is_online(pylon) and _network.get_energy_ratio() >= 1.0
 
 
+## Vrai si un pylône prêt à tirer couvre cette cellule.
+func is_guarded(cell: Vector2i) -> bool:
+	return _reload_left.keys().any(func(id: int) -> bool:
+		var pylon: Building = _factory.buildings[id]
+		return is_armed(pylon) and Vector2(cell).distance_to(pylon.cell) <= pylon_range)
+
+
 ## Une arme prête à tirer inquiète, même quand elle se tait.
 func count_armed_pylons() -> int:
 	return _reload_left.keys().filter(func(id: int) -> bool: return is_armed(_factory.buildings[id])).size()

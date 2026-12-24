@@ -51,6 +51,8 @@ var blackout: BlackoutSystem
 var infiltration: InfiltrationSystem
 var logic: LogicSystem
 var village: VillageSystem
+## Artisans qui vivent d'un métier que l'usine sait faire. Jamais exécuté en mode libre.
+var craft: CraftSystem
 var union: UnionSystem
 var inspection: InspectionSystem
 var militia: MilitiaSystem
@@ -62,6 +64,8 @@ var works: WorksSystem
 var stats: ProductionStats
 ## Lignes de camions. Ne sert que sur une carte qui a des routes.
 var transport: TransportSystem
+## Barrages de la milice sur ces lignes. Jamais exécuté en mode libre.
+var roadblocks: RoadblockSystem
 ## Null dans la salle d'essai et en mode libre.
 var story: StorySystem
 ## Null dans la salle d'essai.
@@ -136,9 +140,10 @@ func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, 
 func _list_systems() -> Array[SimulationSystem]:
 	if free_map != null:
 		return [network, logic, factory, transport, stats, village, orders, upgrades, challenges]
-	var systems: Array[SimulationSystem] = [network, logic, factory, stats, sabotage, blackout, infiltration, militia, offensive, village, union, inspection, orders, works, upgrades, mistrust]
+	var systems: Array[SimulationSystem] = [network, logic, factory, stats, sabotage, blackout, infiltration, militia, offensive, village, craft, union, inspection, orders, works, upgrades, mistrust]
 	if not factory.zone.roads.is_empty():
 		systems.insert(systems.find(stats), transport)
+		systems.insert(systems.find(village), roadblocks)
 	if story != null:
 		systems.append(story)
 		systems.append(challenges)
@@ -160,6 +165,10 @@ func save_for_next_chapter() -> Dictionary:
 	values["story"]["orders_before"] = values["orders"]["kept"]
 	values["story"]["held_seconds"] = 0.0
 	values["mistrust"]["value"] += chapters[chapter].newcomers_mistrust
+	# La carte s'agrandit : le barrage en place s'en va, les suivants viendront.
+	if values.has("roadblocks"):
+		values["roadblocks"]["phase"] = String(RoadblockSystem.OPEN)
+		values["roadblocks"]["cell"] = [float(TransportSystem.NO_CELL.x), float(TransportSystem.NO_CELL.y)]
 	return values
 
 
@@ -193,6 +202,9 @@ func save_state() -> Dictionary:
 	# Les cartes sans route n'ont rien à garder.
 	if not factory.zone.roads.is_empty():
 		values["transport"] = transport.save_state()
+		values["roadblocks"] = roadblocks.save_state()
+	if craft.is_present():
+		values["craft"] = craft.save_state()
 	return values
 
 
@@ -218,20 +230,23 @@ func _create_systems(random_seed: int, with_story: bool) -> void:
 	stats = ProductionStats.new(factory)
 	transport = TransportSystem.new(factory)
 	sabotage = SabotageSystem.new(factory, network, mistrust, random_seed)
+	sabotage.transport = transport
 	blackout = BlackoutSystem.new(factory, network, mistrust, random_seed + 1)
 	infiltration = InfiltrationSystem.new(network, mistrust, sabotage, random_seed + 2)
 	logic = LogicSystem.new(factory, network)
 	village = VillageSystem.new(factory, network, mistrust)
+	craft = CraftSystem.new(factory, village)
 	union = UnionSystem.new(factory, mistrust)
 	inspection = InspectionSystem.new(factory, network, mistrust, stats, random_seed + 5)
 	militia = MilitiaSystem.new(factory, network, mistrust, sabotage.paths)
 	offensive = OffensiveSystem.new(mistrust, militia, infiltration, random_seed + 3)
+	roadblocks = RoadblockSystem.new(factory, transport, mistrust, militia, offensive, random_seed + 6)
 	orders = OrderSystem.new(factory, mistrust, random_seed + 4)
-	works = WorksSystem.new(factory, mistrust, village, union, inspection, militia, offensive)
+	works = WorksSystem.new(factory, mistrust, village, union, inspection, militia, offensive, craft)
 	upgrades = UpgradeSystem.new(factory, network, mistrust, chapter)
-	errors = network.errors + transport.errors + sabotage.errors + blackout.errors + infiltration.errors + logic.errors + village.errors + union.errors + inspection.errors + militia.errors + offensive.errors + orders.errors + works.errors + upgrades.errors
+	errors = network.errors + transport.errors + sabotage.errors + blackout.errors + infiltration.errors + logic.errors + village.errors + craft.errors + union.errors + inspection.errors + militia.errors + offensive.errors + roadblocks.errors + orders.errors + works.errors + upgrades.errors
 	if with_story and errors.is_empty():
-		story = StorySystem.new(factory, network, mistrust, blackout, village, union, inspection, militia, offensive, orders, upgrades, works, stats, transport, chapters.slice(0, chapter))
+		story = StorySystem.new(factory, network, mistrust, blackout, village, union, inspection, militia, offensive, orders, upgrades, works, stats, transport, roadblocks, craft, chapters.slice(0, chapter))
 		errors = story.errors
 		if errors.is_empty():
 			challenges = ChallengeSystem.new(factory, story.measures, chapter)
@@ -243,11 +258,15 @@ func _load_systems(saved: Dictionary) -> void:
 	upgrades.load_state(saved["upgrades"], errors)
 	network.load_state(saved["network"], errors)
 	mistrust.load_state(saved["mistrust"])
+	# Un saboteur vise peut-être un camion : les lignes sont lues avant lui.
+	_load_optional(saved.get("transport", TransportSystem.EMPTY_SAVE), "transport", TransportSystem.SAVE_SCHEMA, transport.load_state)
 	sabotage.load_state(saved["sabotage"], errors)
 	infiltration.load_state(saved["infiltration"], errors)
 	blackout.load_state(saved["blackout"])
 	logic.load_state(saved["logic"], errors)
 	village.load_state(saved["village"], errors)
+	if errors.is_empty():
+		_load_optional(saved.get("craft", CraftSystem.EMPTY_SAVE), "craft", CraftSystem.SAVE_SCHEMA, craft.load_state)
 	union.load_state(saved["union"], errors)
 	inspection.load_state(saved["inspection"], errors)
 	militia.load_state(saved["militia"], errors)
@@ -256,17 +275,18 @@ func _load_systems(saved: Dictionary) -> void:
 	stats.load_state(saved["stats"])
 	challenges.load_state(saved["challenges"], errors)
 	orders.load_state(saved["orders"], errors)
-	_load_story_transport(saved.get("transport", TransportSystem.EMPTY_SAVE))
+	if saved.has("roadblocks") and errors.is_empty():
+		_load_optional(saved["roadblocks"], "roadblocks", RoadblockSystem.SAVE_SCHEMA, roadblocks.load_state)
 	story.load_state(saved["story"], errors)
 	network.update_network()
 
 
-# Champ facultatif de la sauvegarde : il n'est pas dans SAVE_SCHEMA.
-func _load_story_transport(values: Variant) -> void:
+# Champs facultatifs de la sauvegarde : ils ne sont pas dans SAVE_SCHEMA.
+func _load_optional(values: Variant, label: String, schema: Dictionary, load_state: Callable) -> void:
 	var count: int = errors.size()
-	JsonFile.check(values, TransportSystem.SAVE_SCHEMA, "transport", errors)
+	JsonFile.check(values, schema, label, errors)
 	if errors.size() == count:
-		transport.load_state(values, errors)
+		load_state.call(values, errors)
 
 
 func _load_free_systems(saved: Dictionary) -> void:

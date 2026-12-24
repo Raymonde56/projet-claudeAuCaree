@@ -20,6 +20,8 @@
 		{"id": "delegate_grateful", "goal": "chosen", "item": "take_back", "amount": 1},
 		{"id": "delegate_bitter", "goal": "chosen", "item": "keep_pace", "amount": 1},
 		{"id": "first_strike", "goal": "strikes", "item": "", "amount": 1},
+		{"id": "first_empty_seat", "goal": "robot_drivers", "item": "", "amount": 1},
+		{"id": "drivers_strike", "goal": "driver_strikes", "item": "", "amount": 1},
 		{"id": "third_strike", "goal": "strikes", "item": "", "amount": 3},
 		{"id": "broken_word", "goal": "broken_agreements", "item": "", "amount": 1},
 		{"id": "union_mistrust_60", "goal": "mistrust", "item": "", "amount": 60},
