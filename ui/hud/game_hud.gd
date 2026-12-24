@@ -276,5 +276,7 @@ func _describe_cuts(network: NetworkSystem) -> String:
 	var severed: int = network.severed_machines
 	if severed == 0:
 		return ""
-	var machines: String = "1 machine coupée du noyau tourne" if severed == 1 else "%d machines coupées du noyau tournent" % severed
-	return "%s à %d %%. Répare les câbles." % [machines, roundi(network.get_cut_speed() * 100.0)]
+	var percent: int = roundi(network.get_cut_speed() * 100.0)
+	var speed: String = "à l'arrêt" if percent == 0 else "à %d %% de vitesse" % percent
+	var machines: String = "1 machine coupée du noyau" if severed == 1 else "%d machines coupées du noyau" % severed
+	return "%s, %s. Répare les câbles." % [machines, speed]

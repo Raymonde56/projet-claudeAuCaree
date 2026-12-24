@@ -160,6 +160,8 @@ func play_fifth_chapter() -> TestCase:
 		play._place(&"pylon", cell)
 	play._finish(&"first_shift")
 	play._finish(&"city_gifts")
+	_build_arm_line(play)
+	play._finish(&"city_arms")
 	play._place(&"relay", Vector2i(67, 4))
 	play._finish(&"city_street")
 	play._finish(&"city_orders")
@@ -175,6 +177,25 @@ func play_fifth_chapter() -> TestCase:
 	check(_factory.locked.is_empty(), "tout est débloqué")
 	check_equal(play.failures, PackedStringArray(), "partie")
 	return play
+
+
+# Sur la ligne de moteurs du barrage : un assembleur prend une part des plaques et un silicium venu de l'ouest.
+func _build_arm_line(play: TestCase) -> void:
+	play._wait_credits(1200)
+	play._repair_everything()
+	play._place(&"relay", Vector2i(28, 15))
+	play._place(&"generator", Vector2i(30, 17))
+	play._place(&"generator", Vector2i(32, 17))
+	play._place(&"drill", Vector2i(26, 12), 1)
+	play._line(Vector2i(26, 13), 3, 1)
+	play._line(Vector2i(26, 16), 12, 0)
+	play._line(Vector2i(38, 16), 1, 1)
+	for cell: Vector2i in [Vector2i(41, 17), Vector2i(38, 18)]:
+		_factory.remove(_factory.get_building_at(cell).id)
+	play._place(&"splitter_3", Vector2i(41, 17), 2)
+	play._line(Vector2i(40, 17), 2, 2)
+	play._place(&"assembler", Vector2i(38, 17), 1)
+	play._place(&"arm_line", Vector2i(38, 18), 2)
 
 
 # Partie arrivée au bout du chapitre 4, puis carte de la ville.

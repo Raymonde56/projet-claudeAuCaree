@@ -9,6 +9,8 @@ signal building_condition_changed
 signal worker_replaced
 signal worker_rehired
 signal goods_delivered(amount: int)
+## Livraison d'une ressource, à l'usine comme au marché.
+signal item_delivered(item: StringName)
 ## Livraison à prix réduit, dans un village.
 signal goods_shared(amount: int)
 
@@ -695,6 +697,7 @@ func _deliver(point: Building, item: StringName) -> void:
 	credits += floori(catalog.prices[item] * point.type.price_share)
 	delivered[item] = delivered.get(item, 0) + 1
 	Events.delivery_completed.emit(point.id, item, 1)
+	item_delivered.emit(item)
 	if point.type.price_share >= 1.0:
 		goods_delivered.emit(1)
 	else:
