@@ -86,7 +86,6 @@ func _init(factory_catalog: FactoryCatalog, factory_zone: Zone) -> void:
 
 func step(tick: int, tick_duration: float) -> void:
 	update_layout()
-	_live(tick_duration)
 	for gate: Building in _gates:
 		_update_gate(gate)
 	for junction: Building in _junctions:
@@ -692,27 +691,8 @@ func _accept(consumer: Building, feeder: Building, item: StringName, entry_move:
 			consumer.stock_in[item] = consumer.stock_in.get(item, 0) + 1
 
 
-# ESSAI d'équilibrage : ces réglages iraient dans data/. Salaire par ouvrier et par minute.
-const WAGE := 10.0
-# Quantité par minute que chaque point de livraison paie plein tarif ; le surplus est payé SURPLUS du prix.
-const DEMAND := {&"metal": 60.0, &"plate": 60.0, &"silicon": 30.0, &"circuit": 15.0, &"module": 10.0}
-const SURPLUS := 0.2
-var _appetite := {}
-var _debt := 0.0
-var _cents := 0.0
-func _live(dt: float) -> void:
-	for k in _appetite: _appetite[k] = minf(_appetite[k] + DEMAND[k[1]] / 60.0 * dt, DEMAND[k[1]])
-	_debt += WAGE / 60.0 * dt * count_operators(Building.HUMAN)
-	var due := mini(int(_debt), maxi(credits - 120, 0))
-	credits -= due; _debt = _debt - due if due > 0 else minf(_debt, 1.0)
-
 func _deliver(point: Building, item: StringName) -> void:
-	var k := [point.id, item]
-	if not _appetite.has(k): _appetite[k] = DEMAND[item]
-	var share := SURPLUS
-	if _appetite[k] >= 1.0: _appetite[k] -= 1.0; share = 1.0
-	_cents += catalog.prices[item] * point.type.price_share * share
-	credits += int(_cents); _cents -= int(_cents)
+	credits += floori(catalog.prices[item] * point.type.price_share)
 	delivered[item] = delivered.get(item, 0) + 1
 	Events.delivery_completed.emit(point.id, item, 1)
 	if point.type.price_share >= 1.0:

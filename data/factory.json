@@ -6,43 +6,43 @@
 	},
 	"operators": {
 		"human": {"speed": 1.0, "cost": 0},
-		"robot": {"speed": 1.8, "cost": 180}
+		"robot": {"speed": 1.8, "cost": 60}
 	},
 	"repair_share": 0.5,
 	"salvage": {"below": 120, "period_seconds": 2.0},
 	"prices": {
-		"metal": 1,
-		"plate": 5,
-		"silicon": 2,
-		"circuit": 14,
-		"module": 36
+		"metal": 2,
+		"plate": 12,
+		"silicon": 4,
+		"circuit": 45,
+		"module": 130
 	},
 	"buildings": {
 		"extractor": {
 			"kind": "machine",
-			"cost": 120,
+			"cost": 60,
 			"deposit": "metal",
 			"recipe": {"inputs": {}, "outputs": {"metal": 1}, "seconds": 1.5}
 		},
 		"smelter": {
 			"kind": "machine",
-			"cost": 200,
+			"cost": 90,
 			"recipe": {"inputs": {"metal": 2}, "outputs": {"plate": 1}, "seconds": 3.0}
 		},
 		"drill": {
 			"kind": "machine",
-			"cost": 140,
+			"cost": 70,
 			"deposit": "silicon",
 			"recipe": {"inputs": {}, "outputs": {"silicon": 1}, "seconds": 2.0}
 		},
 		"assembler": {
 			"kind": "machine",
-			"cost": 320,
+			"cost": 140,
 			"recipe": {"inputs": {"plate": 1, "silicon": 1}, "outputs": {"circuit": 1}, "seconds": 4.0}
 		},
 		"workshop": {
 			"kind": "machine",
-			"cost": 400,
+			"cost": 160,
 			"human_only": true,
 			"recipe": {"inputs": {"circuit": 1, "plate": 1}, "outputs": {"module": 1}, "seconds": 6.0}
 		},
@@ -52,35 +52,35 @@
 		},
 		"relay": {
 			"kind": "network",
-			"cost": 40
+			"cost": 25
 		},
 		"mast": {
 			"kind": "network",
-			"cost": 160
+			"cost": 90
 		},
 		"generator": {
 			"kind": "network",
-			"cost": 160
+			"cost": 80
 		},
 		"floodlight": {
 			"kind": "network",
-			"cost": 100
+			"cost": 50
 		},
 		"pylon": {
 			"kind": "network",
-			"cost": 250
+			"cost": 120
 		},
 		"counter": {
 			"kind": "network",
-			"cost": 30
+			"cost": 20
 		},
 		"timer": {
 			"kind": "network",
-			"cost": 30
+			"cost": 20
 		},
 		"gate": {
 			"kind": "gate",
-			"cost": 20
+			"cost": 10
 		},
 		"merger_2": {"kind": "junction", "cost": 4, "inputs": [3, 1], "outputs": [0]},
 		"merger_3": {"kind": "junction", "cost": 6, "inputs": [2, 3, 1], "outputs": [0]},

@@ -1,6 +1,6 @@
 {
 	"cut_speed": 0.4,
-	"repair_cost": 20,
+	"repair_cost": 5,
 	"robot_energy": 1,
 	"mast_span": 14.0,
 	"nodes": {

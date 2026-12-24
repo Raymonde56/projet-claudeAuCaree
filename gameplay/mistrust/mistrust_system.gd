@@ -46,7 +46,6 @@ var _haste_window: float
 var _haste_multiplier: float
 var _haste_left: float = 0.0
 var _is_silent: bool = false
-var _habit := 1.0
 
 
 func _init(path: String = DEFAULT_PATH) -> void:
@@ -70,7 +69,6 @@ func _init(path: String = DEFAULT_PATH) -> void:
 
 func step(_tick: int, tick_duration: float) -> void:
 	_haste_left = maxf(_haste_left - tick_duration, 0.0)
-	_habit = minf(_habit + 5.0 / 60.0 * tick_duration, 1.0)
 	# Une usine presque vide met mal à l'aise, même quand rien n'arrive.
 	if _factory != null:
 		add(_robot_unease * _factory.count_operators(Building.ROBOT) * tick_duration)
@@ -104,9 +102,7 @@ func on_worker_rehired() -> void:
 
 
 func on_goods_delivered(amount: int) -> void:
-	var part := minf(-_goods_delivered * amount, _habit)
-	_habit -= part
-	calm(-part)
+	calm(_goods_delivered * amount)
 
 
 func on_saboteur_spotted() -> void:
