@@ -2,15 +2,15 @@
 	"objectives": {
 		"city_upgrades": {
 			"title": "Acheter 5 améliorations en tout",
-			"hint": "Clique sur le noyau. Plus de vitesse, plus d'énergie, et parfois plus de méfiance."
+			"hint": "Un clic sur mon noyau. Plus de vitesse, plus d'énergie, et parfois plus de méfiance."
 		},
 		"city_orders": {
 			"title": "Tenir 2 commandes de plus",
-			"hint": "Les commandes grossissent avec ta réputation. Tenues, elles calment la ville avant la prochaine relève."
+			"hint": "Les commandes grossissent avec ma réputation. Tenues, elles calment la ville avant la prochaine relève."
 		},
 		"city_window": {
 			"title": "Éclairer une première maison de la ville",
-			"hint": "La ville est à l'est de la cité ouvrière. Prolonge la ligne de relais : 21 maisons éclairées en tout."
+			"hint": "La ville est à l'est de la cité ouvrière. Prolonger la ligne de relais : 21 maisons éclairées en tout."
 		},
 		"first_shift": {
 			"title": "Passer une relève de la milice",
@@ -30,7 +30,7 @@
 		},
 		"fourth_shift": {
 			"title": "Passer 4 relèves de la milice",
-			"hint": "Un assaut repoussé et une relève calme comptent autant. À toi de choisir ce que la ville retiendra."
+			"hint": "Un assaut repoussé et une relève calme comptent autant. Je choisis ce que la ville retiendra."
 		},
 		"whole_city": {
 			"title": "Éclairer les 30 maisons",
