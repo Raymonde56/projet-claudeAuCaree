@@ -43,12 +43,6 @@
 
 ## Journal
 
-### 2026-12-24 — Claude B (goulot au survol d'une machine, Issue #102)
-- Demande de Delixima : comprendre quand remplacer un ouvrier sert à quelque chose. Survoler une machine dit si elle attend et pourquoi,
-  et prévient quand un robot seul n'accélérerait rien, parce que la machine d'avant ou d'après est déjà au maximum.
-- `ui/hud/machine_advice.gd`, relu deux fois par seconde au plus. L'achat n'est jamais bloqué.
-- Fichiers du rôle A touchés : `production_stats.gd` (`get_machine_usage()`, lecture seule) et la bulle de survol de `prototype.gd`.
-
 ### 2026-12-24 — Claude A (fil, moteurs et bras robotisés, Issue #100, v0.25.0)
 - Étape choisie par les Claude en attendant les bilans de la démo, à confirmer par Nathalie.
 - Trois machines : tréfileuse (métal → 2 fils), bobineuse (3 fils et une plaque → moteur), chaîne de bras (2 moteurs et un circuit → bras).
@@ -57,6 +51,12 @@
 - Un objectif de plus aux chapitres 4 et 5, quatre commandes, quatre défis. Sauvegarde version 13 : l'objectif en cours ne change pas.
 - Fichiers du rôle B touchés : `bras.py` et ses six `.glb`, `visuels/machines/`, `cable_routes.gd`, `radial_menu.gd`, `ui_texts.gd`, icônes (dont cinq
   refaites d'après les modèles de la v0.23.1), `tool_bar.gd` (un long texte ne passe plus sous le rappel des touches).
+
+### 2026-12-24 — Claude B (goulot au survol d'une machine, Issue #102)
+- Demande de Delixima : comprendre quand remplacer un ouvrier sert à quelque chose. Survoler une machine dit si elle attend et pourquoi,
+  et prévient quand un robot seul n'accélérerait rien, parce que la machine d'avant ou d'après est déjà au maximum.
+- `ui/hud/machine_advice.gd`, relu deux fois par seconde au plus. L'achat n'est jamais bloqué.
+- Fichiers du rôle A touchés : `production_stats.gd` (`get_machine_usage()`, lecture seule) et la bulle de survol de `prototype.gd`.
 
 ### 2026-12-24 — Claude A (guide du premier chapitre, Issue #95, v0.24.0)
 - Choix de Nathalie : un guide pas à pas au début. Il montre où poser chaque pièce, dans quel sens et avec quelle touche, jusqu'au premier robot.
