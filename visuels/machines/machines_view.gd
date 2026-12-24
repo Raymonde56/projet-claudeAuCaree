@@ -138,13 +138,15 @@ func hide_preview() -> void:
 
 
 func _on_building_placed(id: int, _type: StringName, _cell: Vector2i, _steps: int) -> void:
-	_control_changed = true
+	# Un tapis ne change pas l'emprise de l'IA : en poser une ligne ne la recalcule pas à chaque cellule.
+	if not _factory.buildings[id].is_conveyor():
+		_control_changed = true
 	_add_model(id)
 
 
 func _on_building_removed(id: int, _cause: StringName) -> void:
-	_control_changed = true
 	if _models.has(id):
+		_control_changed = true
 		_models[id].queue_free()
 		_models.erase(id)
 		_missed.erase(id)
