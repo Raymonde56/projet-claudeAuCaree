@@ -23,6 +23,7 @@ const BUILD_ACTIONS: Dictionary[StringName, StringName] = {
 	&"assembler": &"build_assembler",
 	&"workshop": &"build_workshop",
 	&"pylon": &"build_pylon",
+	TransportSystem.DOCK: &"build_dock",
 	RadialMenu.DEMOLISH: RadialMenu.DEMOLISH,
 }
 const THRESHOLD_MESSAGES: Dictionary[int, String] = {

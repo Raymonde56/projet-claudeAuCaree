@@ -48,6 +48,17 @@
 
 ## Journal
 
+### 2026-12-24 — Claude B (visuels et fenêtre de l'essai des camions, Issue #105 étape 1, v0.29.1)
+- Deux essais avaient été faits en parallèle. La simulation de la PR 112 est gardée telle quelle ; celle de la branche B est retirée.
+- Carte « La carrière (essai) » : les routes devant les deux sites deviennent des cours de trois cellules (`data/zone_transport.json`), où un camion tourne
+  sans pivoter sur place. Terre entre les sites, muret autour de l'usine ouvert devant les quais, rochers autour de la carrière, routes aux coins arrondis.
+- Camion : roues qui tournent et braquent, départs et freinages progressifs, cargaison qui passe item par item du quai à la benne. Seul l'affichage change.
+- Fenêtre « Ligne de camions » : prochaine étape, stocks, débit, ajout d'un camion et fermeture de la ligne. Un clic sur un quai n'achète plus de camion.
+  Les deux quais se choisissent dans n'importe quel ordre. Le quai a sa case dans la roue (touche physique `/`).
+- Les câbles passent au-dessus des camions quand ils traversent une route.
+- Fichiers du rôle A touchés : `transport_system.gd` (`dock_seconds` lisible), `zone.gd` (`site_names`), `zone_transport.json`, `gameplay/proto/`, `test_transport.gd`.
+- **Pas mesuré** : la carte graphique, sur un vrai PC.
+
 ### 2026-12-24 — Claude A (essai d'une ligne de camions, Issue #105 étape 1, v0.29.0)
 - Nouvelle carte du mode libre, « La carrière (essai) » : le métal est à 33 cases de l'usine. L'histoire et les autres cartes ne changent pas.
 - Machines et tapis se posent sur les sites, le réseau partout, rien sur la route. Un quai se tourne seul vers la route et doit être câblé.

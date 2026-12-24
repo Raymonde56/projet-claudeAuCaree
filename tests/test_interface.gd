@@ -50,7 +50,7 @@ func test_sectors_follow_the_mouse() -> void:
 
 
 func test_menu_offers_every_building() -> void:
-	var offered: Array = []
+	var offered: Array = [RadialMenu.DOCK]
 	for family: String in RadialMenu.FAMILIES:
 		offered.append_array(RadialMenu.FAMILIES[family])
 	for group: StringName in RadialMenu.GROUPS:
