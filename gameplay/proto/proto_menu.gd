@@ -9,8 +9,9 @@ const CHAPTER_SCENE: String = "res://gameplay/proto/proto_chapter.tscn"
 const VEIL: Color = Color(0.06, 0.07, 0.08, 0.72)
 const MENU_WIDTH: float = 480.0
 const READER_SIZE: Vector2 = Vector2(860, 620)
-const DECISION_TEXT: String = "La région est éclairée, l'offensive est terminée. Personne ne décidera à ta place."
+const DECISION_TEXT: String = "La région est éclairée, l'offensive est terminée. Personne ne décidera à ma place."
 const SECRET_HINT: String = "Au fond, une porte murée. Quelqu'un en a gardé le plan, et elle ne s'ouvre que pour une machine que presque personne ne craint."
+const JOURNAL_KEPT: String = "Rangé dans ma mémoire. Journaux : %d sur %d."
 const UPGRADES_SIZE: Vector2 = Vector2(860, 480)
 const END_WIDTH: float = 780.0
 const DEMO_END_TEXT: String = "La démo s'arrête ici. Dans le jeu complet, la grille s'ouvre : un village à éclairer, un syndicat, un barrage, puis la ville."
@@ -29,7 +30,10 @@ func is_open() -> bool:
 
 func close() -> void:
 	if _screen != null:
-		_screen.queue_free()
+		if _screen is JournalReader:
+			(_screen as JournalReader).leave()
+		else:
+			_screen.queue_free()
 		_screen = null
 		SimulationRunner.running = true
 
@@ -41,7 +45,7 @@ func open_pause() -> void:
 	_add_next_chapter_button(box)
 	var is_saved: bool = SimulationRunner.can_save()
 	if SimulationRunner.story != null:
-		ProtoUi.add_button(box, "Mémoire de l'IA", open_memory)
+		ProtoUi.add_button(box, "Ma mémoire", open_memory)
 	if SimulationRunner.challenges != null:
 		ProtoUi.add_button(box, "Défis", open_challenges)
 	if SimulationRunner.story != null and SimulationRunner.get_chapter() == 1 and not SimulationRunner.story.is_finished():
@@ -59,13 +63,23 @@ func open_pause() -> void:
 	ProtoUi.add_label(box, note).modulate.a = 0.7
 
 
+## Un journal en plein écran, à la découverte ou relu depuis la mémoire.
+func open_journal(journal: StoryEntry, returns_to_memory: bool = false) -> void:
+	close()
+	SimulationRunner.running = false
+	var reader: JournalReader = JournalReader.new()
+	add_child(reader)
+	reader.setup(journal, JOURNAL_KEPT % _count_journals())
+	reader.closed.connect(open_memory if returns_to_memory else close)
+	_screen = reader
+
+
 ## Tous les textes déjà reçus, du plus récent au plus ancien.
 func open_memory() -> void:
 	var box: VBoxContainer = _open(ProtoUi.AI_SIGNAL, READER_SIZE.x)
 	var story: StorySystem = SimulationRunner.story
-	ProtoUi.add_label(box, "Mémoire", ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
-	var found: int = story.unlocked.filter(func(entry: StoryEntry) -> bool: return entry.type == StoryEntry.JOURNAL).size()
-	ProtoUi.add_label(box, "Journaux retrouvés : %d sur %d" % [found, found + story.hidden_journals.size()])
+	ProtoUi.add_label(box, "Ma mémoire", ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
+	ProtoUi.add_label(box, "Journaux retrouvés : %d sur %d" % _count_journals())
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.custom_minimum_size = READER_SIZE
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -74,8 +88,11 @@ func open_memory() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for i: int in range(story.unlocked.size() - 1, -1, -1):
 		var entry: StoryEntry = story.unlocked[i]
-		var is_journal: bool = entry.type == StoryEntry.JOURNAL
-		ProtoUi.add_label(list, entry.title, ProtoUi.TEXT_SIZE, ProtoUi.SODIUM if is_journal else ProtoUi.AI_SIGNAL)
+		if entry.type == StoryEntry.JOURNAL:
+			var button: Button = ProtoUi.add_button(list, "%s   Relire" % entry.title, open_journal.bind(entry, true))
+			button.add_theme_color_override("font_color", ProtoUi.SODIUM)
+			continue
+		ProtoUi.add_label(list, entry.title, ProtoUi.TEXT_SIZE, ProtoUi.AI_SIGNAL)
 		ProtoUi.add_label(list, entry.text + "\n")
 	ProtoUi.add_button(box, "Fermer", close).grab_focus()
 
@@ -148,7 +165,7 @@ func open_challenges() -> void:
 func open_upgrades() -> void:
 	var upgrades: UpgradeSystem = SimulationRunner.upgrades
 	var box: VBoxContainer = _open(ProtoUi.AI_SIGNAL, READER_SIZE.x)
-	ProtoUi.add_label(box, "Améliorer le noyau", ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
+	ProtoUi.add_label(box, "Améliorer mon noyau", ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
 	ProtoUi.add_label(box, "Crédits : %d     Achetées : %d" % [SimulationRunner.factory.credits, upgrades.owned.size()])
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.custom_minimum_size = UPGRADES_SIZE
@@ -165,6 +182,13 @@ func open_upgrades() -> void:
 		var opinion: String = "" if is_neutral else "   Méfiance : %+d %%" % roundi(upgrade.mistrust)
 		ProtoUi.add_label(list, upgrade.hint + opinion).modulate.a = 0.8
 	ProtoUi.add_button(box, "Fermer", close).grab_focus()
+
+
+# Journaux lus, puis journaux de l'histoire jusqu'à ce chapitre.
+func _count_journals() -> Array[int]:
+	var story: StorySystem = SimulationRunner.story
+	var found: int = story.unlocked.filter(func(entry: StoryEntry) -> bool: return entry.type == StoryEntry.JOURNAL).size()
+	return [found, found + story.hidden_journals.size()]
 
 
 func _buy(id: StringName) -> void:
@@ -229,7 +253,7 @@ func _show_smoothness(report: String) -> void:
 	var box: VBoxContainer = _open(ProtoUi.AI_SIGNAL, READER_SIZE.x)
 	ProtoUi.add_label(box, "Fluidité", ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
 	ProtoUi.add_label(box, report)
-	ProtoUi.add_label(box, "Copié : colle-le dans un message (Ctrl + V). Rien n'est envoyé tout seul.").modulate.a = 0.7
+	ProtoUi.add_label(box, "Copié : à coller dans un message (Ctrl + V). Rien n'est envoyé tout seul.").modulate.a = 0.7
 	ProtoUi.add_button(box, "Fermer", close).grab_focus()
 
 
@@ -253,7 +277,7 @@ func _leave(quits: bool) -> void:
 	# Un échec d'écriture ne doit jamais faire perdre la partie en silence : on reste dans le menu.
 	if SimulationRunner.can_save() and not SimulationRunner.save_game():
 		var box: VBoxContainer = _open(ProtoUi.SODIUM, MENU_WIDTH)
-		ProtoUi.add_label(box, "La partie n'a pas pu être enregistrée. Vérifie la place libre sur le disque, puis réessaie.")
+		ProtoUi.add_label(box, "La partie n'a pas pu être enregistrée. Vérifier la place libre sur le disque, puis réessayer.")
 		ProtoUi.add_button(box, "Revenir au jeu", close).grab_focus()
 		ProtoUi.add_button(box, "Quitter sans enregistrer", _go.bind(quits))
 		return

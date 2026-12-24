@@ -2,7 +2,7 @@
 	"challenges": {
 		"plate_rhythm": {
 			"title": "150 plaques par minute",
-			"hint": "Livre 150 plaques en une minute, au point de livraison ou au marché."
+			"hint": "Livrer 150 plaques en une minute, au point de livraison ou au marché."
 		},
 		"mixed_crew": {
 			"title": "Équipe mixte",
@@ -10,11 +10,11 @@
 		},
 		"old_voices": {
 			"title": "Vieilles voix",
-			"hint": "Retrouve 5 journaux en tout : ton réseau doit passer près des lanternes."
+			"hint": "Lire 5 journaux en tout. Une lanterne marque chacun : amener mon réseau tout près, puis l'ouvrir."
 		},
 		"circuit_rhythm": {
 			"title": "60 circuits par minute",
-			"hint": "Deux ressources à équilibrer. Regarde laquelle manque aux assembleurs."
+			"hint": "Deux ressources à équilibrer. Regarder laquelle manque aux assembleurs."
 		},
 		"good_night": {
 			"title": "Bonne nuit",
@@ -54,11 +54,11 @@
 		},
 		"great_rhythm": {
 			"title": "110 modules par minute",
-			"hint": "La région entière doit nourrir tes ateliers."
+			"hint": "La région entière doit nourrir mes ateliers."
 		},
 		"all_voices": {
 			"title": "Toutes les voix",
-			"hint": "Retrouve les 25 journaux."
+			"hint": "Lire les 25 journaux."
 		},
 		"perfect_machine": {
 			"title": "La machine parfaite",

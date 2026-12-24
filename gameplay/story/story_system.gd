@@ -1,6 +1,6 @@
 class_name StorySystem
 extends SimulationSystem
-## Histoire d'un acte : objectifs enchaînés, messages de l'IA, journaux que le réseau retrouve, et fin.
+## Histoire d'un acte : objectifs enchaînés, messages de l'IA, journaux à ouvrir quand le réseau les atteint, et fin.
 ##
 ## Les conditions sont dans data/, les textes dans narration/ : voir data/chapters.json.
 
@@ -46,8 +46,10 @@ const ENTRY_TYPES: Dictionary[String, StringName] = {
 var objectives: Array[Objective] = []
 ## Textes déjà lus ou reçus, du plus ancien au plus récent.
 var unlocked: Array[StoryEntry] = []
-## Journal pas encore retrouvé -> cellule où il se trouve.
+## Journal pas encore ouvert -> cellule où il se trouve.
 var hidden_journals: Dictionary[StringName, Vector2i] = {}
+## Journaux que le réseau atteint en ce moment : le joueur peut les ouvrir. Recalculé, donc jamais enregistré.
+var reached_journals: Dictionary[StringName, Vector2i] = {}
 var journal_range: float
 ## Fins proposées au joueur (vide : la méfiance décide).
 var choices: Array[StoryChoice] = []
@@ -78,6 +80,8 @@ var _shared_before: Dictionary = {}
 var _orders_before: int = 0
 var _entries: Dictionary[StringName, StoryEntry] = {}
 var _messages: Array[Objective] = []
+# Journaux déjà annoncés : une coupure de courant ne les annonce pas une deuxième fois.
+var _announced_journals: Dictionary[StringName, bool] = {}
 # Fins possibles, de la méfiance la plus basse à la plus haute : [identifiant, méfiance maximale].
 var _endings: Array[Array] = []
 var _index: int = 0
@@ -164,7 +168,7 @@ func step(tick: int, tick_duration: float) -> void:
 		if _measure(message) >= message.amount:
 			_messages.erase(message)
 			_unlock(message.id)
-	_find_journals()
+	_reach_journals()
 	var objective: Objective = get_objective()
 	if objective != null and _is_reached(objective, CHECK_PERIOD_TICKS * tick_duration):
 		_complete(objective, tick)
@@ -189,6 +193,16 @@ func get_hold_left() -> float:
 
 func is_finished() -> bool:
 	return get_objective() == null
+
+
+## Ouvre un journal. Renvoie false si le réseau ne l'atteint pas, ou s'il est déjà lu.
+func open_journal(id: StringName) -> bool:
+	if not reached_journals.has(id):
+		return false
+	reached_journals.erase(id)
+	hidden_journals.erase(id)
+	_unlock(id)
+	return true
 
 
 ## Vrai quand le joueur doit choisir sa fin.
@@ -263,16 +277,24 @@ func _choose_ending() -> StringName:
 	return _endings.back()[0]
 
 
-# Un journal est lu dès que le réseau passe assez près : un bâtiment relié au noyau, à portée.
-func _find_journals() -> void:
-	for id: StringName in hidden_journals.keys():
-		var cell: Vector2 = hidden_journals[id]
-		for building: Building in _factory.buildings.values():
-			var is_near: bool = cell.distance_to(building.cell) <= journal_range
-			if is_near and building.type.id != NetworkSystem.CORE and _network.is_online(building):
-				hidden_journals.erase(id)
-				_unlock(id)
-				break
+func _reach_journals() -> void:
+	reached_journals.clear()
+	for id: StringName in hidden_journals:
+		if not _is_near_network(hidden_journals[id]):
+			continue
+		reached_journals[id] = hidden_journals[id]
+		if not _announced_journals.has(id):
+			_announced_journals[id] = true
+			Events.journal_reached.emit(id)
+
+
+# Un bâtiment relié au noyau, à portée. Le noyau seul ne compte pas.
+func _is_near_network(cell: Vector2) -> bool:
+	for building: Building in _factory.buildings.values():
+		var is_near: bool = cell.distance_to(building.cell) <= journal_range
+		if is_near and building.type.id != NetworkSystem.CORE and _network.is_online(building):
+			return true
+	return false
 
 
 # --- Mesures ---

@@ -105,11 +105,14 @@ func test_only_known_chapters_are_offered() -> void:
 # Le défi « Toutes les voix » cite un nombre : il doit suivre les fichiers de l'histoire.
 func test_journal_challenge_matches_the_story() -> void:
 	_start()
-	var total: int = 0
+	# Deux journaux du même nom n'en feraient qu'un dans la partie, et le défi deviendrait impossible.
+	var names: Dictionary[String, bool] = {}
 	for chapter: Chapter in _game.chapters:
 		var errors: Array[String] = []
-		total += JsonFile.load_dictionary(chapter.story_path, StorySystem.SCHEMA, errors)["journals"].size()
-	check_equal(int(_game.challenges.find(&"all_voices").conditions[0]["at_least"]), total, "nombre de journaux")
+		for journal: Dictionary in JsonFile.load_dictionary(chapter.story_path, StorySystem.SCHEMA, errors)["journals"]:
+			check(not names.has(journal["id"]), "journal « %s » en double" % journal["id"])
+			names[journal["id"]] = true
+	check_equal(int(_game.challenges.find(&"all_voices").conditions[0]["at_least"]), names.size(), "nombre de journaux")
 
 
 func test_stats_and_challenges_are_saved() -> void:

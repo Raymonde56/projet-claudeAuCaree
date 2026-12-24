@@ -35,6 +35,8 @@
 | 2026-12-24 | Prochaine étape : une démo du premier chapitre, à faire essayer pour régler l'équilibrage | Nathalie |
 | 2026-12-24 | Une machine coupée du noyau s'arrête complètement, au lieu de tourner à 40 % (Issue #103, change `docs/CONCEPTION.md` 5.1) | Delixima et Raymonde56 |
 | 2026-12-24 | Un ouvrier touche 10 crédits par minute, un robot se paie une fois (Issue #102) | Raymonde56, sur proposition de Delixima |
+| 2026-12-24 | Un journal ne s'ouvre plus tout seul : le réseau l'atteint, puis le joueur clique et il prend l'écran | Delixima |
+| 2026-12-24 | Le joueur est l'IA : textes à la première personne, commandes à l'infinitif, jamais de « tu » | Delixima (remarque), Claude B (règle), à confirmer |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -55,6 +57,15 @@
 - **Pas mesuré** : la durée des chapitres 2 à 6. `test_economy.gd` vérifie seulement que chaque carte a assez de gisements pour la cadence demandée.
 - `habit_floor` à 24 : la meilleure fin du chapitre 1 passe de « moins de 20 % » à « moins de 26 % », sinon elle devenait presque impossible.
 - Sauvegarde version 14. Fichiers du rôle B touchés : aucun. Reste dans l'Issue : du contenu en plus pour aller vers 10 heures.
+
+### 2026-12-24 — Claude B (journaux à ouvrir, voix à la première personne, Issue #107)
+- Remarques de Delixima : les journaux semblaient s'afficher au hasard, et l'IA parlait au joueur alors que le joueur est l'IA.
+- Journaux : caisse, cahier et lanterne sur la carte. À portée du réseau, la lanterne s'éclaire et un repère « Lire » apparaît ; un clic
+  ouvre l'illustration et la feuille en plein écran, et un trait de lumière déchiffre l'écriture. Relecture depuis « Ma mémoire ».
+- Consignes, alertes et menus réécrits à la première personne ; les pensées ont leur propre style, sans cadre d'alerte.
+- Bug corrigé : deux journaux s'appelaient `journal_school` (chapitres 2 et 4). Il n'y en avait donc que 24, et le défi « Toutes les voix »
+  était impossible. Celui du chapitre 4 devient `journal_exercise`. Les sauvegardes restent lisibles, sans changement de version.
+- Fichiers du rôle A touchés : `gameplay/story/story_system.gd` (`reached_journals`, `open_journal()`), `gameplay/proto/`, `data/story_dam.json`, tests.
 
 ### 2026-12-24 — Claude B (fluidité, v0.26.0)
 - Retour de Delixima sur la v0.23.0 : le jeu peine sur un portable à puce graphique intégrée. Banc d'essai de 726 bâtiments : la simulation
