@@ -69,7 +69,7 @@ Exemple complet : `visuels/convoyeurs/conveyors_view.gd`.
 
 Pour les machines : `visuels/machines/machines_view.gd` lit `building.state`, `building.operator`, `building.network_speed`,
 `network.is_cabled(bâtiment)` et `network.is_core_enabled()`. Un nouveau bâtiment ou une nouvelle ressource dans `data/factory.json` demande un modèle
-`assets/modeles/<identifiant>.glb` (un test le vérifie ; en attendant, l'inscrire dans `AWAITED_MODELS` de `tests/test_machines_view.gd`). Entre visuels : `MachinesView.control_map` dit ce que l'IA tient, et
+`assets/modeles/<identifiant>.glb` (un test le vérifie). Entre visuels : `MachinesView.control_map` dit ce que l'IA tient, et
 `MachinesView.set_lamp_level(id, niveau)` baisse les lampes d'un bâtiment (0 = éteintes) sans changer son état.
 
 Pour la vue réseau : `SimulationRunner.network.links` (câbles : `from`, `to`, `state`), `is_online(bâtiment)`,
@@ -105,8 +105,9 @@ Pour les chapitres : `SimulationRunner.get_chapter()`, `get_chapter_title()`, `h
 suivante s'ouvre dans une scène intermédiaire (`gameplay/proto/proto_chapter.tscn`), jamais pendant qu'une vue existe.
 
 Pour le village : `SimulationRunner.village` donne `get_houses()`, `get_house_state(maison)` et `count_served()`. Le marché est un
-bâtiment `market`. Gisements : `zone.deposits` (métal) et `zone.silicon_deposits`. Exemple : `gameplay/proto/proto_village_view.gd`,
-qui cesse de dessiner un type dès que `assets/modeles/<identifiant>.glb` existe.
+bâtiment `market`. Gisements : `zone.deposits` (métal) et `zone.silicon_deposits`. `visuels/machines/village_view.gd`
+règle les fenêtres des maisons, le drapeau du syndicat et la lampe des pylônes avec `MachinesView.get_model(id)` : `is_dark` éteint un
+modèle selon l'état du bâtiment, `get_part(&"Flag")` donne une pièce à part.
 
 Pour l'interface : `ui/hud/game_hud.gd` reçoit l'état à chaque image (`show_status`, `show_energy`, `show_hint`…) et émet `tool_chosen`.
 `show_message(texte, menace)` ajoute une alerte. Un nouveau bâtiment constructible demande son nom et son rôle dans `ui/ui_texts.gd`,
@@ -122,8 +123,7 @@ Pour le tableau de production : `SimulationRunner.stats` donne `get_produced()`,
 `find_cause()`. Pour les défis : `SimulationRunner.challenges` donne `get_open()`, `done` et `find()` (null dans la salle d'essai).
 
 Pour la milice : `SimulationRunner.militia` donne `is_present()`, `phase`, `warning_left`, `squad` (`Militiaman` : `state`, `building` visé,
-`work_left`), `is_armed(pylône)`, `pylon_range` et `get_shift_left()`. Exemple : `gameplay/proto/proto_militia_view.gd`, qui emprunte
-le modèle du saboteur en attendant `militiaman`.
+`work_left`), `is_armed(pylône)`, `pylon_range` et `get_shift_left()`. Exemple : `gameplay/proto/proto_militia_view.gd`.
 Sa maison est un bâtiment `hall`. `building.type.human_only` : machine qu'aucun robot ne peut tenir.
 
 Pour l'offensive : `SimulationRunner.offensive` (`phase`, `warning_left`, `get_wave_size()`, `repelled`). Les assaillants sont dans `militia.squad`,

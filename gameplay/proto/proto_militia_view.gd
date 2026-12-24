@@ -1,5 +1,5 @@
 extends Node3D
-## Miliciens et décharges des pylônes, en rendu provisoire : le modèle est celui du saboteur, avec un fanion.
+## Miliciens et décharges des pylônes, avec un fanion provisoire.
 ## La version définitive est au rôle B.
 
 const SIZE: float = 1.45
@@ -26,7 +26,7 @@ const ARC_SECONDS: float = 0.3
 const ARC_STEPS: int = 7
 const ARC_SPREAD: float = 0.16
 const ARC_WIDTH: float = 0.04
-const TIP_HEIGHT: float = 1.35
+const TIP_HEIGHT: float = 1.3
 const CHEST_HEIGHT: float = 0.6
 
 
@@ -51,7 +51,7 @@ func setup(militia: MilitiaSystem, factory: FactorySystem) -> void:
 	_militia = militia
 	_factory = factory
 	var size: Vector2 = Vector2(factory.zone.size) + Vector2.ONE * 2.0 * MARGIN
-	_crowd = FigureCrowd.new(&"saboteur", FigureRig.JOINTS, AABB(Vector3(-MARGIN, -1.0, -MARGIN), Vector3(size.x, HEIGHT, size.y)))
+	_crowd = FigureCrowd.new(&"militiaman", FigureRig.JOINTS, AABB(Vector3(-MARGIN, -1.0, -MARGIN), Vector3(size.x, HEIGHT, size.y)))
 	add_child(_crowd)
 	_arc = _make_mesh(_arc_mesh, ARC_COLOR)
 	add_child(_arc)

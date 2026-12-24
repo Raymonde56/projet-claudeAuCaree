@@ -26,6 +26,8 @@ static var _motions: Dictionary[StringName, MachineMotion] = {}
 
 var phase: float = 0.0
 var lamp_level: float = 1.0
+## Lampes éteintes par l'état du bâtiment (maison en panne, pylône désarmé), en plus de `lamp_level`.
+var is_dark: bool = false
 
 var _type_id: StringName
 var _model: Node3D
@@ -57,6 +59,11 @@ func _init(type_id: StringName, material: Material) -> void:
 		_lamp_light = _make_light(Vector3.UP * LAMP_LIGHTS[type_id][0], FactoryMaterials.AI_SIGNAL, LAMP_LIGHTS[type_id][1])
 
 
+## Pièce à part du modèle, comme le drapeau du syndicat, ou null.
+func get_part(part: StringName) -> MeshInstance3D:
+	return _model.get_node_or_null(NodePath(part))
+
+
 ## `sim_delta` : secondes de jeu écoulées (0 en pause). `delta` : secondes réelles. `control` : emprise de l'IA.
 func show_look(look: MachineLook, sim_delta: float, delta: float, control: float) -> void:
 	_speed = lerpf(look.speed, _speed, exp(-SPIN_UP * sim_delta))
@@ -64,18 +71,19 @@ func show_look(look: MachineLook, sim_delta: float, delta: float, control: float
 	var motion: MachineMotion = get_motion(_type_id)
 	if _moving != null and motion != null and _wreck < 0.5:
 		motion.apply(_moving, _moving_rest, phase)
-	_power = lerpf(look.power * lamp_level, _power, exp(-LAMP_EASE * delta))
+	var lamps: float = 0.0 if is_dark else lamp_level
+	_power = lerpf(look.power * lamps, _power, exp(-LAMP_EASE * delta))
 	_heat = lerpf(look.heat, _heat, exp(-HEAT_EASE * delta))
 	_set_wreck(look.wreck)
 	_send(&"power", _power)
 	_send(&"heat", _heat)
-	_send(&"old_lamp", look.old_lamp * lamp_level)
+	_send(&"old_lamp", look.old_lamp * lamps)
 	_send(&"wreck", _wreck)
 	if _ember_light != null:
 		_ember_light.light_energy = EMBER_LIGHT[_type_id] * _heat
 		_ember_light.visible = _heat > NEGLIGIBLE
 	if _lamp_light != null:
-		var warm: float = look.old_lamp * lamp_level * (1.0 - control)
+		var warm: float = look.old_lamp * lamps * (1.0 - control)
 		var cold: float = _power * control
 		_lamp_light.light_color = FactoryMaterials.SODIUM_LAMP.lerp(FactoryMaterials.AI_SIGNAL, cold / maxf(cold + warm, NEGLIGIBLE))
 		_lamp_light.light_energy = LAMP_LIGHTS[_type_id][2] * maxf(cold, warm)
@@ -89,6 +97,9 @@ static func get_motion(type_id: StringName) -> MachineMotion:
 		_motions[&"generator"] = _make_motion(Vector3(1.3, 0.0, 0.0), Vector3.ZERO, 0.0)
 		_motions[&"core"] = _make_motion(Vector3(0.0, 0.06, 0.0), Vector3(0.0, 0.05, 0.0), 0.12)
 		_motions[&"timer"] = _make_motion(Vector3(0.0, -0.125, 0.0), Vector3.ZERO, 0.0)
+		_motions[&"drill"] = _make_motion(Vector3(0.0, 0.8, 0.0), Vector3(0.0, 0.04, 0.0), 0.3)
+		_motions[&"assembler"] = _make_motion(Vector3(0.0, 0.07, 0.0), Vector3.ZERO, 0.0)
+		_motions[&"workshop"] = _make_motion(Vector3(2.2, 0.0, 0.0), Vector3.ZERO, 0.0)
 		_motions[&"delivery"] = _make_motion(Vector3.ZERO, Vector3(0.26, 0.0, 0.0), 0.11)
 	return _motions.get(type_id)
 

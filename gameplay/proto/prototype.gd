@@ -96,7 +96,7 @@ var _cable_start: Building = null
 @onready var _figures: FiguresView = $Figures
 @onready var _militia_view: Node3D = $MilitiaView
 @onready var _logic_view: Node3D = $LogicView
-@onready var _village_view: Node3D = $VillageView
+@onready var _village_view: VillageView = $VillageView
 @onready var _district_view: Node3D = $DistrictView
 @onready var _effects: ThreatEffects = $Effects
 @onready var _camera: Node3D = $CameraPivot
@@ -122,7 +122,7 @@ func _ready() -> void:
 	_network_view.setup(_network, _factory.zone.size)
 	_logic_view.setup(_logic, _factory)
 	_district_view.setup(_blackout)
-	_village_view.setup(_factory, _village, _union)
+	_village_view.setup(_factory, _view, _village, _union, _militia)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS, _story == null, _mistrust)
 	if _story != null:
 		_story_view.setup(_story, _menu, self, UiTexts.get_key(&"toggle_operator"))
@@ -169,7 +169,7 @@ func _process(delta: float) -> void:
 	_militia_view.refresh(_simulation)
 	_logic_view.refresh()
 	_district_view.refresh()
-	_village_view.refresh(_simulation.get_interpolation())
+	_village_view.refresh(delta)
 	if _story != null:
 		_story_view.refresh()
 	_effects.refresh(delta, shown_speed)
@@ -348,16 +348,11 @@ func _get_reach(type_id: StringName) -> float:
 
 
 func _show_preview(cell: Vector2i, is_valid: bool) -> void:
-	_hide_preview()
-	if _village_view.draws(_tool):
-		_village_view.show_preview(_tool, cell, _rotation, is_valid)
-	else:
-		_view.show_preview(_tool, cell, _rotation, is_valid)
+	_view.show_preview(_tool, cell, _rotation, is_valid)
 
 
 func _hide_preview() -> void:
 	_view.hide_preview()
-	_village_view.hide_preview()
 
 
 func _describe(building: Building) -> String:

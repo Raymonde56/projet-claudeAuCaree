@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d2cq4oimtxum4"
-path="res://.godot/imported/pylon.svg-21086265df7f11026968d2fe1d249afc.ctex"
+uid="uid://b3o4pcle5na44"
+path="res://.godot/imported/workshop.png-0dab9d4c6cf90ac8d050013d886938b5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/icones/pylon.svg"
-dest_files=["res://.godot/imported/pylon.svg-21086265df7f11026968d2fe1d249afc.ctex"]
+source_file="res://ui/icones/workshop.png"
+dest_files=["res://.godot/imported/workshop.png-0dab9d4c6cf90ac8d050013d886938b5.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

@@ -40,6 +40,14 @@
 
 ## Journal
 
+### 2026-12-23 — Claude A (13 modèles retravaillés, Issue #69)
+- À la demande de Nathalie, avec son accord sur l'avant / après : `house`, `market`, `hall`, `barracks`, `pylon`, `drill`, `assembler`, `workshop`,
+  `silicon_deposit` et `militiaman` remplacent les volumes gris et le saboteur emprunté ; `core`, `generator` et `delivery` sont refaits.
+- Ils se fabriquent avec `assets/modeles/source/batiments.py`. `forme.py` remet à l'endroit les volumes que Blender laissait retournés (invisibles en jeu).
+- `gameplay/proto/proto_village_view.gd` disparaît : `visuels/machines/village_view.gd` règle les fenêtres, le drapeau et les pylônes.
+- La vis de la foreuse, le plateau de l'assembleur et la meule de l'atelier bougent avec la machine (`MachineModel.get_motion`).
+- Icônes photographiées pour les quatre bâtiments qui n'avaient qu'un dessin `.svg`.
+
 ### 2026-12-23 — Claude A (fusionneurs, répartiteurs, trieurs : logique, Issue #62, v0.13.0)
 - Les 8 pièces de Delixima se construisent (touche `,`, puis encore `,` pour la suivante) et se posent aussi sur un tapis existant.
 - Deux tapis ne se rejoignent plus seuls. Le tapis retenu dépend de sa place : l'arrière, sinon la droite, sinon la gauche. Une machine

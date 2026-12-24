@@ -1,4 +1,4 @@
-"""Fabrique tous les modèles du jeu (assets/modeles/*.glb).
+"""Fabrique les premiers modèles du jeu (assets/modeles/*.glb). Les autres viennent de batiments.py et de jonctions.py.
 
     pip install bpy==5.3.1
     python assets/modeles/source/construire.py [nom ...]
@@ -104,34 +104,6 @@ def smelter():
     return [(s, None), (m, (0.0, 0.78, 0.12))]
 
 
-def generator():
-    s = Shape("Body")
-    s.box(CONCRETE, (0, 0.04, 0), (0.9, 0.08, 0.72), 0.02)
-    for x in (-0.24, 0.12):
-        s.box(STEEL, (x, 0.13, 0), (0.07, 0.12, 0.5), 0.012)
-    # Dynamo : bobinage de cuivre entre deux flasques.
-    s.rod(COPPER, (-0.24, 0.38, 0), (0.12, 0.38, 0), 0.22, sides=18)
-    for i in range(5):
-        s.ring(COPPER, (-0.18 + i * 0.06, 0.38, 0), 0.22, 0.02, "X", sides=18, tube_sides=5)
-    for x in (-0.26, 0.14):
-        s.rod(PAINT, (x - 0.035, 0.38, 0), (x + 0.035, 0.38, 0), 0.275, sides=18)
-    s.box(PAINT, (0.3, 0.3, 0), (0.24, 0.42, 0.5), 0.03)
-    s.box(STEEL, (0.3, 0.52, 0), (0.27, 0.04, 0.53), 0.01)
-    for z in (-0.15, -0.05, 0.05, 0.15):
-        s.box(SHADOW, (0.42, 0.33, z), (0.012, 0.22, 0.05), 0.0)
-    s.pipe(STEEL, [(0.3, 0.52, -0.16), (0.3, 0.86, -0.16), (0.38, 0.92, -0.16)], 0.04, sides=8)
-    s.box(STEEL, (-0.06, 0.63, 0), (0.42, 0.05, 0.16), 0.012)
-    signal_strip(s, (-0.06, 0.66, 0), 0.32)
-    m = Shape("Moving")  # volant, sur l'axe X
-    m.rod(STEEL, (-0.05, 0, 0), (0.1, 0, 0), 0.04, sides=8)
-    m.ring(STEEL, (0, 0, 0), 0.21, 0.03, "X", sides=18)
-    for i in range(3):
-        a = math.pi * i / 3
-        dy, dz = math.sin(a) * 0.2, math.cos(a) * 0.2
-        m.rod(STEEL, (0, -dy, -dz), (0, dy, dz), 0.018, sides=6)
-    return [(s, None), (m, (-0.37, 0.38, 0))]
-
-
 def relay():
     s = Shape("Body")
     s.box(CONCRETE, (0, 0.06, 0), (0.46, 0.12, 0.46), 0.03, top=(0.86, 0.86))
@@ -217,58 +189,6 @@ def gate():
         s.box(PAINT, (0, 0.44, z * 0.45), (0.96, 0.07, 0.08), 0.012)
         s.box(SIGNAL, (0, 0.478, z * 0.45), (0.4, 0.014, 0.03), 0.0)
     return [(s, None)]
-
-
-def delivery():
-    s = Shape("Body")
-    s.box(CONCRETE, (0, 0.05, 0), (0.98, 0.1, 0.98), 0.02)
-    s.box(STEEL, (0, 0.11, 0), (0.9, 0.03, 0.9), 0.008)
-    # Caisse ouverte, déjà à moitié pleine de plaques.
-    for x in (-1, 1):
-        s.box(PAINT, (x * 0.29, 0.27, 0), (0.05, 0.3, 0.62), 0.012)
-    for z in (-1, 1):
-        s.box(PAINT, (0, 0.27, z * 0.29), (0.62, 0.3, 0.05), 0.012)
-    s.box(SHADOW, (0, 0.2, 0), (0.54, 0.12, 0.54), 0.0)
-    for i, (x, z, t) in enumerate(((-0.12, -0.1, 8), (0.13, -0.12, -12), (-0.1, 0.13, -5), (0.12, 0.12, 14), (0, 0, 40))):
-        s.box(STEEL, (x, 0.285 + 0.012 * i, z), (0.26, 0.035, 0.21), 0.008, turn=t)
-    # Montants de levage.
-    for x in (-1, 1):
-        for z in (-1, 1):
-            s.box(STEEL, (x * 0.42, 0.42, z * 0.42), (0.06, 0.62, 0.06), 0.01)
-    for z in (-1, 1):
-        s.box(STEEL, (0, 0.74, z * 0.42), (0.92, 0.06, 0.07), 0.01)
-        signal_strip(s, (0, 0.775, z * 0.42), 0.6)
-    m = Shape("Moving")  # palan, le long de X
-    m.box(PAINT, (0, 0.03, 0), (0.18, 0.09, 0.2), 0.02)
-    m.box(STEEL, (0, 0.0, 0), (0.08, 0.05, 0.86), 0.01)
-    m.rod(COPPER, (0, 0.0, 0), (0, -0.22, 0), 0.012, sides=6)
-    m.rod(STEEL, (0, -0.2, 0), (0, -0.24, 0), 0.06, sides=10)
-    return [(s, None), (m, (0, 0.79, 0))]
-
-
-def core():
-    """Le noyau : la seule forme blanche et nette de l'usine morte."""
-    s = Shape("Body")
-    s.box(CONCRETE, (0, 0.05, 0), (0.98, 0.1, 0.98), 0.02)
-    s.box(STEEL, (0, 0.15, 0), (0.8, 0.1, 0.8), 0.03, top=(0.86, 0.86))
-    for h in (0.24, 0.3, 0.36):
-        s.ring(COPPER, (0, h, 0), 0.31, 0.026, sides=20)
-    for x in (-1, 1):  # quatre blocs d'émail séparés par des fentes de lumière
-        for z in (-1, 1):
-            s.box(ENAMEL, (x * 0.125, 0.85, z * 0.125), (0.21, 1.2, 0.21), 0.022, top=(0.86, 0.86))
-            s.box(STEEL, (x * 0.36, 0.34, z * 0.36), (0.09, 0.34, 0.09), 0.015)
-    s.box(SIGNAL, (0, 0.82, 0), (0.17, 1.14, 0.17), 0.0)
-    s.box(STEEL, (0, 0.62, 0), (0.5, 0.035, 0.5), 0.008)
-    s.box(STEEL, (0, 1.12, 0), (0.465, 0.03, 0.465), 0.008)
-    s.pipe(COPPER, [(0.31, 0.3, 0), (0.42, 0.3, 0), (0.42, 0.1, 0)], 0.03, sides=6)
-    s.pipe(COPPER, [(-0.31, 0.3, 0), (-0.42, 0.3, 0), (-0.42, 0.1, 0)], 0.03, sides=6)
-    m = Shape("Moving")  # anneau : tourne lentement autour du noyau
-    m.ring(STEEL, (0, 0, 0), 0.36, 0.022, sides=28)
-    for i in range(3):
-        a = 2 * math.pi * i / 3
-        m.box(ENAMEL, (math.cos(a) * 0.36, 0, math.sin(a) * 0.36), (0.07, 0.09, 0.16), 0.012, turn=-math.degrees(a))
-        m.box(SIGNAL, (math.cos(a) * 0.36, 0.047, math.sin(a) * 0.36), (0.02, 0.008, 0.1), 0.0, turn=-math.degrees(a))
-    return [(s, None), (m, (0, 0.87, 0))]
 
 
 # --- Personnages : chaque forme appartient à un membre, animé par visuels/personnages/ ---
@@ -424,8 +344,8 @@ def plate():
 
 
 FACETED = {"deposit", "metal"}
-MODELS = [extractor, smelter, generator, relay, floodlight, counter, timer, gate, delivery, core, worker, technician,
-          saboteur, robot, deposit, metal, plate]
+MODELS = [extractor, smelter, relay, floodlight, counter, timer, gate, worker, technician, saboteur, robot, deposit, metal,
+          plate]
 
 
 def export(build):
