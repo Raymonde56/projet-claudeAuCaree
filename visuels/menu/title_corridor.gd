@@ -22,9 +22,13 @@ const SUN_SOFTNESS: float = 5.0
 const SHADOW_DISTANCE: float = 45.0
 const FOG_BEGIN: float = 6.0
 const HAZE_LENGTH: float = 60.0
+## Sans la brume des lampes, le fond du couloir serait trop clair. Profondeur de brume, en mètres, qui l'assombrit d'autant.
+const HAZE_SHADE: float = 16.0
 
 var _look: CorridorLook
 var _camera: Camera3D
+var _sun: DirectionalLight3D
+var _environment: Environment
 var _bays: Array[CorridorBay] = []
 var _shuttles: Array[MeshInstance3D] = []
 var _travel: float = 0.0
@@ -53,11 +57,28 @@ func _init(chapter: int) -> void:
 
 func _enter_tree() -> void:
 	_previous_msaa = get_viewport().msaa_3d
-	get_viewport().msaa_3d = Viewport.MSAA_4X
+	GraphicsQuality.level_changed.connect(_apply_quality)
+	_apply_quality()
 
 
 func _exit_tree() -> void:
+	GraphicsQuality.level_changed.disconnect(_apply_quality)
 	get_viewport().msaa_3d = _previous_msaa
+
+
+## Suit le palier de qualité du jeu. Les deux premiers donnent la même image, à la définition près.
+func _apply_quality() -> void:
+	var level: QualityLevel = GraphicsQuality.level
+	get_viewport().msaa_3d = level.corridor_msaa
+	_environment.ssao_enabled = level.ssao
+	_environment.glow_enabled = level.glow
+	_environment.volumetric_fog_enabled = level.lamp_effects
+	var shade: float = 1.0 if level.lamp_effects else exp(-_look.haze * HAZE_SHADE)
+	_environment.fog_light_color = Color(_look.fog_color * shade, 1.0)
+	_environment.ssr_enabled = level.lamp_effects and (_look.wetness > 0.0 or _look.polish > 0.0)
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if level.lamp_effects else DirectionalLight3D.SHADOW_ORTHOGONAL
+	for bay: CorridorBay in _bays:
+		bay.set_lamp_shadows(level.lamp_effects)
 
 
 func _process(delta: float) -> void:
@@ -87,46 +108,40 @@ static func get_bay_position(index: int, travel: float) -> float:
 
 
 func _add_daylight() -> void:
-	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.rotation_degrees = SUN_ANGLES
-	sun.light_color = SUN_COLOR
-	sun.light_energy = _look.sun
-	sun.light_angular_distance = SUN_SOFTNESS
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = SHADOW_DISTANCE
-	add_child(sun)
-	var environment: Environment = Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = CorridorPieces.MIST
-	environment.background_energy_multiplier = _look.daylight
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = CorridorPieces.MIST
-	environment.ambient_light_energy = _look.ambient
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_white = 4.0
-	environment.ssao_enabled = true
-	environment.ssao_radius = 0.9
-	environment.ssao_intensity = 2.0
-	environment.ssr_enabled = _look.wetness > 0.0 or _look.polish > 0.0
-	environment.ssr_max_steps = 160
-	environment.ssr_fade_in = 0.05
-	environment.ssr_fade_out = 0.4
-	environment.glow_enabled = true
-	environment.glow_intensity = 0.4
-	environment.glow_hdr_threshold = 1.1
-	environment.fog_enabled = true
-	environment.fog_mode = Environment.FOG_MODE_DEPTH
-	environment.fog_light_color = _look.fog_color
-	environment.fog_density = 1.0
-	environment.fog_depth_begin = FOG_BEGIN
-	environment.fog_depth_end = _look.fog_end
-	environment.fog_sky_affect = 1.0
-	environment.volumetric_fog_enabled = true
-	environment.volumetric_fog_density = _look.haze
-	environment.volumetric_fog_albedo = CorridorPieces.MIST
-	environment.volumetric_fog_length = HAZE_LENGTH
-	environment.volumetric_fog_ambient_inject = 0.3
+	_sun = DirectionalLight3D.new()
+	_sun.rotation_degrees = SUN_ANGLES
+	_sun.light_color = SUN_COLOR
+	_sun.light_energy = _look.sun
+	_sun.light_angular_distance = SUN_SOFTNESS
+	_sun.shadow_enabled = true
+	_sun.directional_shadow_max_distance = SHADOW_DISTANCE
+	add_child(_sun)
+	_environment = Environment.new()
+	_environment.background_mode = Environment.BG_COLOR
+	_environment.background_color = CorridorPieces.MIST
+	_environment.background_energy_multiplier = _look.daylight
+	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_environment.ambient_light_color = CorridorPieces.MIST
+	_environment.ambient_light_energy = _look.ambient
+	_environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_environment.tonemap_white = 4.0
+	_environment.ssao_radius = 0.9
+	_environment.ssao_intensity = 2.0
+	_environment.ssr_max_steps = 160
+	_environment.ssr_fade_in = 0.05
+	_environment.ssr_fade_out = 0.4
+	_environment.glow_intensity = 0.4
+	_environment.glow_hdr_threshold = 1.1
+	_environment.fog_enabled = true
+	_environment.fog_mode = Environment.FOG_MODE_DEPTH
+	_environment.fog_density = 1.0
+	_environment.fog_depth_begin = FOG_BEGIN
+	_environment.fog_depth_end = _look.fog_end
+	_environment.fog_sky_affect = 1.0
+	_environment.volumetric_fog_density = _look.haze
+	_environment.volumetric_fog_albedo = CorridorPieces.MIST
+	_environment.volumetric_fog_length = HAZE_LENGTH
+	_environment.volumetric_fog_ambient_inject = 0.3
 	var world: WorldEnvironment = WorldEnvironment.new()
-	world.environment = environment
+	world.environment = _environment
 	add_child(world)

@@ -72,6 +72,25 @@ func test_machines_come_from_the_game() -> void:
 			check(ModelLibrary.has_model(type), "modèle %s" % type)
 
 
+## Le couloir suit les paliers de qualité du jeu : les deux premiers gardent tous ses effets, les autres s'allègent.
+func test_corridor_follows_the_quality_level() -> void:
+	var kept: int = GraphicsQuality.choice
+	var corridor: TitleCorridor = TitleCorridor.new(2)
+	GraphicsQuality.add_child(corridor)
+	var before: int = Viewport.MSAA_MAX
+	for i: int in GraphicsQuality.LEVELS.size():
+		GraphicsQuality.choose(i, false)
+		var is_full: bool = i < 2
+		check_equal(corridor._environment.volumetric_fog_enabled, is_full, "brume des lampes, palier %d" % i)
+		check_equal(corridor._environment.ssr_enabled, is_full, "reflets, palier %d" % i)
+		check(corridor.get_viewport().msaa_3d <= before, "le lissage ne remonte pas, palier %d" % i)
+		before = corridor.get_viewport().msaa_3d
+	GraphicsQuality.remove_child(corridor)
+	corridor.free()
+	GraphicsQuality.choose(kept, false)
+	check(not GraphicsQuality.level_changed.get_connections().any(func(link: Dictionary) -> bool: return link["callable"].get_object() is TitleCorridor), "le couloir quitté n'écoute plus")
+
+
 func test_saved_chapter_is_read_without_opening_the_game() -> void:
 	var runner: Node = load("res://gameplay/simulation/simulation_runner.gd").new()
 	runner.config = SimulationConfig.load_from_file()
