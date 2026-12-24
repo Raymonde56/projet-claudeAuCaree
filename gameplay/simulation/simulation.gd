@@ -18,6 +18,7 @@ var _max_ticks_per_frame: int
 # Temps en attente, compté en ticks : additionner des secondes ferait dériver le compte.
 var _pending_ticks: float = 0.0
 var _systems: Array[SimulationSystem] = []
+var _held: Array[SimulationSystem] = []
 
 
 func _init(config: SimulationConfig) -> void:
@@ -28,6 +29,11 @@ func _init(config: SimulationConfig) -> void:
 ## Les systèmes sont exécutés dans leur ordre d'ajout, pour un résultat reproductible.
 func add_system(system: SimulationSystem) -> void:
 	_systems.append(system)
+
+
+## Suspend ces systèmes, pendant que les autres continuent ; une liste vide les relance tous.
+func hold(systems: Array[SimulationSystem]) -> void:
+	_held = systems
 
 
 ## Consomme `delta` secondes réelles et renvoie le nombre de ticks exécutés.
@@ -51,4 +57,5 @@ func get_interpolation() -> float:
 func _run_tick() -> void:
 	tick += 1
 	for system: SimulationSystem in _systems:
-		system.step(tick, tick_duration)
+		if not system in _held:
+			system.step(tick, tick_duration)

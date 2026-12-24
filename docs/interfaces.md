@@ -103,6 +103,11 @@ mouvements dans `figure_clips.gd`. Pour une main : position de la prise (`hand_l
 doigts (`point_l`) et fermeture de 0 à 1 (`grip_l`) ; tout ce qui est tenu a un rayon de 9 mm (`GRIP`).
 `footing.gd` donne l'emprise des machines, des tapis et des câbles ; `work_stance.gd` y choisit une place dégagée. L'ouvrier remplacé qui s'en va à pied n'existe qu'à l'écran : `sabotage.paths.find_path_out()` lui donne son chemin.
 `FiguresView.visitors.get_hit_point(id)` donne le point réellement frappé par une masse, pour les étincelles.
+Pour un milicien : `MachineEffects.find_militia_hit_point`, branché sur `get_hit_point(id)` de `proto_militia_view.gd`.
+La coupe d'un câble n'a pas de pose fixe : `PoseAtlas.fit_cut(hauteur, pente, approche)` calcule le geste pour le point du tracé choisi par `WorkStance.to_cut`.
+Un coup de masse non plus : `HammerStrikes` cherche le point de frappe sur la vraie surface du modèle (`MachineShape`), `WorkStance.to_hit` choisit la place,
+`stance.fit_clip()` donne le geste et `stance.hit_point` le point touché. Un nouveau bâtiment cassable n'a rien à déclarer.
+Le noyau garde une vis à `WorkStance.CORE_SCREW` sur chaque côté, pour les techniciens.
 
 Pour les coupures : `SimulationRunner.blackout` (`phase`, `district`, `time_left`, `is_dark`), `has_backup(quartier)` et
 `network.is_dark(bâtiment)`. Un quartier a un `area` en cellules. Exemple : `gameplay/proto/proto_district_view.gd`.
@@ -118,6 +123,9 @@ débloqués, refusés par `check_placement()` avec l'état `locked`. Textes dans
 
 Pour les chapitres : `SimulationRunner.get_chapter()`, `get_chapter_title()`, `has_next_chapter()` et `open_next_chapter()`. La carte
 suivante s'ouvre dans une scène intermédiaire (`gameplay/proto/proto_chapter.tscn`), jamais pendant qu'une vue existe.
+Le jeu reprend ensuite par la cinématique (`visuels/cinematique/`) : `ChapterPlan` la déduit de `SimulationRunner.get_previous_zone()` et de la
+nouvelle zone, sans réglage par chapitre. Un nouveau quartier se range à droite ou en dessous de l'ancienne carte ; son bâtiment vedette est le
+premier de `ChapterPlan.HEROES` qu'il contient. Pendant ce temps, `Simulation.hold(systèmes)` suspend les habitants et l'usine continue.
 
 Pour le village : `SimulationRunner.village` donne `get_houses()`, `get_house_state(maison)` et `count_served()`. Le marché est un
 bâtiment `market`. Gisements : `zone.deposits` (métal) et `zone.silicon_deposits`. `visuels/machines/village_view.gd`

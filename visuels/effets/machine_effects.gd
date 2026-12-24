@@ -23,10 +23,13 @@ var _flashes: FlashLights
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 # Épave -> secondes avant son prochain crachat d'étincelles.
 var _wrecks: Dictionary[int, float] = {}
-# Saboteur -> numéro du dernier coup montré.
-var _hits: Dictionary[int, int] = {}
+# Saboteur ou milicien -> numéro du dernier coup montré.
+var _hits: Dictionary[Visitor, int] = {}
 ## Point touché par la masse d'un saboteur, donné par son identifiant. Sans lui, le milieu de la face la plus proche.
 var find_hit_point: Callable = Callable()
+## Miliciens, qui frappent à la même cadence, et le point que touche leur masse.
+var militia: MilitiaSystem
+var find_militia_hit_point: Callable = Callable()
 # Étincelles secondaires à venir : x = secondes restantes, puis la position au sol.
 var _echoes: Array[Vector3] = []
 
@@ -102,23 +105,32 @@ func _show_echoes(delta: float) -> void:
 
 # Les coups suivent le temps de travail de la simulation : le dernier tombe quand la machine cède.
 func _show_hits() -> void:
+	var seen: Dictionary[Visitor, int] = {}
 	for saboteur: Saboteur in _sabotage.saboteurs:
-		if saboteur.state != Saboteur.BREAKING or saboteur.building == null:
-			_hits.erase(saboteur.id)
-			continue
-		var hit: int = floori(maxf(saboteur.work_left - HIT_MARGIN, 0.0) / _feel.hit_interval)
-		if _hits.get(saboteur.id, hit) != hit:
-			_hit(saboteur)
-		_hits[saboteur.id] = hit
+		if saboteur.state == Saboteur.BREAKING and saboteur.building != null:
+			seen[saboteur] = _show_work(saboteur, saboteur.work_left, saboteur.building, find_hit_point)
+	if militia != null:
+		for man: Militiaman in militia.squad:
+			if man.state == Militiaman.BREAKING and man.building != null:
+				seen[man] = _show_work(man, man.work_left, man.building, find_militia_hit_point)
+	_hits = seen
 
 
-func _hit(saboteur: Saboteur) -> void:
-	var target: Vector3 = _get_place(saboteur.building, HIT_HEIGHT)
-	# L'impact est sur la face tournée vers le saboteur.
-	var from: Vector3 = Vector3(saboteur.position.x, HIT_HEIGHT, saboteur.position.y)
+# Montre un coup si le temps restant vient d'en passer un. Renvoie son numéro.
+func _show_work(visitor: Visitor, work_left: float, building: Building, find_point: Callable) -> int:
+	var hit: int = floori(maxf(work_left - HIT_MARGIN, 0.0) / _feel.hit_interval)
+	if _hits.get(visitor, hit) != hit:
+		_hit(visitor, building, find_point)
+	return hit
+
+
+func _hit(visitor: Visitor, building: Building, find_point: Callable) -> void:
+	var target: Vector3 = _get_place(building, HIT_HEIGHT)
+	# L'impact est sur la face tournée vers celui qui frappe.
+	var from: Vector3 = Vector3(visitor.position.x, HIT_HEIGHT, visitor.position.y)
 	var place: Vector3 = target.move_toward(from, 0.4)
-	if find_hit_point.is_valid():
-		place = find_hit_point.call(saboteur.id, place)
+	if find_point.is_valid():
+		place = find_point.call(visitor.id, place)
 	_flashes.flash(place + Vector3.UP * 0.2, HIT_FLASH)
 	_sparks.burst(place, _feel.hit_sparks, Vector2(0.8, 4.2), Vector2(0.01, 0.024), Vector2(0.3, 0.8), Color.WHITE, 0.15, 0.04)
 	_dust.burst(place, 3, Vector2(0.2, 0.9), Vector2(0.08, 0.16), Vector2(0.5, 1.0), DUST_COLOR, 0.4, 0.1)

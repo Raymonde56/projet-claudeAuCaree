@@ -6,6 +6,9 @@ shader_type spatial;
 uniform float joint_width = 0.008;
 // Hors de la zone, le sol s'assombrit et n'a plus de joints : on voit où s'arrête l'usine.
 uniform float outside_light = 0.42;
+// Part de la zone déjà découverte et largeur de sa lisière, en cellules (cinématique d'un nouveau chapitre).
+uniform vec2 shown_size = vec2(100000.0);
+uniform float shown_edge = 0.0;
 
 varying vec3 world_point;
 
@@ -15,8 +18,8 @@ void vertex() {
 
 void fragment() {
 	vec2 cell = world_point.xz + 0.5;
-	vec2 outside = max(-cell, cell - zone_size);
-	float inside = 1.0 - smoothstep(0.0, 0.05, max(outside.x, outside.y));
+	vec2 outside = max(-cell, cell - min(zone_size, shown_size));
+	float inside = 1.0 - smoothstep(-shown_edge, 0.05, max(outside.x, outside.y));
 	float control = sample_control(world_point.xz) * inside;
 	Wear wear = get_wear(CONCRETE, world_point, vec3(0.0, 1.0, 0.0), control);
 

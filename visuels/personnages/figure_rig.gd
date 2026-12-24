@@ -15,8 +15,8 @@ const JOINTS: Array[Vector3] = [
 	Vector3(0.0, 0.3, -0.036), Vector3(0.0, 0.165, -0.036), Vector3(0.0, 0.3, 0.036), Vector3(0.0, 0.165, 0.036),
 	Vector3(0.0, 0.03, -0.036), Vector3(0.0, 0.03, 0.036),
 	Vector3(0.22, 0.16, 0.0), Vector3(0.22, 0.0, 0.0), Vector3(0.22, 0.32, 0.0),
-	Vector3(0.0, 0.275, -0.072), Vector3(0.0, 0.241, -0.070), Vector3(0.0, 0.213, -0.070), Vector3(0.013, 0.2672, -0.068), Vector3(0.0280, 0.2491, -0.0632),
-	Vector3(0.0, 0.275, 0.072), Vector3(0.0, 0.241, 0.070), Vector3(0.0, 0.213, 0.070), Vector3(0.013, 0.2672, 0.068), Vector3(0.0280, 0.2491, 0.0632),
+	Vector3(0.0, 0.275, -0.072), Vector3(0.0, 0.233, -0.070), Vector3(0.0, 0.219, -0.070), Vector3(0.012, 0.261, -0.068), Vector3(0.0214, 0.2497, -0.0650),
+	Vector3(0.0, 0.275, 0.072), Vector3(0.0, 0.233, 0.070), Vector3(0.0, 0.219, 0.070), Vector3(0.012, 0.261, 0.068), Vector3(0.0214, 0.2497, 0.0650),
 ]
 const ROBOT_JOINTS: Array[Vector3] = [
 	Vector3.ZERO, Vector3(0.0, 0.05, 0.0), Vector3(0.0, 0.18, 0.0), Vector3(-0.05, 0.4, 0.0), Vector3(0.16, 0.42, 0.0),
@@ -32,14 +32,16 @@ const UPPER_ARM: float = 0.105
 ## Du coude au poignet.
 const FOREARM: float = 0.095
 ## Du poignet à l'axe de ce qui est tenu : vers les doigts, puis vers la paume.
-const GRIP: Vector2 = Vector2(0.0215, 0.0172)
+const GRIP: Vector2 = Vector2(0.0340, 0.0188)
+## Du poignet à la peau de la paume, pour une main ouverte posée sur quelque chose.
+const PALM: float = 0.0115
 ## Dans un poing, un manche peut se tenir un peu en biais, en radians : le poignet se casse moins.
 const GRIP_TILT: float = 0.35
 ## Poing fermé : pli de la base des doigts, puis de leur milieu.
-const CURL: Vector2 = Vector2(1.4, 1.72)
+const CURL: Vector2 = Vector2(1.05, 0.8)
 ## Pouce, dans le repère de la main (vers le pouce, vers les doigts, vers la paume) : tendu, puis refermé, phalange par phalange.
 const THUMB_OPEN: Vector3 = Vector3(0.62, 0.75, 0.2)
-const THUMB_SHUT: Array[Vector3] = [Vector3(0.36, 0.02, 0.92), Vector3(-0.1, 0.9, 0.42)]
+const THUMB_SHUT: Array[Vector3] = [Vector3(0.36, 0.0, 0.95), Vector3(-0.15, 0.78, 0.74)]
 ## L'épaule monte avec le bras.
 const SHRUG: float = 0.014
 const ARM_PASSES: int = 6
@@ -113,12 +115,13 @@ static func _solve_arm(parts: Array[Transform3D], pose: FigurePose, side: int, t
 	var elbow: Vector3 = (-torso.basis.x * pose.elbows_back + torso.basis.z * outward * pose.elbows_out - torso.basis.y * 0.4).normalized()
 	var forearm: Vector3 = (place - shoulder).normalized()
 	var hand: Basis = Basis.IDENTITY
+	var hold: Vector2 = get_hold(closed)
 	for i: int in ARM_PASSES:
 		var fingers: Vector3 = forearm if point.is_zero_approx() else point.normalized()
 		if closed >= 1.0:
 			fingers = _wrap(fingers, thumb)
 		hand = _aim(-fingers, thumb)
-		var wrist: Vector3 = place - fingers * GRIP.x + hand.z * outward * GRIP.y
+		var wrist: Vector3 = place - fingers * hold.x + hand.z * outward * hold.y
 		wrist = _solve_limb(parts, arm, shoulder, wrist, UPPER_ARM, FOREARM, elbow, -1.0)
 		var way: Vector3 = (wrist - parts[arm + 1].origin).normalized()
 		forearm = way if i == 0 else (forearm + way).normalized()
@@ -127,6 +130,11 @@ static func _solve_arm(parts: Array[Transform3D], pose: FigurePose, side: int, t
 	var across: Vector3 = hand.x - lower.y * hand.x.dot(lower.y)
 	parts[arm + 1].basis = Basis(lower.y, 0.5 * lower.x.signed_angle_to(across, lower.y)) * lower
 	_close_hand(parts, side, Transform3D(hand, parts[arm + 1] * Vector3(0.0, -FOREARM, 0.0)), closed)
+
+
+## Du poignet au point que vise la main : vers les doigts, puis vers la paume. Axe du manche pour un poing, peau de la paume sinon.
+static func get_hold(closed: float) -> Vector2:
+	return Vector2(GRIP.x, lerpf(PALM, GRIP.y, clampf(closed, 0.0, 1.0)))
 
 
 # Direction des doigts autour d'un manche : en travers, au plus près de l'avant-bras.

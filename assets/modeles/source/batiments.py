@@ -832,6 +832,15 @@ def core():
         s.pipe(COPPER, [(c * 0.44, 0.25, d * 0.44), (c * 0.39, 0.4, d * 0.39), (c * 0.2, 0.46, d * 0.2)], 0.02, sides=5)
         b = math.pi / 2 * i
         s.pipe(RUBBER, [(math.cos(b) * 0.3, 0.13, math.sin(b) * 0.3), (math.cos(b) * 0.46, 0.13, math.sin(b) * 0.46), (math.cos(b) * 0.5, 0.05, math.sin(b) * 0.5)], 0.026, sides=5)
+    # Une trappe par côté, tenue par une grosse vis : c'est elle que dévissent les techniciens (WorkStance.CORE_SCREW).
+    for i in range(4):
+        b = math.pi / 2 * i
+        spot = lambda r, y: (math.cos(b) * r, y, math.sin(b) * r)
+        turn = -math.degrees(b)
+        s.box(PAINT, spot(0.375, 0.255), (0.08, 0.19, 0.17), 0.0, turn=turn, top=(0.9, 0.9))
+        s.box(STEEL, spot(0.414, 0.245), (0.012, 0.13, 0.13), 0.0, turn=turn)
+        s.rod(COPPER, spot(0.416, 0.23), spot(0.428, 0.23), 0.026, 0.023, sides=6)
+        s.box(SHADOW, spot(0.428, 0.23), (0.002, 0.007, 0.034), 0.0, turn=turn)
     m = Shape("Moving")  # anneau : tourne lentement autour du noyau
     m.ring(STEEL, (0, 0, 0), 0.34, 0.017, sides=28, tube_sides=5)
     for i in range(3):

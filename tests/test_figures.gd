@@ -12,11 +12,10 @@ const MAX_WRIST_BEND: float = deg_to_rad(65.0)
 const MAX_WRIST_TWIST: float = deg_to_rad(125.0)
 ## Comme GRIP dans assets/modeles/source/construire.py.
 const HANDLE_RADIUS: float = 0.009
-## Longueur du tournevis depuis la prise, puis rayon extérieur des bobines du noyau (assets/modeles/source/construire.py).
-const SCREWDRIVER: float = 0.105
-const COIL_RADIUS: float = 0.336
 ## Rayon d'un câble électrique, en mètres.
 const CABLE_RADIUS: float = 0.032
+## Du menton à la racine des cheveux, sur le modèle de l'ouvrier.
+const FACE_LENGTH: float = 0.080
 const MODELS: Array[StringName] = [&"worker", &"robot", &"technician", &"saboteur", &"militiaman", &"console"]
 
 var _factory: FactorySystem
@@ -142,7 +141,8 @@ func test_hands_hold_without_breaking_a_wrist() -> void:
 				if pose.hands_follow_torso:
 					target = pose.get_torso() * (target - FigureRig.JOINTS[FigureRig.Part.TORSO])
 				var palm: float = 1.0 if side == 0 else -1.0
-				gap = maxf(gap, target.distance_to(hand * Vector3(0.0, -FigureRig.GRIP.x, FigureRig.GRIP.y * palm)))
+				var hold: Vector2 = FigureRig.get_hold(pose.grip_l if side == 0 else pose.grip_r)
+				gap = maxf(gap, target.distance_to(hand * Vector3(0.0, -hold.x, hold.y * palm)))
 				if (pose.grip_l if side == 0 else pose.grip_r) >= 1.0:
 					slant = maxf(slant, hand.basis.x.angle_to(bar))
 				bend = maxf(bend, hand.basis.y.angle_to(forearm.basis.y))
@@ -195,28 +195,161 @@ func _from_rest(part: int, parts: Array[Transform3D]) -> Transform3D:
 	return parts[part] * Transform3D(FigureRig.get_rest_turn(part).inverse(), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -_rest_joints[part])
 
 
-# Les deux lames pincent le câble : elles le touchent, y mordent un peu, et le poing du haut passe à côté du foulard.
-func test_cutter_bites_the_cable() -> void:
+# Quelques centaines de câbles tirés au hasard, à toutes les hauteurs et pentes que le jeu peut donner : vus dans le monde, les deux
+# tranchants touchent le câble, de part et d'autre, puis y mordent. Aucune hauteur n'est écrite ici : tout vient du tracé.
+func test_cutter_bites_any_cable() -> void:
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	random.seed = 11
+	var blades: Array[Array] = _get_blades()
+	var footing: Footing = Footing.new(_factory, _network)
+	var link: NetworkLink = _network.get_links(_smelter)[0]
+	var worst_touch: float = 0.0
+	var steepest: float = 0.0
+	for i: int in 300:
+		var from: Vector3 = Vector3(random.randf_range(3.0, 9.0), random.randf_range(0.55, 0.85), random.randf_range(3.0, 12.0))
+		var way: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, random.randf_range(0.0, TAU)) * random.randf_range(0.8, 5.0)
+		way.y = clampf(random.randf_range(-0.4, 0.4) * way.length(), 0.5 - from.y, 0.9 - from.y)
+		footing.routes.get_path(link)
+		footing.routes._routes[link.id].path = CablePath.new(from, from + way)
+		var stance: WorkStance = WorkStance.to_cut(footing, link, Vector2(from.x, from.z), VisitorsView.SIZE)
+		steepest = maxf(steepest, absf(stance.cable_slope))
+		var gap: float = _check_bite(footing, link, stance, blades, "câble %d (%.2f m, pente %.0f°)" % [i, stance.cable_height * VisitorsView.SIZE, rad_to_deg(stance.cable_slope)])
+		worst_touch = maxf(worst_touch, gap)
+	check(steepest > deg_to_rad(15.0), "pentes trop douces pour éprouver la pince : %.0f°" % rad_to_deg(steepest))
+	check(worst_touch < 0.004, "une lame à %.4f m du câble" % worst_touch)
+
+
+# Les vrais tracés d'usines tirées au hasard : bornes, machines à contourner, câbles qui enjambent.
+func test_cutter_bites_the_cables_of_real_factories() -> void:
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	random.seed = 5
+	for i: int in 70:
+		var cell: Vector2i = Vector2i(random.randi_range(1, 22), random.randi_range(1, 14))
+		if _factory.get_building_at(cell) == null:
+			_factory.place([&"smelter", &"relay", &"relay", &"generator", &"floodlight"][random.randi_range(0, 4)], cell, random.randi_range(0, 3))
+			_network.update_network()
+	var blades: Array[Array] = _get_blades()
+	var footing: Footing = Footing.new(_factory, _network)
+	check(_network.links.size() > 25, "câbles : %d" % _network.links.size())
+	for link: NetworkLink in _network.links.values():
+		var stance: WorkStance = WorkStance.to_cut(footing, link, Vector2(link.from.cell), VisitorsView.SIZE)
+		var gap: float = _check_bite(footing, link, stance, blades, "câble %s vers %s" % [link.from.cell, link.to.cell])
+		# Un câble qui enjambe une machine est trop raide pour que les lames soient d'équerre : elles le serrent un peu de biais.
+		check(gap < (0.012 if footing.routes.get_path(link).is_raised() else 0.004), "câble %s vers %s : une lame à %.4f m" % [link.from.cell, link.to.cell, gap])
+
+
+# Sommets de chaque moitié de la pince, dans le modèle.
+func _get_blades() -> Array[Array]:
 	var arrays: Array = ModelLibrary.get_mesh(&"saboteur").surface_get_arrays(0)
-	var cable: float = CABLE_RADIUS / VisitorsView.SIZE
-	for clip: FigureClips.Clip in FigureClips.CUT_HEIGHTS:
-		var center: Vector2 = Vector2(FigureClips.CUT_REACH, FigureClips.CUT_HEIGHTS[clip])
-		var deepest: Array[float] = [1.0, 1.0]
-		for phase: float in [0.05, 0.35]:
-			var parts: Array[Transform3D] = _solve(clip, phase)
-			for half: int in 2:
+	var blades: Array[Array] = [[], []]
+	for i: int in arrays[Mesh.ARRAY_VERTEX].size():
+		var part: int = floori(arrays[Mesh.ARRAY_TEX_UV][i].y)
+		var point: Vector3 = arrays[Mesh.ARRAY_VERTEX][i] - FigureRig.JOINTS[FigureRig.Part.TOOL_A]
+		if part == FigureRig.Part.TOOL_A:
+			blades[0].append(point)
+		elif part == FigureRig.Part.TOOL_C:
+			blades[1].append(arrays[Mesh.ARRAY_VERTEX][i] - FigureRig.JOINTS[FigureRig.Part.TOOL_C])
+	return blades
+
+
+# Place le saboteur comme le fait VisitorsView et mesure dans le monde. Renvoie l'écart entre les lames ouvertes et le câble.
+func _check_bite(footing: Footing, link: NetworkLink, stance: WorkStance, blades: Array[Array], name: String) -> float:
+	var turn: Basis = Basis(Vector3.UP, FigureWalker.get_heading(stance.facing)).scaled(Vector3.ONE * VisitorsView.SIZE)
+	var figure: Transform3D = Transform3D(turn, Vector3(stance.place.x, footing.get_ground(stance.place), stance.place.y))
+	var ahead: Vector2 = stance.place + stance.facing * FigureClips.CUT_REACH * VisitorsView.SIZE
+	# Point du câble pris entre les lames : le plus proche de l'aplomb de la pince.
+	var path: CablePath = footing.routes.get_path(link)
+	var u: float = 0.0
+	for i: int in 2001:
+		var place: Vector3 = path.get_point(i / 2000.0)
+		var nearest: Vector3 = path.get_point(u)
+		if Vector2(place.x, place.z).distance_to(ahead) < Vector2(nearest.x, nearest.z).distance_to(ahead):
+			u = i / 2000.0
+	var cable: Vector3 = path.get_point(u)
+	var along: Vector3 = (path.get_point(u + 0.005) - path.get_point(u - 0.005)).normalized()
+	check(Vector2(cable.x, cable.z).distance_to(ahead) < 0.005, "%s : la pince est à côté" % name)
+	var widest: float = 0.0
+	for phase: float in [0.05, 0.35]:
+		var pose: FigurePose = FigureClips.pose_cut(phase, stance.cable_height, stance.cable_slope)
+		var parts: Array[Transform3D] = []
+		parts.resize(FigureRig.PART_COUNT)
+		FigureRig.solve(pose, parts)
+		var contacts: Array[Vector3] = []
+		for half: int in 2:
+			var blade: Transform3D = figure * parts[FigureRig.Part.TOOL_A if half == 0 else FigureRig.Part.TOOL_C]
+			var contact: Vector3 = Vector3.INF
+			for point: Vector3 in blades[half]:
+				var away: Vector3 = blade * point - cable
+				away -= along * away.dot(along)
+				if away.length() < contact.length():
+					contact = away
+			contacts.append(contact)
+			widest = maxf(widest, contact.length() - CABLE_RADIUS)
+			if phase > 0.3:
+				check(contact.length() < CABLE_RADIUS, "%s : la lame %d ne mord pas" % [name, half])
+			check(contact.length() > CABLE_RADIUS - 0.016, "%s : la lame %d traverse le câble" % [name, half])
+		check(contacts[0].dot(contacts[1]) < 0.0, "%s : le câble n'est pas entre les lames" % name)
+		for side: int in 2:
+			var hand: Transform3D = parts[FigureRig.Part.HAND_L if side == 0 else FigureRig.Part.HAND_R]
+			var fist: Vector3 = hand * Vector3(0.0, -FigureRig.GRIP.x, FigureRig.GRIP.y * (1.0 if side == 0 else -1.0))
+			var grip_gap: float = fist.distance_to(pose.hand_l if side == 0 else pose.hand_r)
+			check(grip_gap < 0.004, "%s : une main à %.3f m du manche" % [name, grip_gap])
+	return widest
+
+
+# Pendant l'approche, les lames ouvertes passent de part et d'autre du câble sans jamais le traverser.
+func test_open_blades_never_cross_the_cable() -> void:
+	var blades: Array[Array] = _get_blades()
+	for height: float in [0.47, 0.52, 0.58, 0.66]:
+		for slope: float in [FigureClips.CUT_SLOPES.x, 0.0, 0.25, FigureClips.CUT_SLOPES.y]:
+			var center: Vector3 = Vector3(FigureClips.CUT_REACH, height, 0.0)
+			var along: Vector3 = Basis(Vector3.RIGHT, -slope).z
+			for frame: int in 24:
+				var pose: FigurePose = FigureClips.pose_reach(frame / 24.0, height, slope)
+				var name: String = "câble à %.2f, pente %.1f, image %d" % [height, slope, frame]
 				var nearest: float = 1.0
-				for i: int in arrays[Mesh.ARRAY_VERTEX].size():
-					if floori(arrays[Mesh.ARRAY_TEX_UV][i].y) == (FigureRig.Part.TOOL_A if half == 0 else FigureRig.Part.TOOL_C):
-						var point: Vector3 = _get_vertex(arrays, i, parts)
-						nearest = minf(nearest, Vector2(point.x, point.y).distance_to(center))
-				var depth: float = cable - nearest
-				var name: String = "%s, phase %.2f, lame %d : %.4f m" % [FigureClips.Clip.keys()[clip], phase, half, depth]
-				check(depth > -0.004, "la lame ne touche pas le câble, " + name)
-				check(depth < 0.014, "la lame traverse le câble, " + name)
-			var fist: Vector3 = parts[FigureRig.Part.HAND_L] * Vector3(0.0, -FigureRig.GRIP.x, FigureRig.GRIP.y)
-			var mouth: Vector3 = parts[FigureRig.Part.HEAD] * (Vector3(0.07, 0.525, 0.0) - FigureRig.JOINTS[FigureRig.Part.HEAD])
-			check(fist.distance_to(mouth) > 0.05, "%s : poing à %.3f m du foulard" % [FigureClips.Clip.keys()[clip], fist.distance_to(mouth)])
+				for half: int in 2:
+					var blade: Transform3D = Transform3D(pose.tool_a_turn, pose.tool_a) if half == 0 else pose.get_tool_c()
+					for point: Vector3 in blades[half]:
+						var away: Vector3 = blade * point - center
+						nearest = minf(nearest, (away - along * away.dot(along)).length())
+				check(nearest > CABLE_RADIUS / VisitorsView.SIZE - 0.004, "%s : une lame entre de %.4f m" % [name, CABLE_RADIUS / VisitorsView.SIZE - nearest])
+				var parts: Array[Transform3D] = []
+				parts.resize(FigureRig.PART_COUNT)
+				FigureRig.solve(pose, parts)
+				for side: int in 2:
+					var hand: Transform3D = parts[FigureRig.Part.HAND_L if side == 0 else FigureRig.Part.HAND_R]
+					var fist: Vector3 = hand * Vector3(0.0, -FigureRig.GRIP.x, FigureRig.GRIP.y * (1.0 if side == 0 else -1.0))
+					check(fist.distance_to(pose.hand_l if side == 0 else pose.hand_r) < 0.006, "%s : une main lâche la pince" % name)
+
+
+# Un geste sur mesure est bien celui que lit la carte graphique, même quand tous les emplacements ont déjà servi.
+func test_fitted_cuts_are_written_in_the_atlas() -> void:
+	for i: int in PoseAtlas.FITTED_CLIPS + 3:
+		var height: float = 0.45 + i * 0.01
+		var clip: int = PoseAtlas.fit_cut(height, 0.1)
+		check(clip < FigureCrowd.CLIP_BASE, "numéro de geste trop grand : %d" % clip)
+		check_equal(PoseAtlas.fit_cut(height, 0.1), clip, "même câble, même geste")
+		var wanted: Vector3 = FigureClips.pose_cut(0.25, height, 0.1).tool_a
+		var texel: Color = PoseAtlas._image.get_pixel(FigureRig.Part.TOOL_A * 2 + 1, clip * PoseAtlas.FRAMES + PoseAtlas.FRAMES / 4)
+		check(Vector3(texel.r, texel.g, texel.b).distance_to(wanted) < 0.0001, "pose du câble à %.2f" % height)
+
+
+# Une vraie main : le majeur est un peu plus court que la paume, et la main entière pas plus longue que le visage.
+func test_hands_have_human_proportions() -> void:
+	for model_id: StringName in [&"worker", &"technician", &"saboteur", &"militiaman"]:
+		var arrays: Array = ModelLibrary.get_mesh(model_id).surface_get_arrays(0)
+		for first: int in [FigureRig.Part.HAND_L, FigureRig.Part.HAND_R]:
+			var way: Vector3 = (_rest_joints[first + 1] - _rest_joints[first]).normalized()
+			var palm: float = _rest_joints[first].distance_to(_rest_joints[first + 1])
+			var reach: float = 0.0
+			for i: int in arrays[Mesh.ARRAY_VERTEX].size():
+				var part: int = floori(arrays[Mesh.ARRAY_TEX_UV][i].y)
+				if part == first + 1 or part == first + 2:
+					reach = maxf(reach, (arrays[Mesh.ARRAY_VERTEX][i] - _rest_joints[first]).dot(way))
+			var finger: float = reach - palm
+			check(finger > palm * 0.65 and finger < palm * 1.0, "%s : doigts de %.0f mm pour une paume de %.0f mm" % [model_id, finger * 1000.0, palm * 1000.0])
+			check(reach < FACE_LENGTH * 1.1, "%s : main de %.0f mm" % [model_id, reach * 1000.0])
 
 
 func test_robot_holds_the_lever() -> void:
@@ -227,12 +360,92 @@ func test_robot_holds_the_lever() -> void:
 		check(bar.distance_to(claw) < 0.005, "pince à %.3f m du levier" % bar.distance_to(claw))
 
 
-func test_screwdriver_reaches_the_core() -> void:
-	for frame: int in 24:
-		var pose: FigurePose = FigureClips.pose_human(FigureClips.Clip.REPAIR, frame / 24.0)
-		var tip: Vector3 = (pose.tool_b + pose.tool_b_turn.y * SCREWDRIVER) * VisitorsView.SIZE
-		var gap: float = Vector2(WorkStance.CORE_DISTANCE - tip.x, tip.z).length() - COIL_RADIUS
-		check(absf(gap) < 0.02, "pointe à %.3f m des bobines" % gap)
+# La pointe reste sur la vraie vis du modèle, de tous les côtés du noyau, pendant tout le geste.
+func test_screwdriver_turns_a_screw_of_the_core() -> void:
+	var core: Building = _network.get_core()
+	var shape: MachineShape = MachineShape.get_shape(core.type.id)
+	var footing: Footing = Footing.new(_factory, _network)
+	for side: int in 4:
+		var way: Vector2 = Vector2.RIGHT.rotated(side * PI / 2.0)
+		var stance: WorkStance = WorkStance.to_repair(footing, core, Vector2(core.cell) + way * 2.0, VisitorsView.SIZE)
+		var figure: Transform3D = _place_figure(stance, footing)
+		for frame: int in 24:
+			var pose: FigurePose = FigureClips.pose_human(FigureClips.Clip.REPAIR, frame / 24.0)
+			var tip: Vector3 = figure * (pose.tool_b + pose.tool_b_turn.y * FigureClips.SCREWDRIVER) - Vector3(core.cell.x, 0.0, core.cell.y)
+			var ahead: Vector3 = Vector3(stance.facing.x, 0.0, stance.facing.y)
+			var gap: float = shape.get_distance(tip - ahead * 0.2, ahead) - 0.2
+			check(absf(gap) < 0.004, "côté %d : pointe à %.3f m de la vis" % [side, gap])
+			# Au bord de la vis, la surface est plus loin : c'est bien une tête de vis, pas la trappe.
+			var beside: float = shape.get_distance(tip - ahead * 0.2 + Vector3.UP * 0.04, ahead) - 0.2
+			check(beside - gap > 0.005, "côté %d : pas de vis sous la pointe" % side)
+
+
+# Chaque machine que l'on peut casser, dans les quatre sens, abordée de partout : la face de la masse touche la vraie tôle.
+func test_hammer_lands_on_every_machine() -> void:
+	var types: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/militia.json"))["breakable"]
+	types.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://data/sabotage.json"))["breakable"])
+	var face: Array[Vector3] = _get_hammer_face()
+	for i: int in types.size():
+		var type_id: StringName = StringName(types[i])
+		var shape: MachineShape = MachineShape.get_shape(type_id)
+		var building: Building = Building.new()
+		building.id = 1000 + i
+		building.type = _factory.catalog.types[type_id]
+		building.cell = Vector2i(5, 4)
+		building.rotation_steps = i % 4
+		var footing: Footing = Footing.new(_factory, _network)
+		for angle: int in 12:
+			var from: Vector2 = Vector2(building.cell) + Vector2.RIGHT.rotated(angle * TAU / 12.0) * 2.0
+			var stance: WorkStance = WorkStance.to_hit(footing, building, from, VisitorsView.SIZE)
+			var world: Transform3D = Transform3D(Basis(Vector3.UP, -building.rotation_steps * PI / 2.0), Vector3(building.cell.x, 0.0, building.cell.y))
+			var figure: Transform3D = world.affine_inverse() * _place_figure(stance, footing)
+			var parts: Array[Transform3D] = []
+			parts.resize(FigureRig.PART_COUNT)
+			FigureRig.solve(FigureClips.pose_hit(0.0, stance.hit_height, stance.hit_lean), parts)
+			var hammer: Transform3D = figure * parts[FigureRig.Part.TOOL_B]
+			var way: Vector3 = hammer.basis.x.normalized()
+			var nearest: float = 1.0
+			for point: Vector3 in face:
+				nearest = minf(nearest, shape.get_distance(hammer * point - way * 0.1, way) - 0.1)
+			# Un choc enfonce la tôle : un centimètre au plus.
+			check(nearest < 0.005 and nearest > -0.012, "%s : masse à %.3f m de la tôle" % [type_id, nearest])
+			var contact: Vector3 = world.affine_inverse() * stance.hit_point
+			check(contact.distance_to(hammer * FigureClips.HAMMER_FACE) < 0.004, "%s : étincelles loin du coup" % type_id)
+			# Armée, puis en pleine chute, la masse est dehors et les deux poings la tiennent.
+			for phase: float in [0.0, 0.05, 0.3, 0.6, 0.8, 0.9, 0.97]:
+				var pose: FigurePose = FigureClips.pose_hit(phase, stance.hit_height, stance.hit_lean)
+				FigureRig.solve(pose, parts)
+				var loose: float = HammerStrikes.get_grip_gap(pose, parts)
+				check(loose < 0.005, "%s : un poing à %.3f m du manche (%.2f)" % [type_id, loose, phase])
+				for hand: Vector2i in [Vector2i(FigureRig.Part.HAND_L, FigureRig.Part.FOREARM_L), Vector2i(FigureRig.Part.HAND_R, FigureRig.Part.FOREARM_R)]:
+					var bend: float = parts[hand.x].basis.y.angle_to(parts[hand.y].basis.y)
+					check(bend < MAX_WRIST_BEND, "%s : poignet plié de %.0f° (%.2f, manche %.1f)" % [type_id, rad_to_deg(bend), phase, stance.hit_lean])
+				hammer = figure * parts[FigureRig.Part.TOOL_B]
+				check(not shape.is_crossed(hammer * HammerStrikes.HANDLE_END, hammer * HammerStrikes.HANDLE_TOP)
+						and not shape.is_crossed(hammer * HammerStrikes.HEAD_BACK, hammer * HammerStrikes.HEAD_FRONT),
+						"%s : la masse traverse la machine avant l'impact (%.2f)" % [type_id, phase])
+		check(HammerStrikes.get_strikes(type_id, VisitorsView.SIZE).size() > 1, "%s : une seule place pour frapper" % type_id)
+
+
+# Points répartis sur la face avant de la masse, dans son repère, d'après les sommets du modèle.
+func _get_hammer_face() -> Array[Vector3]:
+	var arrays: Array = ModelLibrary.get_mesh(&"militiaman").surface_get_arrays(0)
+	var half: float = 0.0
+	for i: int in arrays[Mesh.ARRAY_VERTEX].size():
+		var point: Vector3 = arrays[Mesh.ARRAY_VERTEX][i] - FigureRig.JOINTS[FigureRig.Part.TOOL_B]
+		if floori(arrays[Mesh.ARRAY_TEX_UV][i].y) == FigureRig.Part.TOOL_B and absf(point.x - FigureClips.HAMMER_FACE.x) < 0.001:
+			half = maxf(half, absf(point.z))
+	check(half > 0.015, "face de la masse introuvable dans le modèle")
+	var points: Array[Vector3] = []
+	for y: int in range(-4, 5):
+		for z: int in range(-4, 5):
+			points.append(FigureClips.HAMMER_FACE + Vector3(0.0, y, z) / 4.0 * half)
+	return points
+
+
+func _place_figure(stance: WorkStance, footing: Footing) -> Transform3D:
+	var turn: Basis = Basis(Vector3.UP, FigureWalker.get_heading(stance.facing)).scaled(Vector3.ONE * VisitorsView.SIZE)
+	return Transform3D(turn, Vector3(stance.place.x, footing.get_ground(stance.place), stance.place.y))
 
 
 # Tous les sommets, comme dans personnage.gdshader : rien sous le sol, rien dans le pupitre.
@@ -241,7 +454,7 @@ func test_bodies_stay_above_ground_and_out_of_the_console() -> void:
 	var models: Dictionary[StringName, Array] = {
 		&"worker": [FigureClips.Clip.WORK, FigureClips.Clip.WAIT, FigureClips.Clip.WORRY, FigureClips.Clip.TRUDGE],
 		&"technician": [FigureClips.Clip.STRIDE, FigureClips.Clip.REPAIR],
-		&"saboteur": [FigureClips.Clip.SNEAK, FigureClips.Clip.SNEAK_HAMMER, FigureClips.Clip.HIT, FigureClips.Clip.CUT_LOW, FigureClips.Clip.FLEE],
+		&"saboteur": [FigureClips.Clip.SNEAK, FigureClips.Clip.SNEAK_HAMMER, FigureClips.Clip.HIT, FigureClips.Clip.CUT, FigureClips.Clip.FLEE],
 	}
 	for model_id: StringName in models:
 		var arrays: Array = ModelLibrary.get_mesh(model_id).surface_get_arrays(0)
@@ -447,7 +660,9 @@ func test_visitors_follow_their_state() -> void:
 		_sabotage.step(_tick, TICK)
 		view.refresh(_tick * TICK, 1.0, TICK)
 		if view._figures.has(saboteur.id):
-			seen[view.saboteurs.get_clip(view._figures[saboteur.id].walker.slot)] = true
+			var clip: FigureClips.Clip = view.saboteurs.get_clip(view._figures[saboteur.id].walker.slot)
+			# Un geste fait sur mesure compte pour le geste dont il est tiré.
+			seen[clip if clip < FigureClips.Clip.size() else FigureClips.Clip.HIT] = true
 	for clip: FigureClips.Clip in [FigureClips.Clip.SNEAK_HAMMER, FigureClips.Clip.HIT, FigureClips.Clip.FLEE]:
 		check(seen.has(clip), "%s jamais joué" % FigureClips.Clip.keys()[clip])
 	check(not view._figures.has(saboteur.id), "saboteur sorti")

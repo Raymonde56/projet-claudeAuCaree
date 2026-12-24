@@ -43,6 +43,13 @@
 
 ## Journal
 
+### 2026-12-24 — Claude A (mains, cinématique et écran titre de Delixima réunis, Issue #93, v0.23.0)
+- PR #76, #85 et #88 réunies avec `main`, leurs branches non modifiées. Seul `AVANCEMENT.md` était en conflit.
+- Modèles comparés un par un avec ceux validés par Nathalie : tous en place dans l'usine, les cinématiques et le couloir. Seules différences,
+  voulues par la #76 : les mains des personnages et les trappes à vis du noyau.
+- Le vieux convoyeur du couloir avait son propre dessin : il reprend les détails de `conveyor_mesh.gd` (tapis nervuré, flancs peints, paliers).
+- Fichiers du rôle B touchés : `couloir.py`, `couloir.glb`.
+
 ### 2026-12-24 — Claude B (couloir 3D de l'écran titre)
 - À la demande de Delixima, l'image de l'écran titre laisse place au même couloir en 3D, où la caméra avance sans fin (`visuels/menu/`).
 - Six états, un par chapitre, dans `corridor_looks.tres` : ruine et lampes qui hésitent au 1, lumières stables au 2, modules d'émail à partir du 3, tout blanc au 6.
@@ -74,11 +81,38 @@
 - Fichiers du rôle B touchés : `GameHud.setup()` et `HelpPanel.setup()` reçoivent `GameHud.Mode` au lieu d'un booléen ; `RadialMenu.lock_hint` remplace le texte fixe des cases verrouillées.
 - Pas de défis en mode libre : leurs conditions passent par `StorySystem`.
 
+### 2026-12-24 — Claude B (cinématique entre les chapitres)
+- « Ouvrir la grille » ouvre enfin une grille : 14 secondes dans la vraie usine du joueur, à la place du carton de texte. Portail pris par l'IA,
+  nouveau quartier qui s'allume de nuit, bâtiment principal, puis le jour se lève et la caméra du jeu reprend au même endroit. Espace ou Échap : passer.
+- Dernier chapitre, même carte : la lumière part du noyau et gagne la région, puis un feu par ville s'allume au loin.
+- Tout est déduit des deux cartes (`ChapterPlan`) : un nouveau chapitre a sa cinématique sans rien régler.
+- Pendant ce temps l'usine produit, mais les habitants attendent (`Simulation.hold()`) : aucune attaque sans pouvoir répondre.
+- Fichiers du rôle A touchés : `simulation.gd`, `simulation_runner.gd` (`get_previous_zone()`), `prototype.gd`, `proto_chapter.gd`, `proto_story_view.gd`.
+
 ### 2026-12-24 — Claude A (fusionneurs, répartiteurs, trieurs et porte, Issue #82)
 - Neuf modèles refaits, version « flèches en relief » choisie par Nathalie : flèches d'émail sur la peinture, plateau peint, moteur du
   côté fermé. **Pas de plaque noire sur le dessus de ces pièces.** Mesures reprises par `SortSigns`, `JamLight` et `JunctionMesh` inchangées.
 - Porte : l'aiguille (`gate_arm.glb`) tourne dans une couronne ; le trait posé dessus garde la couleur de l'état.
 - Fichiers du rôle B touchés : `jonctions.py` (la porte y passe, elle sort de `construire.py`), `render_icons.gd`, neuf icônes. v0.19.0.
+
+### 2026-12-24 — Claude B (masse et tournevis au contact)
+- Demande de Delixima : les masses ne tapaient pas les machines, les tournevis tournaient dans le vide.
+- Cause : profondeur des machines écrite à la main (jusqu'à 80 cm d'erreur avec les nouveaux modèles) ; tournevis pointé vers un creux du noyau.
+- `MachineShape` lit la vraie surface d'un modèle. `HammerStrikes` y cherche où frapper : à plat ou par l'arête, en pleine tôle, les deux poings
+  sur le manche, sans rien traverser, jamais sur une pièce mobile. Un modèle refait n'a rien à régler.
+- Les frappeurs se tiennent à côté du pupitre et des poteaux de câble.
+- `core` : une trappe et une vis par côté (`batiments.py`), la pointe du tournevis dessus.
+- Fichiers du rôle A touchés : `proto_militia_view.gd` (geste sur mesure), `tests/test_figures.gd`.
+
+### 2026-12-24 — Claude B (mains à l'échelle, pince posée sur le vrai câble)
+- Demande de Delixima : doigts bien trop longs, pince qui ne touche pas ou mal le câble.
+- Mains : notre squelette étirait les doigts deux fois trop par rapport à la paume. Une seule échelle pour toute la main, poing refait.
+  Les quatre modèles humains sont refabriqués.
+- Pince : plus de hauteur fixe. `WorkStance.to_cut` lit la hauteur et la pente du vrai tracé (`CablePath`), `PoseAtlas.fit_cut` calcule
+  le geste une fois par câble. Les lames arrivent ouvertes par-dessous, encadrent le câble, puis mordent.
+- Tests : 300 câbles au hasard et 61 câbles d'usines entières, lames de part et d'autre du câble ; proportions de la main.
+- Milicien : bord du gilet net dans le dos, étincelles sur ses coups (`find_militia_hit_point`).
+- Fichiers du rôle A touchés : `prototype.gd` et `proto_militia_view.gd` (branchement des étincelles), `tests/`.
 
 ### 2026-12-24 — Claude A (deuxième série de modèles, v0.18.0)
 - Validés par Nathalie : extracteur, fonderie, relais, projecteur, compteur, minuterie, gisement de fer, minerai, plaque et convoyeurs. Bornes, goulottes, hauteurs et pièces mobiles n'ont pas bougé.

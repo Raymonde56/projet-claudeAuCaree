@@ -7,12 +7,11 @@ enum Clip {
 	SNEAK, SNEAK_HAMMER, CUT, HIT, FLEE,
 	STRIDE, REPAIR,
 	ROBOT_WORK, ROBOT_WAIT, ROBOT_OFF,
-	CUT_MIDDLE, CUT_LOW,
 }
 
 ## Durée d'une boucle, en secondes de jeu, à vitesse normale. Les marches n'y sont pas : elles suivent la distance.
 const SECONDS: Dictionary[Clip, float] = {
-	Clip.WORK: 5.6, Clip.WAIT: 9.0, Clip.WORRY: 6.0, Clip.CUT: 1.5, Clip.CUT_MIDDLE: 1.5, Clip.CUT_LOW: 1.5, Clip.HIT: 0.8, Clip.REPAIR: 3.0,
+	Clip.WORK: 5.6, Clip.WAIT: 9.0, Clip.WORRY: 6.0, Clip.CUT: 1.5, Clip.HIT: 0.8, Clip.REPAIR: 3.0,
 	Clip.ROBOT_WORK: 4.0, Clip.ROBOT_WAIT: 8.0, Clip.ROBOT_OFF: 8.0,
 }
 ## Marche -> [pose du pied devant, départ derrière, part du cycle où il touche le sol, hauteur du pied, inclinaison du dos,
@@ -38,17 +37,39 @@ const CUTTER_JAW: float = 0.046
 ## Moitié de l'ouverture, en radians : les deux tranchants touchent le câble, puis y entrent.
 const JAW_TOUCH: float = 0.28
 const JAW_BITE: float = 0.17
+## Avant de couper, la pince monte grande ouverte dans son axe : ouverture, recul de départ, durée en secondes.
+const JAW_WIDE: float = 0.42
+const REACH_BACK: float = 0.085
+const REACH_SECONDS: float = 0.7
 ## Les manches sont l'un au-dessus de l'autre : les lames se ferment en travers du câble.
 const CUTTER_ROLL: float = deg_to_rad(78.0)
 ## Du milieu de la barre du levier au milieu de chaque main.
 const BAR_HAND: float = 0.041
 const LEVER_LENGTH: float = 0.2
-## Geste de coupe -> hauteur du câble, à l'échelle 1.
-const CUT_HEIGHTS: Dictionary[Clip, float] = {Clip.CUT: 0.61, Clip.CUT_MIDDLE: 0.55, Clip.CUT_LOW: 0.49}
+## Hauteur du câble dans le geste d'exemple, et hauteurs que la pince atteint, à l'échelle 1.
+const CUT_HEIGHT: float = 0.58
+const CUT_LOWEST: float = 0.4
+const CUT_HIGHEST: float = 0.67
+## Pentes que les bras peuvent suivre, vers la gauche puis vers la droite du personnage.
+const CUT_SLOPES: Vector2 = Vector2(-0.2, 0.5)
+## Inclinaison de la pince vers l'avant selon la hauteur du câble (x) : couchée pour un câble bas, plus droite à partir de y.
+const CUT_LEANS: Array[Vector2] = [Vector2(0.4, 1.1), Vector2(0.58, 0.4)]
 ## Du corps au câble, à l'échelle 1.
 const CUT_REACH: float = 0.25
-## Du corps au point frappé par la masse, et sa hauteur, à l'échelle 1.
-const HIT_POINT: Vector2 = Vector2(0.35, 0.36)
+## Coup de masse d'exemple : hauteur du point frappé, à l'échelle 1, et inclinaison du manche à l'impact. Le vrai coup vient de HammerStrikes.
+const HIT_HEIGHT: float = 0.36
+const HIT_LEAN: float = 1.0
+## À l'impact, les poings restent à cette distance du corps. La face de la masse, depuis les poings : vers l'avant, puis le long du manche.
+const HIT_GRIP: Vector3 = Vector3(0.155, 0.0, 0.015)
+const HAMMER_FACE: Vector3 = Vector3(0.064, 0.2, 0.0)
+## Hauteur des poings au-dessous de laquelle il doit se baisser.
+const HIT_EASY_GRIP: float = 0.3
+## Manche armé derrière l'épaule.
+const HAMMER_BACK: float = -1.1
+
+## Pointe du tournevis pendant le travail, à l'échelle 1, et sa distance à la prise.
+const SCREW_TIP: Vector3 = Vector3(0.281, 0.2, -0.05)
+const SCREWDRIVER: float = 0.105
 
 
 ## Distance parcourue en une boucle de marche, à l'échelle 1 : le pied posé ne glisse pas.
@@ -98,10 +119,10 @@ static func pose_human(clip: Clip, phase: float) -> FigurePose:
 			return _wait(phase)
 		Clip.WORRY:
 			return _worry(phase)
-		Clip.CUT, Clip.CUT_MIDDLE, Clip.CUT_LOW:
-			return _cut(phase, CUT_HEIGHTS[clip])
+		Clip.CUT:
+			return pose_cut(phase, CUT_HEIGHT, 0.0)
 		Clip.HIT:
-			return _hit(phase)
+			return pose_hit(phase, HIT_HEIGHT, HIT_LEAN)
 		Clip.REPAIR:
 			return _repair(phase)
 	return _walk(clip, phase)
@@ -133,12 +154,12 @@ static func _work(phase: float) -> FigurePose:
 	pose.thumb_l = Vector3.BACK
 	pose.grip_l = 1.0
 	# La main droite s'ouvre, contourne la barre, et passe le poignet sur le front, sous la visière.
-	var brow: Vector3 = pose.get_head() * (Vector3(0.071, 0.573, 0.018 + 0.012 * rub) - FigureRig.JOINTS[FigureRig.Part.HEAD])
+	var brow: Vector3 = pose.get_head() * (Vector3(0.076, 0.561, 0.020 + 0.012 * rub) - FigureRig.JOINTS[FigureRig.Part.HEAD])
 	pose.hand_r = (grip + Vector3(0.0, 0.0, BAR_HAND)).lerp(brow, wipe) + Vector3(0.02, 0.0, 0.085) * _bump(wipe)
 	pose.thumb_r = Vector3.FORWARD.slerp(Vector3(-0.98, 0.17, 0.0), wipe)
 	pose.grip_r = lerpf(1.0, 0.3, smoothstep(0.0, 0.25, wipe))
-	pose.point_r = (pose.hand_r - (pose.get_torso() * Vector3(0.0, 0.1, 0.13))).normalized().slerp(pose.get_head().basis * Vector3(0.25, 0.1, -0.96), wipe)
-	pose.elbows_out = lerpf(0.55, 1.4, wipe)
+	pose.point_r = (pose.hand_r - (pose.get_torso() * Vector3(0.0, 0.1, 0.13))).normalized().slerp(pose.get_head().basis * Vector3(0.12, 0.05, -0.99), wipe)
+	pose.elbows_out = lerpf(0.55, 1.0, wipe)
 	pose.elbows_back = lerpf(1.0, -0.7, wipe)
 	return pose
 
@@ -194,63 +215,92 @@ static func _worry(phase: float) -> FigurePose:
 	var torso: Transform3D = pose.get_torso()
 	pose.hands_follow_torso = false
 	for side: float in [-1.0, 1.0]:
-		var dome: Vector3 = head * (Vector3(0.004 + shake * side, 0.618, 0.050 * side) - FigureRig.JOINTS[FigureRig.Part.HEAD])
+		var dome: Vector3 = head * (Vector3(0.004 + shake * side, 0.603, 0.0455 * side) - FigureRig.JOINTS[FigureRig.Part.HEAD])
 		var chest: Vector3 = torso * ((Vector3(0.112, 0.402, 0.004) if side < 0.0 else Vector3(0.094, 0.40, 0.006)) - FigureRig.JOINTS[FigureRig.Part.TORSO])
 		var place: Vector3 = chest.lerp(dome, clutch) + torso.basis * Vector3(0.05, 0.0, 0.085 * side) * around
 		var thumb: Vector3 = (torso.basis * Vector3(0.1, 1.0, 0.0)).slerp(head.basis * Vector3(-0.95, -0.3, 0.0), clutch)
-		var point: Vector3 = (torso.basis * Vector3(0.4, 0.05, -0.9 * side)).slerp(head.basis * Vector3(0.3, 0.8, -0.5 * side), clutch)
+		var point: Vector3 = (torso.basis * Vector3(0.4, 0.05, -0.9 * side)).slerp(head.basis * Vector3(0.25, 0.88, -0.4 * side), clutch)
 		if side < 0.0:
 			pose.hand_l = place
 			pose.thumb_l = thumb
 			pose.point_l = point
-			pose.grip_l = lerpf(0.62, 0.22, clutch)
+			pose.grip_l = lerpf(0.62, 0.45, clutch)
 		else:
 			pose.hand_r = place
 			pose.thumb_r = thumb
 			pose.point_r = point
-			pose.grip_r = lerpf(0.95, 0.22, clutch)
+			pose.grip_r = lerpf(0.95, 0.45, clutch)
 	pose.elbows_out = lerpf(0.7, 2.2, clutch)
 	return pose
 
 
 # --- Habitants ---
 
-# À côté du câble, pince tendue : deux morsures par boucle, de plus en plus fortes. `height` : celle du câble.
-static func _cut(phase: float, height: float) -> FigurePose:
+## À côté du câble, pince tendue : deux morsures par boucle, de plus en plus fortes. Le câble passe à CUT_REACH devant lui, à cette
+## hauteur ; `slope` : sa pente en radians, positive s'il monte vers la droite du personnage.
+static func pose_cut(phase: float, height: float, slope: float) -> FigurePose:
+	return _cut(phase, height, slope, 0.0, 0.0)
+
+
+## Le geste qui précède la coupe : les lames ouvertes passent de part et d'autre du câble, puis se posent dessus.
+static func pose_reach(phase: float, height: float, slope: float) -> FigurePose:
+	var back: float = REACH_BACK * (1.0 - smoothstep(0.35, 0.75, phase))
+	return _cut(0.0, height, slope, back, (JAW_WIDE - JAW_TOUCH) * (1.0 - smoothstep(0.5, 0.85, phase)))
+
+
+# `back` : recul de la pince dans son axe. `wide` : ouverture en plus.
+static func _cut(phase: float, height: float, slope: float, back: float, wide: float) -> FigurePose:
 	var pose: FigurePose = FigurePose.new()
 	var bite: float = _key(phase, [[0.0, 0.0], [0.12, 0.0], [0.3, 1.0], [0.42, 1.0], [0.5, 0.0], [0.58, 0.0], [0.72, 1.0], [0.9, 1.0]])
 	var strain: float = bite * sin(phase * TAU * 14.0) * 0.003
-	pose.hips = Vector3(-0.012, -0.014 - 0.018 * bite, 0.0)
-	# Épaules de biais : le poing du haut passe à côté du visage.
-	pose.torso = FigureRig.turn(0.06 + 0.05 * bite, 0.55)
-	pose.head = FigureRig.turn(-0.14 - 0.06 * bite, -0.45)
+	# Il se baisse pour engager la pince par-dessous, et se redresse avec elle.
+	pose.hips = Vector3(-0.012, -0.014 - 0.018 * bite - 0.55 * back, 0.0)
+	# Épaules de biais : le poing du haut passe à côté du visage. La tête reste tournée vers les lames.
+	pose.torso = FigureRig.turn(0.06 + 0.05 * bite, 0.8)
+	pose.head = FigureRig.turn(-0.14 - 0.06 * bite, -0.64)
 	pose.foot_l = Vector3(0.055, FigureRig.ANKLE_HEIGHT, -0.056)
 	pose.foot_r = Vector3(-0.075, FigureRig.ANKLE_HEIGHT, 0.058)
 	# Les mâchoires restent sur le câble ; plus il est haut, plus la pince se redresse.
-	var lean: float = remap(height, CUT_HEIGHTS[Clip.CUT_LOW], CUT_HEIGHTS[Clip.CUT], 0.8, 0.47)
-	var frame: Basis = FigureRig.turn(lean)
+	var lean: float = clampf(remap(height, CUT_LEANS[0].x, CUT_LEANS[1].x, CUT_LEANS[0].y, CUT_LEANS[1].y), CUT_LEANS[1].y, CUT_LEANS[0].y)
+	# Le plan des lames reste d'équerre avec le câble, même en pente.
+	var frame: Basis = Basis(Vector3.RIGHT, -slope) * FigureRig.turn(lean)
 	var pivot: Vector3 = Vector3(CUT_REACH, height + strain, 0.0) - frame.y * CUTTER_JAW
-	_open_cutter(pose, pivot, frame, lerpf(JAW_TOUCH, JAW_BITE, bite))
+	_open_cutter(pose, pivot - frame.y * back, frame, lerpf(JAW_TOUCH, JAW_BITE, bite) + wide)
 	_hold_cutter(pose)
-	pose.elbows_out = 1.3
+	pose.elbows_out = 0.8
+	pose.elbows_back = 0.2
 	return pose
 
 
-# Coup de masse. L'impact tombe sur la phase 0, avec les étincelles de MachineEffects.
-static func _hit(phase: float) -> FigurePose:
+## Point touché par la face de la masse, depuis les pieds et à l'échelle 1.
+static func get_hit_contact(height: float, lean: float) -> Vector3:
+	return Vector3(HIT_GRIP.x + (FigureRig.turn(lean) * HAMMER_FACE).x, height, HIT_GRIP.z)
+
+
+## Poing du haut à l'impact.
+static func get_hit_grip(height: float, lean: float) -> Vector3:
+	return get_hit_contact(height, lean) - FigureRig.turn(lean) * HAMMER_FACE
+
+
+## Coup de masse sur un point à cette hauteur ; `lean` : inclinaison du manche à l'impact. L'impact tombe sur la phase 0, avec les
+## étincelles de MachineEffects.
+static func pose_hit(phase: float, height: float, lean: float) -> FigurePose:
 	var pose: FigurePose = FigurePose.new()
-	# Angle du manche : 1 = la masse touche la tôle, -1.1 = armée derrière l'épaule. Elle rebondit, remonte, puis tombe.
+	# 1 : la masse touche la tôle, -1.1 : armée derrière l'épaule. Elle rebondit, remonte, puis tombe.
 	var swing: float = _key(phase, [[0.0, 1.0], [0.1, 0.72], [0.5, -0.8], [0.72, -1.1]], 0.0)
 	var weight: float = _key(phase, [[0.0, 1.0], [0.12, 0.9], [0.55, -0.35], [0.8, -0.5]])
-	pose.hips = Vector3(0.022 * weight, -0.035 - 0.02 * maxf(weight, 0.0), 0.0)
+	var grip: Vector3 = get_hit_grip(height, lean)
+	# Pour un point bas, il plie les genoux et se penche avec la masse : les poings gardent le manche.
+	var stoop: float = maxf(HIT_EASY_GRIP - grip.y, 0.0) * maxf(weight, 0.0)
+	pose.hips = Vector3(0.022 * weight - 0.2 * stoop, -0.035 - 0.02 * maxf(weight, 0.0) - 0.5 * stoop, 0.0)
 	pose.hips_turn = FigureRig.turn(0.0, 0.2 * weight)
-	pose.torso = FigureRig.turn(0.06 + 0.3 * weight, 0.24 * weight)
+	pose.torso = FigureRig.turn(0.06 + 0.3 * weight + 2.0 * stoop, 0.24 * weight)
 	pose.head = FigureRig.turn(-0.06 - 0.16 * weight, -0.34 * weight)
 	pose.foot_l = Vector3(0.075, FigureRig.ANKLE_HEIGHT, -0.055)
 	pose.foot_r = Vector3(-0.115, FigureRig.ANKLE_HEIGHT, 0.058)
 	var lift: float = clampf(inverse_lerp(1.0, -1.1, swing), 0.0, 1.0)
-	pose.tool_b = Vector3(0.155, 0.31, 0.015).lerp(Vector3(0.055, 0.585, 0.055), lift) + Vector3(0.05, 0.02, 0.0) * _bump(lift)
-	pose.tool_b_turn = FigureRig.turn(swing)
+	pose.tool_b = grip.lerp(Vector3(0.055, 0.585, 0.055), lift) + Vector3(0.05, 0.02, 0.0) * _bump(lift)
+	pose.tool_b_turn = FigureRig.turn(lerpf(lean, HAMMER_BACK, lift))
 	pose.tool_b_scale = 1.0
 	_hold_hammer(pose)
 	return pose
@@ -293,27 +343,28 @@ static func _repair(phase: float) -> FigurePose:
 	var twist: float = _key(phase, [[0.0, 0.0], [0.14, 1.0], [0.18, 1.0], [0.24, 0.0], [0.38, 1.0], [0.42, 1.0], [0.48, 0.0], [0.62, 1.0]])
 	var listen: float = _key(phase, [[0.0, 0.0], [0.66, 0.0], [0.74, 1.0], [0.9, 1.0]])
 	pose.hips = Vector3(-0.02, -0.135, 0.0)
-	pose.torso = FigureRig.turn(0.45 - 0.04 * listen, 0.02 + 0.1 * twist)
+	pose.torso = FigureRig.turn(0.6 - 0.04 * listen, 0.1 * twist)
 	pose.head = FigureRig.turn(0.0, 0.9 * listen)
 	pose.foot_l = Vector3(0.095, FigureRig.ANKLE_HEIGHT, -0.05)
 	pose.foot_r = Vector3(-0.15, 0.079, 0.042)
 	pose.toe_r = 1.0
 	pose.hands_follow_torso = false
-	# Le tournevis monte vers la vis, et tourne avec le poing : la main ne glisse pas dessus.
-	var roll: float = lerpf(0.05, 0.8, twist)
-	pose.tool_b = Vector3(0.216, 0.234, 0.035)
-	pose.tool_b_turn = FigureRig.turn(PI / 2.0 - 0.6) * Basis(Vector3.UP, roll)
+	# Coude haut sur le côté : le tournevis est droit dans la vis, et tourne avec le poing : la main ne glisse pas dessus.
+	var roll: float = lerpf(0.795, 1.495, twist)
+	pose.tool_b = SCREW_TIP - Vector3(SCREWDRIVER, 0.0, 0.0)
+	pose.tool_b_turn = FigureRig.turn(PI / 2.0) * Basis(Vector3.UP, roll)
 	pose.tool_b_scale = 1.0
 	pose.hand_r = pose.tool_b
 	pose.thumb_r = pose.tool_b_turn.y
 	pose.point_r = pose.tool_b_turn.x
 	pose.grip_r = 1.0
 	# L'autre main posée sur le genou.
-	pose.hand_l = Vector3(0.118, 0.213, -0.05)
+	pose.hand_l = Vector3(0.108, 0.192, -0.038)
 	pose.thumb_l = Vector3(0.1, 0.0, 1.0)
-	pose.point_l = Vector3(0.85, -0.5, 0.0)
-	pose.grip_l = 0.4
-	pose.elbows_out = 0.4
+	pose.point_l = Vector3(0.93, -0.3, 0.0)
+	pose.grip_l = 0.5
+	pose.elbows_out = 1.89
+	pose.elbows_back = 1.45
 	# La sacoche posée à côté de lui.
 	pose.tool_a = Vector3(0.03, 0.121, 0.15)
 	pose.tool_a_scale = 1.0

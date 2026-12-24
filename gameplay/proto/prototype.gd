@@ -78,6 +78,9 @@ const ACTION_MESSAGES: Dictionary[StringName, String] = {
 const PERSON_REACH: float = 0.8
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 
+## Joue la cinématique d'ouverture du chapitre. À régler avant d'ajouter la scène (voir proto_chapter.gd).
+var plays_intro: bool = false
+
 @onready var _simulation: Simulation = SimulationRunner.simulation
 @onready var _factory: FactorySystem = SimulationRunner.factory
 @onready var _mistrust: MistrustSystem = SimulationRunner.mistrust
@@ -101,6 +104,8 @@ var _last_drag_cell: Vector2i = NO_CELL
 var _speed_before_pause: float = 1.0
 var _cable_start: Building = null
 var _demolisher: Demolisher = Demolisher.new()
+# Cinématique en cours, ou null.
+var _intro: ChapterIntro = null
 
 @onready var _view: MachinesView = $View
 @onready var _conveyors: ConveyorsView = $Conveyors
@@ -151,6 +156,8 @@ func _ready() -> void:
 	_effects.lamp_level_changed.connect(_view.set_lamp_level)
 	_effects.setup(_factory, _network, _sabotage, _blackout)
 	_effects.machines.find_hit_point = _figures.visitors.get_hit_point
+	_effects.machines.militia = _militia
+	_effects.machines.find_militia_hit_point = _militia_view.get_hit_point
 	_hud.tool_chosen.connect(_choose_tool)
 	var zone_end: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE)
 	_camera.setup(Vector3(zone_end.x, 0.0, zone_end.y) / 2.0, Rect2(Vector2.ZERO, zone_end))
@@ -171,6 +178,8 @@ func _ready() -> void:
 	_sabotage.saboteur_spotted.connect(_hud.show_message.bind("Un saboteur a fui la lumière. Il racontera ce qu'il a vu.", true))
 	if "--demo" in OS.get_cmdline_user_args():
 		_build_demo()
+	if plays_intro:
+		_start_intro()
 	SimulationRunner.running = true
 
 
@@ -209,6 +218,8 @@ func _process(delta: float) -> void:
 	_hud.show_offensive(_offensive, _militia)
 	_hud.show_infiltration(_infiltration)
 	_hud.show_status(_factory, _mistrust, _simulation.speed)
+	if _intro != null:
+		return
 	if _menu.is_open():
 		_hud.close_build_menu()
 	_update_cursor()
@@ -216,7 +227,44 @@ func _process(delta: float) -> void:
 	_demolisher.refresh(_get_mouse_cell(), delta, can_demolish)
 
 
+# L'usine tourne pendant la cinématique, mais le joueur n'a pas la main : ni interface, ni messages, ni caméra.
+# Les habitants attendent aussi : personne n'attaque quelqu'un qui ne peut pas répondre.
+func _start_intro() -> void:
+	var feel: CameraFeel = _camera.feel
+	var plan: ChapterPlan = ChapterPlan.new(SimulationRunner.get_previous_zone(), _factory.zone,
+			deg_to_rad(feel.start_pitch_degrees), feel.start_distance)
+	_intro = ChapterIntro.new()
+	add_child(_intro)
+	_intro.setup(plan, _factory, _view, _camera.get_node("Camera"), $Sun, $WorldEnvironment,
+			SimulationRunner.get_chapter(), SimulationRunner.get_chapter_title())
+	_intro.finished.connect(_on_intro_finished)
+	_set_player_control(false)
+
+
+func _on_intro_finished() -> void:
+	_intro = null
+	_set_player_control(true)
+
+
+func _set_player_control(enabled: bool) -> void:
+	_hud.visible = enabled
+	_story_view.set_shown(enabled)
+	# Repères de jeu posés dans le décor : portée des projecteurs, compteurs.
+	_humans_view.visible = enabled
+	_logic_view.visible = enabled
+	_figures.visitors.visible = enabled
+	_militia_view.visible = enabled
+	var residents: Array[SimulationSystem] = [_sabotage, _blackout, _infiltration, _militia, _offensive, _village, _union, _inspection, _orders]
+	if enabled:
+		residents.clear()
+	_simulation.hold(residents)
+	_camera.set_process(enabled)
+	_camera.set_process_unhandled_input(enabled)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _intro != null:
+		return
 	if _menu.is_open():
 		if event.is_action_pressed("cancel_tool"):
 			_menu.close()

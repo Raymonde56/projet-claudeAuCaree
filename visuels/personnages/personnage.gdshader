@@ -11,7 +11,7 @@ const int SIGNAL = 7;
 const int CLOTH = 12;
 const int COVERALL = 14;
 const int HOOD = 15;
-const float CLIP_BASE = 32.0;
+const float CLIP_BASE = 64.0;
 
 uniform vec3 base_colors[MATERIAL_COUNT] : source_color;
 uniform vec4 surfaces[MATERIAL_COUNT];
