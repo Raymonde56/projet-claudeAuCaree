@@ -13,49 +13,114 @@ const RIB_SHARE: float = 0.5
 const PANEL_SHARE: float = 0.55
 const PICK_SEED: int = 11
 
+## Hauteur de la charpente, pour savoir combien de cellules elle cache.
+const HEIGHT: float = 2.3
+## Un côté s'efface quand il cache plus de x cellules, et revient quand il en cache moins de y.
+const COVER_LIMITS: Vector2 = Vector2(1.2, 0.8)
+const FADE_SECONDS: float = 0.3
+
 var _factory: FactorySystem
 var _area: Rect2i
-var _columns: MultiMesh
-var _panels: MultiMesh
+var _sides: Array[Frontage] = []
+
+
+## Un côté de la halle, qui s'efface d'un bloc.
+class Frontage extends RefCounted:
+	var columns: MultiMesh
+	var panels: MultiMesh
+	var pieces: Array[MultiMeshInstance3D] = []
+	## Poteau du coin de départ : il porte aussi le côté précédent, et reste tant que l'un des deux se voit.
+	var corner: MultiMesh
+	var corner_piece: MultiMeshInstance3D
+	var is_hidden: bool = false
+	## 0 : là, 1 : effacé.
+	var fade: float = 0.0
 
 
 func setup(factory: FactorySystem, area: Rect2i, material: Material) -> void:
 	_factory = factory
 	_area = area
-	_columns = SiteBorders.add_copies(self, COLUMN, material)
-	_panels = SiteBorders.add_copies(self, PANEL, material)
-	var beams: Array[Transform3D] = []
-	var ribs: Array[Transform3D] = []
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 	random.seed = PICK_SEED
-	for side: int in Building.DIRECTIONS.size():
-		var stops: PackedInt32Array = _get_stops(_area, side)
+	for index: int in Building.DIRECTIONS.size():
+		var beams: Array[Transform3D] = []
+		var ribs: Array[Transform3D] = []
+		var stops: PackedInt32Array = _get_stops(_area, index)
 		for i: int in stops.size() - 1:
 			var length: float = stops[i + 1] - stops[i]
-			var middle: Transform3D = _get_place(_area, side, (stops[i] + stops[i + 1]) / 2.0)
+			var middle: Transform3D = _get_place(_area, index, (stops[i] + stops[i + 1]) / 2.0)
 			beams.append(middle.scaled_local(Vector3(length / BEAM_LENGTH, 1.0, 1.0)))
 			# Aucune ferme au coin, où deux d'entre elles se croiseraient, ni du côté des quais, qu'elle cacherait.
-			if i > 0 and _is_map_edge(side, stops[i]) and random.randf() < RIB_SHARE:
-				ribs.append(_get_place(_area, side, stops[i]))
-	SiteBorders.set_places(SiteBorders.add_copies(self, BEAM, material), beams)
-	SiteBorders.set_places(SiteBorders.add_copies(self, RIB, material), ribs)
+			if i > 0 and _is_map_edge(index, stops[i]) and random.randf() < RIB_SHARE:
+				ribs.append(_get_place(_area, index, stops[i]))
+		var side: Frontage = Frontage.new()
+		side.columns = _add_piece(side, COLUMN, material)
+		side.panels = _add_piece(side, PANEL, material)
+		SiteBorders.set_places(_add_piece(side, BEAM, material), beams)
+		SiteBorders.set_places(_add_piece(side, RIB, material), ribs)
+		side.corner = SiteBorders.add_copies(self, COLUMN, material)
+		side.corner_piece = get_child(-1) as MultiMeshInstance3D
+		_sides.append(side)
 	refresh()
+
+
+# Le côté entre la caméra et les machines s'efface ; son ombre et le muret restent, l'usine garde son contour.
+func _process(delta: float) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	for index: int in _sides.size():
+		var side: Frontage = _sides[index]
+		var cover: float = get_cover(index, camera.global_basis.z)
+		side.is_hidden = cover > (COVER_LIMITS.y if side.is_hidden else COVER_LIMITS.x)
+		var target: float = 1.0 if side.is_hidden else 0.0
+		if side.fade != target:
+			side.fade = move_toward(side.fade, target, delta / FADE_SECONDS)
+			for piece: MultiMeshInstance3D in side.pieces:
+				_show_fade(piece, side.fade)
+			for corner: int in [index, (index + 1) % _sides.size()]:
+				_show_fade(_sides[corner].corner_piece, minf(_sides[corner].fade, _sides[corner - 1].fade))
+
+
+## Nombre de cellules de l'usine que ce côté cache. `back` : direction de la scène vers la caméra.
+static func get_cover(side: int, back: Vector3) -> float:
+	var toward: float = Vector2(back.x, back.z).dot(Building.DIRECTIONS[side])
+	return INF if back.y <= 0.0 and toward > 0.0 else HEIGHT * toward / maxf(back.y, 0.001)
+
+
+static func _show_fade(piece: MultiMeshInstance3D, fade: float) -> void:
+	piece.transparency = smoothstep(0.0, 1.0, fade)
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if fade == 1.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+func _add_piece(side: Frontage, model_id: StringName, material: Material) -> MultiMesh:
+	var copies: MultiMesh = SiteBorders.add_copies(self, model_id, material)
+	side.pieces.append(get_child(-1) as MultiMeshInstance3D)
+	return copies
 
 
 ## Libère la place devant les quais. À appeler quand un quai est posé ou retiré.
 func refresh() -> void:
+	for index: int in _sides.size():
+		var columns: Array[Transform3D] = get_columns(index)
+		var corner: Transform3D = _get_place(_area, index, 0)
+		SiteBorders.set_places(_sides[index].corner, columns.filter(func(place: Transform3D) -> bool: return place == corner))
+		SiteBorders.set_places(_sides[index].columns, columns.filter(func(place: Transform3D) -> bool: return place != corner))
+		var panels: Array[Transform3D] = []
+		for step: int in _get_length(_area, index):
+			if has_panel(index, step):
+				panels.append(_get_place(_area, index, step + 0.5))
+		SiteBorders.set_places(_sides[index].panels, panels)
+
+
+## Poteaux dressés d'un côté : aucun contre un quai.
+func get_columns(side: int) -> Array[Transform3D]:
 	var columns: Array[Transform3D] = []
-	var panels: Array[Transform3D] = []
-	for side: int in Building.DIRECTIONS.size():
-		for stop: int in _get_stops(_area, side):
-			# Le coin de fin appartient au côté suivant.
-			if stop < _get_length(_area, side) and not _is_dock(side, stop) and not _is_dock(side, stop - 1):
-				columns.append(_get_place(_area, side, stop))
-		for index: int in _get_length(_area, side):
-			if has_panel(side, index):
-				panels.append(_get_place(_area, side, index + 0.5))
-	SiteBorders.set_places(_columns, columns)
-	SiteBorders.set_places(_panels, panels)
+	for stop: int in _get_stops(_area, side):
+		# Le coin de fin appartient au côté suivant.
+		if stop < _get_length(_area, side) and not _is_dock(side, stop) and not _is_dock(side, stop - 1):
+			columns.append(_get_place(_area, side, stop))
+	return columns
 
 
 ## Vrai si un pan de mur se dresse au bord de cette cellule : seulement là où la carte s'arrête, jamais face à la route.
