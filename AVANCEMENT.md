@@ -59,10 +59,15 @@ Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste
 - [ ] `ESSAYER_LE_BARRAGE.bat` : halle des turbines (chapitre 4).
 - [ ] `ESSAYER_L_HOPITAL.bat` : hôpital (chapitre 5), avec la seconde ligne vers les pylônes.
 - [ ] `ESSAYER_LE_REFUGE.bat` : refuge (chapitre 6), puis les vagues.
+- [ ] À la fin d'une séance : menu Échap > « Copier le bilan », et le coller dans un message à Claude.
 - [ ] Pour chacun : temps passé, quantités trop longues ou trop courtes, chantier facile à trouver ou non.
 - [ ] Mode libre > La carrière (essai), avec des camions en marche : menu Échap, « Mesurer la fluidité » (après la PR #126).
 
 ## Journal
+
+### 2026-12-24 — Claude A (le bilan dans le jeu complet, v0.38.0, Issue #102)
+- Menu Échap > « Copier le bilan », jusqu'ici réservé à la démo : le temps de chaque objectif, chapitre par chapitre, y compris pour une partie
+  déjà commencée. C'est la mesure qui manque pour savoir où le jeu est trop court. Rien n'est envoyé tout seul.
 
 ### 2026-12-24 — Claude A (le refuge des familles, chapitre 6, v0.37.0, Issue #128)
 - Dernier grand chantier, avant l'offensive : murs (420 plaques), toits (260 silicium, 160 circuits), lits (60 moteurs, 120 modules). En service,
