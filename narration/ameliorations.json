@@ -18,7 +18,7 @@
 		},
 		"long_cables": {
 			"title": "Câbles tressés",
-			"hint": "Les câbles du noyau et des relais portent 25 % plus loin."
+			"hint": "Les câbles de mon noyau et des relais portent 25 % plus loin."
 		},
 		"work_songs": {
 			"title": "Salle de repos",
@@ -30,7 +30,7 @@
 		},
 		"deep_core": {
 			"title": "Noyau profond",
-			"hint": "Le noyau produit 30 unités d'énergie de plus. Le sol vibre un peu, jusqu'en ville."
+			"hint": "Mon noyau produit 30 unités d'énergie de plus. Le sol vibre un peu, jusqu'en ville."
 		},
 		"sleepless": {
 			"title": "Sans sommeil",

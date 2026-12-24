@@ -93,12 +93,12 @@ func test_variety_pays_more() -> void:
 	_start(4)
 	_wait_offer()
 	var plain: float = float(_orders.get_reward()) / _orders.amount / _game.factory.catalog.prices[_orders.item]
-	check_equal(plain, 1.0, "première commande")
+	check(absf(plain - 0.5) < 0.05, "première commande (%.2f)" % plain)
 	_orders.last_item = _orders.item
 	var first: StringName = _orders.item
 	check(_orders.ask_another(), "autre demande")
 	check(_orders.item != first and _orders.is_varied(), "autre ressource")
-	check_equal(_orders.get_reward(), roundi(1.5 * _orders.amount * _game.factory.catalog.prices[_orders.item]), "prime de variété")
+	check_equal(_orders.get_reward(), roundi(1.0 * _orders.amount * _game.factory.catalog.prices[_orders.item]), "prime de variété")
 	_orders.accept()
 	check(not _orders.ask_another(), "une commande acceptée ne s'échange plus")
 

@@ -11,6 +11,9 @@ const SCHEMA: Dictionary = {
 		"robot": {"speed": TYPE_FLOAT, "cost": TYPE_FLOAT},
 	},
 	"prices": {JsonFile.ANY: TYPE_FLOAT},
+	"demand": {JsonFile.ANY: TYPE_FLOAT},
+	"surplus_share": TYPE_FLOAT,
+	"wages": {"per_minute": TYPE_FLOAT, "floor": TYPE_FLOAT},
 	"repair_share": TYPE_FLOAT,
 	"salvage": {"below": TYPE_FLOAT, "period_seconds": TYPE_FLOAT},
 	"buildings": {JsonFile.ANY: {"kind": TYPE_STRING, "cost": TYPE_FLOAT}},
@@ -33,6 +36,13 @@ const SIDES_SCHEMA: Dictionary = {
 
 var types: Dictionary[StringName, BuildingType] = {}
 var prices: Dictionary[StringName, int] = {}
+## Ressource -> unités que chaque point de livraison achète au prix fort, par minute.
+var demands: Dictionary[StringName, float] = {}
+## Part du prix payée au-delà (0 à 1).
+var surplus_share: float
+## Salaire d'un ouvrier, et crédits sous lesquels rien n'est prélevé.
+var wage_per_minute: float
+var wage_floor: int
 var operator_speeds: Dictionary[StringName, float] = {}
 var operator_costs: Dictionary[StringName, int] = {}
 var conveyor_units_per_tick: int
@@ -74,6 +84,14 @@ func _read(values: Dictionary) -> void:
 		operator_costs[StringName(operator)] = int(values["operators"][operator]["cost"])
 	for resource: String in values["prices"]:
 		prices[StringName(resource)] = int(values["prices"][resource])
+		if values["demand"].get(resource, 0.0) < 1.0:
+			errors.append("factory.json > demand > %s doit valoir au moins 1" % resource)
+		demands[StringName(resource)] = values["demand"].get(resource, 1.0)
+	surplus_share = values["surplus_share"]
+	if surplus_share < 0.0 or surplus_share > 1.0:
+		errors.append("factory.json > surplus_share doit être entre 0 et 1")
+	wage_per_minute = values["wages"]["per_minute"]
+	wage_floor = int(values["wages"]["floor"])
 	for type_id: String in values["buildings"]:
 		_read_building(type_id, values["buildings"][type_id])
 	for type_id: StringName in REQUIRED_BUILDINGS:
@@ -93,6 +111,8 @@ func _read_building(type_id: String, values: Dictionary) -> void:
 			return
 	if BuildingType.KINDS[values["kind"]] == BuildingType.Kind.JUNCTION and not _check_sides(values, label):
 		return
+	if BuildingType.KINDS[values["kind"]] == BuildingType.Kind.DOCK and int(values.get("capacity", 0)) < 1:
+		errors.append("%s > capacity doit valoir au moins 1" % label)
 	types[StringName(type_id)] = BuildingType.from_dictionary(type_id, values)
 
 

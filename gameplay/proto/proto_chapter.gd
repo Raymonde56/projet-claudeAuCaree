@@ -16,7 +16,7 @@ func _ready() -> void:
 	var column: VBoxContainer = ProtoUi.add_box(center, 20)
 	column.custom_minimum_size.x = COLUMN_WIDTH
 	var reason: String = "\n".join(SimulationRunner.errors)
-	ProtoUi.add_label(column, "Le chapitre suivant n'a pas pu s'ouvrir. Ta partie enregistrée est intacte.\n" + reason)
+	ProtoUi.add_label(column, "Le chapitre suivant n'a pas pu s'ouvrir. La partie enregistrée est intacte.\n" + reason)
 	ProtoUi.add_button(column, "Menu principal", get_tree().change_scene_to_file.bind(TITLE_SCENE)).grab_focus()
 
 

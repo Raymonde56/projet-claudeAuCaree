@@ -10,6 +10,7 @@ var _credits: Label
 var _energy: Label
 var _energy_word: Label
 var _plates: Label
+var _shows_overload: bool = false
 var _workers: Label
 var _robots: Label
 var _speed_sign: SpeedSign
@@ -52,6 +53,9 @@ func show_energy(network: NetworkSystem) -> void:
 	var balance: Vector2i = network.get_energy_balance()
 	_energy.text = "%d / %d" % [balance.x, balance.y]
 	_energy_word.text = "surcharge" if overloaded else "énergie"
+	if overloaded == _shows_overload:
+		return
+	_shows_overload = overloaded
 	var color: Color = UiPalette.SODIUM if overloaded else UiPalette.AI_SIGNAL
 	_energy.add_theme_color_override("font_color", color)
 	_energy_word.add_theme_color_override("font_color", UiPalette.SODIUM if overloaded else UiPalette.FOG)

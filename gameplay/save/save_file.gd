@@ -5,7 +5,7 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 13
+const VERSION: int = 15
 const DEFAULT_PATH: String = "user://partie.json"
 const FREE_PATH: String = "user://partie_libre.json"
 const DEMO_PATH: String = "user://partie_demo.json"
@@ -15,6 +15,9 @@ const TEMP_SUFFIX: String = ".tmp"
 const ADDED_OBJECTIVES: Dictionary[int, Array] = {2: [5, 8], 3: [4, 7], 4: [4, 7], 5: [1]}
 # Objectifs ajoutés par la version 13, même forme : dix moteurs, cinq bras.
 const ARM_OBJECTIVES: Dictionary[int, Array] = {4: [4], 5: [3]}
+# Avant la version 14, les commandes étaient comptées depuis le début de la partie : total que demandait déjà le
+# chapitre précédent.
+const ORDERS_BEFORE: Dictionary[int, float] = {3: 2.0, 4: 5.0, 5: 7.0, 6: 9.0}
 ## Chapitre ajouté par la version 10 : les suivants ont changé de numéro.
 const ENGINEERS_CHAPTER: float = 4.0
 const VERSION_SCHEMA: Dictionary = {"version": TYPE_FLOAT}
@@ -115,6 +118,22 @@ static func _upgrade(values: Dictionary) -> void:
 	# Version 13 : fil, moteurs et bras, avec leurs objectifs.
 	if int(values["version"]) < 13:
 		_skip_objectives(values, ARM_OBJECTIVES)
+	# Version 14 : demande limitée, salaires, débits à tenir et commandes comptées par chapitre.
+	if int(values["version"]) < 14:
+		_add_accounts(values)
+	# Version 15 : lignes de camions, en mode libre.
+	if int(values["version"]) < 15 and values.has("map"):
+		values["transport"] = TransportSystem.EMPTY_SAVE.duplicate(true)
+
+
+static func _add_accounts(values: Dictionary) -> void:
+	if values.get("factory") is Dictionary:
+		values["factory"]["accounts"] = FactoryAccounts.EMPTY_SAVE.duplicate(true)
+	if values.get("mistrust") is Dictionary:
+		values["mistrust"]["goods_calm"] = MistrustSystem.GOODS_CALM_RESERVE
+	if values.get("story") is Dictionary and values.get("orders") is Dictionary and values.get("chapter") is float:
+		values["story"]["held_seconds"] = 0.0
+		values["story"]["orders_before"] = minf(ORDERS_BEFORE.get(int(values["chapter"]), 0.0), values["orders"].get("kept", 0.0))
 
 
 # Garde l'objectif en cours quand d'autres se glissent avant lui dans son chapitre.

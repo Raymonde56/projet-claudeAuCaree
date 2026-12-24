@@ -2,8 +2,8 @@ class_name NetworkSystem
 extends SimulationSystem
 ## Réseau de contrôle de l'IA : un graphe de câbles qui part du noyau.
 ##
-## Une machine reliée au noyau tourne à la vitesse permise par l'énergie disponible. Isolée par une
-## coupure, elle ralentit sans s'arrêter. Jamais reliée, elle ne fonctionne pas.
+## Une machine reliée au noyau tourne à la vitesse permise par l'énergie disponible. Un câble
+## coupé l'arrête jusqu'à la réparation. Un quartier éteint ou un noyau arrêté la laisse au ralenti.
 
 ## Règles d'un type de bâtiment dans le réseau.
 class NodeRules extends RefCounted:
@@ -20,6 +20,7 @@ const MAST: StringName = &"mast"
 const NODE_SCHEMA: Dictionary = {"range": TYPE_FLOAT, "max_links": TYPE_FLOAT, "energy": TYPE_FLOAT}
 const SCHEMA: Dictionary = {
 	"cut_speed": TYPE_FLOAT,
+	"dark_speed": TYPE_FLOAT,
 	"repair_cost": TYPE_FLOAT,
 	"robot_energy": TYPE_FLOAT,
 	"mast_span": TYPE_FLOAT,
@@ -45,7 +46,7 @@ var links: Dictionary[int, NetworkLink] = {}
 ## Énergie produite et consommée par la partie du réseau reliée au noyau.
 var energy_produced: int = 0
 var energy_used: int = 0
-## Machines que des câbles coupés séparent du noyau, sans compter les épaves. Elles tournent au ralenti.
+## Machines que des câbles coupés séparent du noyau, sans compter les épaves. Elles sont à l'arrêt.
 var severed_machines: int = 0
 var repair_cost: int = 0
 ## Longueur maximale d'un câble entre deux mâts haute tension, en cellules.
@@ -57,11 +58,13 @@ var _factory: FactorySystem
 var _planned_energy: Vector2i = Vector2i.ZERO
 var _rules: Dictionary[StringName, NodeRules] = {}
 var _cut_speed: float
+# Vitesse d'une machine encore câblée, mais privée de courant : quartier éteint ou noyau arrêté.
+var _dark_speed: float
 var _robot_energy: int
 var _links_by_building: Dictionary[int, Array] = {}
 # Bâtiments reliés au noyau -> nombre de câbles qui les en séparent.
 var _online: Dictionary[int, int] = {}
-# La même chose sans câble coupé ni quartier éteint : c'est la zone que le réseau garde au ralenti.
+# La même chose sans câble coupé ni quartier éteint : c'est la zone que le réseau attend de retrouver.
 var _planned: Dictionary[int, int] = {}
 # Bâtiments qu'une suite de câbles intacts relie au noyau, même si leur quartier est éteint.
 var _cabled: Dictionary[int, int] = {}
@@ -471,10 +474,12 @@ func _apply_states() -> void:
 func _get_speed(building: Building, ratio: float) -> float:
 	if is_online(building):
 		return ratio
-	return minf(_cut_speed, ratio) if _is_held(building) else 0.0
+	if not _is_held(building):
+		return 0.0
+	return minf(_dark_speed if is_cabled(building) else _cut_speed, ratio)
 
 
-# Seule une coupure laisse la zone au ralenti : retirer soi-même un câble l'arrête.
+# Zone perdue sans que le joueur l'ait voulu : retirer soi-même un câble la fait oublier.
 func _is_held(building: Building) -> bool:
 	return not is_online(building) and _was_online.has(building.id) and _planned.has(building.id)
 
@@ -487,6 +492,7 @@ func _set_link_state(link: NetworkLink, state: StringName) -> void:
 
 func _read(values: Dictionary) -> void:
 	_cut_speed = values["cut_speed"]
+	_dark_speed = values["dark_speed"]
 	repair_cost = int(values["repair_cost"])
 	_robot_energy = int(values["robot_energy"])
 	mast_span = values["mast_span"]

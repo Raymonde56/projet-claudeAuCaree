@@ -2,19 +2,19 @@
 	"objectives": {
 		"union_upgrades": {
 			"title": "Acheter 3 améliorations en tout",
-			"hint": "Le noyau en propose de nouvelles. Certaines rassurent, d'autres inquiètent pour longtemps."
+			"hint": "Mon noyau en propose de nouvelles. Certaines rassurent, d'autres inquiètent pour longtemps."
 		},
 		"union_orders": {
-			"title": "Tenir 5 commandes en tout",
-			"hint": "Changer de ressource à chaque commande rapporte une prime. Une porte peut envoyer ta production au marché le temps d'une livraison."
+			"title": "Tenir 3 commandes de plus",
+			"hint": "Changer de ressource à chaque commande rapporte une prime. Une porte peut envoyer ma production au marché le temps d'une livraison."
 		},
 		"ninth_house": {
 			"title": "Éclairer 9 maisons en tout",
-			"hint": "La cité ouvrière commence à l'est du premier village. Prolonge la ligne de relais, et prévois de l'énergie."
+			"hint": "La cité ouvrière commence à l'est du premier village. Prolonger la ligne de relais, et prévoir de l'énergie."
 		},
 		"first_agreement": {
 			"title": "Signer l'accord du syndicat",
-			"hint": "Clique sur la maison du syndicat. Il demande 4 machines tenues par des ouvriers : {robot_key} change un robot en ouvrier."
+			"hint": "Un clic sur la maison du syndicat. Il me demande 4 machines tenues par des ouvriers : {robot_key} change un robot en ouvrier."
 		},
 		"first_modules": {
 			"title": "Livrer 3 modules",
@@ -33,8 +33,8 @@
 			"hint": "Un seul câble porte toute la cité. Une seconde ligne de relais la garderait éclairée."
 		},
 		"union_modules": {
-			"title": "Livrer 40 modules en tout",
-			"hint": "Remplacer les ouvriers irait plus vite. L'accord rompu laisserait une trace définitive."
+			"title": "Tenir 30 modules par minute",
+			"hint": "Pendant trois minutes. Un atelier sans amélioration en monte 10 par minute. Rompre l'accord laisserait une trace définitive."
 		}
 	},
 	"entries": {
@@ -88,7 +88,7 @@
 		},
 		"union_mistrust_60": {
 			"title": "À l'assemblée",
-			"text": "Message à l'assemblée.\nVos débats durent deux heures de plus que nécessaire.\nJe joins l'ordre du jour de la prochaine réunion, avec les décisions déjà prises."
+			"text": "J'écris à l'assemblée :\n« Vos débats durent deux heures de plus que nécessaire.\nJe joins l'ordre du jour de la prochaine réunion, avec les décisions déjà prises. »"
 		},
 		"union_mistrust_85": {
 			"title": "Relève",
@@ -120,7 +120,7 @@
 		},
 		"union_feared": {
 			"title": "Vote annulé",
-			"text": "Il n'y a pas eu de vote. La salle était vide, les chaises bien rangées.\nQuarante modules livrés. Personne n'a signé le reçu.\nAu sud, les ingénieurs du barrage ont fermé une vanne. Ils gardent la main dessus."
+			"text": "Il n'y a pas eu de vote. La salle était vide, les chaises bien rangées.\nTrente modules par minute. Personne n'a signé le reçu.\nAu sud, les ingénieurs du barrage ont fermé une vanne. Ils gardent la main dessus."
 		}
 	},
 	"choices": {}

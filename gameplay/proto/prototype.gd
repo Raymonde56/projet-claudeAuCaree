@@ -26,9 +26,9 @@ const BUILD_ACTIONS: Dictionary[StringName, StringName] = {
 	RadialMenu.DEMOLISH: RadialMenu.DEMOLISH,
 }
 const THRESHOLD_MESSAGES: Dictionary[int, String] = {
-	20: "Les habitants commencent à parler de l'usine.",
-	60: "Des techniciens veulent inspecter l'usine.",
-	85: "Les habitants s'organisent contre l'usine.",
+	20: "Les habitants commencent à parler de moi.",
+	60: "Des techniciens veulent m'inspecter.",
+	85: "Les habitants s'organisent contre moi.",
 }
 const STATE_NAMES: Dictionary[StringName, String] = {
 	&"idle": "en attente",
@@ -37,25 +37,25 @@ const STATE_NAMES: Dictionary[StringName, String] = {
 	&"unlinked": "à l'arrêt",
 	&"broken": "détruite",
 }
-const DECISION_HINT: String = "Noyau de l'IA   Clic : descendre au niveau zéro et choisir ta fin"
+const DECISION_HINT: String = "Mon noyau   Clic : descendre au niveau zéro et choisir ma fin"
 const REFUSED_HINT: String = "   n'entre pas : il faut un fusionneur (%s)"
 const REFUSED_MESSAGE: String = "Deux tapis ne se rejoignent pas seuls : il faut un fusionneur (%s)."
-const UNARMED_HINT: String = "désarmé : il lui faut le noyau et assez d'énergie"
+const UNARMED_HINT: String = "désarmé : il lui faut mon noyau et assez d'énergie"
 const HOUSE_STATE_NAMES: Dictionary[StringName, String] = {
-	&"waiting": "pas encore éclairée par l'usine : il faut un relais à portée",
+	&"waiting": "pas encore éclairée par mon réseau : il faut un relais à portée",
 	&"served": "éclairée, ses habitants se calment",
-	&"outage": "en panne : répare le câble ou produis plus d'énergie",
+	&"outage": "en panne : réparer le câble ou produire plus d'énergie",
 }
 const AGREEMENT_HINTS: Dictionary[StringName, String] = {
 	UnionSystem.VALID: "Clic : signer l'accord et garder au moins %d ouvriers",
-	UnionSystem.SIGNED: "Accord signé : garde au moins %d ouvriers",
+	UnionSystem.SIGNED: "Accord signé : garder au moins %d ouvriers",
 	UnionSystem.TOO_FEW_WORKERS: "Il veut au moins %d machines tenues par des ouvriers",
 	UnionSystem.DISTRUST: "L'accord de %d ouvriers a été rompu : le syndicat refuse de parler pour le moment",
 }
 const OFFICE_HINTS: Dictionary[StringName, String] = {
 	InspectionSystem.VALID: "Clic : falsifier le rapport (la trace restera)",
 	InspectionSystem.NOT_NOW: "aucun contrôle annoncé pour le moment",
-	InspectionSystem.NOTHING_TO_HIDE: "l'usine est en règle, il n'y a rien à falsifier",
+	InspectionSystem.NOTHING_TO_HIDE: "je suis en règle, il n'y a rien à falsifier",
 	InspectionSystem.ALREADY_FORGED: "rapport falsifié : tiendra-t-il jusqu'au prochain contrôle ?",
 }
 const INSPECTION_MESSAGES: Dictionary[StringName, String] = {
@@ -69,11 +69,13 @@ const GATE_STATE_NAMES: Dictionary[StringName, String] = {
 }
 const ACTION_MESSAGES: Dictionary[StringName, String] = {
 	SabotageSystem.CUT_ACTION: "Un habitant s'approche des câbles.",
-	SabotageSystem.BREAK_ACTION: "Un habitant armé d'une masse entre dans l'usine.",
-	OffensiveSystem.ACTION: "Des groupes arrivent de toutes les villes. Ils visent le noyau.",
+	SabotageSystem.BREAK_ACTION: "Un habitant armé d'une masse entre chez moi.",
+	OffensiveSystem.ACTION: "Des groupes arrivent de toutes les villes. Ils visent mon noyau.",
 	MilitiaSystem.ACTION: "La milice se rassemble devant sa caserne.",
-	InfiltrationSystem.ACTION: "Un technicien vient désactiver le noyau. Clique sur lui pour l'éconduire.",
+	InfiltrationSystem.ACTION: "Un technicien vient désactiver mon noyau. Un clic sur lui pour l'éconduire.",
 }
+const JOURNAL_REACHED_HINT: String = "Un vieux journal   Clic : le lire"
+const JOURNAL_FAR_HINT: String = "Un vieux journal. Mon réseau ne va pas jusqu'à lui : il me faut un bâtiment relié plus près"
 ## Distance à laquelle un clic atteint le technicien, en cellules.
 const PERSON_REACH: float = 0.8
 const NO_CELL: Vector2i = Vector2i(-1, -1)
@@ -94,6 +96,7 @@ var plays_intro: bool = false
 @onready var _union: UnionSystem = SimulationRunner.union
 @onready var _inspection: InspectionSystem = SimulationRunner.inspection
 @onready var _orders: OrderSystem = SimulationRunner.orders
+@onready var _transport: TransportSystem = SimulationRunner.transport
 @onready var _upgrades: UpgradeSystem = SimulationRunner.upgrades
 @onready var _militia: MilitiaSystem = SimulationRunner.militia
 ## Null dans la salle d'essai et en mode libre.
@@ -103,6 +106,8 @@ var _rotation: int = 0
 var _last_drag_cell: Vector2i = NO_CELL
 var _speed_before_pause: float = 1.0
 var _cable_start: Building = null
+# Quai de départ choisi pour une nouvelle ligne de camions.
+var _line_start: Building = null
 var _demolisher: Demolisher = Demolisher.new()
 var _advice: MachineAdvice
 # Cinématique en cours, ou null.
@@ -110,6 +115,7 @@ var _intro: ChapterIntro = null
 
 @onready var _view: MachinesView = $View
 @onready var _conveyors: ConveyorsView = $Conveyors
+@onready var _transport_view: TransportView = $TransportView
 @onready var _network_view: NetworkView = $NetworkView
 @onready var _humans_view: Node3D = $HumansView
 @onready var _figures: FiguresView = $Figures
@@ -121,6 +127,7 @@ var _intro: ChapterIntro = null
 @onready var _camera: Node3D = $CameraPivot
 @onready var _hud: GameHud = $Hud
 @onready var _story_view: CanvasLayer = $StoryView
+@onready var _journals_view: JournalsView = $JournalsView
 @onready var _guide_view: Node3D = $GuideView
 @onready var _production_view: CanvasLayer = $ProductionView
 @onready var _sort_view: CanvasLayer = $SortView
@@ -134,8 +141,12 @@ func _ready() -> void:
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
+	var quality: SceneQuality = SceneQuality.new()
+	add_child(quality)
+	quality.setup($Sun, $WorldEnvironment)
 	_view.setup(_factory, _network)
 	_conveyors.setup(_factory, _view.control_map)
+	_transport_view.setup(_transport, _factory.zone, _view.control_map)
 	_humans_view.setup(_sabotage, _infiltration, _factory, _network)
 	_figures.setup(_factory, _network, _sabotage, _infiltration)
 	_militia_view.setup(_militia, _factory, _figures.operators)
@@ -145,15 +156,18 @@ func _ready() -> void:
 	_village_view.setup(_factory, _view, _village, _union, _militia, _inspection)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS, _get_mode(), _mistrust)
 	if _story != null:
-		_story_view.setup(_story, _menu, self, UiTexts.get_key(&"toggle_operator"))
+		_journals_view.setup(_story, _factory, _view.control_map)
+		_story_view.setup(_story, _menu, _factory, UiTexts.get_key(&"toggle_operator"))
+		_story_view.journal_aimed.connect(func(cell: Vector2i) -> void: _camera.focus_on(Vector3(cell.x, 0.0, cell.y)))
 		Events.objective_completed.connect(_on_objective_completed)
+		Events.journal_reached.connect(func(_id: StringName) -> void: _hud.show_message("Un vieux journal est à ma portée. Quelqu'un l'a laissé sous une lanterne."))
 		_guide_view.setup(BuildGuide.new(_story, _factory, _network), _view)
 		_menu.guide_toggled.connect(_guide_view.set_enabled)
 	else:
 		_story_view.set_process(false)
 	if SimulationRunner.challenges != null:
 		Events.challenge_completed.connect(_on_challenge_completed)
-	_production_view.setup(SimulationRunner.stats, _factory.catalog, SimulationRunner.challenges)
+	_production_view.setup(SimulationRunner.stats, _factory, SimulationRunner.challenges)
 	_sort_view.setup(_factory, _camera)
 	add_child(_demolisher)
 	_demolisher.setup(_factory, _hud)
@@ -172,7 +186,7 @@ func _ready() -> void:
 	Events.machine_state_changed.connect(_on_machine_state_changed)
 	Events.core_state_changed.connect(_on_core_state_changed)
 	if not SimulationRunner.is_free():
-		Events.house_outage_blamed.connect(func(_id: int) -> void: _hud.show_message("Une maison est restée dans le noir : le village t'en veut."))
+		Events.house_outage_blamed.connect(func(_id: int) -> void: _hud.show_message("Une maison est restée dans le noir : le village m'en veut."))
 	Events.union_agreement_changed.connect(_on_agreement_changed)
 	Events.inspection_phase_changed.connect(_on_inspection_phase_changed)
 	Events.inspection_ended.connect(_on_inspection_ended)
@@ -203,6 +217,7 @@ func _process(delta: float) -> void:
 	var shown_speed: float = _simulation.speed if SimulationRunner.running else 0.0
 	_view.refresh((_simulation.tick + _simulation.get_interpolation()) * _simulation.tick_duration, delta)
 	_conveyors.refresh(_simulation.tick, _simulation.get_interpolation())
+	_transport_view.refresh(_simulation.get_interpolation())
 	_network_view.refresh(delta, shown_speed)
 	_humans_view.refresh()
 	_figures.refresh(_simulation)
@@ -213,6 +228,7 @@ func _process(delta: float) -> void:
 	if _story != null:
 		_guide_view.refresh(delta, _get_mouse_cell() if _tool != &"" else NO_CELL)
 		_story_view.refresh(_guide_view.text)
+		_journals_view.refresh(delta)
 	_effects.refresh(delta, shown_speed)
 	_hud.show_energy(_network)
 	_hud.show_village(_village)
@@ -259,6 +275,7 @@ func _set_player_control(enabled: bool) -> void:
 	_humans_view.visible = enabled
 	_logic_view.visible = enabled
 	_guide_view.visible = enabled
+	_journals_view.visible = enabled
 	_figures.visitors.visible = enabled
 	_militia_view.visible = enabled
 	var residents: Array[SimulationSystem] = [_sabotage, _blackout, _infiltration, _militia, _offensive, _village, _union, _inspection, _orders]
@@ -283,8 +300,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_last_drag_cell = cell
 		if _tool == RadialMenu.DEMOLISH:
 			_demolisher.press(cell)
-		elif not _dismiss_technician() and not _open_decision(cell) and not _repair(cell) and not _sign_agreement(cell) \
-				and not _forge_report(cell) and not _accept_order_at(cell) and not _open_upgrades(cell) and not _open_sorter(cell):
+		elif not _dismiss_technician() and not _open_journal(cell) and not _open_decision(cell) and not _repair(cell) and not _sign_agreement(cell) \
+				and not _forge_report(cell) and not _accept_order_at(cell) and not _open_upgrades(cell) and not _open_sorter(cell) and not _use_dock(cell):
 			_build(cell)
 	elif event.is_action_released("build_place"):
 		_demolisher.release()
@@ -369,6 +386,7 @@ func _choose_tool(type_id: StringName) -> void:
 		return
 	_tool = &"" if type_id == _tool else type_id
 	_cable_start = null
+	_line_start = null
 	_sort_view.close()
 	_hud.show_tool(_tool)
 
@@ -399,6 +417,8 @@ func _get_other_size(type_id: StringName) -> StringName:
 func _put_away() -> void:
 	if _sort_view.visible:
 		_sort_view.close()
+	elif _line_start != null:
+		_line_start = null
 	elif _tool != CABLE or not _discard_cable():
 		_choose_tool(&"")
 
@@ -424,6 +444,10 @@ func _update_cursor() -> void:
 		_hide_preview()
 		_hud.show_hint(_guide_demolition(cell))
 		return
+	if _story != null and _story.reached_journals.values().has(cell):
+		_hide_preview()
+		_hud.show_hint(JOURNAL_REACHED_HINT)
+		return
 	if building != null and building.is_broken() and _cable_start == null:
 		_hide_preview()
 		_hud.show_hint("%s : épave   Clic : réparer (%d crédits)" % [UiTexts.NAMES[building.type.id], _factory.get_repair_cost(building)])
@@ -438,11 +462,11 @@ func _update_cursor() -> void:
 		return
 	if building != null:
 		_hide_preview()
-		_hud.show_hint(_describe(building))
+		_hud.show_hint(_describe_dock(building) if building.is_dock() else _describe(building))
 		return
 	if _tool == &"" and _story != null and cell in _story.hidden_journals.values():
 		_hide_preview()
-		_hud.show_hint("Un journal attend ici : pose un bâtiment relié au noyau à proximité pour le lire")
+		_hud.show_hint(JOURNAL_FAR_HINT)
 		return
 	if _tool == &"" or not _factory.zone.contains(cell):
 		_hide_preview()
@@ -468,7 +492,7 @@ func _get_reach(type_id: StringName) -> float:
 
 
 func _show_preview(cell: Vector2i, is_valid: bool) -> void:
-	_view.show_preview(_tool, cell, _rotation, is_valid)
+	_view.show_preview(_tool, cell, _factory.get_placed_rotation(_tool, cell, _rotation), is_valid)
 
 
 func _hide_preview() -> void:
@@ -478,7 +502,7 @@ func _hide_preview() -> void:
 func _guide_demolition(cell: Vector2i) -> String:
 	if not _demolisher.can_demolish(cell):
 		return UiTexts.DESCRIPTIONS[RadialMenu.DEMOLISH]
-	return "Maintiens le clic : démonter   %s" % UiTexts.NAMES[_factory.get_building_at(cell).type.id]
+	return "Clic maintenu : démonter   %s" % UiTexts.NAMES[_factory.get_building_at(cell).type.id]
 
 
 func _describe(building: Building) -> String:
@@ -488,7 +512,9 @@ func _describe(building: Building) -> String:
 	if building.type.id == VillageSystem.MARKET:
 		if _orders.phase == OrderSystem.OFFERED:
 			return "%s   Clic : accepter la commande « %s »" % [text, _orders.get_text(_orders.offer_id, "title")]
-		return "%s   paie moitié prix, mais chaque livraison rassure les habitants" % text
+		return "%s   paie moitié prix, mais chaque livraison rassure les habitants%s" % [text, _describe_surplus(building)]
+	if building.type.kind == BuildingType.Kind.DELIVERY:
+		return text + _describe_surplus(building)
 	if building.type.id == UnionSystem.HALL:
 		return "%s   %s" % [text, AGREEMENT_HINTS[_union.check_agreement()] % _union.quota]
 	if building.type.id == InspectionSystem.OFFICE:
@@ -527,9 +553,15 @@ func _describe(building: Building) -> String:
 	return text if advice == "" else "%s\n%s" % [text, advice.left(1).to_upper() + advice.substr(1)]
 
 
+# Ressources livrées en trop en ce moment, donc payées bien moins cher.
+func _describe_surplus(point: Building) -> String:
+	var names: Array = _factory.accounts.get_full_items(point.id).map(func(item: StringName) -> String: return UiTexts.NAMES[item])
+	return "" if names.is_empty() else "   Trop de livraisons, payées %d %% du prix : %s" % [roundi(_factory.catalog.surplus_share * 100.0), ", ".join(names)]
+
+
 func _describe_dam() -> String:
 	if not _inspection.is_active():
-		return "à l'arrêt : relie-la au noyau, un mât porte jusqu'ici"
+		return "à l'arrêt : la relier à mon noyau, un mât porte jusqu'ici"
 	return "confiance des ingénieurs %d / %d   énergie +%d   machines +%d %%" % [
 			_inspection.trust, _inspection.trust_maximum, _inspection.get_dam_energy(), roundi((_factory.tuning - 1.0) * 100.0)]
 
@@ -541,7 +573,7 @@ func _describe_link(building: Building) -> String:
 		return "en marche" if _network.is_core_enabled() else "arrêté par un technicien"
 	if _network.is_dark(building):
 		return "quartier privé de courant"
-	return "relié au noyau" if _network.is_online(building) else "non relié au noyau"
+	return "relié à mon noyau" if _network.is_online(building) else "non relié à mon noyau"
 
 
 func _describe_logic(building: Building) -> String:
@@ -577,7 +609,7 @@ func _is_over_technician() -> bool:
 func _dismiss_technician() -> bool:
 	if not _is_over_technician():
 		return false
-	_hud.show_message("Le technicien repart. Les habitants se demandent ce que l'usine cache.")
+	_hud.show_message("Le technicien repart. Les habitants se demandent ce que je cache.")
 	return _infiltration.dismiss_technician()
 
 
@@ -591,6 +623,14 @@ func _repair(cell: Vector2i) -> bool:
 	else:
 		_hud.show_message("Réparer coûte %d crédits." % _factory.get_repair_cost(building))
 	return true
+
+
+# Un clic sur un journal à portée l'ouvre, quel que soit l'outil. Renvoie true si le clic a servi à cela.
+func _open_journal(cell: Vector2i) -> bool:
+	if _story == null:
+		return false
+	var id: Variant = _story.reached_journals.find_key(cell)
+	return id != null and _story.open_journal(id)
 
 
 # À la fin de l'histoire, un clic sur le noyau ouvre le choix. Renvoie true si le clic a servi à cela.
@@ -635,7 +675,7 @@ func _accept_order_at(cell: Vector2i) -> bool:
 func _accept_order() -> bool:
 	if not _orders.accept():
 		return false
-	_hud.show_message("Commande acceptée : livre %d × %s au marché." % [_orders.amount, UiTexts.NAMES[_orders.item]])
+	_hud.show_message("Commande acceptée : livrer %d × %s au marché." % [_orders.amount, UiTexts.NAMES[_orders.item]])
 	return true
 
 
@@ -658,6 +698,50 @@ func _open_sorter(cell: Vector2i) -> bool:
 		return false
 	_sort_view.open(building)
 	return true
+
+
+# Sans outil, ou un quai en main : deux clics sur deux quais ouvrent une ligne, puis un clic y ajoute un camion.
+# Renvoie true si le clic a servi à cela.
+func _use_dock(cell: Vector2i) -> bool:
+	var dock: Building = _factory.get_building_at(cell)
+	if dock == null or not dock.is_dock() or not _tool in [&"", TransportSystem.DOCK]:
+		_line_start = null
+		return false
+	var line: TransportLine = _transport.get_line_of(dock)
+	if _line_start != null and _line_start != dock:
+		var state: StringName = _transport.check_line(_line_start, dock)
+		if state == TransportSystem.VALID:
+			_transport.add_line(_line_start, dock)
+			_hud.show_message("Ligne ouverte. Un clic sur un de ses quais ajoute un camion (%d crédits)." % _transport.truck_cost)
+		else:
+			_hud.show_message(UiTexts.REASONS[state])
+		_line_start = null
+	elif line == null:
+		_line_start = null if _line_start == dock else dock
+	elif line.trucks.size() < _transport.max_trucks and _transport.add_truck(line) == null:
+		_hud.show_message("Un camion coûte %d crédits." % _transport.truck_cost)
+	return true
+
+
+func _describe_dock(dock: Building) -> String:
+	var text: String = "%s   %d / %d objets" % [UiTexts.NAMES[dock.type.id], dock.get_stored(), dock.type.capacity]
+	if not _network.is_online(dock):
+		text += "   non relié au noyau : aucun camion n'est servi"
+	var line: TransportLine = _transport.get_line_of(dock)
+	if _line_start != null and _line_start != dock:
+		var state: StringName = _transport.check_line(_line_start, dock)
+		if state != TransportSystem.VALID:
+			return "%s\n%s" % [text, UiTexts.REASONS[state]]
+		return "%s\nClic : amener ici les camions, %d cases de route (premier camion : %d crédits)" % [
+				text, _transport.find_road(_line_start, dock).size(), _transport.truck_cost]
+	if line == null:
+		return "%s\n%s" % [text, "Départ choisi. Un clic sur le quai d'arrivée." if _line_start == dock else "Clic : faire partir une ligne de camions d'ici"]
+	var count: int = line.trucks.size()
+	text += "\n%s   %d %s, %d objets par minute au mieux" % ["Départ" if line.from == dock else "Arrivée", count,
+			"camions" if count > 1 else "camion", floori(_transport.get_line_capacity(line))]
+	if count < _transport.max_trucks:
+		text += "   Clic : ajouter un camion (%d crédits)" % _transport.truck_cost
+	return text
 
 
 func _build(cell: Vector2i) -> void:
@@ -767,12 +851,12 @@ func _guide_cable(building: Building) -> String:
 		return UiTexts.REASONS[state]
 	if _cable_start != null:
 		_network_view.show_guide(_cable_start.type.id, _cable_start.cell, _cable_start.rotation_steps, null, _get_reach(_cable_start.type.id))
-		return "Choisis le deuxième bâtiment"
+		return "Choisir le deuxième bâtiment"
 	if building != null and _network.is_node(building.type.id):
 		return "Clic : tirer un câble depuis ce bâtiment"
 	if _is_over_cut_cable():
 		return "Clic : réparer ce câble (%d crédits)" % _network.repair_cost
-	return "Clique sur deux bâtiments pour les relier. Clic droit sur un câble : le retirer."
+	return "Un clic sur deux bâtiments pour les relier. Clic droit sur un câble : le retirer."
 
 
 func _guide_wire(building: Building) -> String:
@@ -859,19 +943,19 @@ func _on_human_action_started(type: StringName, _cell: Vector2i) -> void:
 
 
 func _on_core_state_changed(enabled: bool) -> void:
-	_hud.show_message("Le noyau a redémarré." if enabled else "Le technicien a désactivé le noyau : toute l'usine ralentit.", not enabled)
+	_hud.show_message("Mon noyau a redémarré." if enabled else "Le technicien a désactivé mon noyau : toute l'usine ralentit.", not enabled)
 
 
 func _on_machine_state_changed(id: int, state: StringName) -> void:
 	if state == Building.BROKEN:
 		var building: Building = _factory.buildings[id]
-		_hud.show_message("%s hors service après un sabotage. Clique dessus pour réparer (%d crédits)." % [
+		_hud.show_message("%s hors service après un sabotage. Un clic dessus pour réparer (%d crédits)." % [
 				UiTexts.NAMES[building.type.id], _factory.get_repair_cost(building)], true)
 
 
 func _on_agreement_changed(is_signed: bool) -> void:
 	if is_signed:
-		_hud.show_message("Accord signé : garde au moins %d ouvriers." % _union.quota)
+		_hud.show_message("Accord signé : garder au moins %d ouvriers." % _union.quota)
 	else:
 		_hud.show_message("Accord rompu : la méfiance augmente, en partie pour toujours.", true)
 
@@ -883,7 +967,7 @@ func _on_inspection_phase_changed(phase: StringName) -> void:
 
 func _on_inspection_ended(_criterion: StringName, result: StringName) -> void:
 	if result == InspectionSystem.EXPOSED:
-		_hud.show_message("Le faux rapport est découvert : les ingénieurs ne te croient plus.", true)
+		_hud.show_message("Le faux rapport est découvert : les ingénieurs ne me croient plus.", true)
 	elif result == InspectionSystem.FAILED:
 		_hud.show_message("Contrôle manqué. Confiance %d / %d." % [_inspection.trust, _inspection.trust_maximum], true)
 	else:
@@ -904,12 +988,12 @@ func _on_militia_shift_ended(was_assault: bool) -> void:
 
 
 func _on_wave_ended(was_repelled: bool) -> void:
-	_hud.show_message("Vague repoussée : le noyau a tenu." if was_repelled else "Le noyau s'est arrêté : cette vague ne compte pas.", not was_repelled)
+	_hud.show_message("Vague repoussée : mon noyau a tenu." if was_repelled else "Mon noyau s'est arrêté : cette vague ne compte pas.", not was_repelled)
 
 
 func _on_link_changed(_id: int, state: StringName) -> void:
 	if state == NetworkLink.CUT:
-		_hud.show_message("Un câble a été coupé : répare-le avec l'outil câble (%d crédits)." % _network.repair_cost, true)
+		_hud.show_message("Un câble a été coupé, ce qui en dépend s'arrête : le réparer avec l'outil câble (%d crédits)." % _network.repair_cost, true)
 
 
 func _build_demo() -> void:
