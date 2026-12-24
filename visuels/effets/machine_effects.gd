@@ -2,6 +2,9 @@ class_name MachineEffects
 extends RefCounted
 ## Coups de masse, casse, épave et réparation d'une machine, d'un générateur ou d'un camion.
 
+## Une masse vient de toucher une machine ou un camion.
+signal struck(place: Vector3)
+
 const DUST_COLOR: Color = Color(0.62, 0.605, 0.575, 0.85)
 const REPAIR_DUST_COLOR: Color = Color(0.725, 0.741, 0.722, 0.6)
 const DEBRIS_COLOR: Color = Color(0.3, 0.27, 0.25)
@@ -170,6 +173,7 @@ func _hit(visitor: Visitor, target: Vector3, find_point: Callable) -> void:
 	var place: Vector3 = target.move_toward(from, 0.4)
 	if find_point.is_valid():
 		place = find_point.call(visitor.id, place)
+	struck.emit(place)
 	_flashes.flash(place + Vector3.UP * 0.2, HIT_FLASH)
 	_sparks.burst(place, _feel.hit_sparks, Vector2(0.8, 4.2), Vector2(0.01, 0.024), Vector2(0.3, 0.8), Color.WHITE, 0.15, 0.04)
 	_dust.burst(place, 3, Vector2(0.2, 0.9), Vector2(0.08, 0.16), Vector2(0.5, 1.0), DUST_COLOR, 0.4, 0.1)

@@ -60,6 +60,7 @@ func open_pause() -> void:
 		ProtoUi.add_button(box, "Défis", open_challenges)
 	if SimulationRunner.story != null and SimulationRunner.get_chapter() == 1 and not SimulationRunner.story.is_finished():
 		_add_guide_button(box)
+	ProtoUi.add_button(box, "Sons et musique", open_sounds)
 	_add_quality_button(box)
 	if is_saved:
 		var save_button: Button = ProtoUi.add_button(box, "Enregistrer", Callable())
@@ -71,6 +72,13 @@ func open_pause() -> void:
 	ProtoUi.add_button(box, "Quitter le jeu", _leave.bind(true))
 	var note: String = "La partie est aussi enregistrée chaque minute et en quittant." if is_saved else "La salle d'essai n'est pas enregistrée."
 	ProtoUi.add_label(box, note).modulate.a = 0.7
+
+
+func open_sounds() -> void:
+	var box: VBoxContainer = _open(ProtoUi.AI_SIGNAL, MENU_WIDTH)
+	ProtoUi.add_label(box, "Sons et musique", ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
+	box.add_child(SoundPanel.new())
+	ProtoUi.add_button(box, "Retour", open_pause).grab_focus()
 
 
 ## Un journal en plein écran, à la découverte ou relu depuis la mémoire.

@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="L'IA Dominatrice"
-config/version="0.47.0"
+config/version="0.48.0"
 run/main_scene="res://gameplay/proto/proto_title.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
@@ -21,6 +21,7 @@ Events="*res://autoload/events.gd"
 SimulationRunner="*res://gameplay/simulation/simulation_runner.gd"
 GraphicsQuality="*res://visuels/qualite/graphics_quality.gd"
 SceneTransition="*res://visuels/transitions/scene_transition.gd"
+Sounds="*res://visuels/son/sounds.gd"
 
 [debug]
 

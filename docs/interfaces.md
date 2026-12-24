@@ -53,6 +53,12 @@
 | `dilemma_answered` | A | B (réaction du personnage) | id de la question, id de la réponse | émis ; définitif, enregistré dans `story.answers` |
 | `act_changed` | A | B (lumière, musique, titre) | acte | proposé |
 
+## Sons
+
+- `Sounds.play(&"nom")` joue un son partout pareil, `Sounds.play_at(&"nom", point)` le pose dans l'usine. Les boutons sonnent seuls.
+- Ajouter un son : `assets/audio/sons/nom.ogg` (ou `nom_1.ogg`, `nom_2.ogg`… pour des versions tirées au hasard), puis son réglage dans `data/sounds.json` s'il en faut un.
+- `WorldSounds` (`visuels/son/world_sounds.gd`) relie les signaux d'`Events` aux sons et dit à `Sounds.music` ce que vit l'usine.
+
 ## Lecture directe de la simulation
 
 Pour dessiner les items, B **lit** l'usine à chaque image, sans jamais la modifier :

@@ -62,6 +62,14 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 
 ## Journal
 
+### 2026-12-24 — Claude A — Sons et musiques, à l'essai (Issue #146, v0.48.0)
+
+- Demande de Nathalie : des sons et des musiques de qualité, dans un essai à part, pour pouvoir proposer des modifications. **Rien n'entre dans `main` avant son avis et celui de Delixima** (`assets/`, `ui/` et `visuels/` sont au rôle B).
+- Cinq musiques composées pour le jeu sur un même thème de quatre notes (ré, la, sol, mi) : le titre, l'usine, la valse du village, l'attaque, la fin de chapitre. Celle de l'usine a quatre couches qui suivent les machines, le réseau et la méfiance.
+- Environ 60 sons et 13 boucles, fabriqués par modèles physiques (`assets/audio/source/`). Une machine arrêtée se tait : une zone coupée devient silencieuse.
+- Menu Pause et écran de titre : « Sons et musique », quatre volumes gardés d'une partie à l'autre. Tout le mélange se règle dans `data/sounds.json`.
+- Vérifié sans oreille : raccords des boucles, volumes, spectres, mélange réel du jeu enregistré. **Personne n'a encore écouté.**
+
 ### 2026-12-24 — Claude A : les familles de verriers partent et reviennent sous nos yeux (Issue #144, v0.47.0)
 - **Au chapitre 5, une famille qui s'en va se voit** : deux adultes et un enfant sortent de leur maison, l'un tire une charrette chargée, et ils suivent le bas-côté de la route jusqu'à sortir de la carte. Ils reviennent par le même chemin, et leurs fenêtres ne se rallument qu'à leur arrivée.
 - Seul l'affichage change : ni règle, ni réglage, ni sauvegarde. Une partie rouverte pendant un trajet ne montre pas la suite de ce trajet.
