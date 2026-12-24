@@ -15,7 +15,10 @@
 		"plate": 12,
 		"silicon": 4,
 		"circuit": 45,
-		"module": 130
+		"module": 130,
+		"wire": 3,
+		"motor": 60,
+		"arm": 300
 	},
 	"buildings": {
 		"extractor": {
@@ -45,6 +48,21 @@
 			"cost": 160,
 			"human_only": true,
 			"recipe": {"inputs": {"circuit": 1, "plate": 1}, "outputs": {"module": 1}, "seconds": 6.0}
+		},
+		"wire_mill": {
+			"kind": "machine",
+			"cost": 110,
+			"recipe": {"inputs": {"metal": 1}, "outputs": {"wire": 2}, "seconds": 2.0}
+		},
+		"winder": {
+			"kind": "machine",
+			"cost": 170,
+			"recipe": {"inputs": {"wire": 3, "plate": 1}, "outputs": {"motor": 1}, "seconds": 4.0}
+		},
+		"arm_line": {
+			"kind": "machine",
+			"cost": 320,
+			"recipe": {"inputs": {"motor": 2, "circuit": 1}, "outputs": {"arm": 1}, "seconds": 8.0}
 		},
 		"conveyor": {
 			"kind": "conveyor",

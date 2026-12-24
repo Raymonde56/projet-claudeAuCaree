@@ -78,7 +78,7 @@ func test_moving_parts_match_their_motion() -> void:
 
 # Une tige qui monte et descend garde son bout dans son fourreau : ni vide en bas de course, ni dépassement en haut.
 func test_sliding_rods_never_leave_their_sleeve() -> void:
-	for type_id: StringName in [&"extractor", &"smelter", &"drill"]:
+	for type_id: StringName in [&"extractor", &"smelter", &"drill", &"arm_line"]:
 		var model: Node3D = ModelLibrary.instantiate(type_id)
 		var parts: MovingParts = MovingParts.new(model, MachineModel.get_motion(type_id))
 		var body: MeshInstance3D = model.get_node(NodePath(ModelLibrary.BODY))

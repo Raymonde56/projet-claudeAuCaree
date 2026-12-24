@@ -59,6 +59,30 @@
 			"request": "Le boulanger se lève à deux heures. Un four réglé le laisserait dormir.",
 			"kept": "Il dort jusqu'à cinq heures. Le pain est identique à chaque fois.",
 			"missed": "Il se lève toujours à deux heures. Sa fenêtre est la seule que je n'éclaire pas."
+		},
+		"vineyard_wire": {
+			"title": "Du fil pour la vigne",
+			"request": "La vigne pousse de travers. Il faut du fil pour la tenir droite.",
+			"kept": "Les rangs sont parallèles à deux millimètres près. Le vin, paraît-il, n'en saura rien.",
+			"missed": "La vigne pousse où elle veut. Elle a l'air de s'en porter bien."
+		},
+		"school_fans": {
+			"title": "De l'air dans les classes",
+			"request": "Il fait trente degrés sous le toit de l'école. Huit ventilateurs suffiraient.",
+			"kept": "Les ventilateurs tournent. Les enfants parlent devant pour avoir ma voix.",
+			"missed": "Ils ont ouvert les fenêtres. Il y avait aussi cette solution."
+		},
+		"ski_lift": {
+			"title": "Le téléski du col",
+			"request": "Le téléski est arrêté depuis neuf hivers. Ses moteurs sont partis à la ferraille.",
+			"kept": "Il remonte quarante personnes par heure. Elles redescendent toutes seules. Je cherche encore l'intérêt.",
+			"missed": "Ils montent à pied. Ils redescendent en riant, exactement comme avant."
+		},
+		"harbour_crane": {
+			"title": "La grue du quai",
+			"request": "Le grutier part à la retraite. Personne ne veut monter à sa place.",
+			"kept": "Trois bras déchargent le quai. Le grutier vient les regarder le matin, les mains dans les poches.",
+			"missed": "Le grutier est resté une saison de plus. Il chante là-haut. On l'entend jusqu'ici."
 		}
 	}
 }

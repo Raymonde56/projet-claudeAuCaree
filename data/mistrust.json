@@ -10,6 +10,7 @@
 	"robot_unease_per_minute": 0.12,
 	"habit_floor": 18.0,
 	"goods_delivered": -0.1,
+	"worrying_goods": {"arm": 0.6},
 	"saboteur_spotted": 1.5,
 	"technician_dismissed": 4.0
 }
