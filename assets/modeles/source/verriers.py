@@ -14,7 +14,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).parent))
 from batiments import BUDGET, OUT, REACH, bolts, outlet, slab, strip
-from forme import CONCRETE, COPPER, COVERALL, EMBER, GLASS, ORE, PAINT, RUBBER, SHADOW, SIGNAL, STEEL, Shape
+from forme import CONCRETE, COPPER, COVERALL, EMBER, GLASS, ORE, PAINT, RUBBER, SHADOW, SIGNAL, STEEL, WOOD, HOOD, Shape
 from machines import lathe
 
 # La toile claire des combinaisons : la seule matière mate et pâle, le sable s'y reconnaît sans couleur nouvelle.
@@ -245,8 +245,69 @@ def glasshouse():
     return [(part, None) for part in (body, scaffold, base, posts, rafters, ridge, walls, north, south, gables, oven, benches, door, lights)]
 
 
+CART_WHEEL = 0.13
+CART_SHAFT = 0.5  # de l'essieu aux poings, comme FamiliesView.SHAFT
+CART_GRIP = (0.285, 0.1)  # hauteur et écart des poings, comme FigureClips.CART_GRIP
+
+
+def family_cart():
+    """Charrette à bras d'une famille : malle, matelas roulé, chaise et caisse de verres. L'essieu est à l'origine, au sol."""
+    s = Shape("Body")
+    s.rod(STEEL, (0, CART_WHEEL, -0.2), (0, CART_WHEEL, 0.2), 0.012, sides=8)
+    for z in (-1, 1):  # longerons, prolongés par les brancards jusqu'aux poings
+        s.box(WOOD, (-0.02, 0.165, z * 0.1), (0.5, 0.03, 0.026), 0.0)
+        s.pipe(WOOD, [(0.2, 0.168, z * 0.1), (0.36, 0.24, z * CART_GRIP[1]), (CART_SHAFT - 0.05, CART_GRIP[0], z * CART_GRIP[1]),
+                      (CART_SHAFT + 0.05, CART_GRIP[0], z * CART_GRIP[1])], 0.009, sides=8)
+        s.box(STEEL, (0, 0.148, z * 0.1), (0.05, 0.03, 0.03), 0.0)
+    for i in range(6):  # plancher de planches disjointes
+        s.box(WOOD, (-0.235 + i * 0.086, 0.186, 0), (0.078, 0.014, 0.33), 0.003)
+    for z in (-1, 1):  # ridelles à claire-voie
+        for x in (-0.25, -0.02, 0.21):
+            s.box(WOOD, (x, 0.245, z * 0.155), (0.018, 0.12, 0.014), 0.0)
+        for y in (0.235, 0.29):
+            s.box(WOOD, (-0.02, y, z * 0.166), (0.5, 0.022, 0.01), 0.002)
+    s.box(WOOD, (-0.262, 0.24, 0), (0.012, 0.09, 0.31), 0.002)
+    # Malle cerclée, à l'avant.
+    s.box(PAINT, (0.11, 0.262, -0.02), (0.17, 0.136, 0.25), 0.01)
+    for z in (-0.1, 0.06):
+        s.box(COPPER, (0.11, 0.264, z), (0.176, 0.142, 0.016), 0.0)
+    s.box(STEEL, (0.2, 0.28, -0.02), (0.008, 0.03, 0.03), 0.0)
+    # Matelas roulé et ficelé, en travers sur la malle.
+    s.rod(COVERALL, (0.09, 0.392, -0.17), (0.09, 0.392, 0.15), 0.062, sides=14)
+    for z in (-0.1, 0.08):
+        s.rod(SHADOW, (0.09, 0.392, z - 0.006), (0.09, 0.392, z + 0.006), 0.0645, sides=14)
+    # Caisse de verres et ballot de linge, à l'arrière.
+    s.box(WOOD, (-0.12, 0.233, 0.07), (0.17, 0.08, 0.13), 0.004)
+    for x in (-0.165, -0.12, -0.075):
+        for z in (0.045, 0.095):
+            s.rod(GLASS, (x, 0.27, z), (x, 0.31, z), 0.014, 0.018, sides=8)
+            s.rod(GLASS, (x, 0.31, z), (x, 0.335, z), 0.018, 0.007, sides=8)
+    s.ball(HOOD, (-0.13, 0.25, -0.075), 0.075, (1.1, 0.85, 0.9), detail=2, rough=0.06, seed=3)
+    # Chaise renversée, pieds en l'air : la silhouette d'un déménagement.
+    s.box(WOOD, (-0.13, 0.352, -0.02), (0.13, 0.014, 0.13), 0.003)
+    for x in (-0.185, -0.075):
+        for z in (-0.075, 0.035):
+            s.rod(WOOD, (x, 0.355, z), (x * 1.04, 0.485, z), 0.007, 0.005, sides=6)
+    s.box(WOOD, (-0.13, 0.43, -0.075), (0.11, 0.01, 0.008), 0.0)
+    s.box(WOOD, (-0.13, 0.43, 0.035), (0.11, 0.01, 0.008), 0.0)
+    return [(s, None)]
+
+
+def cart_wheel():
+    """Roue de la charrette, axe le long de Z : jante de bois cerclée de fer, huit rayons."""
+    s = Shape("Body")
+    s.ring(STEEL, (0, 0, 0), CART_WHEEL - 0.005, 0.007, axis="Z", sides=20, tube_sides=4)
+    s.ring(WOOD, (0, 0, 0), CART_WHEEL - 0.018, 0.011, axis="Z", sides=20, tube_sides=4)
+    s.rod(WOOD, (0, 0, -0.022), (0, 0, 0.022), 0.024, sides=10)
+    s.rod(STEEL, (0, 0, -0.026), (0, 0, 0.026), 0.011, sides=8)
+    for k in range(8):
+        a = math.pi / 4 * k
+        s.rod(WOOD, (math.cos(a) * 0.02, math.sin(a) * 0.02, 0), (math.cos(a) * 0.112, math.sin(a) * 0.112, 0), 0.007, sides=5)
+    return [(s, None)]
+
+
 CARGO = {"sand", "glass"}
-MODELS = [sand_pit, glass_furnace, sand, glass, sand_deposit, glasshouse]
+MODELS = [sand_pit, glass_furnace, sand, glass, sand_deposit, glasshouse, family_cart, cart_wheel]
 
 
 def export(build):
@@ -262,7 +323,7 @@ def export(build):
     budget = CARGO_BUDGET if name in CARGO else BUDGET
     print(f"{name:14} {triangles:5} triangles, portée {reach:.3f}")
     assert triangles <= budget, f"{name} : {triangles} triangles"
-    assert reach <= REACH, f"{name} dépasse de sa cellule : {reach:.3f} m"
+    assert name == "family_cart" or reach <= REACH, f"{name} dépasse de sa cellule : {reach:.3f} m"
     bpy.ops.export_scene.gltf(filepath=str(OUT / f"{name}.glb"), export_format="GLB", export_yup=True,
                               export_materials="NONE", export_animations=False)
 

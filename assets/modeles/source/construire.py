@@ -318,6 +318,26 @@ def militiaman():
     return [(s, None)]
 
 
+def villager():
+    """Verrier en habits de ville : casquette de toile, chemise claire, tablier de cuir et foulard."""
+    s = Shape("Body", skinned=True)
+
+    def apron(c, k):
+        front = c[0] > 0.0 and abs(c[2]) < STRAP[1]
+        return SCARF if front and k in CHEST | {PELVIS} and c[1] < BAND[1] else None
+
+    body(s, COVERALL, CLOTH, RUBBER, SKIN, HOOD, stripes=apron)
+    # Foulard noué au col, puis casquette plate : une calotte basse qui avance sur une visière courte.
+    s.part = TORSO
+    s.loft(HOOD, [(0.480, 0.006, 0, 0.042, 0.050), (0.485, 0.006, 0, 0.049, 0.055), (0.493, 0.007, 0, 0.049, 0.052),
+                  (0.500, 0.009, 0, 0.042, 0.043)], sides=18)
+    s.part = HEAD
+    s.loft(HOOD, [(0.589, 0.010, 0, 0.050, 0.046), (0.593, 0.010, 0, 0.056, 0.052), (0.606, 0.014, 0, 0.060, 0.054),
+                  (0.617, 0.012, 0, 0.054, 0.048), (0.625, 0.006, 0, 0.034, 0.031), (0.628, 0.004, 0, 0.012, 0.011)], sides=20)
+    s.loft(HOOD, [(0.586, 0.060, 0, 0.022, 0.034), (0.590, 0.058, 0, 0.026, 0.038), (0.595, 0.054, 0, 0.024, 0.036)], sides=16)
+    return [(s, None)]
+
+
 # Membres du robot, comme FigureRig.RobotPart.
 BASE, TURRET, UPPER, FORE, CLAW = range(5)
 
@@ -362,8 +382,8 @@ def robot():
     return [(s, None)]
 
 
-FIGURES = {"worker", "technician", "saboteur", "militiaman"}
-MODELS = [cable_terminal, cable_post, worker, technician, saboteur, militiaman, robot, console]
+FIGURES = {"worker", "technician", "saboteur", "militiaman", "villager"}
+MODELS = [cable_terminal, cable_post, worker, technician, saboteur, militiaman, villager, robot, console]
 
 
 def export(build):

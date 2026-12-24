@@ -17,6 +17,9 @@ const FLAG_SWING: float = 0.16
 const FLAG_BEAT: float = 0.35
 const FLAG_ROUGHNESS: float = 0.95
 
+## fonction(numéro de maison) -> bool : sa famille est encore sur la route du retour.
+var is_awaited: Callable = Callable()
+
 var _factory: FactorySystem
 var _machines: MachinesView
 var _village: VillageSystem
@@ -53,13 +56,19 @@ func refresh(delta: float) -> void:
 	for building: Building in _shown:
 		match building.type.id:
 			VillageSystem.HOUSE:
-				_machines.get_model(building.id).is_dark = _village.get_house_state(building) in [VillageSystem.OUTAGE, VillageSystem.EMPTY]
+				_machines.get_model(building.id).is_dark = _is_house_dark(building)
 			MilitiaSystem.PYLON:
 				_machines.get_model(building.id).is_dark = not _militia.is_armed(building)
 			InspectionSystem.DAM:
 				_machines.get_model(building.id).is_dark = not _inspection.is_active()
 			UnionSystem.HALL:
 				_show_flag(_machines.get_model(building.id).get_part(FLAG))
+
+
+func _is_house_dark(house: Building) -> bool:
+	if _village.get_house_state(house) in [VillageSystem.OUTAGE, VillageSystem.EMPTY]:
+		return true
+	return is_awaited.is_valid() and is_awaited.call(house.id)
 
 
 func get_flag_color() -> Color:
