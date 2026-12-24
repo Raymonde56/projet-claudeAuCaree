@@ -85,18 +85,24 @@ func test_every_rate_fits_its_map() -> void:
 		var story: Dictionary = JsonFile.load_dictionary(chapter.story_path, StorySystem.SCHEMA, errors)
 		var zone: Zone = Zone.load_from_file(chapter.zone_path)
 		for objective: Dictionary in story["objectives"]:
-			if objective["goal"] != "rate":
-				continue
-			count += 1
-			var item: StringName = StringName(objective["item"])
-			check(objective["amount"] > last.get(item, 0.0), "%s demande plus que la fois d'avant" % objective["id"])
-			last[item] = objective["amount"]
-			var needs: Dictionary[StringName, float] = {}
-			_add_needs(catalog, item, objective["amount"], needs)
-			for raw: StringName in needs:
-				var deposits: int = (zone.deposits if raw == &"metal" else zone.silicon_deposits).size()
-				check(needs[raw] <= deposits * DEPOSIT_SHARE, "%s : %.1f machines de %s pour %d gisements" % [objective["id"], needs[raw], raw, deposits])
-	check_equal(count, 8, "cadences demandées")
+			var asked: Array = objective.get("while", []).filter(func(condition: Dictionary) -> bool: return condition["goal"] == "rate")
+			if objective["goal"] == "rate":
+				asked.append({"item": objective["item"], "at_least": objective["amount"]})
+			for rate: Dictionary in asked:
+				count += 1
+				var item: StringName = StringName(rate["item"])
+				check(rate["at_least"] >= last.get(item, 0.0), "%s demande moins que la fois d'avant" % objective["id"])
+				last[item] = rate["at_least"]
+				_check_deposits(catalog, zone, objective["id"], rate)
+	check_equal(count, 15, "cadences demandées")
+
+
+func _check_deposits(catalog: FactoryCatalog, zone: Zone, id: String, rate: Dictionary) -> void:
+	var needs: Dictionary[StringName, float] = {}
+	_add_needs(catalog, StringName(rate["item"]), rate["at_least"], needs)
+	for raw: StringName in needs:
+		var deposits: int = (zone.deposits if raw == &"metal" else zone.silicon_deposits).size()
+		check(needs[raw] <= deposits * DEPOSIT_SHARE, "%s : %.1f machines de %s pour %d gisements" % [id, needs[raw], raw, deposits])
 
 
 # Nombre de machines tenues par des ouvriers sur chaque gisement.
@@ -137,6 +143,26 @@ func test_a_rate_must_be_held() -> void:
 	check(story.get_hold_left() > left, "un creux fait reculer le décompte")
 	_deliver_plates(3, 130)
 	check(story.is_finished(), "tenue assez longtemps")
+
+
+# Éclairer ne suffit pas : l'usine doit garder sa cadence pendant ce temps.
+func test_an_objective_can_ask_for_two_things_at_once() -> void:
+	_use(Game.new(_config, 3))
+	var values: Dictionary = _game.save_for_next_chapter()
+	values["chapter"] = 2
+	_use(Game.new(_config, 3, true, values))
+	var story: StorySystem = _game.story
+	story._index = 1
+	var street: Objective = story.get_objective()
+	check_equal(street.id, &"lit_street", "objectif du chapitre 2")
+	street.goal = &"always"
+	street.amount = 1.0
+	_run(120.0)
+	check_equal(story.get_hold_left(), street.hold_seconds, "rien ne compte sans la production")
+	_deliver_plates(3, 90)
+	check(story.get_hold_left() < street.hold_seconds, "décompte entamé")
+	_deliver_plates(3, 90)
+	check(story.get_objective() != street, "les deux tenues ensemble")
 
 
 func test_held_time_and_accounts_are_saved() -> void:

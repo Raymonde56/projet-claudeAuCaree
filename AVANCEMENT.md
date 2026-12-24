@@ -60,10 +60,18 @@ Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste
 - [ ] `ESSAYER_L_HOPITAL.bat` : hôpital (chapitre 5), avec la seconde ligne vers les pylônes.
 - [ ] `ESSAYER_LE_REFUGE.bat` : refuge (chapitre 6), puis les vagues.
 - [ ] À la fin d'une séance : menu Échap > « Copier le bilan », et le coller dans un message à Claude.
+- [ ] Chapitres 2 à 6 : les objectifs « en produisant » sont-ils clairs, et les paliers de cadence trop hauts ou trop bas ?
 - [ ] Pour chacun : temps passé, quantités trop longues ou trop courtes, chantier facile à trouver ou non.
 - [ ] Mode libre > La carrière (essai), avec des camions en marche : menu Échap, « Mesurer la fluidité » (après la PR #126).
 
 ## Journal
+
+### 2026-12-24 — Claude A (des objectifs moins vite remplis, chapitres 2 à 6, v0.40.0, Issue #102)
+- Neuf objectifs se remplissaient en posant quelques relais. Ils demandent maintenant de garder autre chose en même temps, 90 à 120 secondes :
+  une cadence, qui monte par paliers vers celle de la fin du chapitre, ou un réseau sans câble coupé. Champ facultatif `while` des objectifs.
+- Joueur automatique, même partie, temps simulé des chapitres 2 à 6 : 52 minutes avant, 59 après. Lui reçoit les marchandises des chantiers et ne
+  tient qu'une cadence réduite : le temps d'une vraie personne reste à mesurer (« Copier le bilan »).
+- Sauvegardes inchangées (version 21) : mêmes objectifs, dans le même ordre.
 
 ### 2026-12-24 — Claude A (le bilan dans le jeu complet, v0.38.0, Issue #102)
 - Menu Échap > « Copier le bilan », jusqu'ici réservé à la démo : le temps de chaque objectif, chapitre par chapitre, y compris pour une partie

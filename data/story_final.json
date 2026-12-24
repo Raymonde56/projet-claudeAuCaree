@@ -8,7 +8,7 @@
 		{"id": "ready_line", "goal": "linked", "item": "pylon", "amount": 3, "unlocks": []},
 		{"id": "refuge_beds", "goal": "works", "item": "refuge", "amount": 3, "unlocks": []},
 		{"id": "three_waves", "goal": "waves", "item": "", "amount": 3, "unlocks": []},
-		{"id": "lit_region", "goal": "houses", "item": "", "amount": 30, "unlocks": []},
+		{"id": "lit_region", "goal": "houses", "item": "", "amount": 30, "hold_seconds": 120, "while": [{"goal": "cut_cables", "item": "", "at_least": 0, "below": 1}, {"goal": "wrecks", "item": "", "at_least": 0, "below": 1}], "unlocks": []},
 		{"id": "level_zero", "goal": "decision", "item": "", "amount": 1, "unlocks": []}
 	],
 	"messages": [

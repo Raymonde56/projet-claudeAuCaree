@@ -9,8 +9,9 @@
 			"hint": "Poser le premier mât près d'un relais de la cité, et le second plus à l'ouest, vers le barrage. Un câble entre deux mâts porte deux fois plus loin. Touche : {mast_key}."
 		},
 		"dam_link": {
-			"title": "Relier la centrale du barrage",
-			"hint": "Elle est au bout de la rive ouest. Un mât à côté d'elle suffit. Une fois reliée, ses ingénieurs viendront me contrôler."
+			"title": "Relier la centrale, sans câble coupé",
+			"hint": "Elle est au bout de la rive ouest. Un mât à côté d'elle suffit. Ses ingénieurs viendront me contrôler. Pendant deux minutes, aucun câble du réseau ne doit rester coupé : réparer vite, puis protéger.",
+			"while": ["Câbles coupés"]
 		},
 		"first_inspection": {
 			"title": "Réussir un contrôle",
@@ -45,8 +46,9 @@
 			"hint": "Chaque contrôle réussi ajoute un degré, jusqu'à 3. À chaque degré, la centrale donne plus d'énergie et toutes les machines vont plus vite."
 		},
 		"dam_village": {
-			"title": "Éclairer les 20 maisons",
-			"hint": "La centrale fournit de quoi alimenter toute la cité. Viser la centrale pour voir la confiance et ce qu'elle rapporte."
+			"title": "Éclairer les 20 maisons en produisant",
+			"hint": "La centrale fournit de quoi alimenter toute la cité, et plus d'ateliers. Viser la centrale pour voir la confiance et ce qu'elle rapporte.",
+			"while": ["Modules par minute"]
 		},
 		"dam_upgrades": {
 			"title": "Acheter 4 améliorations en tout",

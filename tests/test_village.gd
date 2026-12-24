@@ -81,6 +81,10 @@ func _reach_village() -> void:
 
 func _finish(id: StringName) -> void:
 	check_equal(_game.story.get_objective().id, id, "objectif en cours")
+	# Sa seule ligne : la même part réduite que dans _finish_rate.
+	for condition: Dictionary in _game.story.get_objective().conditions:
+		if condition["goal"] == "rate":
+			condition["at_least"] = SMALL_RATE
 	for i: int in roundi(LIMIT_SECONDS / TICK):
 		if _game.story.is_finished() or _game.story.get_objective().id != id:
 			return

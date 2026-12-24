@@ -29,8 +29,9 @@
 			"hint": "Une vague qui arrête mon noyau ne compte pas, et la suivante est plus petite. Plus on me craint, plus ils sont nombreux."
 		},
 		"lit_region": {
-			"title": "Rallumer les 30 maisons",
-			"hint": "Réparer ce que l'offensive a cassé. J'aurai ensuite un choix à faire. Rien ne presse : la région ne bougera plus sans moi."
+			"title": "Remettre la région en état",
+			"hint": "Trente maisons éclairées, aucun câble coupé, aucune épave, pendant deux minutes. J'aurai ensuite un choix à faire. Rien ne presse : la région ne bougera plus sans moi.",
+			"while": ["Câbles coupés", "Épaves"]
 		},
 		"level_zero": {
 			"title": "Descendre au niveau zéro",

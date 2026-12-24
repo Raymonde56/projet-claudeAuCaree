@@ -283,7 +283,7 @@ func reconsider() -> bool:
 
 # Un creux ne fait pas tout recommencer : le temps tenu redescend aussi vite qu'il était monté.
 func _is_reached(objective: Objective, seconds: float) -> bool:
-	var is_enough: bool = _measure(objective) >= objective.amount
+	var is_enough: bool = _measure(objective) >= objective.amount and measures.are_met(objective.conditions)
 	if objective.hold_seconds <= 0.0:
 		return is_enough
 	held_seconds = maxf(held_seconds + (seconds if is_enough else -seconds), 0.0)
@@ -497,6 +497,7 @@ func _read(values: Dictionary, texts: Dictionary) -> void:
 	for source: Dictionary in values["objectives"]:
 		var objective: Objective = _read_condition(source)
 		objective.hold_seconds = source.get("hold_seconds", 0.0)
+		_read_conditions(objective, source, texts["objectives"].get(source["id"], {}))
 		for type_id: String in source["unlocks"]:
 			objective.unlocks.append(StringName(type_id))
 			_check_building(type_id)
@@ -515,6 +516,20 @@ func _read(values: Dictionary, texts: Dictionary) -> void:
 	journal_range = values["journal_range"]
 	if objectives.is_empty() or (_endings.is_empty() and choices.is_empty()):
 		errors.append("story.json : il faut au moins un objectif et une fin")
+
+
+# Champs facultatifs : la plupart des objectifs ne demandent qu'une quantité.
+func _read_conditions(objective: Objective, source: Dictionary, words: Dictionary) -> void:
+	var count: int = errors.size()
+	JsonFile.check(source.get("while", []), Measures.CONDITIONS_SCHEMA, "story.json > %s > while" % objective.id, errors)
+	JsonFile.check(words.get("while", []), {JsonFile.ANY: TYPE_STRING}, "narration > %s > while" % objective.id, errors)
+	if errors.size() > count:
+		return
+	objective.conditions.assign(source.get("while", []))
+	objective.condition_labels.assign(words.get("while", []))
+	errors.append_array(measures.check(objective.conditions))
+	if objective.conditions.size() != objective.condition_labels.size():
+		errors.append("narration : « %s » n'a pas un nom par mesure à garder" % objective.id)
 
 
 func _read_choice(source: Dictionary, texts: Dictionary) -> StoryChoice:

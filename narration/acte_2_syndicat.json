@@ -25,12 +25,14 @@
 			"hint": "Les deux marchés comptent. Une porte et une minuterie partagent une ligne de plaques entre deux machines."
 		},
 		"hired_workers": {
-			"title": "Employer 8 ouvriers",
-			"hint": "L'école veut des postes avant d'avoir des élèves. Une machine neuve arrive avec son ouvrier, plus lent qu'un robot et moins gourmand en énergie."
+			"title": "Faire tourner l'usine avec 8 ouvriers",
+			"hint": "L'école veut des postes qui servent. Une machine neuve arrive avec son ouvrier, plus lent qu'un robot et moins gourmand en énergie. Un atelier monte 10 modules par minute.",
+			"while": ["Modules par minute"]
 		},
 		"both_villages": {
-			"title": "Éclairer les 14 maisons",
-			"hint": "La cité s'étend des deux côtés de la route. Prolonger les relais jusqu'aux dernières maisons."
+			"title": "Éclairer les 14 maisons en produisant",
+			"hint": "Prolonger les relais jusqu'aux dernières maisons de la cité, et monter un second atelier.",
+			"while": ["Modules par minute"]
 		},
 		"school_walls": {
 			"title": "Bâtir l'école : les murs",
