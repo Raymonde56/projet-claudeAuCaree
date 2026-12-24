@@ -63,6 +63,14 @@
 - Fichiers du rôle B touchés : `GameHud.setup()` et `HelpPanel.setup()` reçoivent `GameHud.Mode` au lieu d'un booléen ; `RadialMenu.lock_hint` remplace le texte fixe des cases verrouillées.
 - Pas de défis en mode libre : leurs conditions passent par `StorySystem`.
 
+### 2026-12-24 — Claude B (cinématique entre les chapitres)
+- « Ouvrir la grille » ouvre enfin une grille : 14 secondes dans la vraie usine du joueur, à la place du carton de texte. Portail pris par l'IA,
+  nouveau quartier qui s'allume de nuit, bâtiment principal, puis le jour se lève et la caméra du jeu reprend au même endroit. Espace ou Échap : passer.
+- Dernier chapitre, même carte : la lumière part du noyau et gagne la région, puis un feu par ville s'allume au loin.
+- Tout est déduit des deux cartes (`ChapterPlan`) : un nouveau chapitre a sa cinématique sans rien régler.
+- Pendant ce temps l'usine produit, mais les habitants attendent (`Simulation.hold()`) : aucune attaque sans pouvoir répondre.
+- Fichiers du rôle A touchés : `simulation.gd`, `simulation_runner.gd` (`get_previous_zone()`), `prototype.gd`, `proto_chapter.gd`, `proto_story_view.gd`.
+
 ### 2026-12-24 — Claude A (fusionneurs, répartiteurs, trieurs et porte, Issue #82)
 - Neuf modèles refaits, version « flèches en relief » choisie par Nathalie : flèches d'émail sur la peinture, plateau peint, moteur du
   côté fermé. **Pas de plaque noire sur le dessus de ces pièces.** Mesures reprises par `SortSigns`, `JamLight` et `JunctionMesh` inchangées.

@@ -11,6 +11,7 @@ const ARROW_PLACE: Vector3 = Vector3(0.62, 0.3, 0.0)
 const HELD: float = 0.5
 ## Sol visible autour de la zone, en cellules.
 const GROUND_BORDER: float = 60.0
+const WHOLE_GROUND: Vector2 = Vector2.ONE * 100000.0
 
 ## Emprise de l'IA, partagée avec la vue des convoyeurs.
 var control_map: ControlMap
@@ -19,6 +20,7 @@ var _factory: FactorySystem
 var _network: NetworkSystem
 var _models: Dictionary[int, MachineModel] = {}
 var _material: ShaderMaterial
+var _ground_material: ShaderMaterial
 var _control_changed: bool = true
 var _last_time: float = 0.0
 var _clock: float = 0.0
@@ -71,6 +73,16 @@ func refresh(game_time: float, delta: float) -> void:
 func set_lamp_level(id: int, level: float) -> void:
 	if _models.has(id):
 		_models[id].lamp_level = clampf(level, 0.0, 1.0)
+
+
+## Ne montre qu'une partie de la carte : le reste du sol est sombre, comme hors de la zone. `edge` : lisière, en cellules.
+func show_ground(size: Vector2, edge: float) -> void:
+	_ground_material.set_shader_parameter("shown_size", size)
+	_ground_material.set_shader_parameter("shown_edge", edge)
+
+
+func show_whole_ground() -> void:
+	show_ground(WHOLE_GROUND, 0.0)
 
 
 ## Modèle d'un bâtiment, ou null pour un convoyeur.
@@ -158,13 +170,13 @@ func _make_arrow() -> MeshInstance3D:
 
 
 func _build_ground() -> void:
-	var material: ShaderMaterial = FactoryMaterials.make_ground_material()
-	control_map.apply_to(material)
+	_ground_material = FactoryMaterials.make_ground_material()
+	control_map.apply_to(_ground_material)
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(_factory.zone.size) + Vector2.ONE * GROUND_BORDER * 2.0
 	var ground: MeshInstance3D = MeshInstance3D.new()
 	ground.mesh = plane
-	ground.material_override = material
+	ground.material_override = _ground_material
 	var center: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE) / 2.0
 	ground.position = Vector3(center.x, 0.0, center.y)
 	add_child(ground)
