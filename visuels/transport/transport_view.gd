@@ -58,7 +58,7 @@ func setup(factory: FactorySystem, transport: TransportSystem, control_map: Cont
 	_cargo_material = FactoryMaterials.make_object_material()
 	_cargo_material.set_shader_parameter("is_vehicle", true)
 	control_map.apply_to(_cargo_material)
-	var cells: Dictionary[Vector2i, bool] = _get_drawn_cells(factory.zone)
+	var cells: Dictionary[Vector2i, bool] = get_drawn_cells(factory.zone)
 	_add_mesh(RoadMesh.build(cells), ground)
 	var borders: SiteBorders = SiteBorders.new()
 	add_child(borders)
@@ -191,16 +191,20 @@ func _update_line(id: int) -> void:
 		_lines.erase(id)
 
 
-# Une cour qui touche le bord de la carte se prolonge au-delà : les camions y font demi-tour.
-func _get_drawn_cells(zone: Zone) -> Dictionary[Vector2i, bool]:
+# Une cour qui touche le bord de la carte se prolonge au-delà : les camions y font demi-tour. Au coin de la carte, elle
+# se prolonge des deux côtés et entre les deux, sans encoche.
+static func get_drawn_cells(zone: Zone) -> Dictionary[Vector2i, bool]:
 	var cells: Dictionary[Vector2i, bool] = zone.roads.duplicate()
 	for cell: Vector2i in zone.roads:
+		var reach: Vector2i = Vector2i.ZERO
 		for out: Vector2i in Building.DIRECTIONS:
 			var side: Vector2i = Vector2i(out.y, out.x)
 			var is_wide: bool = zone.roads.has(cell + side) or zone.roads.has(cell - side)
 			if is_wide and not zone.contains(cell + out):
-				for step: int in range(1, LineRoute.YARD_OVERHANG + 1):
-					cells[cell + out * step] = true
+				reach += out * LineRoute.YARD_OVERHANG
+		for x: int in range(mini(reach.x, 0), maxi(reach.x, 0) + 1):
+			for y: int in range(mini(reach.y, 0), maxi(reach.y, 0) + 1):
+				cells[cell + Vector2i(x, y)] = true
 	return cells
 
 

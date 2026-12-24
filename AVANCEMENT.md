@@ -67,6 +67,15 @@ Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste
 
 ## Journal
 
+### 2026-12-24 — Claude B (décor du chapitre 2, v0.44.0, Issue #105)
+- Nouveau décor de site, `"kind": "village"`, posé sur le village de `zone_village.json` (une ligne dans `data/`, rôle A) : herbe rase au lieu du béton,
+  sentiers des portes au marché et à la route, un potager par maison quand la place est libre. Hors de la carte : clôture, arbres nus, maisons en ruine.
+- Un potager ne bloque rien : il disparaît quand sa cellule est construite.
+- Carrière dont un seul côté sort de la carte : la crête finit dans la terre au lieu de fondre en rubans clairs, et la grue s'y dresse.
+- Une route large au coin de la carte se prolonge sans encoche.
+- Chapitres 3 à 6 : inchangés, en attente de l'avis de Delixima sur le style.
+- **Pas fait** : essai sous Windows, fluidité mesurée sur une vraie carte graphique.
+
 ### 2026-12-24 — Claude A (les six chapitres avec la carrière et les camions, v0.41.0, Issue #105)
 - Accord de Nathalie (carte du 2026-12-24 : « Oui, mais après le chapitre 6 »), après celui de Delixima. Les six cartes ont l'usine murée à l'ouest,
   la route, la carrière, puis les villages 38 cellules plus à l'est et la rive sud 2 cellules plus bas. Une rue (x = 62) sépare la carrière du

@@ -86,7 +86,8 @@ Exemple complet : `visuels/transport/transport_view.gd`. Nouveau : `zone.site_na
 l'usine) et `transport.dock_seconds`. À l'écran, un camion suit `LineRoute` et non les cellules : devant un quai, une cour (trois cellules de route de large, la
 route qui en sort en face) lui laisse la place de tourner. Sans cour, il fait demi-tour sur place. Pas encore là : `road_blocked_changed`, prévu pour une étape suivante.
 `zone.site_kinds` : décor de chaque terrain, lu dans le champ facultatif `kind` de `sites` (`"factory"` : charpente et pans de mur ; `"quarry"` :
-gravier et gradins de roche, hors de la carte seulement). Sans ce champ, un terrain garde ses bords simples.
+gravier et gradins de roche, hors de la carte seulement ; `"village"` : herbe, sentiers des portes au marché, potagers sur des cellules libres,
+clôtures, arbres et ruines hors de la carte). Sans ce champ, un terrain garde ses bords simples.
 
 Les cartes de l'histoire ont toutes des routes et des sites ; celles du mode libre (`zone_free_*.json`) sont à part. `zone.get_view_center()` : où la
 caméra commence, au milieu de l'usine.

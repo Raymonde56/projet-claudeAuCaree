@@ -27,7 +27,8 @@ const NO_SIDE: int = -1
 ## Champ facultatif `kind` d'un site : il choisit son décor.
 const FACTORY_KIND: StringName = &"factory"
 const QUARRY_KIND: StringName = &"quarry"
-const KINDS: Array[StringName] = [&"", FACTORY_KIND, QUARRY_KIND]
+const VILLAGE_KIND: StringName = &"village"
+const KINDS: Array[StringName] = [&"", FACTORY_KIND, QUARRY_KIND, VILLAGE_KIND]
 
 const METAL: StringName = &"metal"
 const SILICON: StringName = &"silicon"
@@ -45,7 +46,7 @@ var districts: Array[District] = []
 var sites: Array[Rect2i] = []
 ## Leurs noms, dans le même ordre.
 var site_names: Array[String] = []
-## Leur décor : FACTORY_KIND, QUARRY_KIND ou un nom vide.
+## Leur décor : FACTORY_KIND, QUARRY_KIND, VILLAGE_KIND ou un nom vide.
 var site_kinds: Array[StringName] = []
 ## Cellules de route (ensemble).
 var roads: Dictionary[Vector2i, bool] = {}

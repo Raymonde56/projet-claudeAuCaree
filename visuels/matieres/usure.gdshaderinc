@@ -2,7 +2,7 @@
 // (FactoryMaterials.Id) : un seul matériau habille toutes les machines.
 // `control` : 0 = échappe à l'IA (rouille, poussière), 1 = tenu par l'IA (propre, net).
 
-const int MATERIAL_COUNT = 18;
+const int MATERIAL_COUNT = 20;
 const int CONCRETE = 0;
 const int RUBBER = 3;
 const int SIGNAL = 7;
