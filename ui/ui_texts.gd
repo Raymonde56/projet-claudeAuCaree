@@ -30,6 +30,9 @@ const NAMES: Dictionary[StringName, String] = {
 	&"drill": "Foreuse",
 	&"assembler": "Assembleur",
 	&"workshop": "Atelier",
+	&"wire_mill": "Tréfileuse",
+	&"winder": "Bobineuse",
+	&"arm_line": "Chaîne de bras",
 	&"house": "Maison",
 	&"hall": "Maison du syndicat",
 	&"market": "Marché du village",
@@ -42,6 +45,9 @@ const NAMES: Dictionary[StringName, String] = {
 	&"silicon": "silicium",
 	&"circuit": "circuits",
 	&"module": "modules",
+	&"wire": "fil",
+	&"motor": "moteurs",
+	&"arm": "bras",
 }
 ## Fin d'identifiant -> taille d'une pièce qui existe en double et en triple.
 const SIZE_NAMES: Dictionary[String, String] = {"_2": "double", "_3": "triple"}
@@ -51,6 +57,9 @@ const DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"drill": "Tire le silicium des pierres pâles.",
 	&"assembler": "Assemble une plaque et un silicium en circuit.",
 	&"workshop": "Monte un circuit et une plaque en module. Ouvriers seulement.",
+	&"wire_mill": "Étire un métal en deux fils.",
+	&"winder": "Enroule trois fils autour d'une plaque : un moteur.",
+	&"arm_line": "Monte deux moteurs et un circuit en bras robotisé. Chaque bras livré inquiète.",
 	&"conveyor": "Porte les items. Maintiens le clic pour tracer une ligne.",
 	&"gate": "Se pose sur un convoyeur. Ferme ou dévie sur un signal.",
 	&"merger_2": "Réunit deux tapis en un seul.",

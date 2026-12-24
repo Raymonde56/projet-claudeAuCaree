@@ -104,6 +104,7 @@ var _last_drag_cell: Vector2i = NO_CELL
 var _speed_before_pause: float = 1.0
 var _cable_start: Building = null
 var _demolisher: Demolisher = Demolisher.new()
+var _advice: MachineAdvice
 # Cinématique en cours, ou null.
 var _intro: ChapterIntro = null
 
@@ -156,6 +157,7 @@ func _ready() -> void:
 	_sort_view.setup(_factory, _camera)
 	add_child(_demolisher)
 	_demolisher.setup(_factory, _hud)
+	_advice = MachineAdvice.new(_factory, SimulationRunner.stats)
 	_effects.lamp_level_changed.connect(_view.set_lamp_level)
 	_effects.setup(_factory, _network, _sabotage, _blackout)
 	_effects.machines.find_hit_point = _figures.visitors.get_hit_point
@@ -513,13 +515,16 @@ func _describe(building: Building) -> String:
 		return text
 	var robot: bool = building.operator == Building.ROBOT
 	text += "   %s   %s" % ["Robot" if robot else "Ouvrier", STATE_NAMES[building.state]]
+	if building.state == Building.SLOWED:
+		text += " (%d %% de sa vitesse)" % roundi(building.network_speed * 100.0)
 	for item: StringName in building.type.inputs:
 		text += "   %s : %d / %d" % [UiTexts.NAMES[item], building.stock_in.get(item, 0), building.type.inputs[item]]
 	if building.type.human_only:
 		text += "   (aucun robot ne sait la tenir)"
 	elif not robot:
 		text += "   (robot : %d crédits)" % _factory.catalog.operator_costs[Building.ROBOT]
-	return text
+	var advice: String = _advice.describe(building)
+	return text if advice == "" else "%s\n%s" % [text, advice.left(1).to_upper() + advice.substr(1)]
 
 
 func _describe_dam() -> String:

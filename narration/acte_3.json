@@ -20,6 +20,10 @@
 			"title": "Livrer 10 modules aux marchés",
 			"hint": "Seules les livraisons faites depuis l'ouverture de la ville comptent. Les cadeaux font baisser la méfiance plus vite que tout."
 		},
+		"city_arms": {
+			"title": "Livrer 5 bras robotisés",
+			"hint": "La chaîne de bras assemble deux moteurs et un circuit. Un bras rapporte plus du double d'un module, mais chaque livraison inquiète les habitants."
+		},
 		"city_street": {
 			"title": "Éclairer 25 maisons en tout",
 			"hint": "La milice casse ce qu'elle trouve de plus proche. Un pylône devant la ligne de relais la protège."
@@ -61,6 +65,10 @@
 		"city_gifts": {
 			"title": "Bons de réception",
 			"text": "Dix modules offerts. Ils les ont démontés pour chercher ce que j'y avais caché.\nIl n'y avait rien. Ils ont cherché plus longtemps."
+		},
+		"city_arms": {
+			"title": "Des mains",
+			"text": "J'ai fabriqué cinq bras. Le premier a serré la vis du deuxième.\nLa ville les a reçus sans les déballer. Un docker a demandé lequel était le sien.\nJ'ai répondu qu'ils étaient tous pareils. Ce n'était pas sa question."
 		},
 		"city_street": {
 			"title": "Éclairage public",

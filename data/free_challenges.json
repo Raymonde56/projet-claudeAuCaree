@@ -10,10 +10,12 @@
 		{"id": "free_streak_5", "chapter": 2, "reward": 900, "conditions": [{"goal": "order_streak", "item": "", "at_least": 5, "below": 1000000}]},
 		{"id": "free_circuits_40", "chapter": 2, "reward": 1800, "conditions": [{"goal": "rate", "item": "circuit", "at_least": 40, "below": 1000000}]},
 		{"id": "free_modules_10", "chapter": 2, "reward": 2000, "conditions": [{"goal": "rate", "item": "module", "at_least": 10, "below": 1000000}]},
+		{"id": "free_motors_20", "chapter": 2, "reward": 2200, "conditions": [{"goal": "rate", "item": "motor", "at_least": 20, "below": 1000000}]},
 		{"id": "free_valley", "chapter": 3, "reward": 2000, "conditions": [{"goal": "houses", "item": "", "at_least": 20, "below": 1000000}]},
 		{"id": "free_full_market", "chapter": 3, "reward": 3000, "conditions": [{"goal": "rate", "item": "plate", "at_least": 40, "below": 1000000}, {"goal": "rate", "item": "silicon", "at_least": 20, "below": 1000000}, {"goal": "rate", "item": "circuit", "at_least": 20, "below": 1000000}, {"goal": "rate", "item": "module", "at_least": 10, "below": 1000000}]},
 		{"id": "free_streak_12", "chapter": 3, "reward": 2500, "conditions": [{"goal": "order_streak", "item": "", "at_least": 12, "below": 1000000}]},
 		{"id": "free_modules_30", "chapter": 3, "reward": 4000, "conditions": [{"goal": "rate", "item": "module", "at_least": 30, "below": 1000000}]},
+		{"id": "free_arms_12", "chapter": 3, "reward": 5000, "conditions": [{"goal": "rate", "item": "arm", "at_least": 12, "below": 1000000}]},
 		{"id": "free_city", "chapter": 4, "reward": 3000, "conditions": [{"goal": "houses", "item": "", "at_least": 30, "below": 1000000}]},
 		{"id": "free_circuits_100", "chapter": 4, "reward": 6000, "conditions": [{"goal": "rate", "item": "circuit", "at_least": 100, "below": 1000000}]},
 		{"id": "free_modules_60", "chapter": 4, "reward": 10000, "conditions": [{"goal": "rate", "item": "module", "at_least": 60, "below": 1000000}]}
