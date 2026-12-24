@@ -55,12 +55,18 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 
 1. [ ] `ESSAYER.bat`, chapitres 1 et 2 : l'histoire avec les camions donne-t-elle envie de continuer ? Trouve-t-on seul comment acheter un camion ?
 2. [ ] Fluidité, avec des camions en marche : menu Échap, « Mesurer la fluidité ».
-3. [ ] `ESSAYER_LES_VERRIERS.bat`, nouveau chapitre 5 : mettre des robots aux fours, voir partir les familles. Le comprend-on sans explication ?
+3. [ ] `ESSAYER_LES_VERRIERS.bat`, nouveau chapitre 5 : mettre des robots aux fours, voir partir les familles sur la route avec leur charrette. Le comprend-on sans explication ?
 4. [ ] Un grand chantier, au choix : trop long, trop court, facile à trouver ?
 5. [ ] En ville (chapitre 6) : un barrage ou un camion en panne se remarquent-ils de loin ?
 6. [ ] À la fin d'une séance : menu Échap, « Copier le bilan », et le coller dans un message à Claude. Il dit le temps passé par objectif.
 
 ## Journal
+
+### 2026-12-24 — Claude A : les familles de verriers partent et reviennent sous nos yeux (Issue #144, v0.47.0)
+- **Au chapitre 5, une famille qui s'en va se voit** : deux adultes et un enfant sortent de leur maison, l'un tire une charrette chargée, et ils suivent le bas-côté de la route jusqu'à sortir de la carte. Ils reviennent par le même chemin, et leurs fenêtres ne se rallument qu'à leur arrivée.
+- Seul l'affichage change : ni règle, ni réglage, ni sauvegarde. Une partie rouverte pendant un trajet ne montre pas la suite de ce trajet.
+- **Fichiers du rôle B touchés, à relire par Delixima** : `visuels/personnages/families_view.gd` (nouveau), deux gestes dans `figure_clips.gd` (`WALK`, `PULL`), `figure_walker.gd`, `figures_view.gd`, `village_view.gd` ; modèles `villager` (`construire.py`), `family_cart` et `cart_wheel` (`verriers.py`).
+- Regardé en images sous Linux. Pas essayé sous Windows.
 
 ### 2026-12-24 — Claude A : village des verriers et décor du village réunis (PR #141 et #139, v0.46.0)
 - Fusion demandée par Nathalie (carte du 2026-12-24 : « Oui, fusionne la 141 et la 139 »). Seuls conflits : ce journal et le numéro de version.

@@ -16,7 +16,7 @@ const HANDLE_RADIUS: float = 0.009
 const CABLE_RADIUS: float = 0.032
 ## Du menton à la racine des cheveux, sur le modèle de l'ouvrier.
 const FACE_LENGTH: float = 0.080
-const MODELS: Array[StringName] = [&"worker", &"robot", &"technician", &"saboteur", &"militiaman", &"console"]
+const MODELS: Array[StringName] = [&"worker", &"robot", &"technician", &"saboteur", &"militiaman", &"villager", &"console"]
 
 var _factory: FactorySystem
 var _network: NetworkSystem
@@ -455,6 +455,7 @@ func test_bodies_stay_above_ground_and_out_of_the_console() -> void:
 		&"worker": [FigureClips.Clip.WORK, FigureClips.Clip.WAIT, FigureClips.Clip.WORRY, FigureClips.Clip.TRUDGE],
 		&"technician": [FigureClips.Clip.STRIDE, FigureClips.Clip.REPAIR],
 		&"saboteur": [FigureClips.Clip.SNEAK, FigureClips.Clip.SNEAK_HAMMER, FigureClips.Clip.HIT, FigureClips.Clip.CUT, FigureClips.Clip.FLEE],
+		&"villager": [FigureClips.Clip.PULL, FigureClips.Clip.WALK, FigureClips.Clip.TRUDGE],
 	}
 	for model_id: StringName in models:
 		var arrays: Array = ModelLibrary.get_mesh(model_id).surface_get_arrays(0)

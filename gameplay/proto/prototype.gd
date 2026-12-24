@@ -178,6 +178,7 @@ func _ready() -> void:
 	_logic_view.setup(_logic, _factory, _view.control_map)
 	_district_view.setup(_blackout)
 	_village_view.setup(_factory, _view, _village, _union, _militia, _inspection)
+	_village_view.is_awaited = _figures.families.is_awaited
 	_works_view.setup(SimulationRunner.works, _view)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS, _get_mode(), _mistrust)
 	if SimulationRunner.has_map_changed:
@@ -1173,9 +1174,9 @@ func _on_deposit_depleted(_cell: Vector2i) -> void:
 
 func _on_family_moved(_house_id: int, is_leaving: bool) -> void:
 	if is_leaving:
-		_hud.show_message("Une famille de verriers est partie, sa maison est vide. Mes robots tiennent trop de fours.")
+		_hud.show_message("Une famille de verriers s'en va par la route, sa maison est vide. Mes robots tiennent trop de fours.")
 	else:
-		_hud.show_message("Une famille de verriers est revenue. Sa maison attend la lumière.")
+		_hud.show_message("Une famille de verriers revient par la route. Sa maison attend la lumière.")
 
 
 func _on_work_stage_finished(building_id: int, stage: int, is_done: bool) -> void:

@@ -5,6 +5,8 @@ extends RefCounted
 const TURN_EASE: float = 9.0
 ## En dessous, il ne change pas d'orientation.
 const STILL: float = 0.0005
+## La foulée d'un personnage qui apparaît se règle sur cette taille au moins.
+const MIN_SIZE: float = 0.3
 
 var crowd: FigureCrowd
 var slot: int
@@ -35,13 +37,19 @@ func move_to(new_point: Vector2, ground: float, delta: float) -> void:
 	height = ground
 	var clip: FigureClips.Clip = crowd.get_clip(slot)
 	if FigureClips.is_gait(clip):
-		_distance = fposmod(_distance + step.length() / (FigureClips.get_stride(clip) * size), 1.0)
+		_distance = fposmod(_distance + step.length() / (FigureClips.get_stride(clip) * maxf(size, MIN_SIZE)), 1.0)
 		crowd.set_phase(slot, _distance)
 	_apply()
 
 
 func face(direction: Vector2, delta: float) -> void:
 	heading = lerp_angle(get_heading(direction), heading, exp(-TURN_EASE * delta))
+
+
+## Impose l'orientation, pour qui est attelé à une charrette.
+func turn_to(new_heading: float) -> void:
+	heading = new_heading
+	_apply()
 
 
 ## Angle autour de la verticale pour regarder dans cette direction de la grille.

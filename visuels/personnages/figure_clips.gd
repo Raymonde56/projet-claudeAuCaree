@@ -7,6 +7,7 @@ enum Clip {
 	SNEAK, SNEAK_HAMMER, CUT, HIT, FLEE,
 	STRIDE, REPAIR,
 	ROBOT_WORK, ROBOT_WAIT, ROBOT_OFF,
+	WALK, PULL,
 }
 
 ## Durée d'une boucle, en secondes de jeu, à vitesse normale. Les marches n'y sont pas : elles suivent la distance.
@@ -19,6 +20,8 @@ const SECONDS: Dictionary[Clip, float] = {
 const GAITS: Dictionary[Clip, Array] = {
 	Clip.TRUDGE: [0.09, -0.10, 0.62, 0.028, 0.16, 0.005, 0.016],
 	Clip.STRIDE: [0.112, -0.14, 0.54, 0.035, 0.05, 0.011, 0.016],
+	Clip.WALK: [0.105, -0.125, 0.57, 0.034, 0.05, 0.009, 0.014],
+	Clip.PULL: [0.09, -0.12, 0.62, 0.03, 0.3, 0.004, 0.02],
 	Clip.SNEAK: [0.13, -0.17, 0.4, 0.05, 0.5, 0.01, 0.055],
 	Clip.SNEAK_HAMMER: [0.13, -0.17, 0.4, 0.05, 0.34, 0.01, 0.045],
 	Clip.FLEE: [0.12, -0.18, 0.26, 0.09, 0.36, 0.02, 0.035],
@@ -66,6 +69,9 @@ const HAMMER_FACE: Vector3 = Vector3(0.064, 0.2, 0.0)
 const HIT_EASY_GRIP: float = 0.3
 ## Manche armé derrière l'épaule.
 const HAMMER_BACK: float = -1.1
+
+## Brancards d'une charrette tirée : poing droit, à l'échelle 1. Même mesure que family_cart(), assets/modeles/source/verriers.py.
+const CART_GRIP: Vector3 = Vector3(-0.055, 0.285, 0.1)
 
 ## Pointe du tournevis pendant le travail, à l'échelle 1, et sa distance à la prise.
 const SCREW_TIP: Vector3 = Vector3(0.281, 0.2, -0.05)
@@ -403,6 +409,15 @@ static func _walk(clip: Clip, phase: float) -> FigurePose:
 		Clip.STRIDE:
 			pose.hand_r = Vector3(0.008 + 0.25 * reach, 0.264, 0.108)
 			_carry(pose, pose.hand_r)
+		Clip.PULL:
+			# Penché en avant, il tire des deux bras : les poings ne quittent pas les brancards.
+			pose.hands_follow_torso = false
+			pose.hand_r = CART_GRIP
+			pose.hand_l = CART_GRIP * Vector3(1.0, 1.0, -1.0)
+			pose.thumb_r = Vector3.RIGHT
+			pose.thumb_l = Vector3.RIGHT
+			pose.grip_r = 1.0
+			pose.grip_l = 1.0
 		Clip.SNEAK:
 			# Pince à deux mains devant le ventre, mâchoires en avant, prête à mordre.
 			var frame: Basis = pose.get_torso().basis * FigureRig.turn(0.75 + 0.03 * beat, 0.0, 0.12 * swing)

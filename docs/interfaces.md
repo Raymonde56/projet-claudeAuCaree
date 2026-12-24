@@ -185,7 +185,8 @@ modèle selon l'état du bâtiment, `get_part(&"Flag")` donne une pièce à part
 Pour les verriers (chapitre 5) : `SimulationRunner.craft` donne `is_present()`, `is_home(maison)`, `count_families()`, `count_homes()` et
 `get_skill()` (vitesse donnée aux fours tenus par un ouvrier). La vitesse d'une machine se lit par `factory.get_operator_speed(machine)`, qui en
 tient compte. Réglages : `data/craft.json`. Une cinématique sans portail montre un nouveau village si la carte garde sa taille
-(`ChapterPlan.has_newcomers`).
+(`ChapterPlan.has_newcomers`). `Events.family_moved(maison, part)` : la simulation change la maison tout de suite, `FamiliesView` montre ensuite
+le trajet, et `is_awaited(maison)` dit si la famille est encore en chemin.
 
 Pour l'interface : `ui/hud/game_hud.gd` reçoit l'état à chaque image (`show_status`, `show_energy`, `show_hint`…) et émet `tool_chosen`.
 `show_message(texte, menace)` ajoute une alerte. Un nouveau bâtiment constructible demande son nom et son rôle dans `ui/ui_texts.gd`,
