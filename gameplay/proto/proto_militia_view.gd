@@ -80,6 +80,8 @@ func refresh(simulation: Simulation) -> void:
 	_time = game_time
 	_crowd.clock = game_time
 	for figure: Figure in _figures.values():
+		if figure.man.building != null:
+			HammerStrikes.prepare(figure.man.building.type.id, SIZE)
 		var point: Vector2 = _get_place(figure, interpolation)
 		figure.walker.move_to(point, _operators.footing.get_ground(point), delta)
 		if figure.man.state == Militiaman.BREAKING and figure.man.building != null:
@@ -94,7 +96,7 @@ func refresh(simulation: Simulation) -> void:
 ## Point touché par la masse, ou `fallback` si ce milicien n'est pas en place.
 func get_hit_point(id: int, fallback: Vector3) -> Vector3:
 	var figure: Figure = _figures.get(id)
-	return fallback if figure == null or figure.stance == null else figure.stance.get_hit_point(SIZE)
+	return fallback if figure == null or figure.stance == null else figure.stance.hit_point
 
 
 # Il suit les cellules de la simulation, puis glisse vers une place d'où la masse touche la machine, à l'écart de l'opérateur.
@@ -109,6 +111,7 @@ func _get_place(figure: Figure, interpolation: float) -> Vector2:
 		if figure.stance == null or figure.target != man.building:
 			figure.target = man.building
 			figure.stance = WorkStance.to_hit(_operators.footing, man.building, point + figure.shift, SIZE)
+			_play(figure)
 		var wanted: Vector2 = (figure.stance.place - point) * smoothstep(0.0, 1.0, 1.0 - left / APPROACH)
 		# Une cible voisine de la précédente : il y marche au lieu d'y sauter.
 		figure.shift = wanted if figure.shift.distance_to(wanted) < maxf(2.0 * step, 0.02) else figure.shift.move_toward(wanted, maxf(2.0 * step, 0.02))
@@ -155,7 +158,10 @@ func _show(man: Militiaman) -> void:
 
 
 func _play(figure: Figure) -> void:
-	_crowd.play(figure.walker.slot, CLIPS[figure.man.state], 0.0, 0.0)
+	var clip: FigureClips.Clip = CLIPS[figure.man.state]
+	if figure.stance != null and clip == figure.stance.clip:
+		clip = figure.stance.fit_clip() as FigureClips.Clip
+	_crowd.play(figure.walker.slot, clip, 0.0, 0.0)
 	(figure.pennant.material_override as StandardMaterial3D).albedo_color = COLORS[figure.man.state]
 
 

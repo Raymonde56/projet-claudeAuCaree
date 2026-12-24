@@ -17,13 +17,10 @@ const AISLE_SHIFT: float = -0.08
 const CORNER_SHIFT: float = 0.58
 ## Côtés d'une machine : sa droite, l'arrière, sa gauche. Jamais celui de la sortie.
 const SIDES: Array[int] = [0, 2, 1]
-## Moitié de la profondeur d'une machine à hauteur du coup de masse : côtés, puis arrière.
-const WALLS: Dictionary[StringName, Vector2] = {&"extractor": Vector2(0.27, 0.36), &"smelter": Vector2(0.36, 0.4), &"generator": Vector2(0.28, 0.41),
-		&"relay": Vector2(0.22, 0.22)}
-const DEFAULT_WALL: Vector2 = Vector2(0.42, 0.42)
-## Frapper par-dessus un pupitre vaut ce détour, en cellules.
-const DESK_COST: float = 3.0
-const DESK_ROOM: float = 0.17
+## Frapper par-dessus un pupitre ou contre un poteau de câble vaut ce détour, en cellules.
+const DESK_COST: float = 8.0
+const DESK_ROOM: float = 0.21
+const POLE_ROOM: float = 0.13
 ## Places essayées le long d'un câble, et écart entre les deux points qui donnent sa pente.
 const CUT_CHOICES: int = 80
 const CUT_AHEAD: float = 0.005
@@ -34,9 +31,10 @@ const FAR_FROM_CUT_COST: float = 10.0
 ## Par mètre hors de portée de la pince, ou par radian de pente en trop.
 const UNREACHABLE_COST: float = 1000.0
 const BODY_HALF: float = 0.15
-## Distances au centre de la machine, puis du noyau.
+## Distance au centre de la machine.
 const REFUGE: float = 1.65
-const CORE_DISTANCE: float = 0.68
+## Tête des vis du noyau : distance au centre, puis hauteur. Comme core() dans assets/modeles/source/batiments.py.
+const CORE_SCREW: Vector2 = Vector2(0.429, 0.23)
 
 var place: Vector2
 var facing: Vector2
@@ -46,6 +44,10 @@ var clip: FigureClips.Clip
 ## Pour couper : hauteur du câble au-dessus des pieds, à l'échelle 1, et sa pente vers la droite du personnage.
 var cable_height: float = FigureClips.CUT_HEIGHT
 var cable_slope: float = 0.0
+## Pour frapper : point touché dans le monde, sa hauteur au-dessus des pieds, à l'échelle 1, et inclinaison du manche à l'impact.
+var hit_point: Vector3
+var hit_height: float = FigureClips.HIT_HEIGHT
+var hit_lean: float = FigureClips.HIT_LEAN
 var cost: float = 0.0
 
 
@@ -85,18 +87,23 @@ static func at_refuge(footing: Footing, building: Building, post: WorkStance) ->
 	return _pick_nearest(footing, choices, post.place)
 
 
-## Pour frapper une machine : devant la paroi la plus proche, loin de l'opérateur.
+## Pour frapper une machine : là où la masse arrive à plat sur la vraie tôle, au plus près et loin de l'opérateur.
 static func to_hit(footing: Footing, building: Building, from: Vector2, size: float) -> WorkStance:
-	var wall: Vector2 = WALLS.get(building.type.id, DEFAULT_WALL)
 	var choices: Array[WorkStance] = []
-	for side: int in SIDES:
-		var frame: Transform2D = _get_side_frame(building, side)
-		var distance: float = (wall.y if side == 1 else wall.x) + FigureClips.HIT_POINT.x * size
-		for shift: float in [0.0, -0.32, 0.32]:
-			var stance: WorkStance = _make_standing(frame, Vector2(shift, distance), Vector2.UP, FigureClips.Clip.HIT)
-			if footing.has_desk_between(stance.place, stance.place + stance.facing * FigureClips.HIT_POINT.x * size, DESK_ROOM):
-				stance.cost = DESK_COST
-			choices.append(stance)
+	for strike: HammerStrikes.Strike in HammerStrikes.get_strikes(building.type.id, size):
+		var frame: Transform2D = Transform2D(building.rotation_steps * PI / 2.0 + strike.angle, Vector2(building.cell))
+		var figure: Vector3 = HammerStrikes.get_figure(strike, size).origin
+		var stance: WorkStance = _make_standing(frame, Vector2(figure.x, figure.z), Vector2.UP, FigureClips.Clip.HIT)
+		var point: Vector2 = frame * Vector2(strike.point.x, strike.point.z)
+		stance.hit_point = Vector3(point.x, strike.point.y, point.y)
+		stance.hit_height = (strike.point.y - footing.get_ground(stance.place)) / size
+		stance.hit_lean = strike.lean
+		stance.cost = strike.cost
+		if footing.has_desk_between(stance.place, point, DESK_ROOM):
+			stance.cost += DESK_COST
+		if footing.has_pole_between(stance.place, point, POLE_ROOM):
+			stance.cost += DESK_COST
+		choices.append(stance)
 	return _pick_nearest(footing, choices, from)
 
 
@@ -126,18 +133,23 @@ static func to_cut(footing: Footing, link: NetworkLink, from: Vector2, size: flo
 	return _pick_nearest(footing, choices, from)
 
 
-## Pour démonter le noyau : à genoux devant le socle.
-static func to_repair(footing: Footing, core: Building, from: Vector2) -> WorkStance:
+## Pour démonter le noyau : à genoux devant une trappe, la pointe du tournevis sur la vis.
+static func to_repair(footing: Footing, core: Building, from: Vector2, size: float) -> WorkStance:
 	var choices: Array[WorkStance] = []
+	var tip: Vector3 = FigureClips.SCREW_TIP * size
 	for side: int in 4:
-		choices.append(_make_standing(_get_side_frame(core, side), Vector2(0.0, CORE_DISTANCE), Vector2.UP, FigureClips.Clip.REPAIR))
+		choices.append(_make_standing(_get_side_frame(core, side), Vector2(-tip.z, CORE_SCREW.x + tip.x), Vector2.UP, FigureClips.Clip.REPAIR))
 	return _pick_nearest(footing, choices, from)
 
 
-## Point que touche la masse d'un personnage de cette taille.
-func get_hit_point(size: float) -> Vector3:
-	var point: Vector2 = place + facing * FigureClips.HIT_POINT.x * size
-	return Vector3(point.x, FigureClips.HIT_POINT.y * size, point.y)
+## Numéro du geste de travail, fait sur mesure pour la cible. `is_reaching` : les lames s'approchent encore du câble.
+func fit_clip(is_reaching: bool = false) -> int:
+	match clip:
+		FigureClips.Clip.CUT:
+			return PoseAtlas.fit_cut(cable_height, cable_slope, is_reaching)
+		FigureClips.Clip.HIT:
+			return PoseAtlas.fit_hit(hit_height, hit_lean)
+	return clip
 
 
 static func _pick_nearest(footing: Footing, choices: Array[WorkStance], from: Vector2) -> WorkStance:

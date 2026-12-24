@@ -121,5 +121,15 @@ func has_desk_between(from: Vector2, to: Vector2, room: float) -> bool:
 	return false
 
 
+## Vrai si le poteau d'un câble se trouve à moins de `room` du trajet d'un coup.
+func has_pole_between(from: Vector2, to: Vector2, room: float) -> bool:
+	for link: NetworkLink in _network.links.values():
+		for pole: Vector3 in CableTerminals.get_places(link, routes.get_path(link)):
+			var foot: Vector2 = Vector2(pole.x, pole.z)
+			if foot.distance_to(Geometry2D.get_closest_point_to_segment(foot, from, to)) < room:
+				return true
+	return false
+
+
 static func _around(center: Vector2, half: float) -> Rect2:
 	return Rect2(center - Vector2.ONE * half, Vector2.ONE * half * 2.0)

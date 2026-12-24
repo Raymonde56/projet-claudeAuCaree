@@ -12,9 +12,6 @@ const MAX_WRIST_BEND: float = deg_to_rad(65.0)
 const MAX_WRIST_TWIST: float = deg_to_rad(125.0)
 ## Comme GRIP dans assets/modeles/source/construire.py.
 const HANDLE_RADIUS: float = 0.009
-## Longueur du tournevis depuis la prise, puis rayon extérieur des bobines du noyau (assets/modeles/source/construire.py).
-const SCREWDRIVER: float = 0.105
-const COIL_RADIUS: float = 0.336
 ## Rayon d'un câble électrique, en mètres.
 const CABLE_RADIUS: float = 0.032
 ## Du menton à la racine des cheveux, sur le modèle de l'ouvrier.
@@ -328,7 +325,7 @@ func test_open_blades_never_cross_the_cable() -> void:
 
 # Un geste sur mesure est bien celui que lit la carte graphique, même quand tous les emplacements ont déjà servi.
 func test_fitted_cuts_are_written_in_the_atlas() -> void:
-	for i: int in PoseAtlas.FITTED_CUTS + 3:
+	for i: int in PoseAtlas.FITTED_CLIPS + 3:
 		var height: float = 0.45 + i * 0.01
 		var clip: int = PoseAtlas.fit_cut(height, 0.1)
 		check(clip < FigureCrowd.CLIP_BASE, "numéro de geste trop grand : %d" % clip)
@@ -363,12 +360,92 @@ func test_robot_holds_the_lever() -> void:
 		check(bar.distance_to(claw) < 0.005, "pince à %.3f m du levier" % bar.distance_to(claw))
 
 
-func test_screwdriver_reaches_the_core() -> void:
-	for frame: int in 24:
-		var pose: FigurePose = FigureClips.pose_human(FigureClips.Clip.REPAIR, frame / 24.0)
-		var tip: Vector3 = (pose.tool_b + pose.tool_b_turn.y * SCREWDRIVER) * VisitorsView.SIZE
-		var gap: float = Vector2(WorkStance.CORE_DISTANCE - tip.x, tip.z).length() - COIL_RADIUS
-		check(absf(gap) < 0.02, "pointe à %.3f m des bobines" % gap)
+# La pointe reste sur la vraie vis du modèle, de tous les côtés du noyau, pendant tout le geste.
+func test_screwdriver_turns_a_screw_of_the_core() -> void:
+	var core: Building = _network.get_core()
+	var shape: MachineShape = MachineShape.get_shape(core.type.id)
+	var footing: Footing = Footing.new(_factory, _network)
+	for side: int in 4:
+		var way: Vector2 = Vector2.RIGHT.rotated(side * PI / 2.0)
+		var stance: WorkStance = WorkStance.to_repair(footing, core, Vector2(core.cell) + way * 2.0, VisitorsView.SIZE)
+		var figure: Transform3D = _place_figure(stance, footing)
+		for frame: int in 24:
+			var pose: FigurePose = FigureClips.pose_human(FigureClips.Clip.REPAIR, frame / 24.0)
+			var tip: Vector3 = figure * (pose.tool_b + pose.tool_b_turn.y * FigureClips.SCREWDRIVER) - Vector3(core.cell.x, 0.0, core.cell.y)
+			var ahead: Vector3 = Vector3(stance.facing.x, 0.0, stance.facing.y)
+			var gap: float = shape.get_distance(tip - ahead * 0.2, ahead) - 0.2
+			check(absf(gap) < 0.004, "côté %d : pointe à %.3f m de la vis" % [side, gap])
+			# Au bord de la vis, la surface est plus loin : c'est bien une tête de vis, pas la trappe.
+			var beside: float = shape.get_distance(tip - ahead * 0.2 + Vector3.UP * 0.04, ahead) - 0.2
+			check(beside - gap > 0.005, "côté %d : pas de vis sous la pointe" % side)
+
+
+# Chaque machine que l'on peut casser, dans les quatre sens, abordée de partout : la face de la masse touche la vraie tôle.
+func test_hammer_lands_on_every_machine() -> void:
+	var types: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/militia.json"))["breakable"]
+	types.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://data/sabotage.json"))["breakable"])
+	var face: Array[Vector3] = _get_hammer_face()
+	for i: int in types.size():
+		var type_id: StringName = StringName(types[i])
+		var shape: MachineShape = MachineShape.get_shape(type_id)
+		var building: Building = Building.new()
+		building.id = 1000 + i
+		building.type = _factory.catalog.types[type_id]
+		building.cell = Vector2i(5, 4)
+		building.rotation_steps = i % 4
+		var footing: Footing = Footing.new(_factory, _network)
+		for angle: int in 12:
+			var from: Vector2 = Vector2(building.cell) + Vector2.RIGHT.rotated(angle * TAU / 12.0) * 2.0
+			var stance: WorkStance = WorkStance.to_hit(footing, building, from, VisitorsView.SIZE)
+			var world: Transform3D = Transform3D(Basis(Vector3.UP, -building.rotation_steps * PI / 2.0), Vector3(building.cell.x, 0.0, building.cell.y))
+			var figure: Transform3D = world.affine_inverse() * _place_figure(stance, footing)
+			var parts: Array[Transform3D] = []
+			parts.resize(FigureRig.PART_COUNT)
+			FigureRig.solve(FigureClips.pose_hit(0.0, stance.hit_height, stance.hit_lean), parts)
+			var hammer: Transform3D = figure * parts[FigureRig.Part.TOOL_B]
+			var way: Vector3 = hammer.basis.x.normalized()
+			var nearest: float = 1.0
+			for point: Vector3 in face:
+				nearest = minf(nearest, shape.get_distance(hammer * point - way * 0.1, way) - 0.1)
+			# Un choc enfonce la tôle : un centimètre au plus.
+			check(nearest < 0.005 and nearest > -0.012, "%s : masse à %.3f m de la tôle" % [type_id, nearest])
+			var contact: Vector3 = world.affine_inverse() * stance.hit_point
+			check(contact.distance_to(hammer * FigureClips.HAMMER_FACE) < 0.004, "%s : étincelles loin du coup" % type_id)
+			# Armée, puis en pleine chute, la masse est dehors et les deux poings la tiennent.
+			for phase: float in [0.0, 0.05, 0.3, 0.6, 0.8, 0.9, 0.97]:
+				var pose: FigurePose = FigureClips.pose_hit(phase, stance.hit_height, stance.hit_lean)
+				FigureRig.solve(pose, parts)
+				var loose: float = HammerStrikes.get_grip_gap(pose, parts)
+				check(loose < 0.005, "%s : un poing à %.3f m du manche (%.2f)" % [type_id, loose, phase])
+				for hand: Vector2i in [Vector2i(FigureRig.Part.HAND_L, FigureRig.Part.FOREARM_L), Vector2i(FigureRig.Part.HAND_R, FigureRig.Part.FOREARM_R)]:
+					var bend: float = parts[hand.x].basis.y.angle_to(parts[hand.y].basis.y)
+					check(bend < MAX_WRIST_BEND, "%s : poignet plié de %.0f° (%.2f, manche %.1f)" % [type_id, rad_to_deg(bend), phase, stance.hit_lean])
+				hammer = figure * parts[FigureRig.Part.TOOL_B]
+				check(not shape.is_crossed(hammer * HammerStrikes.HANDLE_END, hammer * HammerStrikes.HANDLE_TOP)
+						and not shape.is_crossed(hammer * HammerStrikes.HEAD_BACK, hammer * HammerStrikes.HEAD_FRONT),
+						"%s : la masse traverse la machine avant l'impact (%.2f)" % [type_id, phase])
+		check(HammerStrikes.get_strikes(type_id, VisitorsView.SIZE).size() > 1, "%s : une seule place pour frapper" % type_id)
+
+
+# Points répartis sur la face avant de la masse, dans son repère, d'après les sommets du modèle.
+func _get_hammer_face() -> Array[Vector3]:
+	var arrays: Array = ModelLibrary.get_mesh(&"militiaman").surface_get_arrays(0)
+	var half: float = 0.0
+	for i: int in arrays[Mesh.ARRAY_VERTEX].size():
+		var point: Vector3 = arrays[Mesh.ARRAY_VERTEX][i] - FigureRig.JOINTS[FigureRig.Part.TOOL_B]
+		if floori(arrays[Mesh.ARRAY_TEX_UV][i].y) == FigureRig.Part.TOOL_B and absf(point.x - FigureClips.HAMMER_FACE.x) < 0.001:
+			half = maxf(half, absf(point.z))
+	check(half > 0.015, "face de la masse introuvable dans le modèle")
+	var points: Array[Vector3] = []
+	for y: int in range(-4, 5):
+		for z: int in range(-4, 5):
+			points.append(FigureClips.HAMMER_FACE + Vector3(0.0, y, z) / 4.0 * half)
+	return points
+
+
+func _place_figure(stance: WorkStance, footing: Footing) -> Transform3D:
+	var turn: Basis = Basis(Vector3.UP, FigureWalker.get_heading(stance.facing)).scaled(Vector3.ONE * VisitorsView.SIZE)
+	return Transform3D(turn, Vector3(stance.place.x, footing.get_ground(stance.place), stance.place.y))
 
 
 # Tous les sommets, comme dans personnage.gdshader : rien sous le sol, rien dans le pupitre.
@@ -583,7 +660,9 @@ func test_visitors_follow_their_state() -> void:
 		_sabotage.step(_tick, TICK)
 		view.refresh(_tick * TICK, 1.0, TICK)
 		if view._figures.has(saboteur.id):
-			seen[view.saboteurs.get_clip(view._figures[saboteur.id].walker.slot)] = true
+			var clip: FigureClips.Clip = view.saboteurs.get_clip(view._figures[saboteur.id].walker.slot)
+			# Un geste fait sur mesure compte pour le geste dont il est tiré.
+			seen[clip if clip < FigureClips.Clip.size() else FigureClips.Clip.HIT] = true
 	for clip: FigureClips.Clip in [FigureClips.Clip.SNEAK_HAMMER, FigureClips.Clip.HIT, FigureClips.Clip.FLEE]:
 		check(seen.has(clip), "%s jamais joué" % FigureClips.Clip.keys()[clip])
 	check(not view._figures.has(saboteur.id), "saboteur sorti")

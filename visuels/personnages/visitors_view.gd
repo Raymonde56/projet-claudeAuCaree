@@ -84,6 +84,8 @@ func refresh(game_time: float, interpolation: float, tick_duration: float) -> vo
 	saboteurs.clock = game_time
 	technicians.clock = game_time
 	for figure: Figure in _figures.values():
+		if figure.stance == null and figure.visitor is Saboteur and (figure.visitor as Saboteur).building != null:
+			HammerStrikes.prepare((figure.visitor as Saboteur).building.type.id, SIZE)
 		_move(figure, interpolation, delta)
 		if figure.visitor.state == Saboteur.BREAKING:
 			# L'impact tombe quand le temps restant passe un multiple de la cadence, comme les étincelles.
@@ -97,7 +99,7 @@ func refresh(game_time: float, interpolation: float, tick_duration: float) -> vo
 ## Point touché par la masse, ou `fallback` si ce saboteur n'est pas en place.
 func get_hit_point(id: int, fallback: Vector3) -> Vector3:
 	var figure: Figure = _figures.get(id)
-	return fallback if figure == null or figure.stance == null else figure.stance.get_hit_point(SIZE)
+	return fallback if figure == null or figure.stance == null else figure.stance.hit_point
 
 
 func _move(figure: Figure, interpolation: float, delta: float) -> void:
@@ -162,7 +164,7 @@ func _find_stance(figure: Figure) -> void:
 	if target is NetworkLink:
 		figure.stance = WorkStance.to_cut(_operators.footing, target, end, SIZE)
 	elif visitor is Technician:
-		figure.stance = WorkStance.to_repair(_operators.footing, target, end)
+		figure.stance = WorkStance.to_repair(_operators.footing, target, end, SIZE)
 	else:
 		figure.stance = WorkStance.to_hit(_operators.footing, target, end, SIZE)
 	if _is_acting(visitor):
@@ -230,9 +232,9 @@ func _show(visitor: Visitor) -> void:
 
 func _play(figure: Figure) -> void:
 	var clip: FigureClips.Clip = _choose_clip(figure.visitor)
-	if clip == FigureClips.Clip.CUT and figure.stance != null:
-		clip = PoseAtlas.fit_cut(figure.stance.cable_height, figure.stance.cable_slope, _is_reaching(figure)) as FigureClips.Clip
 	var follows_simulation: bool = FigureClips.is_gait(clip) or clip == FigureClips.Clip.HIT
+	if figure.stance != null and clip == figure.stance.clip:
+		clip = figure.stance.fit_clip(_is_reaching(figure)) as FigureClips.Clip
 	var rate: float = 0.0 if follows_simulation else 1.0 / FigureClips.SECONDS[_choose_clip(figure.visitor)]
 	if figure.visitor.state == Saboteur.CUTTING and _is_reaching(figure):
 		rate = 0.0

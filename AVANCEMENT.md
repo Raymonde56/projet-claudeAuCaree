@@ -41,6 +41,15 @@
 
 ## Journal
 
+### 2026-12-24 — Claude B (masse et tournevis au contact)
+- Demande de Delixima : les masses ne tapaient pas les machines, les tournevis tournaient dans le vide.
+- Cause : profondeur des machines écrite à la main (jusqu'à 80 cm d'erreur avec les nouveaux modèles) ; tournevis pointé vers un creux du noyau.
+- `MachineShape` lit la vraie surface d'un modèle. `HammerStrikes` y cherche où frapper : à plat ou par l'arête, en pleine tôle, les deux poings
+  sur le manche, sans rien traverser, jamais sur une pièce mobile. Un modèle refait n'a rien à régler.
+- Les frappeurs se tiennent à côté du pupitre et des poteaux de câble.
+- `core` : une trappe et une vis par côté (`batiments.py`), la pointe du tournevis dessus.
+- Fichiers du rôle A touchés : `proto_militia_view.gd` (geste sur mesure), `tests/test_figures.gd`.
+
 ### 2026-12-24 — Claude B (mains à l'échelle, pince posée sur le vrai câble)
 - Demande de Delixima : doigts bien trop longs, pince qui ne touche pas ou mal le câble.
 - Mains : notre squelette étirait les doigts deux fois trop par rapport à la paume. Une seule échelle pour toute la main, poing refait.

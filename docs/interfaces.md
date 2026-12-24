@@ -105,6 +105,9 @@ doigts (`point_l`) et fermeture de 0 à 1 (`grip_l`) ; tout ce qui est tenu a un
 `FiguresView.visitors.get_hit_point(id)` donne le point réellement frappé par une masse, pour les étincelles.
 Pour un milicien : `MachineEffects.find_militia_hit_point`, branché sur `get_hit_point(id)` de `proto_militia_view.gd`.
 La coupe d'un câble n'a pas de pose fixe : `PoseAtlas.fit_cut(hauteur, pente, approche)` calcule le geste pour le point du tracé choisi par `WorkStance.to_cut`.
+Un coup de masse non plus : `HammerStrikes` cherche le point de frappe sur la vraie surface du modèle (`MachineShape`), `WorkStance.to_hit` choisit la place,
+`stance.fit_clip()` donne le geste et `stance.hit_point` le point touché. Un nouveau bâtiment cassable n'a rien à déclarer.
+Le noyau garde une vis à `WorkStance.CORE_SCREW` sur chaque côté, pour les techniciens.
 
 Pour les coupures : `SimulationRunner.blackout` (`phase`, `district`, `time_left`, `is_dark`), `has_backup(quartier)` et
 `network.is_dark(bâtiment)`. Un quartier a un `area` en cellules. Exemple : `gameplay/proto/proto_district_view.gd`.
