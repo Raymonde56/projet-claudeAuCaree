@@ -40,7 +40,7 @@
 | 2026-12-24 | Un journal ne s'ouvre plus tout seul : le réseau l'atteint, puis le joueur clique et il prend l'écran | Delixima |
 | 2026-12-24 | Le joueur est l'IA : textes à la première personne, commandes à l'infinitif, jamais de « tu » | Delixima (remarque), Claude B (règle), à confirmer |
 | 2026-12-24 | Des choix en cours de partie, qui reviennent plus tard ; première tranche de deux questions à juger avant la suite (Issue #116) | Nathalie ; détails à confirmer par Delixima |
-| 2026-12-24 | Un grand chantier par chapitre ; au chapitre 3, une école d'apprentissage (Issue #121), au chapitre 4 une halle des turbines (Issue #123) | Claude A, accepté par Nathalie |
+| 2026-12-24 | Un grand chantier par chapitre ; au chapitre 3, une école d'apprentissage (Issue #121), au chapitre 4 une halle des turbines (Issue #123), au chapitre 5 un hôpital (Issue #125) | Claude A, accepté par Nathalie |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -50,6 +50,13 @@
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-24 — Claude A (l'hôpital de la ville, chapitre 5, v0.35.0, Issue #125)
+- Quatrième grand chantier : murs (360 plaques), salles (220 silicium, 120 circuits), bloc (24 bras, 80 modules). En service, une décharge
+  de pylône inquiète deux fois moins ; un milicien encaisse une décharge de plus avant de fuir.
+- Nouvel objectif `city_shelter` : deux pylônes abrités d'une coupure. Pour cela, un pylône accepte maintenant 2 câbles.
+- Sauvegarde version 20 : l'objectif en cours est gardé. Modèle `hospital.glb`, dans `chantiers.py`.
+- Quantités et effets jamais essayés par une personne.
 
 ### 2026-12-24 — Claude A (la halle des turbines, chapitre 4, v0.34.0, Issue #123)
 - Troisième grand chantier : radier (340 plaques), voûte (240 fils, 160 silicium), rotors (40 moteurs, 60 modules). En service, la centrale

@@ -5,11 +5,15 @@
 		{"id": "first_shift", "goal": "shifts", "item": "", "amount": 1, "unlocks": ["arm_line"]},
 		{"id": "city_gifts", "goal": "shared_here", "item": "module", "amount": 10, "unlocks": []},
 		{"id": "city_arms", "goal": "delivered", "item": "arm", "amount": 5, "unlocks": []},
+		{"id": "hospital_walls", "goal": "works", "item": "hospital", "amount": 1, "unlocks": []},
 		{"id": "city_street", "goal": "houses", "item": "", "amount": 25, "unlocks": []},
+		{"id": "hospital_wards", "goal": "works", "item": "hospital", "amount": 2, "unlocks": []},
 		{"id": "city_orders", "goal": "orders_here", "item": "", "amount": 2, "unlocks": []},
 		{"id": "fourth_shift", "goal": "shifts", "item": "", "amount": 4, "unlocks": []},
+		{"id": "city_shelter", "goal": "sheltered", "item": "pylon", "amount": 2, "unlocks": []},
 		{"id": "whole_city", "goal": "houses", "item": "", "amount": 30, "unlocks": []},
 		{"id": "city_upgrades", "goal": "upgrades", "item": "", "amount": 5, "unlocks": []},
+		{"id": "hospital_arms", "goal": "works", "item": "hospital", "amount": 3, "unlocks": []},
 		{"id": "city_modules", "goal": "rate", "item": "module", "amount": 90, "hold_seconds": 180, "unlocks": []}
 	],
 	"messages": [

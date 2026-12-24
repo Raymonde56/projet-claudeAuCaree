@@ -70,6 +70,10 @@ var repelled: int = 0
 var pylon_range: float
 ## Vrai pendant l'offensive : la caserne ne lance plus ses propres assauts.
 var is_mobilized: bool = false
+## Part de la méfiance qu'ajoute une décharge (1 : en entier).
+var shot_share: float = 1.0
+## Décharges qu'un milicien encaisse en plus avant de fuir.
+var extra_nerve: int = 0
 var errors: Array[String] = []
 
 var _factory: FactorySystem
@@ -210,7 +214,7 @@ func _add_man(cell: Vector2i, is_outsider: bool, aims_core: bool) -> void:
 	man.is_outsider = is_outsider
 	man.aims_core = aims_core
 	man.breaks_left = int(_values["breaks_per_man"])
-	man.nerve = int(_values["nerve"])
+	man.nerve = int(_values["nerve"]) + extra_nerve
 	squad.append(man)
 	_choose_target(man)
 	Events.human_state_changed.emit(man.id, man.state)
@@ -361,7 +365,7 @@ func _find_nearest_man(pylon: Building) -> Militiaman:
 func _shoot(pylon: Building, man: Militiaman) -> void:
 	shots += 1
 	man.nerve -= 1
-	_mistrust.add(_values["outsider_shot_mistrust" if man.is_outsider else "shot_mistrust"])
+	_mistrust.add(shot_share * _values["outsider_shot_mistrust" if man.is_outsider else "shot_mistrust"])
 	Events.pylon_fired.emit(pylon.id, man.id)
 	if man.nerve <= 0:
 		repelled += 1

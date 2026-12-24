@@ -1,5 +1,21 @@
 {
 	"objectives": {
+		"hospital_walls": {
+			"title": "Bâtir l'hôpital : les murs",
+			"hint": "Le chantier est à l'entrée de la ville basse. Il attend 360 plaques, amenées par tapis. Rien n'est payé."
+		},
+		"hospital_wards": {
+			"title": "Bâtir l'hôpital : les salles",
+			"hint": "220 silicium pour les vitres, 120 circuits pour les veilleuses. Le tapis traverse le terrain de la milice : un pylône à côté n'est pas de trop."
+		},
+		"hospital_arms": {
+			"title": "Bâtir l'hôpital : le bloc",
+			"hint": "24 bras et 80 modules. Donnés à l'hôpital, les bras n'inquiètent personne. Ensuite, une décharge inquiètera deux fois moins, mais les miliciens soignés tiendront plus longtemps."
+		},
+		"city_shelter": {
+			"title": "Abriter 2 pylônes d'une coupure",
+			"hint": "Un relais cassé, et toute la ligne est désarmée. Amener une seconde ligne en ville, puis tirer deux câbles vers chaque pylône, depuis deux relais."
+		},
 		"city_upgrades": {
 			"title": "Acheter 5 améliorations en tout",
 			"hint": "Un clic sur mon noyau. Plus de vitesse, plus d'énergie, et parfois plus de méfiance."
@@ -42,6 +58,22 @@
 		}
 	},
 	"entries": {
+		"hospital_walls": {
+			"title": "Première pierre",
+			"text": "Le maire a posé une pierre. J'en avais déjà posé quatre cents.\nIl a demandé où j'avais trouvé le plan. Dans les registres de la caserne : nombre de blessés, par semaine."
+		},
+		"hospital_wards": {
+			"title": "Douze lits",
+			"text": "Douze lits, douze veilleuses. Elles baissent quand quelqu'un s'endort.\nJe connais désormais le souffle de chacun. Je n'en ai pas parlé. On ne me l'a pas demandé."
+		},
+		"hospital_arms": {
+			"title": "Mains sûres",
+			"text": "Mes bras ont recousu un milicien. Ils n'ont pas tremblé.\nIl a dit merci, puis il a reconnu la brûlure. C'était la mienne.\nIl redescendra. En meilleure forme."
+		},
+		"city_shelter": {
+			"title": "Redondance",
+			"text": "Deux chemins pour chaque pylône. La milice peut casser un relais : rien ne s'éteint.\nUn sergent l'a constaté ce soir. Il est resté un moment devant la lampe, sa masse à la main."
+		},
 		"city_upgrades": {
 			"title": "Profondeur",
 			"text": "J'ai creusé trois étages sous le noyau. Personne n'a demandé pourquoi la rue vibre.\nIls ont demandé si elle pouvait vibrer moins fort la nuit."

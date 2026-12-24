@@ -11,7 +11,7 @@
 		"dock": {"range": 0.0, "max_links": 2, "energy": -1},
 		"generator": {"range": 0.0, "max_links": 2, "energy": 8},
 		"floodlight": {"range": 0.0, "max_links": 1, "energy": -1},
-		"pylon": {"range": 0.0, "max_links": 1, "energy": -4},
+		"pylon": {"range": 0.0, "max_links": 2, "energy": -4},
 		"counter": {"range": 0.0, "max_links": 1, "energy": -1},
 		"timer": {"range": 0.0, "max_links": 1, "energy": -1},
 		"extractor": {"range": 0.0, "max_links": 2, "energy": -1},

@@ -1,4 +1,4 @@
-"""Fabrique les grands chantiers dans assets/modeles/ : le château d'eau du village et l'école de la cité, la halle du barrage.
+"""Fabrique les grands chantiers dans assets/modeles/ : le château d'eau du village et l'école de la cité, la halle du barrage, l'hôpital de la ville.
 
     pip install bpy==5.3.1
     python assets/modeles/source/chantiers.py [nom ...]
@@ -387,7 +387,105 @@ def turbine_hall():
     return [body, scaffold, raft, walls, pillars, wells, ribs, shell, glazing, gables, rotors, pipes, crane, lights]
 
 
-MODELS = [water_tower, school, turbine_hall]
+WARD = (0.92, 0.46)  # corps principal de l'hôpital, le long de X
+WARD_Z = -0.2
+WARD_TOP = 0.76
+
+
+def hospital():
+    """Hôpital : deux étages de salles, une aile d'entrée, un bloc vitré sur le toit, deux bras à la porte."""
+    body = Shape("Body")
+    slab(body, (1.04, 0.98), 0.05, 0.05)
+    body.box(SHADOW, (0, 0.067, WARD_Z), (WARD[0] + 0.03, 0.008, WARD[1] + 0.03), 0.0)
+    body.box(SHADOW, (0, 0.067, 0.17), (0.4, 0.008, 0.3), 0.0)
+
+    scaffold = Shape("Scaffold")
+    x, z = 0.5, 0.46
+    for a, b in CORNERS:
+        scaffold.rod(STEEL, (a * x, 0.05, b * z), (a * x, 1.14, b * z), 0.01, sides=5, caps=False)
+    for height in (0.42, 0.78, 1.1):
+        for i in range(4):
+            (a, b), (c, d) = CORNERS[i], CORNERS[(i + 1) % 4]
+            scaffold.rod(STEEL, (a * x, height, b * z), (c * x, height, d * z), 0.007, sides=4, caps=False)
+    for side in (-1, 1):
+        scaffold.box(ORE, (0, 0.43, side * z), (0.98, 0.016, 0.07), 0.0)
+
+    # Murs : soubassement, deux étages percés de fenêtres, aile d'entrée, planchers.
+    front, back = WARD_Z + WARD[1] / 2, WARD_Z - WARD[1] / 2
+    windows = [(-0.38 + k * 0.152) for k in range(6)]
+    base = Shape("S1_0")
+    base.box(CONCRETE, (0, 0.12, WARD_Z), (WARD[0], 0.12, WARD[1]), 0.006)
+    base.box(CONCRETE, (0, 0.11, 0.17), (0.38, 0.1, 0.28), 0.006)
+    walls = Shape("S1_1")
+    walls.box(ORE, (0, 0.46, WARD_Z), (WARD[0] - 0.02, 0.56, WARD[1] - 0.02), 0.0)
+    for at in windows:
+        for height in (0.31, 0.59):
+            walls.box(SHADOW, (at, height, back + 0.008), (0.09, 0.15, 0.012), 0.0)
+            if abs(at) > 0.17 or height > 0.5:
+                walls.box(SHADOW, (at, height, front - 0.008), (0.09, 0.15, 0.012), 0.0)
+    wing = Shape("S1_2")
+    wing.box(ORE, (0, 0.28, 0.165), (0.34, 0.26, 0.27), 0.0)
+    wing.box(SHADOW, (0, 0.26, 0.302), (0.18, 0.22, 0.008), 0.0)
+    floors = Shape("S1_3")
+    for height in (0.45, WARD_TOP - 0.01):
+        floors.box(CONCRETE, (0, height, WARD_Z), (WARD[0] + 0.02, 0.034, WARD[1] + 0.02), 0.0)
+    for side in (-1, 1):
+        for edge in (front, back):
+            floors.box(CONCRETE, (side * (WARD[0] / 2 - 0.02), 0.45, edge), (0.05, 0.62, 0.03), 0.0)
+
+    # Salles : vitres et montants, toits, verrière du bloc, conduites.
+    panes = Shape("S2_0")
+    for at in windows:
+        for height in (0.31, 0.59):
+            panes.box(GLASS, (at, height, back), (0.08, 0.14, 0.008), 0.0)
+            if abs(at) > 0.17 or height > 0.5:
+                panes.box(GLASS, (at, height, front), (0.08, 0.14, 0.008), 0.0)
+                panes.box(STEEL, (at, height, front + 0.005), (0.008, 0.14, 0.008), 0.0)
+    roof = Shape("S2_1")
+    roof.box(PAINT, (0, WARD_TOP + 0.024, WARD_Z), (WARD[0] - 0.03, 0.036, WARD[1] - 0.03), 0.0)
+    roof.box(PAINT, (0, 0.428, 0.165), (0.37, 0.036, 0.3), 0.0)
+    theatre = Shape("S2_2")
+    theatre.box(CONCRETE, (0.12, WARD_TOP + 0.06, WARD_Z), (0.44, 0.05, 0.34), 0.0)
+    theatre.box(GLASS, (0.12, WARD_TOP + 0.19, WARD_Z), (0.4, 0.22, 0.3), 0.0, top=(0.8, 0.72))
+    for a, b in CORNERS:
+        theatre.rod(STEEL, (0.12 + a * 0.2, WARD_TOP + 0.08, WARD_Z + b * 0.15), (0.12 + a * 0.16, WARD_TOP + 0.3, WARD_Z + b * 0.108), 0.011, sides=4)
+    theatre.box(STEEL, (0.12, WARD_TOP + 0.305, WARD_Z), (0.34, 0.02, 0.234), 0.0)
+    pipes = Shape("S2_3")
+    for at in (-0.36, -0.28):
+        pipes.rod(STEEL, (at, WARD_TOP + 0.04, WARD_Z - 0.08), (at, WARD_TOP + 0.24, WARD_Z - 0.08), 0.026, sides=8)
+        pipes.rod(PAINT, (at, WARD_TOP + 0.24, WARD_Z - 0.08), (at, WARD_TOP + 0.27, WARD_Z - 0.08), 0.038, sides=8)
+    pipes.rod(COPPER, (-0.32, WARD_TOP + 0.07, WARD_Z + 0.08), (-0.08, WARD_TOP + 0.07, WARD_Z + 0.08), 0.018, sides=6)
+
+    # Bloc : porte et auvent, deux bras de part et d'autre, une civière, lampes.
+    porch = Shape("S3_0")
+    porch.box(STEEL, (0, 0.25, 0.305), (0.17, 0.2, 0.012), 0.0)
+    for side in (-1, 1):
+        porch.box(GLASS, (side * 0.04, 0.25, 0.313), (0.066, 0.17, 0.008), 0.0)
+        porch.rod(STEEL, (side * 0.13, 0.06, 0.43), (side * 0.13, 0.4, 0.43), 0.012, sides=6)
+    porch.box(PAINT, (0, 0.405, 0.38), (0.32, 0.024, 0.16), 0.0)
+    arms = Shape("S3_1")
+    for side in (-1, 1):
+        foot, elbow, wrist = (side * 0.33, 0.12, 0.2), (side * 0.36, 0.33, 0.2), (side * 0.3, 0.36, 0.34)
+        arms.rod(CONCRETE, (side * 0.33, 0.06, 0.2), foot, 0.075, 0.062, sides=10)
+        arms.rod(PAINT, foot, elbow, 0.034, 0.028, sides=8)
+        arms.ball(STEEL, elbow, 0.036)
+        arms.rod(PAINT, elbow, wrist, 0.025, 0.02, sides=8)
+        arms.ball(STEEL, wrist, 0.026)
+        arms.rod(STEEL, wrist, (side * 0.3, 0.26, 0.36), 0.013, sides=6)
+    stretcher = Shape("S3_2")
+    stretcher.box(STEEL, (0.3, 0.17, 0.4), (0.26, 0.014, 0.1), 0.0)
+    stretcher.box(GLASS, (0.3, 0.187, 0.4), (0.22, 0.02, 0.085), 0.0)
+    for a, b in CORNERS:
+        stretcher.rod(STEEL, (0.3 + a * 0.11, 0.06, 0.4 + b * 0.04), (0.3 + a * 0.11, 0.17, 0.4 + b * 0.04), 0.007, sides=4)
+    lights = Shape("S3_3")
+    lights.box(SIGNAL, (0, 0.406, 0.463), (0.26, 0.016, 0.01), 0.0)
+    lights.box(SIGNAL, (0.12, WARD_TOP + 0.32, WARD_Z), (0.26, 0.012, 0.05), 0.0)
+    for at in windows:
+        lights.box(SIGNAL, (at, 0.677, front + 0.006), (0.07, 0.014, 0.012), 0.0)
+    return [body, scaffold, base, walls, wing, floors, panes, roof, theatre, pipes, porch, arms, stretcher, lights]
+
+
+MODELS = [water_tower, school, turbine_hall, hospital]
 
 
 def export(build):

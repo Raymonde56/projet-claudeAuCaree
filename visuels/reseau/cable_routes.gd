@@ -44,6 +44,7 @@ const BODIES: Dictionary[StringName, Vector2] = {
 	&"water_tower": Vector2(0.48, 0.48),
 	&"school": Vector2(0.51, 0.5),
 	&"turbine_hall": Vector2(0.52, 0.5),
+	&"hospital": Vector2(0.52, 0.5),
 }
 ## Hauteur des modèles, pour passer au-dessus.
 const TOPS: Dictionary[StringName, float] = {
@@ -51,7 +52,7 @@ const TOPS: Dictionary[StringName, float] = {
 	&"smelter": 1.35, &"drill": 1.16, &"assembler": 0.88, &"workshop": 0.94, &"hall": 1.45, &"barracks": 1.25,
 	&"wire_mill": 0.8, &"winder": 0.87, &"arm_line": 1.12, &"dock": 0.87,
 	&"house": 0.95, &"relay": 1.0, &"floodlight": 1.47, &"market": 0.78, &"delivery": 0.91,
-	&"mast": 1.84, &"dam": 0.7, &"office": 1.12, &"water_tower": 2.02, &"school": 1.72, &"turbine_hall": 1.05,
+	&"mast": 1.84, &"dam": 0.7, &"office": 1.12, &"water_tower": 2.02, &"school": 1.72, &"turbine_hall": 1.05, &"hospital": 1.25,
 }
 const DEFAULT_TOP: float = 1.2
 ## Entre le bord d'un volume et ses bornes.
