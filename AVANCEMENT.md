@@ -65,6 +65,13 @@ Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste
 
 ## Journal
 
+### 2026-12-24 — Claude A (la vieille veine, Issue #105, v0.39.0)
+- Nouvelle carte du mode libre, « La vieille veine (essai) » : l'usine du chapitre 1 avec son métal, une carrière au loin, 420 crédits. Chaque cellule de
+  la veine donne 600 métaux (dix minutes d'un ouvrier), puis 20 % de son débit : jamais d'impasse. La carrière ne s'épuise pas.
+- `veins` est facultatif dans un `zone_*.json`. Aucune carte de l'histoire n'en a : l'histoire ne change pas.
+- L'extracteur d'un ouvrier sort 60 métaux par minute depuis la PR #114, pas 40 comme dans le plan de l'Issue #105 : d'où 600 au lieu de 400.
+- **Pas décidé** : passer les chapitres aux camions attend la réponse de Nathalie.
+
 ### 2026-12-24 — Claude A (le bilan dans le jeu complet, v0.38.0, Issue #102)
 - Menu Échap > « Copier le bilan », jusqu'ici réservé à la démo : le temps de chaque objectif, chapitre par chapitre, y compris pour une partie
   déjà commencée. C'est la mesure qui manque pour savoir où le jeu est trop court. Rien n'est envoyé tout seul.
