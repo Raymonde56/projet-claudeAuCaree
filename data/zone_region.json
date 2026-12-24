@@ -1,0 +1,65 @@
+{
+	"size": [146, 20],
+	"start_credits": 420,
+	"deposits": [[66, 2], [67, 2], [66, 3], [67, 3], [74, 3], [75, 3], [74, 4], [75, 4], [67, 12], [68, 12], [67, 13], [68, 13]],
+	"silicon_deposits": [[75, 11], [76, 11], [75, 12], [76, 12]],
+	"districts": [
+		{"id": "factory", "name": "Usine", "cell": [0, 0], "size": [27, 16]},
+		{"id": "mines", "name": "Mines", "cell": [60, 0], "size": [19, 16]},
+		{"id": "city", "name": "Ville", "cell": [112, 0], "size": [34, 16]}
+	],
+	"sites": [
+		{"name": "Usine", "kind": "factory", "cell": [0, 0], "size": [24, 16]},
+		{"name": "Mines", "kind": "quarry", "cell": [63, 0], "size": [16, 16]},
+		{"name": "Ville", "kind": "village", "cell": [115, 0], "size": [30, 16]}
+	],
+	"roads": [
+		{"cell": [24, 0], "size": [3, 19]},
+		{"cell": [60, 0], "size": [3, 19]},
+		{"cell": [112, 0], "size": [3, 19]},
+		{"cell": [27, 18], "size": [85, 1]}
+	],
+	"region": {
+		"places": [{"site": 0, "at": [34, 60]}, {"site": 1, "at": [80, 21]}, {"site": 2, "at": [126, 60]}],
+		"roads": [
+			{"from": 0, "to": 1, "points": [[34, 60], [48, 60], [55, 55], [58, 46], [59, 34], [64, 26], [80, 21]]},
+			{"from": 1, "to": 2, "points": [[80, 21], [94, 24], [100, 32], [101, 44], [104, 54], [112, 59], [126, 60]]}
+		],
+		"rails": [{"points": [[34, 60], [50, 70], [78, 75], [106, 71], [126, 60]]}]
+	},
+	"buildings": [
+		{"type": "core", "cell": [10, 1], "rotation": 0},
+		{"type": "delivery", "cell": [2, 8], "rotation": 2},
+		{"type": "relay", "cell": [12, 6], "rotation": 0},
+		{"type": "relay", "cell": [15, 11], "rotation": 0},
+		{"type": "mast", "cell": [17, 16], "rotation": 0},
+		{"type": "mast", "cell": [31, 16], "rotation": 0},
+		{"type": "mast", "cell": [45, 16], "rotation": 0},
+		{"type": "mast", "cell": [57, 16], "rotation": 0},
+		{"type": "mast", "cell": [70, 17], "rotation": 0},
+		{"type": "mast", "cell": [83, 16], "rotation": 0},
+		{"type": "mast", "cell": [96, 16], "rotation": 0},
+		{"type": "mast", "cell": [109, 16], "rotation": 0},
+		{"type": "mast", "cell": [121, 17], "rotation": 0},
+		{"type": "generator", "cell": [33, 16], "rotation": 0},
+		{"type": "generator", "cell": [47, 16], "rotation": 0},
+		{"type": "generator", "cell": [81, 16], "rotation": 0},
+		{"type": "generator", "cell": [94, 16], "rotation": 0},
+		{"type": "generator", "cell": [107, 16], "rotation": 0},
+		{"type": "market", "cell": [130, 7], "rotation": 0},
+		{"type": "house", "cell": [120, 2], "rotation": 1},
+		{"type": "house", "cell": [124, 1], "rotation": 1},
+		{"type": "house", "cell": [128, 2], "rotation": 1},
+		{"type": "house", "cell": [133, 1], "rotation": 1},
+		{"type": "house", "cell": [138, 2], "rotation": 1},
+		{"type": "house", "cell": [142, 4], "rotation": 1},
+		{"type": "house", "cell": [119, 12], "rotation": 3},
+		{"type": "house", "cell": [123, 13], "rotation": 3},
+		{"type": "house", "cell": [127, 12], "rotation": 3},
+		{"type": "house", "cell": [132, 13], "rotation": 3},
+		{"type": "house", "cell": [137, 12], "rotation": 3},
+		{"type": "house", "cell": [142, 11], "rotation": 3},
+		{"type": "house", "cell": [140, 7], "rotation": 3},
+		{"type": "house", "cell": [121, 7], "rotation": 1}
+	]
+}

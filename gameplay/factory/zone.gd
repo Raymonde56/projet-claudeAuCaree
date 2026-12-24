@@ -23,6 +23,12 @@ const TRANSPORT_SCHEMA: Dictionary = {
 const VEIN_SCHEMA: Dictionary = {
 	"amount": TYPE_FLOAT, "left_share": TYPE_FLOAT, "cells": {JsonFile.ANY: JsonFile.CELL},
 }
+## Facultatif : plan de la région, pour passer d'un site à l'autre. Positions sur une feuille de 160 sur 90.
+const REGION_SCHEMA: Dictionary = {
+	"places": {JsonFile.ANY: {"site": TYPE_FLOAT, "at": JsonFile.CELL}},
+	"roads": {JsonFile.ANY: {"from": TYPE_FLOAT, "to": TYPE_FLOAT, "points": {JsonFile.ANY: JsonFile.CELL}}},
+	"rails": {JsonFile.ANY: {"points": {JsonFile.ANY: JsonFile.CELL}}},
+}
 const NO_SIDE: int = -1
 ## Champ facultatif `kind` d'un site : il choisit son décor.
 const FACTORY_KIND: StringName = &"factory"
@@ -52,6 +58,8 @@ var site_kinds: Array[StringName] = []
 var roads: Dictionary[Vector2i, bool] = {}
 ## Cellules de gisement qui s'épuisent (ensemble).
 var veins: Dictionary[Vector2i, bool] = {}
+## Plan de la région (REGION_SCHEMA), ou vide : tous les sites se voient alors d'une seule traite.
+var region: Dictionary = {}
 var vein_amount: int = 0
 var vein_left_share: float = 1.0
 var errors: Array[String] = []
@@ -78,6 +86,9 @@ static func load_from_file(path: String = CENTRAL_PATH) -> Zone:
 		zone._read_district(entry)
 	if values.has("roads"):
 		zone._read_transport(values, path.get_file())
+	if values.has("region"):
+		JsonFile.check(values["region"], REGION_SCHEMA, path.get_file(), zone.errors)
+		zone.region = values["region"]
 	if values.has("veins"):
 		zone._read_veins(values["veins"], path.get_file())
 	return zone

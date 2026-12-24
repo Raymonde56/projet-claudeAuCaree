@@ -43,6 +43,14 @@
 			"zone": "res://data/zone_vein.json",
 			"start_credits": 420,
 			"challenge_rank": 1
+		},
+		{
+			"id": "region",
+			"title": "La région (essai)",
+			"hint": "L'usine, les mines et la ville sont trois lieux séparés, reliés par une autoroute.",
+			"zone": "res://data/zone_region.json",
+			"start_credits": 4000,
+			"challenge_rank": 1
 		}
 	],
 	"removed_buildings": ["hall", "barracks", "dam", "office", "water_tower", "school", "turbine_hall", "hospital"],

@@ -28,6 +28,12 @@ func look_at_place(point: Vector3, distance: float) -> void:
 	_motion.look_at_place(_to_ground(point), distance)
 
 
+## Change de lieu d'un coup. `bounds` : là où le centre de la vue reste désormais.
+func jump_to(point: Vector3, distance: float, bounds: Rect2) -> void:
+	_motion.jump_to(_to_ground(point), distance, bounds)
+	_place_camera()
+
+
 ## Point du sol sous le curseur, ou Vector3.INF si le curseur est au-dessus de l'horizon.
 func get_ground_point() -> Vector3:
 	var mouse: Vector2 = get_viewport().get_mouse_position()

@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal message_sent(text: String)
 signal place_asked(center: Vector3)
+signal site_asked(site: int)
 
 const EDGE: int = 24
 ## Dans l'histoire, l'objectif occupe déjà la droite : la fenêtre passe en bas à gauche, au-dessus des touches.
@@ -40,7 +41,9 @@ func setup(factory: FactorySystem, network: NetworkSystem, transport: TransportS
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_END if has_story else Control.SIZE_SHRINK_BEGIN
 	_panel.buy_pressed.connect(func() -> void: _transport.add_truck(_line))
 	_panel.close_pressed.connect(func() -> void: _transport.remove_line(_line))
-	_panel.place_pressed.connect(func(index: int) -> void: place_asked.emit(get_site_center(index)))
+	_panel.place_pressed.connect(func(index: int) -> void: 
+		place_asked.emit(get_site_center(index))
+		site_asked.emit(index))
 	Events.building_removed.connect(_on_building_removed)
 	refresh()
 

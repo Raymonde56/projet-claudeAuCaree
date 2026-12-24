@@ -16,6 +16,8 @@ const OUTER_RADIUS: float = 1.0
 const INNER_RADIUS: float = 0.6
 const ARC_STEPS: int = 8
 const DASH: float = 0.42
+## Début et fin des traits d'une place à quai, depuis le milieu de la cellule du mur.
+const BAY_REACH: Vector2 = Vector2(0.72, 1.7)
 
 
 ## `cells` : cellules de route, y compris celles qui dépassent de la carte.
@@ -28,6 +30,17 @@ static func build(cells: Dictionary[Vector2i, bool]) -> ArrayMesh:
 		_add_side_lines(paint, cells, cell)
 		_add_dash(paint, cells, cell)
 	return paint.commit(road.commit())
+
+
+## Places peintes au sol devant les portes de quai : un trait entre deux portes, un repère d'arrêt au milieu.
+static func build_bays(area: Rect2i, side: int, first: int, last: int) -> ArrayMesh:
+	var paint: SurfaceTool = ConveyorMesh.begin(null, FactoryMaterials.Id.ENAMEL)
+	var out: Vector2 = _dir(side)
+	var way: Vector2 = Vector2(-out.y, out.x)
+	for step: int in range(first, last + 2):
+		var base: Vector2 = Vector2(HallFrame.get_cell(area, side, 0)) + way * (step - 0.5) + out * BAY_REACH.x
+		_add_line(paint, base, base + out * (BAY_REACH.y - BAY_REACH.x))
+	return paint.commit()
 
 
 ## Cadre carré posé au sol autour d'une cellule.

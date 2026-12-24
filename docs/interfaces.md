@@ -92,6 +92,10 @@ clôtures, arbres et ruines hors de la carte). Sans ce champ, un terrain garde s
 Les cartes de l'histoire ont toutes des routes et des sites ; celles du mode libre (`zone_free_*.json`) sont à part. `zone.get_view_center()` : où la
 caméra commence, au milieu de l'usine.
 
+Plusieurs lieux (essai, `zone_region.json`) : `zone.region`, facultatif, place chaque site sur une feuille de 160 sur 90 (`places`), avec le tracé des
+routes et des rails. La simulation reste une seule grille : les sites y sont seulement trop loin pour se voir. `RegionView` (`ui/region/`) ouvre la
+feuille (touche M), `RegionView.travel(lieu)` déplace la caméra, `RegionPlan` dit où dessiner un camion.
+
 Veines (`veins` dans un `zone_*.json`, facultatif) : `zone.veins` liste les cellules qui s'épuisent, `factory.get_vein_left(cellule)` ce qu'il en reste sur
 `zone.vein_amount`, `factory.is_vein_empty(cellule)` si elle ne donne plus que `zone.vein_left_share` de son débit. Signal : `deposit_depleted(cellule)`.
 

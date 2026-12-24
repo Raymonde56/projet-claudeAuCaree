@@ -100,6 +100,8 @@ func _open_walls() -> void:
 				if area.has_point(cell + out):
 					continue
 				var building: Building = _factory.get_building_at(cell)
+				if not _factory.zone.region.is_empty() and _factory.zone.roads.has(cell + out):
+					continue
 				if building == null or not building.is_dock() or building.rotation_steps != side:
 					places.append(Transform3D(turn, Vector3(x + out.x * WALL_OFFSET, 0.0, y + out.y * WALL_OFFSET)))
 	set_places(_walls, places)

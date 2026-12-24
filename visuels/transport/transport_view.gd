@@ -60,6 +60,8 @@ func setup(factory: FactorySystem, transport: TransportSystem, control_map: Cont
 	control_map.apply_to(_cargo_material)
 	var cells: Dictionary[Vector2i, bool] = get_drawn_cells(factory.zone)
 	_add_mesh(RoadMesh.build(cells), ground)
+	if not factory.zone.region.is_empty():
+		_paint_bays(ground)
 	var borders: SiteBorders = SiteBorders.new()
 	add_child(borders)
 	var objects: ShaderMaterial = FactoryMaterials.make_object_material()
@@ -206,6 +208,14 @@ static func get_drawn_cells(zone: Zone) -> Dictionary[Vector2i, bool]:
 			for y: int in range(mini(reach.y, 0), maxi(reach.y, 0) + 1):
 				cells[cell + Vector2i(x, y)] = true
 	return cells
+
+
+func _paint_bays(material: Material) -> void:
+	var area: Rect2i = _factory.zone.sites[SiteBorders.WALLED_SITE]
+	for side: int in Building.DIRECTIONS.size():
+		var length: int = area.size.y if Building.DIRECTIONS[side].x != 0 else area.size.x
+		if _factory.zone.roads.has(HallFrame.get_cell(area, side, 0) + Building.DIRECTIONS[side]):
+			_add_mesh(RoadMesh.build_bays(area, side, 0, length - 1), material)
 
 
 func _add_mesh(mesh: Mesh, material: Material) -> MeshInstance3D:
