@@ -116,9 +116,17 @@ func _find_rocks(road_cells: Dictionary[Vector2i, bool]) -> Array[Transform3D]:
 				var place: Vector2 = from + way * (step + 0.5) * ROCK_STEP + outward * random.randf_range(ROCK_OFFSET.x, ROCK_OFFSET.y)
 				var size: float = random.randf_range(ROCK_SIZES.x, ROCK_SIZES.y)
 				var turn: Basis = Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * size)
-				if not _is_near_road(road_cells, place, size):
+				if not _is_near_road(road_cells, place, size) and not _is_near_other_site(index, place, size):
 					places.append(Transform3D(turn, Vector3(place.x, 0.0, place.y)))
 	return places
+
+
+# Deux sites voisins : pas de rochers sur le terrain de l'autre, on y construit.
+func _is_near_other_site(index: int, place: Vector2, reach: float) -> bool:
+	for other: int in _factory.zone.sites.size():
+		if other != index and Rect2(_factory.zone.sites[other]).grow(reach / 2.0).has_point(place + Vector2.ONE * 0.5):
+			return true
+	return false
 
 
 func _is_near_road(road_cells: Dictionary[Vector2i, bool], place: Vector2, reach: float) -> bool:

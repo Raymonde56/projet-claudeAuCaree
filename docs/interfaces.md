@@ -88,6 +88,9 @@ route qui en sort en face) lui laisse la place de tourner. Sans cour, il fait de
 `zone.site_kinds` : décor de chaque terrain, lu dans le champ facultatif `kind` de `sites` (`"factory"` : charpente et pans de mur ; `"quarry"` :
 gravier et gradins de roche, hors de la carte seulement). Sans ce champ, un terrain garde ses bords simples.
 
+Les cartes de l'histoire ont toutes des routes et des sites ; celles du mode libre (`zone_free_*.json`) sont à part. `zone.get_view_center()` : où la
+caméra commence, au milieu de l'usine.
+
 Veines (`veins` dans un `zone_*.json`, facultatif) : `zone.veins` liste les cellules qui s'épuisent, `factory.get_vein_left(cellule)` ce qu'il en reste sur
 `zone.vein_amount`, `factory.is_vein_empty(cellule)` si elle ne donne plus que `zone.vein_left_share` de son débit. Signal : `deposit_depleted(cellule)`.
 

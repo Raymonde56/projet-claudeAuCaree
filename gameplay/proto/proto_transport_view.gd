@@ -11,6 +11,8 @@ const STORY_BOTTOM: int = 90
 const FACTORY_SITE: int = 0
 
 ## Premier quai choisi pour une nouvelle ligne.
+## Faux pendant une cinématique.
+var is_shown: bool = true
 var selected: Building
 
 var _factory: FactorySystem
@@ -50,7 +52,7 @@ func get_site_center(index: int) -> Vector3:
 
 func refresh() -> void:
 	# Rien à en dire tant que l'histoire n'a pas donné les quais.
-	visible = not _factory.locked.has(TransportSystem.DOCK)
+	visible = is_shown and not _factory.locked.has(TransportSystem.DOCK)
 	if not _line in _transport.lines:
 		_line = null if _transport.lines.is_empty() else _transport.lines.back()
 	_panel.show_advice(_get_advice())

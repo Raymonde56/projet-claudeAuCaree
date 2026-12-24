@@ -76,7 +76,7 @@ func _init(old_zone: Zone, zone: Zone, game_pitch: float, game_distance: float) 
 		_plan_region(zone)
 	else:
 		_plan_gate(zone)
-	var center: Vector2 = Vector2(new_size - Vector2i.ONE) / 2.0
+	var center: Vector2 = zone.get_view_center()
 	track.add_key(GAME_VIEW, Vector3(center.x, 0.0, center.y), 0.0, game_pitch, game_distance)
 
 
