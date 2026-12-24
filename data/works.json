@@ -18,6 +18,15 @@
 				{"module": 60, "circuit": 100}
 			],
 			"effects": {"human_speed": 1.25, "strike_share": 2.0}
+		},
+		{
+			"id": "turbine_hall",
+			"stages": [
+				{"plate": 340},
+				{"wire": 240, "silicon": 160},
+				{"motor": 40, "module": 60}
+			],
+			"effects": {"dam_energy": 6, "failure_steps": 2}
 		}
 	]
 }

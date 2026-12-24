@@ -248,7 +248,7 @@ func test_older_save_can_find_both_school_books() -> void:
 
 ## Une partie de la version 12 garde son objectif, et les machines qu'il aurait débloquées.
 func test_older_save_skips_the_motor_objective() -> void:
-	for place: Vector2i in [Vector2i(2, 2), Vector2i(3, 3), Vector2i(4, 5), Vector2i(9, 10)]:
+	for place: Vector2i in [Vector2i(2, 2), Vector2i(3, 3), Vector2i(4, 6), Vector2i(9, 14)]:
 		var values: Dictionary = Game.new(_config, 3).save_for_next_chapter()
 		values["chapter"] = 4
 		values = JSON.parse_string(JSON.stringify(Game.new(_config, 5, true, values).save_state(), "", false, true))
@@ -263,6 +263,47 @@ func test_older_save_skips_the_motor_objective() -> void:
 		check_equal(errors + _game.errors, [] as Array[String], "reprise")
 		check_equal(int(_game.story.save_state()["objective"]), place.y, "rang après %d" % place.x)
 		check_equal(_factory.locked.has(&"winder"), place.y < 3, "bobineuse au rang %d" % place.y)
+
+
+func test_the_turbine_hall_raises_the_stakes() -> void:
+	var values: Dictionary = Game.new(_config, 3).save_for_next_chapter()
+	values["chapter"] = 4
+	_use(Game.new(_config, 5, true, values))
+	var work: WorksSystem.Work = _game.works.works[&"turbine_hall"]
+	_inspection._set_trust(3)
+	var energy: int = _inspection.get_dam_energy()
+	for stage: Dictionary in work.stages:
+		for item: StringName in stage:
+			for i: int in stage[item]:
+				_factory._accept(work.site, null, item, 0)
+	check(work.is_finished(), "halle en service")
+	check_equal(_inspection.get_dam_energy(), energy + 18, "6 de plus par degré")
+	check_equal(_game.network.get_energy(_inspection._dam), energy + 18, "la centrale les donne")
+	var copy: Game = Game.new(_config, 1, true, JSON.parse_string(JSON.stringify(_game.save_state(), "", false, true)))
+	check_equal(copy.errors, [] as Array[String], "reprise")
+	check_equal(copy.inspection.get_dam_energy(), energy + 18, "effet compté une seule fois")
+	_inspection.criterion = &"crew"
+	_inspection._inspect()
+	check_equal(_inspection.trust, 1, "un contrôle raté coûte deux degrés")
+
+
+# Une partie de la version 18, au chapitre 4, garde son objectif.
+func test_older_save_finds_the_turbine_hall() -> void:
+	var expected: Dictionary[int, StringName] = {4: &"dam_motors", 5: &"dam_orders", 6: &"dam_trust", 7: &"dam_village", 8: &"dam_upgrades", 9: &"dam_modules"}
+	for old_index: int in expected:
+		var values: Dictionary = Game.new(_config, 3).save_for_next_chapter()
+		values["chapter"] = 4
+		values = JSON.parse_string(JSON.stringify(Game.new(_config, 5, true, values).save_state(), "", false, true))
+		values["version"] = 18
+		values["story"]["objective"] = float(old_index)
+		var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
+		file.store_string(JSON.stringify(values, "", false, true))
+		file.close()
+		var errors: Array[String] = []
+		_use(Game.new(_config, 1, true, SaveFile.read(PATH, Game.SAVE_SCHEMA, errors)))
+		SaveFile.remove(PATH)
+		check_equal(errors + _game.errors, [] as Array[String], "reprise")
+		check_equal(_game.story.get_objective().id, expected[old_index], "ancien rang %d" % old_index)
 
 
 func test_dam_chapter_can_be_finished() -> void:
@@ -288,18 +329,38 @@ func play_dam_chapter() -> TestCase:
 	play._finish(&"first_inspection")
 	_build_motor_line(play)
 	play._finish(&"dam_motors")
+	play._supply_work(&"turbine_hall", 1)
+	play._finish(&"turbine_base")
 	play._finish(&"dam_orders")
 	play._finish(&"dam_trust")
+	play._supply_work(&"turbine_hall", 2)
+	play._finish(&"turbine_vault")
 	for cell: Vector2i in [Vector2i(41, 22), Vector2i(29, 23)]:
 		play._place(&"relay", cell)
 	play._finish(&"dam_village")
+	_open_second_line(play)
+	play._finish(&"dam_shelter")
 	play._buy_upgrades(4)
 	play._finish(&"dam_upgrades")
+	play._supply_work(&"turbine_hall", 3)
+	play._finish(&"turbine_rotors")
 	play._finish_rate(&"dam_modules")
 	check(_game.story.is_finished(), "chapitre terminé")
 	check_equal(_factory.locked.keys(), [&"arm_line", &"pylon"] as Array[StringName], "il ne manque que la ville")
 	check_equal(play.failures, PackedStringArray(), "partie")
 	return play
+
+
+# Un mât dans la friche ouest relie la mine au mât du barrage : la boucle fait le tour par l'est.
+func _open_second_line(play: TestCase) -> void:
+	check_equal(_game.story.get_progress(), 0.0, "une seule ligne au départ")
+	play._place(&"mast", Vector2i(14, 16))
+	var middle: Building = _factory.get_building_at(Vector2i(14, 16))
+	for cell: Vector2i in [Vector2i(16, 11), Vector2i(12, 21)]:
+		var end: Building = _factory.get_building_at(cell)
+		if _game.network.find_link(middle, end) == null:
+			check(_game.network.add_link(middle, end) != null, "câble vers %s (%s)" % [cell, _game.network.check_link(middle, end)])
+	play._repair_everything()
 
 
 # Dans la friche est : une fonderie et une tréfileuse nourrissent la bobineuse, qui livre au marché du barrage.
