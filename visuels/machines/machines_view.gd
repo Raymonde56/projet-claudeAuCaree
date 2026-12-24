@@ -93,7 +93,7 @@ func get_model(id: int) -> MachineModel:
 func show_preview(type_id: StringName, cell: Vector2i, rotation_steps: int, valid: bool) -> void:
 	if _preview == null or _preview_type != type_id:
 		hide_preview()
-		_preview = _make_preview(type_id)
+		_preview = make_ghost(type_id, _preview_material)
 		_preview_type = type_id
 		add_child(_preview)
 	_preview_material.albedo_color = VALID_COLOR if valid else INVALID_COLOR
@@ -136,7 +136,8 @@ func _add_model(id: int) -> void:
 	_models[id] = model
 
 
-func _make_preview(type_id: StringName) -> Node3D:
+## Forme d'un bâtiment dans la matière donnée, avec sa flèche de sortie : aperçu avant la pose, ou conseil du guide.
+func make_ghost(type_id: StringName, material: Material) -> Node3D:
 	var root: Node3D = Node3D.new()
 	if ModelLibrary.has_model(type_id):
 		root.add_child(ModelLibrary.instantiate(type_id))
@@ -145,21 +146,21 @@ func _make_preview(type_id: StringName) -> Node3D:
 		belt.mesh = ConveyorMesh.build(0, null, null)
 		root.add_child(belt)
 	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"drill", &"assembler", &"workshop", &"counter"]:
-		root.add_child(_make_arrow())
+		root.add_child(make_arrow())
 	if _factory.catalog.types.has(type_id):
 		for side: int in _factory.catalog.types[type_id].output_sides:
 			var pivot: Node3D = Node3D.new()
 			pivot.rotation.y = _get_angle(side)
-			pivot.add_child(_make_arrow())
+			pivot.add_child(make_arrow())
 			root.add_child(pivot)
 	for mesh: Node in root.find_children("*", "MeshInstance3D", true, false):
-		(mesh as MeshInstance3D).material_override = _preview_material
+		(mesh as MeshInstance3D).material_override = material
 		(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return root
 
 
-# Pointe vers la sortie, le temps de choisir l'orientation.
-func _make_arrow() -> MeshInstance3D:
+## Pointe vers la sortie, le temps de choisir l'orientation.
+func make_arrow() -> MeshInstance3D:
 	var prism: PrismMesh = PrismMesh.new()
 	prism.size = ARROW_SIZE
 	var arrow: MeshInstance3D = MeshInstance3D.new()

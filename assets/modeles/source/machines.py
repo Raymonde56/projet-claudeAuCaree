@@ -108,7 +108,7 @@ def extractor():
     lattice(s, (cx, 0), (0.26, 0.29), (0.1, 0.12), 0.1, top, 3, 0.022, 0.011)
     # Table de forage : collier peint, mâchoires, déblais.
     s.rod(SHADOW, (cx, 0.094, 0), (cx, 0.101, 0), 0.165, sides=16)
-    s.ring(PAINT, (cx, 0.115, 0), 0.165, 0.032, sides=16, tube_sides=5)
+    s.ring(PAINT, (cx, 0.115, 0), 0.165, 0.032, sides=14, tube_sides=5)
     for i in range(3):
         a = 2 * math.pi * i / 3 + 0.5
         s.box(STEEL, (cx + math.cos(a) * 0.125, 0.15, math.sin(a) * 0.125), (0.09, 0.045, 0.055), 0.0, turn=-math.degrees(a))
@@ -121,7 +121,7 @@ def extractor():
         s.box(PAINT, (cx + x * 0.155, top + 0.03, 0), (0.05, 0.075, 0.22), 0.0)
     s.rod(STEEL, (cx, top + 0.075, -0.14), (cx, top + 0.075, 0.14), 0.018, sides=8)
     for z in (-0.05, 0.05):
-        s.ring(STEEL, (cx, top + 0.075, z), 0.088, 0.017, "Z", sides=14, tube_sides=4)
+        s.ring(STEEL, (cx, top + 0.075, z), 0.088, 0.017, "Z", sides=12, tube_sides=4)
         s.rod(COPPER, (cx, top + 0.075, z - 0.011), (cx, top + 0.075, z + 0.011), 0.05, sides=10)
         for k in range(3):
             a = math.pi * k / 3
@@ -130,6 +130,14 @@ def extractor():
             s.rod(STEEL, c - d, c + d, 0.008, sides=4, caps=False)
     for z in (-1, 1):
         strip(s, (cx, top + 0.082, z * 0.135), 0.26)
+    # Moufle fixe pendue aux poulies, et son fourreau : la tige du foret y coulisse, son bout n'en sort jamais.
+    s.box(PAINT, (cx, 0.93, 0), (0.1, 0.034, 0.3), 0.0)
+    for z in (-1, 1):
+        s.box(STEEL, (cx, 0.96, z * 0.135), (0.06, 0.06, 0.02), 0.0)
+        for x in (-1, 1):
+            s.rod(STEEL, (cx + x * 0.04, 0.94, z * 0.05), (cx + x * 0.084, top + 0.075, z * 0.05), 0.006, sides=3, caps=False)
+    s.rod(STEEL, (cx, 0.745, 0), (cx, 0.935, 0), 0.047, sides=8)
+    s.rod(COPPER, (cx, 0.745, 0), (cx, 0.765, 0), 0.056, sides=8)
     # Treuil et moteur, à l'arrière, au pied de l'échelle.
     s.box(STEEL, (-0.385, 0.112, 0), (0.09, 0.036, 0.3), 0.0)
     s.rod(PAINT, (-0.385, 0.195, -0.13), (-0.385, 0.195, 0.03), 0.062, sides=12)
@@ -155,12 +163,12 @@ def extractor():
     s.rod(COPPER, (0.06, 0.24, -0.37), (0.06, 0.262, -0.37), 0.032, sides=8)
     s.tube(RUBBER, [(0.06, 0.25, -0.37), (0.06, 0.38, -0.37), (0.03, 0.62, -0.31), (-0.01, 0.86, -0.2), (-0.06, 0.93, -0.12)], [0.016] * 5, sides=6)
     m = Shape("Moving")  # foret : tourne et plonge
-    m.rod(STEEL, (0, 0.2, 0), (0, 0.94, 0), 0.034, sides=8)
+    m.rod(STEEL, (0, 0.2, 0), (0, 0.86, 0), 0.034, sides=8)
     m.rod(STEEL, (0, 0.085, 0), (0, 0.2, 0), 0.004, 0.034, sides=8)
-    auger(m, STEEL, 0.13, 0.5, 0.034, 0.105, 3, steps=10, tip=0.4)
-    m.rod(PAINT, (0, 0.68, 0), (0, 0.8, 0), 0.075, 0.06, sides=10)
-    m.rod(COPPER, (0, 0.655, 0), (0, 0.68, 0), 0.062, sides=10)
-    m.box(STEEL, (0, 0.83, 0), (0.05, 0.05, 0.15), 0.008)
+    auger(m, STEEL, 0.13, 0.5, 0.034, 0.105, 3, steps=9, tip=0.4)
+    m.rod(PAINT, (0, 0.575, 0), (0, 0.68, 0), 0.075, 0.06, sides=10)
+    m.rod(COPPER, (0, 0.55, 0), (0, 0.575, 0), 0.062, sides=10)
+    m.box(STEEL, (0, 0.63, 0), (0.05, 0.04, 0.17), 0.0)
     return [(s, None), (m, (cx, 0, 0))]
 
 
@@ -182,9 +190,12 @@ def smelter():
         s.box(PAINT, (cx, 0.95, z * 0.2), (0.055, 0.32, 0.03), 0.0)
         s.rod(STEEL, (cx + 0.12, 0.76, z * 0.2), (cx, 1.0, z * 0.2), 0.01, sides=4)
     s.box(PAINT, (cx, 1.115, 0), (0.07, 0.045, 0.45), 0.0)
-    s.rod(COPPER, (cx, 1.13, 0), (cx, 1.165, 0), 0.034, sides=10)
+    # Vérin de la cloche : fourreau sous la traverse, corps au-dessus. La tige coulisse dedans sans jamais en sortir.
+    s.rod(COPPER, (cx, 1.065, 0), (cx, 1.1, 0), 0.028, sides=8)
+    s.rod(COPPER, (cx, 1.13, 0), (cx, 1.205, 0), 0.034, sides=8)
+    s.rod(STEEL, (cx, 1.205, 0), (cx, 1.22, 0), 0.04, sides=8)
     # Couronne de vent et ses quatre busières.
-    s.ring(COPPER, (cx, 0.4, 0), 0.345, 0.021, sides=20, tube_sides=4)
+    s.ring(COPPER, (cx, 0.4, 0), 0.345, 0.021, sides=18, tube_sides=4)
     for a in (55, 125, 235, 305):
         c, d = math.cos(math.radians(a)), math.sin(math.radians(a))
         s.rod(COPPER, (cx + c * 0.35, 0.4, d * 0.35), (cx + c * 0.335, 0.285, d * 0.335), 0.015, sides=6)
@@ -212,7 +223,7 @@ def smelter():
     s.rod(CONCRETE, (x, 0.09, z), (x, 0.26, z), 0.1, 0.09, sides=12)
     s.rod(STEEL, (x, 0.26, z), (x, 1.27, z), 0.076, 0.062, sides=12)
     for y in (0.27, 0.62, 0.95):
-        s.ring(STEEL, (x, y, z), 0.076 - (y - 0.27) * 0.012, 0.012, sides=12, tube_sides=3)
+        s.ring(STEEL, (x, y, z), 0.076 - (y - 0.27) * 0.012, 0.012, sides=10, tube_sides=3)
     s.rod(SCARF, (x, 1.07, z), (x, 1.15, z), 0.0685, 0.0675, sides=12)
     s.rod(SHADOW, (x, 1.265, z), (x, 1.272, z), 0.055, sides=12)
     for a in (30, 150, 270):
@@ -225,7 +236,7 @@ def smelter():
     m.rod(STEEL, (0, 0.0, 0), (0, 0.075, 0), 0.128, 0.03, sides=14)
     m.rod(STEEL, (0, -0.012, 0), (0, 0.0, 0), 0.128, sides=14)
     m.rod(STEEL, (0, 0.07, 0), (0, 0.2, 0), 0.014, sides=8)
-    return [(s, None), (m, (cx, 0.895, 0))]
+    return [(s, None), (m, (cx, 0.935, 0))]
 
 
 def insulated_arms(s):

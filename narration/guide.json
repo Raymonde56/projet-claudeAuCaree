@@ -1,0 +1,12 @@
+{
+	"steps": {
+		"relay": "Choisis le relais ({relay_key}, ou la roue avec {build_key}) et pose-le sur la forme claire : il étend le réseau du noyau.",
+		"extractor": "Choisis l'extracteur ({extractor_key}) et pose-le sur la forme claire, sur les pierres brunes. Il se branche tout seul.",
+		"line": "Choisis le convoyeur ({conveyor_key}), puis garde le clic enfoncé et suis les formes claires jusqu'au bout.",
+		"turn": "Vise la pièce marquée et tourne-la avec {rotate_key} : sa sortie doit suivre la flèche.",
+		"make_room": "Il faut une place pour la fonderie : choisis Démonter ({demolish_key}) et garde le clic enfoncé sur le tapis marqué.",
+		"smelter": "Choisis la fonderie ({smelter_key}) et pose-la sur la forme claire, dans le sens de la ligne.",
+		"robot": "Vise la machine marquée et appuie sur {robot_key}. Un robot travaille plus vite, mais on le remarque.",
+		"save_up": "Encore un peu de patience : il faut {price} crédits pour la suite. Chaque livraison en rapporte."
+	}
+}
