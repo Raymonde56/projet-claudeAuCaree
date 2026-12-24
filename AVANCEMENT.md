@@ -43,6 +43,12 @@
 
 ## Journal
 
+### 2026-12-24 — Claude A (guide du premier chapitre, Issue #95, v0.24.0)
+- Choix de Nathalie : un guide pas à pas au début. Il montre où poser chaque pièce, dans quel sens et avec quelle touche, jusqu'au premier robot.
+- `BuildGuide` lit l'usine réelle : si la personne construit autrement, il s'adapte ou se tait. Textes dans `narration/guide.json`.
+- Le guide se masque dans le menu Échap ; ce choix reste d'une partie à l'autre (`PlayerOptions`, `user://options.cfg`).
+- Fichier du rôle B touché : `machines_view.gd` (`make_ghost` et `make_arrow` deviennent publiques).
+
 ### 2026-12-24 — Claude A (pièces mobiles tenues par leur machine, Issue #96, v0.23.1)
 - Demande de Nathalie : une pièce qui descend ne doit plus se retrouver dans le vide, ni dépasser du haut en remontant.
 - Extracteur, fonderie et foreuse : tiges télescopiques, dont le bout reste toujours dans un fourreau fixe. Course de la fonderie ramenée de 7 à 5 cm.

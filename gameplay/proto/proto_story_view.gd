@@ -40,13 +40,14 @@ func setup(story: StorySystem, menu: CanvasLayer, world: Node3D, robot_key: Stri
 		world.add_child(_lanterns[id])
 
 
-func refresh() -> void:
+## `advice` : consigne du guide, qui remplace celle de l'objectif ; vide sans guide.
+func refresh(advice: String = "") -> void:
 	var objective: Objective = _story.get_objective()
 	_progress.visible = objective != null
 	_progress_text.visible = objective != null
 	if objective != null:
 		_objective_title.text = objective.title
-		_objective_hint.text = objective.hint.format({"robot_key": _robot_key, "order_key": UiTexts.get_key(&"accept_order"), "mast_key": UiTexts.get_key(&"build_mast"),
+		_objective_hint.text = advice if advice != "" else objective.hint.format({"robot_key": _robot_key, "order_key": UiTexts.get_key(&"accept_order"), "mast_key": UiTexts.get_key(&"build_mast"),
 				"build_key": UiTexts.get_key(&"build_menu"), "help_key": UiTexts.get_key(&"toggle_help")})
 		_progress.max_value = objective.amount
 		_progress.value = _story.get_progress()
