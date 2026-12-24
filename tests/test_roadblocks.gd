@@ -218,6 +218,47 @@ func test_drivers_strike_with_the_others() -> void:
 	check(_game.transport.hauled > before, "la grève finie, ils repartent")
 
 
+# Un camion de l'IA roule pendant la grève, sauf derrière un conducteur garé à quai.
+func test_the_mind_drives_through_a_strike() -> void:
+	_start(UNION)
+	_game.transport.add_truck(_line)
+	_run(60.0)
+	var credits: int = _game.factory.credits
+	var mistrust: float = _game.mistrust.value
+	check(_game.transport.replace_driver(_line), "un volant repris")
+	check_equal(credits - _game.factory.credits, _game.transport.self_driving_cost, "au prix annoncé")
+	check(_game.mistrust.value > mistrust, "cela se remarque")
+	check_equal([_game.factory.drivers, _game.factory.robot_drivers], [1, 1], "un salaire de moins")
+	_game.factory.is_on_strike = true
+	_run(120.0)
+	var before: int = _game.transport.hauled
+	_run(60.0)
+	check_equal(_game.transport.hauled, before, "le camion garé bloque l'autre")
+	check(_game.transport.replace_driver(_line) and not _game.transport.replace_driver(_line), "puis plus aucun humain")
+	_run(60.0)
+	check(_game.transport.hauled > before, "la ligne ignore la grève")
+	var copy: Game = Game.new(_config, 9, true, _saved())
+	check_equal([copy.factory.drivers, copy.factory.robot_drivers], [0, 2], "gardé dans la sauvegarde")
+	mistrust = _game.mistrust.value
+	check(_game.transport.rehire_driver(_line), "un volant rendu")
+	check(_game.mistrust.value < mistrust and _game.factory.drivers == 1, "cela calme")
+	_game.factory.credits = 0
+	check(not _game.transport.replace_driver(_line), "sans argent, rien")
+
+
+func test_trucks_from_before_have_drivers() -> void:
+	_start()
+	_game.transport.replace_driver(_line)
+	var values: Dictionary = _saved()
+	values["transport"]["lines"][0]["trucks"][0].erase("is_self_driven")
+	_use(Game.new(_config, 9, true, values))
+	check_equal([_game.factory.drivers, _game.factory.robot_drivers], [1, 0], "un humain au volant")
+
+
+func _saved() -> Dictionary:
+	return JSON.parse_string(JSON.stringify(_game.save_state()))
+
+
 func test_the_block_is_saved() -> void:
 	_start()
 	_game.roadblocks.start()

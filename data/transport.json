@@ -1,5 +1,5 @@
 {
-	"truck": {"cost": 200, "capacity": 20, "cells_per_second": 2.5, "gap": 1.8},
+	"truck": {"cost": 200, "capacity": 20, "cells_per_second": 2.5, "gap": 1.8, "self_driving_cost": 120},
 	"dock_seconds": 4,
 	"patience_seconds": 30,
 	"max_trucks_per_line": 6,

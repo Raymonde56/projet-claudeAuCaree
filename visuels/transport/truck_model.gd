@@ -23,6 +23,9 @@ const MAX_LEAN: float = 0.05
 const LEAN_EASE: float = 5.0
 ## Écart regardé de part et d'autre de l'essieu avant pour braquer les roues, en mètres.
 const STEER_REACH: float = 0.2
+const SIGNAL_SIZE: Vector3 = Vector3(0.05, 0.03, 0.34)
+const SIGNAL_PLACE: Vector3 = Vector3(0.6, 0.55, 0.0)
+const SIGNAL_LIGHT: float = 1.6
 
 var pile: CargoPile
 
@@ -31,6 +34,10 @@ var _wheels: Array[Node3D] = []
 var _steering: Array[Node3D] = []
 var _last_speed: float = 0.0
 var _lean: Vector2 = Vector2.ZERO
+
+
+# Lampe blanche au bord du toit : l'IA conduit.
+var _signal: MeshInstance3D = MeshInstance3D.new()
 
 
 func _init(material: Material) -> void:
@@ -48,7 +55,15 @@ func _init(material: Material) -> void:
 			_wheels.append(wheel)
 			if x == FRONT_AXLE:
 				_steering.append(pivot)
+	_body.add_child(_signal)
+	_signal.position = SIGNAL_PLACE
+	_signal.mesh = _make_signal_mesh()
+	_signal.hide()
 	scale = Vector3.ONE * SIZE
+
+
+func show_self_driven(is_self_driven: bool) -> void:
+	_signal.visible = is_self_driven
 
 
 ## `place` : position du camion sur sa ligne. `speed` : en mètres par seconde. `game_delta` : secondes de jeu écoulées.
@@ -74,6 +89,18 @@ func show_at(route: LineRoute, place: float, speed: float, game_delta: float) ->
 	var target: Vector2 = Vector2(acceleration * PITCH_PER_ACCELERATION, side_acceleration * ROLL_PER_ACCELERATION)
 	_lean = _lean.lerp(target.clampf(-MAX_LEAN, MAX_LEAN), 1.0 - exp(-LEAN_EASE * game_delta))
 	_body.rotation = Vector3(-_lean.y, 0.0, _lean.x)
+
+
+static func _make_signal_mesh() -> BoxMesh:
+	var lamp: StandardMaterial3D = StandardMaterial3D.new()
+	lamp.albedo_color = UiPalette.AI_SIGNAL
+	lamp.emission_enabled = true
+	lamp.emission = UiPalette.AI_SIGNAL
+	lamp.emission_energy_multiplier = SIGNAL_LIGHT
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = SIGNAL_SIZE
+	mesh.material = lamp
+	return mesh
 
 
 static func _make_mesh(model_id: StringName, material: Material) -> MeshInstance3D:

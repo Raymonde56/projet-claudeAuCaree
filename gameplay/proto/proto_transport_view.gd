@@ -36,11 +36,13 @@ func setup(factory: FactorySystem, network: NetworkSystem, transport: TransportS
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
-	_panel.setup(factory.zone.site_names, transport.truck_cost)
+	_panel.setup(factory.zone.site_names, transport.truck_cost, transport.self_driving_cost)
 	root.add_child(_panel)
 	_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if has_story else Control.SIZE_SHRINK_END
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_END if has_story else Control.SIZE_SHRINK_BEGIN
 	_panel.buy_pressed.connect(func() -> void: _transport.add_truck(_line))
+	_panel.replace_pressed.connect(func() -> void: _transport.replace_driver(_line))
+	_panel.rehire_pressed.connect(func() -> void: _transport.rehire_driver(_line))
 	_panel.close_pressed.connect(func() -> void: _transport.remove_line(_line))
 	_panel.place_pressed.connect(func(index: int) -> void: place_asked.emit(get_site_center(index)))
 	Events.building_removed.connect(_on_building_removed)
@@ -66,6 +68,8 @@ func refresh() -> void:
 	_panel.show_stocks(_get_stock(_line.from), _get_stock(_line.to))
 	_panel.show_trucks(_line.trucks.size(), _transport.max_trucks, floori(_transport.get_line_capacity(_line)),
 			_factory.credits >= _transport.truck_cost, _line.trucks.size() * _transport.truck_cost)
+	var self_driven: int = _line.count_self_driven()
+	_panel.show_drivers(_line.trucks.size() - self_driven, self_driven, _factory.credits >= _transport.self_driving_cost)
 
 
 ## Clic sur un quai. Deux quais libres ouvrent une ligne : elle va du premier au second, sauf depuis la carrière, qui livre toujours.
@@ -136,7 +140,9 @@ func _get_problem(line: TransportLine) -> String:
 		if _roadblocks.phase == RoadblockSystem.WAVE:
 			return "Route barrée jusqu'à la fin de la vague."
 		return "Route barrée, côté « %s » : encore %d s." % [_factory.zone.get_nearest_site_name(_transport.blocked_cell), ceili(_roadblocks.time_left)]
-	if _factory.is_on_strike:
+	if _factory.is_on_strike and line.count_self_driven() < line.trucks.size():
+		if line.count_self_driven() > 0:
+			return "Grève des conducteurs : leurs camions à quai bloquent aussi les miens."
 		return "Grève des conducteurs : les camions restent à quai."
 	for dock: Building in [line.from, line.to]:
 		if not _network.is_online(dock):

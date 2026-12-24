@@ -14,6 +14,8 @@ var id: int
 ## WAITING : acheté, pas encore sur la route.
 var state: StringName = WAITING
 var position: float = 0.0
+## Conduit par l'IA : ni salaire ni grève, mais un conducteur remplacé.
+var is_self_driven: bool = false
 ## Position au tick d'avant, pour que le rendu interpole.
 var last_position: float = 0.0
 ## Temps passé au quai.
@@ -34,4 +36,5 @@ func is_docked() -> bool:
 
 
 func save_state() -> Dictionary:
-	return {"id": id, "state": state, "position": position, "docked_seconds": docked_seconds, "cargo": cargo}
+	return {"id": id, "state": state, "position": position, "docked_seconds": docked_seconds, "cargo": cargo,
+			"is_self_driven": is_self_driven}

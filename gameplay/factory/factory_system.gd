@@ -72,6 +72,8 @@ var is_on_strike: bool = false
 var drivers: int = 0
 ## Gardiens payés sans tenir de machine, embauchés par un choix de l'histoire.
 var gate_keepers: int = 0
+## Camions conduits par l'IA.
+var robot_drivers: int = 0
 ## Réglage fin des machines : multiplie la vitesse de toutes. Seuls les ingénieurs du barrage le changent.
 var tuning: float = 1.0
 

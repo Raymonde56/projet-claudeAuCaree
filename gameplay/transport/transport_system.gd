@@ -11,7 +11,7 @@ const NO_CELL: Vector2i = Vector2i(-1, -1)
 ## Distance à laquelle un camion s'arrête devant un barrage, en cellules.
 const BLOCK_GAP: float = 1.6
 const SCHEMA: Dictionary = {
-	"truck": {"cost": TYPE_FLOAT, "capacity": TYPE_FLOAT, "cells_per_second": TYPE_FLOAT, "gap": TYPE_FLOAT},
+	"truck": {"cost": TYPE_FLOAT, "capacity": TYPE_FLOAT, "cells_per_second": TYPE_FLOAT, "gap": TYPE_FLOAT, "self_driving_cost": TYPE_FLOAT},
 	"dock_seconds": TYPE_FLOAT,
 	"patience_seconds": TYPE_FLOAT,
 	"max_trucks_per_line": TYPE_FLOAT,
@@ -45,6 +45,8 @@ var hauled: int = 0
 ## Cellule de route fermée par un barrage, ou NO_CELL.
 var blocked_cell: Vector2i = NO_CELL
 var truck_cost: int
+## Prix pour confier un camion à l'IA.
+var self_driving_cost: int
 var truck_capacity: int
 var max_trucks: int
 var errors: Array[String] = []
@@ -66,6 +68,7 @@ func _init(factory: FactorySystem) -> void:
 	if not errors.is_empty():
 		return
 	truck_cost = int(values["truck"]["cost"])
+	self_driving_cost = int(values["truck"]["self_driving_cost"])
 	truck_capacity = int(values["truck"]["capacity"])
 	_speed = values["truck"]["cells_per_second"]
 	_gap = values["truck"]["gap"]
@@ -129,6 +132,30 @@ func add_truck(line: TransportLine) -> Truck:
 	_count_drivers()
 	Events.transport_line_changed.emit(line.id)
 	return truck
+
+
+## Confie à l'IA un camion conduit par un humain. Renvoie false s'il n'y en a plus, ou sans argent.
+func replace_driver(line: TransportLine) -> bool:
+	var truck: Truck = _find_truck(line, false)
+	if truck == null or not _factory.spend(self_driving_cost):
+		return false
+	truck.is_self_driven = true
+	_count_drivers()
+	_factory.worker_replaced.emit()
+	Events.transport_line_changed.emit(line.id)
+	return true
+
+
+## Rend le volant d'un camion à un humain, sans frais. Renvoie false si l'IA n'en conduit aucun.
+func rehire_driver(line: TransportLine) -> bool:
+	var truck: Truck = _find_truck(line, true)
+	if truck == null:
+		return false
+	truck.is_self_driven = false
+	_count_drivers()
+	_factory.worker_rehired.emit()
+	Events.transport_line_changed.emit(line.id)
+	return true
 
 
 ## Ferme une ligne. Les camions sont remboursés, comme un bâtiment démonté ; leur chargement est perdu.
@@ -196,8 +223,25 @@ func _make_line(id: int, from: Building, to: Building) -> TransportLine:
 	return line
 
 
+# Un camion à quai d'abord : pendant une grève, c'est lui qui bloque les autres.
+func _find_truck(line: TransportLine, is_self_driven: bool) -> Truck:
+	var found: Array[Truck] = line.trucks.filter(func(truck: Truck) -> bool: return truck.is_self_driven == is_self_driven)
+	for truck: Truck in found:
+		if truck.is_docked():
+			return truck
+	return null if found.is_empty() else found[0]
+
+
 func _count_drivers() -> void:
-	_factory.drivers = count_trucks()
+	_factory.robot_drivers = 0
+	for line: TransportLine in lines:
+		_factory.robot_drivers += line.count_self_driven()
+	_factory.drivers = count_trucks() - _factory.robot_drivers
+
+
+# Les conducteurs sont des ouvriers : en grève, ils finissent leur trajet puis restent à quai.
+func _is_striking(truck: Truck) -> bool:
+	return _factory.is_on_strike and not truck.is_self_driven
 
 
 func _on_building_dropped(building: Building) -> void:
@@ -237,10 +281,9 @@ func _drive(line: TransportLine, truck: Truck, stop: float, at_stop: StringName,
 	_set_state(line, truck, at_stop)
 
 
-# Les conducteurs sont des ouvriers : en grève, ils finissent leur trajet puis restent à quai.
 # Un camion part plein, ou à moitié vide si rien n'arrive depuis un moment.
 func _load(line: TransportLine, truck: Truck, tick_duration: float) -> void:
-	if _factory.is_on_strike or line.from.network_speed <= 0.0 or line.from.is_broken():
+	if _is_striking(truck) or line.from.network_speed <= 0.0 or line.from.is_broken():
 		return
 	truck.docked_seconds += tick_duration
 	var room: int = truck_capacity - truck.count_cargo()
@@ -256,7 +299,7 @@ func _load(line: TransportLine, truck: Truck, tick_duration: float) -> void:
 
 
 func _unload(line: TransportLine, truck: Truck, tick_duration: float) -> void:
-	if _factory.is_on_strike or line.to.network_speed <= 0.0 or line.to.is_broken():
+	if _is_striking(truck) or line.to.network_speed <= 0.0 or line.to.is_broken():
 		return
 	truck.docked_seconds += tick_duration
 	if truck.docked_seconds < dock_seconds:
@@ -345,6 +388,8 @@ func _load_truck(line: TransportLine, values: Dictionary) -> Truck:
 	truck.position = clampf(values["position"], 0.0, 2.0 * line.get_length())
 	truck.last_position = truck.position
 	truck.docked_seconds = maxf(values["docked_seconds"], 0.0)
+	# Absent des parties d'avant : un humain conduit.
+	truck.is_self_driven = values.get("is_self_driven", false) == true
 	for item: String in values["cargo"]:
 		if not _factory.catalog.prices.has(StringName(item)):
 			return null

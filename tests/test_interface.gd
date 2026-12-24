@@ -284,7 +284,7 @@ func test_a_number_stays_with_its_unit() -> void:
 
 func test_the_line_panel_stays_small_until_asked() -> void:
 	var panel: LinePanel = LinePanel.new()
-	panel.setup(["Usine", "Carrière"], 200)
+	panel.setup(["Usine", "Carrière"], 200, 120)
 	panel.show_line("Carrière  >  Usine", "")
 	check(not panel.is_open(), "repliée d'abord")
 	panel.set_open(true)
