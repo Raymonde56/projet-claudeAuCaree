@@ -3,8 +3,9 @@
 	"objectives": [
 		{"id": "dam_house", "goal": "houses", "item": "", "amount": 15, "unlocks": ["mast"]},
 		{"id": "dam_masts", "goal": "linked", "item": "mast", "amount": 2, "unlocks": []},
-		{"id": "dam_link", "goal": "linked", "item": "dam", "amount": 1, "unlocks": []},
+		{"id": "dam_link", "goal": "linked", "item": "dam", "amount": 1, "unlocks": ["wire_mill", "winder"]},
 		{"id": "first_inspection", "goal": "inspections", "item": "", "amount": 1, "unlocks": []},
+		{"id": "dam_motors", "goal": "delivered", "item": "motor", "amount": 10, "unlocks": []},
 		{"id": "dam_orders", "goal": "orders", "item": "", "amount": 7, "unlocks": []},
 		{"id": "dam_trust", "goal": "engineers_trust", "item": "", "amount": 3, "unlocks": []},
 		{"id": "dam_village", "goal": "houses", "item": "", "amount": 20, "unlocks": []},

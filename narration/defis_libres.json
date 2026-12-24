@@ -40,6 +40,10 @@
 			"title": "10 modules par minute",
 			"hint": "L'atelier veut des ouvriers, des circuits et des plaques."
 		},
+		"free_motors_20": {
+			"title": "20 moteurs par minute",
+			"hint": "Du fil et des plaques, issus du même métal. Bien le partager."
+		},
 		"free_valley": {
 			"title": "La vallée éclairée",
 			"hint": "Alimenter 20 maisons en même temps. Le mât haute tension porte loin."
@@ -55,6 +59,10 @@
 		"free_modules_30": {
 			"title": "30 modules par minute",
 			"hint": "Un module toutes les deux secondes. Compter mes ateliers avant mes tapis."
+		},
+		"free_arms_12": {
+			"title": "12 bras par minute",
+			"hint": "Vingt-quatre moteurs et douze circuits, à la même minute."
 		},
 		"free_city": {
 			"title": "Toutes les fenêtres",

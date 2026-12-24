@@ -246,6 +246,25 @@ func test_older_save_can_find_both_school_books() -> void:
 	check(_game.story.hidden_journals.has(&"journal_exercise"), "reste à lire")
 
 
+## Une partie de la version 12 garde son objectif, et les machines qu'il aurait débloquées.
+func test_older_save_skips_the_motor_objective() -> void:
+	for place: Vector2i in [Vector2i(2, 2), Vector2i(3, 3), Vector2i(4, 5), Vector2i(9, 10)]:
+		var values: Dictionary = Game.new(_config, 3).save_for_next_chapter()
+		values["chapter"] = 4
+		values = JSON.parse_string(JSON.stringify(Game.new(_config, 5, true, values).save_state(), "", false, true))
+		values["version"] = 12
+		values["story"]["objective"] = float(place.x)
+		var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
+		file.store_string(JSON.stringify(values, "", false, true))
+		file.close()
+		var errors: Array[String] = []
+		_use(Game.new(_config, 1, true, SaveFile.read(PATH, Game.SAVE_SCHEMA, errors)))
+		SaveFile.remove(PATH)
+		check_equal(errors + _game.errors, [] as Array[String], "reprise")
+		check_equal(int(_game.story.save_state()["objective"]), place.y, "rang après %d" % place.x)
+		check_equal(_factory.locked.has(&"winder"), place.y < 3, "bobineuse au rang %d" % place.y)
+
+
 func test_dam_chapter_can_be_finished() -> void:
 	play_dam_chapter()
 
@@ -268,9 +287,11 @@ func play_dam_chapter() -> TestCase:
 	play._finish(&"dam_masts")
 	play._finish(&"dam_link")
 	play._finish(&"first_inspection")
+	_build_motor_line(play)
+	play._finish(&"dam_motors")
 	play._finish(&"dam_orders")
 	play._finish(&"dam_trust")
-	for cell: Vector2i in [Vector2i(36, 20), Vector2i(41, 22), Vector2i(29, 23)]:
+	for cell: Vector2i in [Vector2i(41, 22), Vector2i(29, 23)]:
 		play._wait_credits(25)
 		play._place(&"relay", cell)
 	play._finish(&"dam_village")
@@ -278,9 +299,28 @@ func play_dam_chapter() -> TestCase:
 	play._finish(&"dam_upgrades")
 	play._finish(&"dam_modules")
 	check(_game.story.is_finished(), "chapitre terminé")
-	check_equal(_factory.locked.keys(), [&"pylon"] as Array[StringName], "il ne manque que la ville")
+	check_equal(_factory.locked.keys(), [&"arm_line", &"pylon"] as Array[StringName], "il ne manque que la ville")
 	check_equal(play.failures, PackedStringArray(), "partie")
 	return play
+
+
+# Dans la friche est : une fonderie et une tréfileuse nourrissent la bobineuse, qui livre au marché du barrage.
+func _build_motor_line(play: TestCase) -> void:
+	play._wait_credits(900)
+	for cell: Vector2i in [Vector2i(36, 20), Vector2i(41, 20), Vector2i(46, 19)]:
+		play._place(&"relay", cell)
+	for cell: Vector2i in [Vector2i(47, 16), Vector2i(48, 18)]:
+		play._place(&"generator", cell)
+	play._place(&"extractor", Vector2i(44, 17), 2)
+	play._place(&"smelter", Vector2i(43, 17), 2)
+	play._line(Vector2i(42, 17), 1, 2)
+	play._line(Vector2i(41, 17), 1, 1)
+	play._place(&"extractor", Vector2i(44, 18), 2)
+	play._place(&"wire_mill", Vector2i(43, 18), 2)
+	play._line(Vector2i(42, 18), 1, 2)
+	play._place(&"winder", Vector2i(41, 18), 2)
+	play._line(Vector2i(40, 18), 5, 2)
+	play._line(Vector2i(35, 18), 4, 1)
 
 
 # Partie arrivée au bout du chapitre 3, puis carte du barrage.

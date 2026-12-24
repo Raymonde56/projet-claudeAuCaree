@@ -18,6 +18,7 @@ const SCHEMA: Dictionary = {
 	"robot_unease_per_minute": TYPE_FLOAT,
 	"habit_floor": TYPE_FLOAT,
 	"goods_delivered": TYPE_FLOAT,
+	"worrying_goods": {JsonFile.ANY: TYPE_FLOAT},
 	"saboteur_spotted": TYPE_FLOAT,
 	"technician_dismissed": TYPE_FLOAT,
 }
@@ -39,6 +40,8 @@ var _worker_rehired: float
 var _robot_unease: float
 var _habit_floor: float
 var _goods_delivered: float
+## Ressource -> méfiance ajoutée par unité livrée.
+var _worrying_goods: Dictionary[StringName, float] = {}
 var _saboteur_spotted: float
 var _technician_dismissed: float
 var _factory: FactorySystem
@@ -61,6 +64,8 @@ func _init(path: String = DEFAULT_PATH) -> void:
 	_robot_unease = values["robot_unease_per_minute"] / SECONDS_PER_MINUTE
 	_habit_floor = values["habit_floor"]
 	_goods_delivered = values["goods_delivered"]
+	for item: String in values["worrying_goods"]:
+		_worrying_goods[StringName(item)] = values["worrying_goods"][item]
 	_saboteur_spotted = values["saboteur_spotted"]
 	_technician_dismissed = values["technician_dismissed"]
 	_haste_window = values["haste_window_seconds"]
@@ -86,6 +91,7 @@ func watch(factory: FactorySystem) -> void:
 	factory.worker_replaced.connect(on_worker_replaced)
 	factory.worker_rehired.connect(on_worker_rehired)
 	factory.goods_delivered.connect(on_goods_delivered)
+	factory.item_delivered.connect(on_item_delivered)
 
 
 func on_worker_replaced() -> void:
@@ -103,6 +109,10 @@ func on_worker_rehired() -> void:
 
 func on_goods_delivered(amount: int) -> void:
 	calm(_goods_delivered * amount)
+
+
+func on_item_delivered(item: StringName) -> void:
+	add(_worrying_goods.get(item, 0.0))
 
 
 func on_saboteur_spotted() -> void:

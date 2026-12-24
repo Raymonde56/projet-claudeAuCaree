@@ -106,6 +106,7 @@ func show_energy(network: NetworkSystem) -> void:
 	_strip.show_energy(network)
 	var ratio: float = network.get_energy_ratio()
 	_alerts.show_lasting(&"energy", "Surcharge : tout le réseau tourne à %d %%. Un générateur l'aiderait." % roundi(ratio * 100.0) if ratio < 1.0 else "")
+	_alerts.show_lasting(&"cut", _describe_cuts(network))
 
 
 ## Rien ne s'affiche tant que la carte n'a pas de village.
@@ -268,3 +269,14 @@ static func read_thresholds() -> Array[float]:
 	var thresholds: Array[float] = []
 	thresholds.assign(values.get("thresholds", []))
 	return thresholds
+
+
+# Un câble coupé dont rien ne dépend n'est pas signalé en continu.
+func _describe_cuts(network: NetworkSystem) -> String:
+	var severed: int = network.severed_machines
+	if severed == 0:
+		return ""
+	var percent: int = roundi(network.get_cut_speed() * 100.0)
+	var speed: String = "à l'arrêt" if percent == 0 else "à %d %% de vitesse" % percent
+	var machines: String = "1 machine coupée de mon noyau" if severed == 1 else "%d machines coupées de mon noyau" % severed
+	return "%s, %s. Câbles à réparer." % [machines, speed]

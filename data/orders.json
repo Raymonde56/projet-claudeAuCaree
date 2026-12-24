@@ -17,6 +17,10 @@
 		{"id": "street_clock", "item": "circuit", "maker": "assembler", "amount": 9, "seconds": 270},
 		{"id": "clinic_monitor", "item": "module", "maker": "workshop", "amount": 5, "seconds": 270},
 		{"id": "tram_line", "item": "module", "maker": "workshop", "amount": 8, "seconds": 360},
-		{"id": "night_bakery", "item": "module", "maker": "workshop", "amount": 6, "seconds": 300}
+		{"id": "night_bakery", "item": "module", "maker": "workshop", "amount": 6, "seconds": 300},
+		{"id": "vineyard_wire", "item": "wire", "maker": "wire_mill", "amount": 60, "seconds": 210},
+		{"id": "school_fans", "item": "motor", "maker": "winder", "amount": 8, "seconds": 270},
+		{"id": "ski_lift", "item": "motor", "maker": "winder", "amount": 12, "seconds": 360},
+		{"id": "harbour_crane", "item": "arm", "maker": "arm_line", "amount": 3, "seconds": 360}
 	]
 }
