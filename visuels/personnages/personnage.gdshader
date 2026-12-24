@@ -5,7 +5,7 @@ shader_type spatial;
 // INSTANCE_CUSTOM : mouvements (précédent * 32 + actuel), heure du changement, phase à cette heure, boucles par seconde.
 // COLOR           : phase figée du mouvement précédent, nuance du vêtement, lampe (0 à 1).
 
-const int MATERIAL_COUNT = 18;
+const int MATERIAL_COUNT = 20;
 const int PART_COUNT = 26;
 const int SIGNAL = 7;
 const int CLOTH = 12;

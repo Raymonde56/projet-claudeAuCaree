@@ -17,6 +17,8 @@ const HIDDEN_SHARE: int = 8
 const VIEW_RADIUS: float = 4.5
 ## Même valeur que dans sol.gdshader.
 const MAX_SLABS: int = 8
+## Sol d'un site selon son décor, 0 par défaut (béton). Mêmes numéros que `slab_ground` dans sol.gdshader.
+const GROUNDS: Dictionary[StringName, float] = {Zone.QUARRY_KIND: 1.0, Zone.VILLAGE_KIND: 2.0}
 ## Campagne autour d'une carte à routes : elle s'assombrit peu à peu, sans bord net.
 const OPEN_LAND_LIGHT: float = 0.62
 const OPEN_LAND_EDGE: float = 14.0
@@ -52,6 +54,7 @@ func setup(factory: FactorySystem, network: NetworkSystem) -> void:
 	_build_ground()
 	_build_deposits(&"deposit", factory.zone.deposits)
 	_build_deposits(&"silicon_deposit", factory.zone.silicon_deposits)
+	_build_deposits(&"sand_deposit", factory.zone.sand_deposits)
 	Events.building_placed.connect(_on_building_placed)
 	Events.building_removed.connect(_on_building_removed)
 	Events.building_rotated.connect(_on_building_rotated)
@@ -81,7 +84,7 @@ func refresh(game_time: float, delta: float) -> void:
 			continue
 		_missed.erase(id)
 		var building: Building = _factory.buildings[id]
-		var operator_speed: float = _factory.catalog.operator_speeds.get(building.operator, 1.0)
+		var operator_speed: float = _factory.get_operator_speed(building)
 		var control: float = control_map.get_value(building.cell)
 		# Une porte ou un aiguillage n'a pas de câble : il suit le terrain où il est posé.
 		var held: bool = control > HELD if building.is_conveyor() else _network.is_cabled(building)
@@ -184,7 +187,7 @@ func make_ghost(type_id: StringName, material: Material) -> Node3D:
 		var belt: MeshInstance3D = MeshInstance3D.new()
 		belt.mesh = ConveyorMesh.build(0, null, null)
 		root.add_child(belt)
-	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"drill", &"assembler", &"workshop", &"wire_mill", &"winder", &"arm_line", &"counter"]:
+	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"drill", &"assembler", &"workshop", &"wire_mill", &"winder", &"arm_line", &"sand_pit", &"glass_furnace", &"counter"]:
 		root.add_child(make_arrow())
 	if type_id == TransportSystem.DOCK:
 		root.add_child(make_arrow())
@@ -226,18 +229,20 @@ func _build_ground() -> void:
 	add_child(ground)
 
 
-# Du béton sur les sites, du gravier au fond d'une carrière, de la terre entre eux.
+# Du béton sur les sites, du gravier au fond d'une carrière, de la terre battue dans un village, de la terre nue ailleurs.
 func _lay_slabs() -> void:
 	var slabs: PackedVector4Array = []
-	var gravel: PackedFloat32Array = []
+	var grounds: PackedFloat32Array = []
 	for index: int in _factory.zone.sites.size():
 		var site: Rect2i = _factory.zone.sites[index]
 		slabs.append(Vector4(site.position.x, site.position.y, site.size.x, site.size.y))
-		gravel.append(1.0 if _factory.zone.site_kinds[index] == Zone.QUARRY_KIND else 0.0)
+		grounds.append(GROUNDS.get(_factory.zone.site_kinds[index], 0.0))
+		if _factory.zone.site_kinds[index] == Zone.VILLAGE_KIND:
+			ground_material.set_shader_parameter("path_map", VillagePaths.draw(_factory.zone, site))
 	ground_material.set_shader_parameter("slab_count", mini(slabs.size(), MAX_SLABS))
 	slabs.resize(MAX_SLABS)
-	gravel.resize(MAX_SLABS)
-	ground_material.set_shader_parameter("slab_gravel", gravel)
+	grounds.resize(MAX_SLABS)
+	ground_material.set_shader_parameter("slab_ground", grounds)
 	ground_material.set_shader_parameter("slabs", slabs)
 	ground_material.set_shader_parameter("outside_light", OPEN_LAND_LIGHT)
 	ground_material.set_shader_parameter("outside_fade", OPEN_LAND_EDGE)

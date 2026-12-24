@@ -33,6 +33,13 @@ func test_track_never_overshoots_and_stops_at_both_ends() -> void:
 	check_equal(track.get_transform(99.0), track.get_transform(3.0), "après la fin")
 
 
+# Une carte de même taille avec un nouveau village : ni portail, ni l'annonce du dernier chapitre.
+func test_only_the_last_chapter_has_no_newcomers() -> void:
+	var chapters: Array[Chapter] = _load_chapters()
+	for i: int in range(1, chapters.size()):
+		check_equal(_make_plan(chapters, i).has_newcomers, i < chapters.size() - 1, "chapitre %d" % (i + 1))
+
+
 func test_intro_ends_on_the_game_view() -> void:
 	var chapters: Array[Chapter] = _load_chapters()
 	for i: int in range(1, chapters.size()):

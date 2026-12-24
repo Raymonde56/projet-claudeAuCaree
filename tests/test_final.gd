@@ -4,7 +4,7 @@ extends TestCase
 const MilitiaTest: GDScript = preload("res://tests/test_militia.gd")
 const TICK: float = 0.1
 const PATH: String = "user://test_final.json"
-const LAST_CHAPTER: float = 6.0
+const LAST_CHAPTER: float = 7.0
 
 var _config: SimulationConfig = SimulationConfig.load_from_file()
 var _game: Game
@@ -107,6 +107,7 @@ func test_older_save_finds_the_refuge() -> void:
 		_start(10.0)
 		var values: Dictionary = JSON.parse_string(JSON.stringify(_game.save_state(), "", false, true))
 		values["version"] = 20
+		forget_glass_village(values)
 		values["story"]["objective"] = float(old_index)
 		values["works"]["works"] = values["works"]["works"].filter(func(entry: Dictionary) -> bool: return entry["id"] != "refuge")
 		values["factory"]["buildings"] = values["factory"]["buildings"].filter(func(entry: Dictionary) -> bool: return entry["type"] != "refuge")
@@ -224,11 +225,11 @@ func test_whole_game_leads_to_the_door() -> void:
 	check_equal(play.failures, PackedStringArray(), "partie")
 
 
-# Partie arrivée au bout du chapitre 5, puis dernier chapitre.
+# Partie arrivée au bout du chapitre 6, puis dernier chapitre.
 func _open_final() -> TestCase:
 	var militia: TestCase = MilitiaTest.new()
-	var play: TestCase = militia.play_fifth_chapter()
-	check_equal(militia.failures, PackedStringArray(), "chapitre 5")
+	var play: TestCase = militia.play_city_chapter()
+	check_equal(militia.failures, PackedStringArray(), "chapitre 6")
 	_use(Game.new(_config, 10, true, militia._game.save_for_next_chapter()))
 	check_equal(_game.errors, [] as Array[String], "ouverture")
 	play._game = _game

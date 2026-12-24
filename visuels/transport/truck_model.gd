@@ -27,6 +27,12 @@ const SIGNAL_SIZE: Vector3 = Vector3(0.05, 0.03, 0.34)
 const SIGNAL_PLACE: Vector3 = Vector3(0.6, 0.55, 0.0)
 const SIGNAL_LIGHT: float = 1.6
 
+## En panne : la caisse penche, et une pointe rouge le montre de loin, comme au-dessus d'un saboteur à l'œuvre.
+const SAG: float = 0.09
+const MARK_COLOR: Color = Color("d0492f")
+const MARK_SIZE: Vector2 = Vector2(0.36, 0.42)
+const MARK_HEIGHT: float = 1.15
+
 var pile: CargoPile
 
 var _body: Node3D = Node3D.new()
@@ -38,6 +44,7 @@ var _lean: Vector2 = Vector2.ZERO
 
 # Lampe blanche au bord du toit : l'IA conduit.
 var _signal: MeshInstance3D = MeshInstance3D.new()
+var _mark: MeshInstance3D = MeshInstance3D.new()
 
 
 func _init(material: Material) -> void:
@@ -59,11 +66,20 @@ func _init(material: Material) -> void:
 	_signal.position = SIGNAL_PLACE
 	_signal.mesh = _make_signal_mesh()
 	_signal.hide()
+	_mark.mesh = _make_mark_mesh()
+	_mark.position.y = MARK_HEIGHT
+	_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mark.hide()
+	add_child(_mark)
 	scale = Vector3.ONE * SIZE
 
 
 func show_self_driven(is_self_driven: bool) -> void:
 	_signal.visible = is_self_driven
+
+
+func show_broken(is_broken: bool) -> void:
+	_mark.visible = is_broken
 
 
 ## `place` : position du camion sur sa ligne. `speed` : en mètres par seconde. `game_delta` : secondes de jeu écoulées.
@@ -88,7 +104,7 @@ func show_at(route: LineRoute, place: float, speed: float, game_delta: float) ->
 	var side_acceleration: float = speed * speed * tan(steer) / ((FRONT_AXLE - REAR_AXLE) * SIZE)
 	var target: Vector2 = Vector2(acceleration * PITCH_PER_ACCELERATION, side_acceleration * ROLL_PER_ACCELERATION)
 	_lean = _lean.lerp(target.clampf(-MAX_LEAN, MAX_LEAN), 1.0 - exp(-LEAN_EASE * game_delta))
-	_body.rotation = Vector3(-_lean.y, 0.0, _lean.x)
+	_body.rotation = Vector3(-_lean.y + (SAG if _mark.visible else 0.0), 0.0, _lean.x)
 
 
 static func _make_signal_mesh() -> BoxMesh:
@@ -100,6 +116,20 @@ static func _make_signal_mesh() -> BoxMesh:
 	var mesh: BoxMesh = BoxMesh.new()
 	mesh.size = SIGNAL_SIZE
 	mesh.material = lamp
+	return mesh
+
+
+static func _make_mark_mesh() -> CylinderMesh:
+	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = MARK_COLOR
+	var mesh: CylinderMesh = CylinderMesh.new()
+	mesh.top_radius = MARK_SIZE.x / 2.0
+	mesh.bottom_radius = 0.0
+	mesh.height = MARK_SIZE.y
+	mesh.radial_segments = 4
+	mesh.rings = 1
+	mesh.material = paint
 	return mesh
 
 

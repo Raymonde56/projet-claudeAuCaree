@@ -43,6 +43,7 @@ func setup(factory: FactorySystem, network: NetworkSystem, transport: TransportS
 	_panel.buy_pressed.connect(func() -> void: _transport.add_truck(_line))
 	_panel.replace_pressed.connect(func() -> void: _transport.replace_driver(_line))
 	_panel.rehire_pressed.connect(func() -> void: _transport.rehire_driver(_line))
+	_panel.repair_pressed.connect(_repair_truck)
 	_panel.close_pressed.connect(func() -> void: _transport.remove_line(_line))
 	_panel.place_pressed.connect(func(index: int) -> void: place_asked.emit(get_site_center(index)))
 	Events.building_removed.connect(_on_building_removed)
@@ -67,7 +68,8 @@ func refresh() -> void:
 	_panel.show_line("%s  >  %s" % [_get_place(_line.from), _get_place(_line.to)], _get_problem(_line) if advice == "" else "")
 	_panel.show_stocks(_get_stock(_line.from), _get_stock(_line.to))
 	_panel.show_trucks(_line.trucks.size(), _transport.max_trucks, floori(_transport.get_line_capacity(_line)),
-			_factory.credits >= _transport.truck_cost, _line.trucks.size() * _transport.truck_cost)
+			_factory.credits >= _transport.truck_cost, _transport.get_refund(_line))
+	_panel.show_breakdowns(_line.count_broken(), _transport.get_repair_cost(), _factory.credits >= _transport.get_repair_cost())
 	var self_driven: int = _line.count_self_driven()
 	_panel.show_drivers(_line.trucks.size() - self_driven, self_driven, _factory.credits >= _transport.self_driving_cost)
 
@@ -135,7 +137,15 @@ func _on_building_removed(id: int, _cause: StringName) -> void:
 		selected = null
 
 
+func _repair_truck() -> void:
+	for truck: Truck in _line.trucks:
+		if _transport.repair_truck(truck):
+			return
+
+
 func _get_problem(line: TransportLine) -> String:
+	if line.count_broken() > 0:
+		return "Camion en panne : ceux qui le suivent attendent derrière lui."
 	if _transport.is_line_blocked(line):
 		if _roadblocks.phase == RoadblockSystem.WAVE:
 			return "Route barrée jusqu'à la fin de la vague."

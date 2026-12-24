@@ -25,6 +25,7 @@ var blackout: BlackoutSystem
 var infiltration: InfiltrationSystem
 var logic: LogicSystem
 var village: VillageSystem
+var craft: CraftSystem
 var union: UnionSystem
 var inspection: InspectionSystem
 var works: WorksSystem
@@ -210,6 +211,7 @@ func _use(game: Game) -> void:
 	infiltration = game.infiltration
 	logic = game.logic
 	village = game.village
+	craft = game.craft
 	union = game.union
 	inspection = game.inspection
 	works = game.works

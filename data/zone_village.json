@@ -24,7 +24,7 @@
 	"sites": [
 		{"name": "Usine", "kind": "factory", "cell": [0, 0], "size": [24, 16]},
 		{"name": "Carrière", "kind": "quarry", "cell": [50, 0], "size": [12, 14]},
-		{"name": "Village", "cell": [63, 0], "size": [15, 14]}
+		{"name": "Village", "kind": "village", "cell": [63, 0], "size": [15, 14]}
 	],
 	"roads": [
 		{"cell": [24, 0], "size": [3, 16]},

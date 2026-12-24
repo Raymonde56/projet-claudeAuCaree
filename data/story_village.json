@@ -21,7 +21,8 @@
 		{"id": "many_outages", "goal": "outages", "item": "", "amount": 5},
 		{"id": "village_mistrust_60", "goal": "mistrust", "item": "", "amount": 60},
 		{"id": "village_mistrust_85", "goal": "mistrust", "item": "", "amount": 85},
-		{"id": "market_gift", "goal": "shared", "item": "circuit", "amount": 20}
+		{"id": "market_gift", "goal": "shared", "item": "circuit", "amount": 20},
+		{"id": "first_breakdown", "goal": "breakdowns", "item": "", "amount": 1}
 	],
 	"dilemmas": [
 		{"id": "old_generators", "goal": "done", "item": "lit_street", "amount": 1, "until_chapter": 3, "options": [

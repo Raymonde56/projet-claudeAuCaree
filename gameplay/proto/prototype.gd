@@ -46,6 +46,7 @@ const HOUSE_STATE_NAMES: Dictionary[StringName, String] = {
 	&"waiting": "pas encore éclairée par mon réseau : il faut un relais à portée",
 	&"served": "éclairée, ses habitants se calment",
 	&"outage": "en panne : réparer le câble ou produire plus d'énergie",
+	&"empty": "vide : ses verriers sont partis, faute de travail. Un four confié à un verrier en fait revenir",
 }
 const AGREEMENT_HINTS: Dictionary[StringName, String] = {
 	UnionSystem.VALID: "Clic : signer l'accord et garder au moins %d ouvriers",
@@ -84,6 +85,8 @@ const ACTION_MESSAGES: Dictionary[StringName, String] = {
 }
 const JOURNAL_REACHED_HINT: String = "Un vieux journal   Clic : le lire"
 const JOURNAL_FAR_HINT: String = "Un vieux journal. Mon réseau ne va pas jusqu'à lui : il me faut un bâtiment relié plus près"
+## Distance à laquelle un clic atteint un camion, en cellules.
+const TRUCK_REACH: float = 0.75
 ## Distance à laquelle un clic atteint le technicien, en cellules.
 const PERSON_REACH: float = 0.8
 ## Hauteur de vue d'un site entier, en mètres (cartes à routes).
@@ -202,6 +205,9 @@ func _ready() -> void:
 	_effects.setup(_factory, _network, _sabotage, _blackout)
 	_effects.machines.find_hit_point = _figures.visitors.get_hit_point
 	_effects.machines.militia = _militia
+	_effects.machines.transport = _transport
+	_effects.machines.find_truck = _transport_view.get_truck_transform
+	_figures.visitors.find_truck = _transport_view.get_truck_transform
 	_effects.machines.find_militia_hit_point = _militia_view.get_hit_point
 	_hud.tool_chosen.connect(_choose_tool)
 	var zone_end: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE)
@@ -221,11 +227,13 @@ func _ready() -> void:
 	Events.inspection_ended.connect(_on_inspection_ended)
 	Events.work_stage_finished.connect(_on_work_stage_finished)
 	Events.deposit_depleted.connect(_on_deposit_depleted)
+	Events.family_moved.connect(_on_family_moved)
 	Events.order_phase_changed.connect(_on_order_phase_changed)
 	Events.order_finished.connect(_on_order_finished)
 	Events.militia_shift_ended.connect(_on_militia_shift_ended)
 	Events.road_blocked_changed.connect(_on_road_blocked_changed)
 	Events.roadblock_ended.connect(_on_roadblock_ended)
+	Events.truck_broken_changed.connect(_on_truck_broken_changed)
 	Events.offensive_wave_ended.connect(_on_wave_ended)
 	_sabotage.saboteur_spotted.connect(_hud.show_message.bind("Un saboteur a fui la lumière. Il racontera ce qu'il a vu.", true))
 	if "--demo" in OS.get_cmdline_user_args():
@@ -413,7 +421,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drag(cell)
 	elif event.is_action_pressed("build_place"):
 		_last_drag_cell = cell
-		if _use_roadblock(cell):
+		if _use_roadblock(cell) or _repair_truck():
 			return
 		if _tool == RadialMenu.DEMOLISH:
 			_demolisher.press(cell)
@@ -562,6 +570,10 @@ func _update_cursor() -> void:
 		_hide_preview()
 		_hud.show_hint(_describe_roadblock())
 		return
+	if _find_broken_truck() != null:
+		_hide_preview()
+		_hud.show_hint("Camion en panne   Clic : le réparer (%d crédits)" % _transport.get_repair_cost())
+		return
 	if _tool == RadialMenu.DEMOLISH:
 		_hide_preview()
 		_hud.show_hint(_guide_demolition(cell))
@@ -693,8 +705,18 @@ func _describe(building: Building) -> String:
 		text += "   (aucun robot ne sait la tenir)"
 	elif not robot:
 		text += "   (robot : %d crédits)" % _factory.catalog.operator_costs[Building.ROBOT]
+	if SimulationRunner.craft.is_present() and SimulationRunner.craft.is_giving_work(building):
+		text += "   %s" % _describe_craft(robot)
 	var advice: String = _advice.describe(building)
 	return text if advice == "" else "%s\n%s" % [text, advice.left(1).to_upper() + advice.substr(1)]
+
+
+# Un four compte pour les familles du village, dans un sens ou dans l'autre.
+func _describe_craft(robot: bool) -> String:
+	var craft: CraftSystem = SimulationRunner.craft
+	var count: int = craft.count_families()
+	var families: String = "%d %s sur %d" % [count, "famille" if count < 2 else "familles", craft.count_homes()]
+	return "prive des familles de travail, reste %s" % families if robot else "%s : savoir-faire × %s" % [families, String.num(craft.get_skill(), 2).replace(".", ",")]
 
 
 # Ressources livrées en trop en ce moment, donc payées bien moins cher.
@@ -772,6 +794,22 @@ func _repair(cell: Vector2i) -> bool:
 		_hud.show_message("%s : de nouveau en état." % UiTexts.NAMES[building.type.id])
 	else:
 		_hud.show_message("Réparer coûte %d crédits, démonter en rend %d." % [_factory.get_repair_cost(building), _wrecks.get_salvage(building)])
+	return true
+
+
+func _find_broken_truck() -> Truck:
+	return _transport_view.find_broken_truck(_camera.get_ground_point(), TRUCK_REACH)
+
+
+# Un clic sur un camion en panne le répare, quel que soit l'outil. Renvoie true si le clic a servi à cela.
+func _repair_truck() -> bool:
+	var truck: Truck = _find_broken_truck()
+	if truck == null:
+		return false
+	if _transport.repair_truck(truck):
+		_hud.show_message("Camion : de nouveau en route.")
+	else:
+		_hud.show_message("Réparer le camion coûte %d crédits." % _transport.get_repair_cost())
 	return true
 
 
@@ -1076,6 +1114,11 @@ func _on_machine_state_changed(id: int, state: StringName) -> void:
 				UiTexts.NAMES[building.type.id], _factory.get_repair_cost(building)], true)
 
 
+func _on_truck_broken_changed(_line_id: int, _truck_id: int, is_broken: bool) -> void:
+	if is_broken:
+		_hud.show_message("Un camion arrêté a été saboté. Un clic dessus pour le réparer (%d crédits)." % _transport.get_repair_cost(), true)
+
+
 func _on_agreement_changed(is_signed: bool) -> void:
 	if is_signed:
 		_hud.show_message("Accord signé : garder au moins %d ouvriers." % _union.quota)
@@ -1126,6 +1169,13 @@ func _on_wave_ended(was_repelled: bool) -> void:
 
 func _on_deposit_depleted(_cell: Vector2i) -> void:
 	_hud.show_message("Une case de la vieille veine est épuisée : elle ne donne plus que %d %% de son métal. La carrière, elle, ne s'épuise pas." % roundi(_factory.zone.vein_left_share * 100.0))
+
+
+func _on_family_moved(_house_id: int, is_leaving: bool) -> void:
+	if is_leaving:
+		_hud.show_message("Une famille de verriers est partie, sa maison est vide. Mes robots tiennent trop de fours.")
+	else:
+		_hud.show_message("Une famille de verriers est revenue. Sa maison attend la lumière.")
 
 
 func _on_work_stage_finished(building_id: int, stage: int, is_done: bool) -> void:

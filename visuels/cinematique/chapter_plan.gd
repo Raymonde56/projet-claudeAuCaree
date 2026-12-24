@@ -4,10 +4,12 @@ extends RefCounted
 ##
 ##   carte agrandie   le portail s'ouvre, vu du dehors ; la caméra recule et découvre le quartier qui s'allume lampe par
 ##                    lampe, passe devant son bâtiment principal, puis rejoint la vue du jeu pendant que le jour se lève
+##   même taille      (nouveau village au milieu d'un terrain déjà visible) pas de portail : la caméra descend de la route,
+##                    et le village apparaît lampe par lampe
 ##   même carte       (dernier chapitre) la lumière part du noyau et gagne toute la région ; des feux s'allument au loin
 
 ## Bâtiment vedette du nouveau quartier, du plus au moins parlant.
-const HEROES: Array[StringName] = [&"barracks", &"dam", &"hall", &"market"]
+const HEROES: Array[StringName] = [&"barracks", &"dam", &"hall", &"glasshouse", &"market"]
 const CORE: StringName = &"core"
 
 const HOLD_START: float = 1.0
@@ -35,6 +37,12 @@ const HERO_DISTANCE: float = 6.5
 const HERO_PITCH: float = 27.0
 const HERO_YAW: float = 26.0
 
+## Maisons nouvelles à partir desquelles une carte de même taille a un nouveau village.
+const VILLAGE_HOUSES: int = 3
+const HOUSE: StringName = &"house"
+const HILL_DISTANCE: float = 26.0
+const HILL_PITCH: float = 38.0
+
 const CORE_HEIGHT: float = 0.8
 const CORE_DISTANCE: float = 5.5
 const CORE_PITCH: float = 33.0
@@ -54,6 +62,8 @@ var outward: Vector2i = Vector2i.ZERO
 var gate: Vector2
 ## Bâtiment montré de près.
 var hero: Vector2
+## Vrai si la carte ajoute des habitants, avec ou sans portail. Faux au dernier chapitre.
+var has_newcomers: bool = true
 var track: CameraTrack = CameraTrack.new()
 ## Cellule -> instant où ses lampes s'allument.
 var lamp_times: Dictionary[Vector2i, float] = {}
@@ -72,10 +82,14 @@ func _init(old_zone: Zone, zone: Zone, game_pitch: float, game_distance: float) 
 		outward = Vector2i.RIGHT
 	elif new_size.y > old_size.y:
 		outward = Vector2i.DOWN
-	if outward == Vector2i.ZERO:
-		_plan_region(zone)
-	else:
+	var newcomers: Array[Dictionary] = zone.buildings.filter(func(entry: Dictionary) -> bool: return not entry in old_zone.buildings)
+	if has_gate():
 		_plan_gate(zone)
+	elif newcomers.filter(func(entry: Dictionary) -> bool: return entry["type"] == HOUSE).size() >= VILLAGE_HOUSES:
+		_plan_village(newcomers)
+	else:
+		has_newcomers = false
+		_plan_region(zone)
 	var center: Vector2 = zone.get_view_center()
 	track.add_key(GAME_VIEW, Vector3(center.x, 0.0, center.y), 0.0, game_pitch, game_distance)
 
@@ -91,21 +105,8 @@ func get_wave_time(cell: Vector2i) -> float:
 
 func _plan_gate(zone: Zone) -> void:
 	var newcomers: Array[Vector2i] = []
-	var rank: int = HEROES.size()
-	var middle: Vector2 = Vector2.ZERO
-	for entry: Dictionary in zone.buildings:
-		var cell: Vector2i = entry["cell"]
-		if Rect2i(Vector2i.ZERO, old_size).has_point(cell):
-			continue
-		newcomers.append(cell)
-		middle += Vector2(cell)
-		var place: int = HEROES.find(entry["type"])
-		if place >= 0 and place < rank:
-			rank = place
-			hero = Vector2(cell)
-	middle /= maxf(newcomers.size(), 1.0)
-	if rank == HEROES.size() and not newcomers.is_empty():
-		hero = Vector2(newcomers[0])
+	var old_area: Rect2i = Rect2i(Vector2i.ZERO, old_size)
+	var middle: Vector2 = _choose_hero(zone.buildings.filter(func(entry: Dictionary) -> bool: return not old_area.has_point(entry["cell"])), newcomers)
 	gate = _place_gate((hero + middle) / 2.0, newcomers)
 	_time_lamps(newcomers, gate, LAMPS_START, LAMPS_END)
 
@@ -117,6 +118,36 @@ func _plan_gate(zone: Zone) -> void:
 	track.add_key(OPEN_START + 0.7, target, facing - side * 0.8, deg_to_rad(GATE_PITCH + 1.0), GATE_DISTANCE * 0.92)
 	var district: Vector2 = gate.lerp(middle, 0.6)
 	track.add_key(6.6, Vector3(district.x, 0.2, district.y), facing - side * 0.4, deg_to_rad(DISTRICT_PITCH), DISTRICT_DISTANCE)
+	track.add_key(9.8, Vector3(hero.x, HERO_HEIGHT, hero.y), deg_to_rad(HERO_YAW), deg_to_rad(HERO_PITCH), HERO_DISTANCE)
+
+
+# Remplit `cells`, choisit le bâtiment vedette, et renvoie le milieu de ces bâtiments.
+func _choose_hero(buildings: Array[Dictionary], cells: Array[Vector2i]) -> Vector2:
+	var rank: int = HEROES.size()
+	var middle: Vector2 = Vector2.ZERO
+	for entry: Dictionary in buildings:
+		var cell: Vector2i = entry["cell"]
+		cells.append(cell)
+		middle += Vector2(cell)
+		var place: int = HEROES.find(entry["type"])
+		if place >= 0 and place < rank:
+			rank = place
+			hero = Vector2(cell)
+	if rank == HEROES.size() and not cells.is_empty():
+		hero = Vector2(cells[0])
+	return middle / maxf(cells.size(), 1.0)
+
+
+# La lumière descend de la route, au nord, jusqu'aux dernières maisons.
+func _plan_village(buildings: Array[Dictionary]) -> void:
+	var cells: Array[Vector2i] = []
+	var middle: Vector2 = _choose_hero(buildings, cells)
+	var top: float = cells.map(func(cell: Vector2i) -> int: return cell.y).min()
+	_time_lamps(cells, Vector2(middle.x, top), LAMPS_START - 1.0, LAMPS_END - 1.0)
+	var target: Vector3 = Vector3(middle.x, 0.0, middle.y)
+	track.add_key(0.0, Vector3(middle.x, 0.0, top), 0.3, deg_to_rad(HILL_PITCH), HILL_DISTANCE)
+	track.add_key(OPEN_START, Vector3(middle.x, 0.0, top + 1.0), 0.26, deg_to_rad(HILL_PITCH), HILL_DISTANCE * 0.95)
+	track.add_key(6.6, target, 0.1, deg_to_rad(DISTRICT_PITCH), DISTRICT_DISTANCE)
 	track.add_key(9.8, Vector3(hero.x, HERO_HEIGHT, hero.y), deg_to_rad(HERO_YAW), deg_to_rad(HERO_PITCH), HERO_DISTANCE)
 
 

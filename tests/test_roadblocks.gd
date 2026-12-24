@@ -3,7 +3,7 @@ extends TestCase
 
 const TICK: float = 0.1
 const PATH: String = "user://test_roadblocks.json"
-const CITY: int = 5
+const CITY: int = 6
 const UNION: int = 3
 const QUARRY_CELL: Vector2i = Vector2i(50, 5)
 const FACTORY_CELL: Vector2i = Vector2i(23, 5)
@@ -285,6 +285,7 @@ func test_a_save_from_before_keeps_its_objective() -> void:
 	for old_index: int in expected:
 		var values: Dictionary = JSON.parse_string(JSON.stringify(_game.save_state(), "", false, true))
 		values["version"] = 22.0
+		forget_glass_village(values)
 		values["story"]["objective"] = float(old_index)
 		values.erase("roadblocks")
 		var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)

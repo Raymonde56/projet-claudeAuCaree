@@ -7,6 +7,7 @@ signal close_pressed
 ## Confier un camion à l'IA, ou rendre un volant à un humain.
 signal replace_pressed
 signal rehire_pressed
+signal repair_pressed
 ## Rang du site à montrer.
 signal place_pressed(index: int)
 
@@ -30,6 +31,7 @@ var _rate: Label
 var _source_stock: Label
 var _target_stock: Label
 var _drivers: Label
+var _repair: Button
 var _buy: Button
 var _replace: Button
 var _rehire: Button
@@ -53,6 +55,7 @@ func setup(place_names: Array[String], truck_cost: int, self_driving_cost: int) 
 	_problem = UiPalette.add_label(_line_box, "", 18, UiPalette.SODIUM)
 	_problem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_problem.custom_minimum_size.x = WIDTH - 44.0
+	_repair = _add_button(_line_box, "", repair_pressed.emit)
 	_details = _add_column(_line_box, SMALL_GAP)
 	_trucks = _add_row(_details, "Camions")
 	_drivers = _add_row(_details, "Au volant")
@@ -110,6 +113,14 @@ func show_trucks(count: int, max_count: int, items_per_minute: int, can_pay: boo
 	_buy.disabled = not can_pay
 	_buy.modulate.a = 1.0 if can_pay else DISABLED_OPACITY
 	_close.text = "Fermer la ligne   rend %d crédits" % refund
+
+
+## `count` : camions en panne sur la ligne. Le bouton reste visible même quand la fenêtre est réduite.
+func show_breakdowns(count: int, cost: int, can_pay: bool) -> void:
+	_repair.visible = count > 0
+	_repair.text = "Réparer un camion   %d crédits" % cost
+	_repair.disabled = not can_pay
+	_repair.modulate.a = 1.0 if can_pay else DISABLED_OPACITY
 
 
 func show_drivers(humans: int, self_driven: int, can_pay: bool) -> void:

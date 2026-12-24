@@ -36,6 +36,9 @@ const REFUGE: float = 1.65
 ## Tête des vis du noyau : distance au centre, puis hauteur. Comme core() dans assets/modeles/source/batiments.py.
 const CORE_SCREW: Vector2 = Vector2(0.429, 0.23)
 
+## Coup sur un camion : milieu de la cabine vers l'avant, hauteur et demi-largeur de sa tôle, en mètres.
+const TRUCK_HIT: Vector3 = Vector3(0.3, 0.3, 0.17)
+
 var place: Vector2
 var facing: Vector2
 ## Emprise au sol, pour que les autres l'évitent.
@@ -103,6 +106,25 @@ static func to_hit(footing: Footing, building: Building, from: Vector2, size: fl
 			stance.cost += DESK_COST
 		if footing.has_pole_between(stance.place, point, POLE_ROOM):
 			stance.cost += DESK_COST
+		choices.append(stance)
+	return _pick_nearest(footing, choices, from)
+
+
+## Pour frapper un camion arrêté : contre sa cabine, d'un côté ou de l'autre. `truck` : sa place dans le monde, l'avant vers x.
+static func to_hit_truck(footing: Footing, truck: Transform3D, from: Vector2, size: float) -> WorkStance:
+	var choices: Array[WorkStance] = []
+	var forward: Vector2 = Vector2(truck.basis.x.x, truck.basis.x.z).normalized()
+	for side: float in [1.0, -1.0]:
+		var frame: Transform2D = Transform2D(forward * side, forward.orthogonal() * -side, Vector2(truck.origin.x, truck.origin.z))
+		var strike: HammerStrikes.Strike = HammerStrikes.Strike.new()
+		strike.point = Vector3(TRUCK_HIT.x * side, TRUCK_HIT.y, TRUCK_HIT.z)
+		strike.lean = FigureClips.HIT_LEAN
+		var figure: Vector3 = HammerStrikes.get_figure(strike, size).origin
+		var stance: WorkStance = _make_standing(frame, Vector2(figure.x, figure.z), Vector2.UP, FigureClips.Clip.HIT)
+		var point: Vector2 = frame * Vector2(strike.point.x, strike.point.z)
+		stance.hit_point = Vector3(point.x, strike.point.y, point.y)
+		stance.hit_height = (strike.point.y - footing.get_ground(stance.place)) / size
+		stance.hit_lean = strike.lean
 		choices.append(stance)
 	return _pick_nearest(footing, choices, from)
 

@@ -259,6 +259,36 @@ func test_the_pit_leaves_the_map_flat() -> void:
 				return
 
 
+# Une route au coin de la carte se prolonge sans encoche.
+func test_a_wide_road_fills_the_corner_of_the_map() -> void:
+	var zone: Zone = Zone.load_from_file("res://data/zone_village.json")
+	check_equal(zone.errors, [] as Array[String], "carte du village")
+	var cells: Dictionary[Vector2i, bool] = TransportView.get_drawn_cells(zone)
+	for step: int in range(1, LineRoute.YARD_OVERHANG + 1):
+		check(cells.has(zone.size - Vector2i.ONE + Vector2i.ONE * step), "coin prolongé de %d" % step)
+
+
+# Les abords d'un village restent hors de la carte et des routes. Ses potagers laissent la place à ce que l'on pose.
+func test_the_village_surroundings_leave_the_map_free() -> void:
+	var zone: Zone = Zone.load_from_file("res://data/zone_village.json")
+	_factory = FactorySystem.new(FactoryCatalog.load_from_file(), zone)
+	var index: int = zone.site_kinds.find(Zone.VILLAGE_KIND)
+	check(index >= 0, "un village sur la carte du chapitre 2")
+	var roads: Dictionary[Vector2i, bool] = TransportView.get_drawn_cells(zone)
+	var village: VillageSurroundings = VillageSurroundings.new()
+	village.setup(_factory, index, roads, null)
+	for place: Vector2 in village.get_outer_places():
+		check(not Rect2(-Vector2.ONE * 0.5, zone.size).has_point(place), "sur la carte en %s" % place)
+		check(not roads.has(Vector2i(place.round())), "sur la route en %s" % place)
+	var gardens: Array[Vector2i] = village.get_gardens()
+	check(not gardens.is_empty(), "des potagers")
+	for cell: Vector2i in gardens:
+		check(_factory.get_building_at(cell) == null and zone.get_deposit(cell) == &"", "potager sur une cellule prise en %s" % cell)
+	village.clear_garden(gardens[0])
+	check(not village.get_gardens().has(gardens[0]), "potager retiré")
+	village.free()
+
+
 # Aucun poteau de la halle ne gêne un quai, et chaque pan de mur borde la carte.
 func test_the_hall_leaves_docks_clear() -> void:
 	_start()

@@ -1,0 +1,36 @@
+{
+	"start_unlocked": ["extractor", "dock", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler", "workshop", "mast", "wire_mill", "winder"],
+	"objectives": [
+		{"id": "glass_house", "goal": "houses", "item": "", "amount": 21, "unlocks": ["sand_pit"]},
+		{"id": "first_sand", "goal": "delivered", "item": "sand", "amount": 10, "unlocks": ["glass_furnace"]},
+		{"id": "first_glass", "goal": "delivered", "item": "glass", "amount": 10, "unlocks": []},
+		{"id": "glasshouse_frame", "goal": "works", "item": "glasshouse", "amount": 1, "unlocks": []},
+		{"id": "glass_crew", "goal": "craftsmen", "item": "", "amount": 3, "hold_seconds": 120, "while": [{"goal": "rate", "item": "glass", "at_least": 20, "below": 1000000}], "unlocks": []},
+		{"id": "glass_orders", "goal": "orders_here", "item": "", "amount": 2, "unlocks": []},
+		{"id": "glasshouse_panes", "goal": "works", "item": "glasshouse", "amount": 2, "unlocks": []},
+		{"id": "glass_village", "goal": "houses", "item": "", "amount": 26, "hold_seconds": 120, "while": [{"goal": "rate", "item": "module", "at_least": 65, "below": 1000000}], "unlocks": []},
+		{"id": "glasshouse_lamps", "goal": "works", "item": "glasshouse", "amount": 3, "unlocks": []},
+		{"id": "glass_rate", "goal": "rate", "item": "glass", "amount": 45, "hold_seconds": 180, "while": [{"goal": "families", "item": "", "at_least": 6, "below": 1000000}], "unlocks": []}
+	],
+	"messages": [
+		{"id": "open_glass", "goal": "always", "item": "", "amount": 1},
+		{"id": "first_departure", "goal": "departures", "item": "", "amount": 1},
+		{"id": "empty_street", "goal": "empty_houses", "item": "", "amount": 4},
+		{"id": "first_return", "goal": "returns", "item": "", "amount": 1},
+		{"id": "glass_mistrust_60", "goal": "mistrust", "item": "", "amount": 60},
+		{"id": "glass_mistrust_85", "goal": "mistrust", "item": "", "amount": 85}
+	],
+	"dilemmas": [],
+	"journals": [
+		{"id": "journal_apprentice", "cell": [80, 23]},
+		{"id": "journal_recipe", "cell": [87, 19]},
+		{"id": "journal_bill", "cell": [90, 26]}
+	],
+	"journal_range": 3.5,
+	"endings": [
+		{"id": "glass_trusted", "below": 25},
+		{"id": "glass_watched", "below": 60},
+		{"id": "glass_feared", "below": 101}
+	],
+	"choices": []
+}
