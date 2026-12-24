@@ -25,7 +25,6 @@ const HAZE_LENGTH: float = 60.0
 
 var _look: CorridorLook
 var _camera: Camera3D
-var _horizon: CorridorHorizon
 var _bays: Array[CorridorBay] = []
 var _shuttles: Array[MeshInstance3D] = []
 var _travel: float = 0.0
@@ -44,8 +43,6 @@ func _init(chapter: int) -> void:
 	for i: int in _look.shuttles:
 		var shuttle: MeshInstance3D = pieces.add(self, &"Shuttle", 1.0, 1.0, true)
 		_shuttles.append(shuttle)
-	_horizon = CorridorHorizon.new(_look, pieces)
-	add_child(_horizon)
 	_camera = Camera3D.new()
 	_camera.fov = FIELD_OF_VIEW
 	_camera.far = BAY_COUNT * CorridorBay.LENGTH
@@ -77,8 +74,6 @@ func show_time(time: float) -> void:
 	for i: int in BAY_COUNT:
 		_bays[i].position.z = get_bay_position(i, _travel)
 		_bays[i].show_time(time)
-	_horizon.position = Vector3(0.0, CorridorHorizon.LIFT, -_travel - CorridorHorizon.DISTANCE)
-	_horizon.show_time(time)
 	var loop: float = BAY_COUNT * CorridorBay.LENGTH
 	for i: int in _shuttles.size():
 		var ahead: float = fposmod(time * (SHUTTLE_SPEED - _look.speed) + loop * i / _shuttles.size(), loop)

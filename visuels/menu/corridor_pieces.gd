@@ -36,15 +36,6 @@ func _init(look: CorridorLook) -> void:
 	glass_material.set_shader_parameter("daylight", look.daylight)
 	glass_material.set_shader_parameter("broken", look.broken_panes)
 	glass_material.set_shader_parameter("dirt", look.dirt)
-	glass_material.set_shader_parameter("hole_color", look.fog_color)
-	for material: ShaderMaterial in [_material, ground_material, glass_material]:
-		material.set_shader_parameter("mist", float(look.horizon != CorridorHorizon.Place.NONE))
-		material.set_shader_parameter("mist_color", get_mist_color(look))
-
-
-## La brume a la clarté du dehors, ou celle du couloir s'il n'y a pas de dehors.
-static func get_mist_color(look: CorridorLook) -> Color:
-	return MIST * look.glow if look.glow > 0.0 else look.fog_color
 
 
 func add(parent: Node3D, piece: StringName, control: float, power: float = 0.0, is_moving: bool = false) -> MeshInstance3D:

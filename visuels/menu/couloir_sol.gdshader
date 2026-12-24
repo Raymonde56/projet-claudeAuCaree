@@ -2,7 +2,6 @@ shader_type spatial;
 // Allée du couloir : dalles fissurées et flaques d'abord, puis un sol poli où les lignes de lumière se reflètent.
 
 #include "../matieres/usure.gdshaderinc"
-#include "brume.gdshaderinc"
 
 uniform float wear_scale = 0.5;
 uniform vec2 slab_size = vec2(2.4, 2.0);
@@ -45,9 +44,4 @@ void fragment() {
 	ROUGHNESS = mix(mix(wear.roughness, 0.07, puddle), 0.09 + 0.05 * large, polish);
 	float relief = wear.height * (1.0 - puddle) * (1.0 - polish) - crack * 0.8 - joint * 0.4;
 	NORMAL = bump_normal(NORMAL, VERTEX, relief, 0.02);
-	float fade = get_mist(world_point.y, -VERTEX.z);
-	ALBEDO *= 1.0 - fade;
-	EMISSION = mix(EMISSION, mist_color, fade);
-	SPECULAR = 0.5 * (1.0 - fade);
-	ROUGHNESS = mix(ROUGHNESS, 1.0, fade);
 }
