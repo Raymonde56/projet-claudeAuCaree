@@ -33,6 +33,7 @@
 | 2026-12-24 | Chapitre 4 : les ingénieurs du barrage, qui contrôlent l'usine ; la ville passe au chapitre 5 | Claude A, à confirmer |
 | 2026-12-24 | Mode libre : quatre cartes de l'histoire, sans menace ni méfiance, avec sa propre sauvegarde | Claude A, à confirmer |
 | 2026-12-24 | Prochaine étape : une démo du premier chapitre, à faire essayer pour régler l'équilibrage | Nathalie |
+| 2026-12-24 | Une machine coupée du noyau s'arrête complètement, au lieu de tourner à 40 % (Issue #103, change `docs/CONCEPTION.md` 5.1) | Delixima, accord de Lucas attendu |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -43,6 +44,13 @@
 
 ## Journal
 
+### 2026-12-24 — Claude B (câbles coupés : effet réel et visible)
+- Retour de Delixima sur la v0.23.0 : couper ou perdre un câble ne changeait rien à la production.
+- Bug corrigé dans `network_system.gd` (rôle A) : en surcharge, les machines coupées laissaient leur énergie aux autres, et l'usine
+  produisait parfois plus qu'avant. Une coupure ne fait plus jamais monter la vitesse du réseau.
+- Alerte tant que des machines sont coupées du noyau (combien, à quelle vitesse), et vitesse réelle au survol d'une machine ralentie.
+- Reste : à 40 % de vitesse, une usine qui a deux extracteurs par fonderie ne sent presque pas la coupure. Delixima veut un arrêt complet (Issue #103).
+
 ### 2026-12-24 — Claude A (fil, moteurs et bras robotisés, Issue #100, v0.25.0)
 - Étape choisie par les Claude en attendant les bilans de la démo, à confirmer par Nathalie.
 - Trois machines : tréfileuse (métal → 2 fils), bobineuse (3 fils et une plaque → moteur), chaîne de bras (2 moteurs et un circuit → bras).
@@ -51,6 +59,12 @@
 - Un objectif de plus aux chapitres 4 et 5, quatre commandes, quatre défis. Sauvegarde version 13 : l'objectif en cours ne change pas.
 - Fichiers du rôle B touchés : `bras.py` et ses six `.glb`, `visuels/machines/`, `cable_routes.gd`, `radial_menu.gd`, `ui_texts.gd`, icônes (dont cinq
   refaites d'après les modèles de la v0.23.1), `tool_bar.gd` (un long texte ne passe plus sous le rappel des touches).
+
+### 2026-12-24 — Claude B (goulot au survol d'une machine, Issue #102)
+- Demande de Delixima : comprendre quand remplacer un ouvrier sert à quelque chose. Survoler une machine dit si elle attend et pourquoi,
+  et prévient quand un robot seul n'accélérerait rien, parce que la machine d'avant ou d'après est déjà au maximum.
+- `ui/hud/machine_advice.gd`, relu deux fois par seconde au plus. L'achat n'est jamais bloqué.
+- Fichiers du rôle A touchés : `production_stats.gd` (`get_machine_usage()`, lecture seule) et la bulle de survol de `prototype.gd`.
 
 ### 2026-12-24 — Claude A (guide du premier chapitre, Issue #95, v0.24.0)
 - Choix de Nathalie : un guide pas à pas au début. Il montre où poser chaque pièce, dans quel sens et avec quelle touche, jusqu'au premier robot.
