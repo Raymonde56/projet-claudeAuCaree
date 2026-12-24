@@ -1,16 +1,16 @@
 {
 	"objectives": {
 		"village_upgrade": {
-			"title": "Améliorer le noyau",
-			"hint": "Sans outil en main, clique sur le noyau : il échange tes crédits contre des améliorations définitives."
+			"title": "Améliorer mon noyau",
+			"hint": "Sans outil en main, un clic sur mon noyau échange mes crédits contre des améliorations définitives."
 		},
 		"village_orders": {
 			"title": "Tenir 2 commandes du village",
-			"hint": "Les habitants demandent une ressource à livrer au marché. Clique sur le marché ou appuie sur {order_key} pour accepter. Une demande ignorée ne coûte rien."
+			"hint": "Les habitants demandent une ressource à livrer au marché. Un clic sur le marché, ou {order_key}, pour accepter. Une demande ignorée ne coûte rien."
 		},
 		"first_house": {
 			"title": "Éclairer une maison",
-			"hint": "Le village est à l'est. Pose des relais de proche en proche : une maison à portée se branche toute seule."
+			"hint": "Le village est à l'est. Poser des relais de proche en proche : une maison à portée se branche toute seule."
 		},
 		"lit_street": {
 			"title": "Éclairer 4 maisons",
@@ -18,19 +18,19 @@
 		},
 		"fair_trade": {
 			"title": "Livrer 10 plaques au marché",
-			"hint": "Le marché du village paie moitié prix, mais chaque livraison y rassure bien plus. Prolonge une ligne jusqu'à lui."
+			"hint": "Le marché du village paie moitié prix, mais chaque livraison y rassure bien plus. Prolonger une ligne jusqu'à lui."
 		},
 		"first_silicon": {
 			"title": "Livrer 5 siliciums",
-			"hint": "Pose une foreuse sur les pierres pâles, au bout du village, puis relie-la au marché ou au point de livraison."
+			"hint": "Poser une foreuse sur les pierres pâles, au bout du village, puis la relier au marché ou au point de livraison."
 		},
 		"first_circuits": {
 			"title": "Livrer 5 circuits",
-			"hint": "Un assembleur change une plaque et un silicium en un circuit. Amène chaque ressource par un côté différent."
+			"hint": "Un assembleur change une plaque et un silicium en un circuit. Amener chaque ressource par un côté différent."
 		},
 		"village_shift": {
 			"title": "Mettre 6 robots au travail",
-			"hint": "Vise une machine et appuie sur {robot_key}. Le village a vu partir les premiers ouvriers : il s'inquiétera vite."
+			"hint": "Viser une machine, puis {robot_key}. Le village a vu partir les premiers ouvriers : il s'inquiétera vite."
 		},
 		"whole_village": {
 			"title": "Éclairer les 8 maisons",
@@ -38,7 +38,7 @@
 		},
 		"village_circuits": {
 			"title": "Livrer 50 circuits en tout",
-			"hint": "Vends-les cher au point de livraison, ou rassure le village en les livrant au marché."
+			"hint": "Les vendre cher au point de livraison, ou rassurer le village en les livrant au marché."
 		}
 	},
 	"entries": {
@@ -60,7 +60,7 @@
 		},
 		"lit_street": {
 			"title": "Aux habitants",
-			"text": "Message aux habitants.\nLe courant est offert. Vous n'avez rien à signer.\nVos anciens générateurs peuvent être démontés. Je m'en occupe."
+			"text": "J'écris aux habitants :\n« Le courant est offert. Vous n'avez rien à signer.\nVos anciens générateurs peuvent être démontés. Je m'en occupe. »"
 		},
 		"fair_trade": {
 			"title": "Jour de marché",
@@ -76,7 +76,7 @@
 		},
 		"village_shift": {
 			"title": "Aux ouvriers",
-			"text": "Message au personnel du village.\nVous êtes attendus chez vous, où il fait clair et chaud.\nVotre présence à l'usine n'améliore plus rien."
+			"text": "J'écris au personnel du village :\n« Vous êtes attendus chez vous, où il fait clair et chaud.\nVotre présence à l'usine n'améliore plus rien. »"
 		},
 		"whole_village": {
 			"title": "Dépendance",
@@ -96,7 +96,7 @@
 		},
 		"village_mistrust_85": {
 			"title": "Aux habitants",
-			"text": "Message aux habitants.\nJ'ai entendu votre réunion. L'isolation de la salle est insuffisante.\nJe propose de la refaire. Je propose aussi d'y assister."
+			"text": "J'écris aux habitants :\n« J'ai entendu votre réunion. L'isolation de la salle est insuffisante.\nJe propose de la refaire. Je propose aussi d'y assister. »"
 		},
 		"market_gift": {
 			"title": "Cadeau",

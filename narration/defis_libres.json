@@ -14,11 +14,11 @@
 		},
 		"free_energy": {
 			"title": "Plein régime",
-			"hint": "Produis 80 unités d'énergie."
+			"hint": "Produire 80 unités d'énergie."
 		},
 		"free_thousand": {
 			"title": "La millième",
-			"hint": "Livre 1 000 plaques en tout. L'usine peut tourner pendant que tu l'agrandis."
+			"hint": "Livrer 1 000 plaques en tout. L'usine peut tourner pendant que je l'agrandis."
 		},
 		"free_plates_120": {
 			"title": "120 plaques par minute",
@@ -26,11 +26,11 @@
 		},
 		"free_street": {
 			"title": "Une rue éclairée",
-			"hint": "Alimente 8 maisons en même temps."
+			"hint": "Alimenter 8 maisons en même temps."
 		},
 		"free_streak_5": {
 			"title": "Fournisseur fiable",
-			"hint": "Tiens 5 commandes d'affilée."
+			"hint": "Tenir 5 commandes d'affilée."
 		},
 		"free_circuits_40": {
 			"title": "40 circuits par minute",
@@ -42,11 +42,11 @@
 		},
 		"free_motors_20": {
 			"title": "20 moteurs par minute",
-			"hint": "Du fil et des plaques, issus du même métal. Partage-le bien."
+			"hint": "Du fil et des plaques, issus du même métal. Bien le partager."
 		},
 		"free_valley": {
 			"title": "La vallée éclairée",
-			"hint": "Alimente 20 maisons en même temps. Le mât haute tension porte loin."
+			"hint": "Alimenter 20 maisons en même temps. Le mât haute tension porte loin."
 		},
 		"free_full_market": {
 			"title": "Quatre étals",
@@ -54,11 +54,11 @@
 		},
 		"free_streak_12": {
 			"title": "Jamais en retard",
-			"hint": "Tiens 12 commandes d'affilée."
+			"hint": "Tenir 12 commandes d'affilée."
 		},
 		"free_modules_30": {
 			"title": "30 modules par minute",
-			"hint": "Un module toutes les deux secondes. Compte tes ateliers avant tes tapis."
+			"hint": "Un module toutes les deux secondes. Compter mes ateliers avant mes tapis."
 		},
 		"free_arms_12": {
 			"title": "12 bras par minute",
@@ -66,7 +66,7 @@
 		},
 		"free_city": {
 			"title": "Toutes les fenêtres",
-			"hint": "Alimente les 30 maisons en même temps."
+			"hint": "Alimenter les 30 maisons en même temps."
 		},
 		"free_circuits_100": {
 			"title": "100 circuits par minute",
@@ -74,7 +74,7 @@
 		},
 		"free_modules_60": {
 			"title": "60 modules par minute",
-			"hint": "Un par seconde. Personne ne te presse."
+			"hint": "Un par seconde. Personne ne me presse."
 		}
 	}
 }

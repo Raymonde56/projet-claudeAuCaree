@@ -55,6 +55,8 @@ signal order_finished(order_id: StringName, was_kept: bool)
 signal upgrade_bought(upgrade_id: StringName)
 signal challenge_completed(challenge_id: StringName)
 signal objective_completed(id: StringName)
+## Le réseau atteint un journal : le joueur peut l'ouvrir.
+signal journal_reached(id: StringName)
 signal story_entry_unlocked(entry_id: StringName, type: StringName)
 signal act_changed(act: int)
 
