@@ -6,6 +6,8 @@ const FOLDER: String = "res://assets/modeles"
 const BODY: StringName = &"Body"
 ## Pièce mobile ; son origine est l'axe du mouvement.
 const MOVING: StringName = &"Moving"
+## Pièce qui suit la course de la pièce mobile sans tourner avec elle.
+const SLIDING: StringName = &"Sliding"
 
 static var _scenes: Dictionary[StringName, PackedScene] = {}
 

@@ -567,9 +567,8 @@ def drill():
         s.box(STEEL, (-0.337, 0.5, z * 0.13), (0.012, 0.74, 0.05), 0.0)  # glissière
         s.rod(STEEL, (-0.42, 0.1, z * 0.38), (-0.4, 0.66, z * 0.16), 0.024, sides=6)
         s.box(STEEL, (-0.42, 0.115, z * 0.38), (0.11, 0.05, 0.11), 0.008)
-        # Vérin de poussée.
-        s.rod(STEEL, (-0.3, 0.7, z * 0.17), (-0.3, 1.0, z * 0.17), 0.034, sides=10)
-        s.rod(ENAMEL, (-0.3, 0.45, z * 0.17), (-0.3, 0.7, z * 0.17), 0.016, sides=6)
+        # Corps du vérin de poussée ; sa tige est dans « Sliding ».
+        s.rod(STEEL, (-0.3, 0.84, z * 0.17), (-0.3, 1.0, z * 0.17), 0.034, sides=10)
     for h in (0.2, 0.42, 0.64):
         s.box(STEEL, (-0.41, h, 0), (0.07, 0.04, 0.2), 0.0)
     s.box(PAINT, (-0.24, 1.0, 0), (0.44, 0.15, 0.4), 0.03, top=(0.9, 0.86))
@@ -595,7 +594,12 @@ def drill():
     auger(m, STEEL, 0.15, 0.68, 0.05, 0.165, 3.2, tip=0.35)
     m.rod(PAINT, (0, 0.71, 0), (0, 0.83, 0), 0.115, 0.095, sides=12)
     m.rod(COPPER, (0, 0.685, 0), (0, 0.71, 0), 0.09, sides=12)
-    return [(s, None), (m, (cx, 0, 0))]
+    p = Shape("Sliding")  # joug : descend avec la vis sans tourner, poussé par les deux vérins
+    p.box(STEEL, (-0.3, 0.77, 0), (0.05, 0.05, 0.4), 0.008)
+    for z in (-1, 1):
+        p.rod(ENAMEL, (-0.3, 0.78, z * 0.17), (-0.3, 0.95, z * 0.17), 0.018, sides=8)
+        p.box(STEEL, (cx - 0.08, 0.77, z * 0.112), (0.2, 0.04, 0.03), 0.0)
+    return [(s, None), (m, (cx, 0, 0)), (p, (0, 0, 0))]
 
 
 def assembler():
@@ -696,7 +700,9 @@ def workshop():
     m = Shape("Moving")  # meule : tourne sur l'axe X
     m.rod(CONCRETE, (-0.016, 0, 0), (0.016, 0, 0), 0.062, sides=14)
     m.rod(STEEL, (-0.045, 0, 0), (0.045, 0, 0), 0.016, sides=8)
-    s.box(PAINT, (0.18, 0.385, 0.12), (0.075, 0.05, 0.07), 0.008)
+    s.box(PAINT, (0.18, 0.385, 0.12), (0.1, 0.05, 0.07), 0.008)
+    for x in (-1, 1):  # paliers de la meule
+        s.box(STEEL, (0.18 + x * 0.036, 0.435, 0.12), (0.014, 0.08, 0.045), 0.0)
     return [(s, None), (m, (0.18, 0.46, 0.12))]
 
 
@@ -714,7 +720,7 @@ def generator():
         s.rod(PAINT, (x - w / 2, y, 0), (x + w / 2, y, 0), 0.25, sides=18)
         s.rod(STEEL, (x - w / 2 - 0.008, y, 0), (x - w / 2, y, 0), 0.2, 0.235, sides=14)
     for i in range(4):  # spires bien rangées
-        s.ring(COPPER, (-0.135 + i * 0.066, y, 0), 0.192, 0.028, "X", sides=14, tube_sides=4)
+        s.ring(COPPER, (-0.135 + i * 0.066, y, 0), 0.192, 0.028, "X", sides=13, tube_sides=4)
     for a in (35, 90, 145):  # ailettes qui relient les deux flasques
         c, d = math.cos(math.radians(a)), math.sin(math.radians(a))
         s.box(STEEL, (-0.03, y + d * 0.24, c * 0.24), (0.36, 0.05, 0.03), 0.006, roll=90 - a)
@@ -737,8 +743,11 @@ def generator():
         s.pipe(STEEL, [(x, 0.1, -0.29), (x, 0.52, -0.29), (x, 0.7, -0.13), (x, 0.7, 0.13), (x, 0.52, 0.29), (x, 0.1, 0.29)], 0.013, sides=4)
     for h, z in ((0.52, -0.29), (0.7, 0.0), (0.52, 0.29)):
         s.rod(STEEL, (-0.44, h, z), (-0.3, h, z), 0.011, sides=5)
+    # Palier du bout de l'axe, posé sur le socle.
+    s.box(STEEL, (-0.445, 0.24, 0), (0.03, 0.3, 0.09), 0.0, top=(1.0, 0.7))
+    s.rod(COPPER, (-0.462, y, 0), (-0.428, y, 0), 0.055, sides=8)
     m = Shape("Moving")  # volant, sur l'axe X
-    m.rod(STEEL, (-0.06, 0, 0), (0.12, 0, 0), 0.04, sides=10)
+    m.rod(STEEL, (-0.08, 0, 0), (0.16, 0, 0), 0.04, sides=10)
     m.ring(STEEL, (0, 0, 0), 0.215, 0.036, "X", sides=20, tube_sides=5)
     m.rod(PAINT, (-0.03, 0, 0), (0.03, 0, 0), 0.075, sides=12)
     for i in range(5):

@@ -11,8 +11,8 @@ static var _shapes: Dictionary[StringName, MachineShape] = {}
 var _meshes: Array[TriangleMesh] = []
 var _poses: Array[Transform3D] = []
 var _backs: Array[Transform3D] = []
-# Numéro de la pièce mobile, ou -1.
-var _moving: int = -1
+# Numéros des pièces mobiles.
+var _moving: Array[int] = []
 
 
 static func get_shape(type_id: StringName) -> MachineShape:
@@ -20,8 +20,8 @@ static func get_shape(type_id: StringName) -> MachineShape:
 		var shape: MachineShape = MachineShape.new()
 		var model: Node3D = ModelLibrary.instantiate(type_id)
 		for node: Node in model.find_children("*", "MeshInstance3D", true, false):
-			if node.name == ModelLibrary.MOVING:
-				shape._moving = shape._meshes.size()
+			if node.name in [ModelLibrary.MOVING, ModelLibrary.SLIDING]:
+				shape._moving.append(shape._meshes.size())
 			shape._meshes.append((node as MeshInstance3D).mesh.generate_triangle_mesh())
 			shape._poses.append((node as MeshInstance3D).transform)
 			shape._backs.append((node as MeshInstance3D).transform.affine_inverse())
@@ -47,7 +47,7 @@ func find_surface(from: Vector3, way: Vector3) -> Dictionary:
 			continue
 		var point: Vector3 = _poses[i] * (hit.position as Vector3)
 		if nearest.is_empty() or point.distance_squared_to(from) < (nearest.position as Vector3).distance_squared_to(from):
-			nearest = {"position": point, "normal": (_poses[i].basis * (hit.normal as Vector3)).normalized(), "is_moving": i == _moving}
+			nearest = {"position": point, "normal": (_poses[i].basis * (hit.normal as Vector3)).normalized(), "is_moving": i in _moving}
 	return nearest
 
 
