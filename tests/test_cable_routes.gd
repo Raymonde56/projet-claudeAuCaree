@@ -49,7 +49,7 @@ func test_random_factories_have_clean_cables() -> void:
 	check_equal(crossings.size(), 0, "traversées sur %d câbles : %s" % [cables, ", ".join(crossings.slice(0, 8))])
 
 
-## Chaque bâtiment qui reçoit un câble a sa borne posée sur son socle, ou ses propres bras.
+## Chaque bâtiment qui reçoit un câble a une place prévue pour sa borne, ou ses propres bras.
 func test_every_cabled_building_has_a_place_for_a_terminal() -> void:
 	for type_id: StringName in CABLED:
 		check(CableRoutes.CORNERS.has(type_id) or CableRoutes.ARMS.has(type_id), "%s : place de la borne" % type_id)
@@ -64,6 +64,27 @@ func test_reversed_path_is_the_same_cable() -> void:
 	path.shape = Vector3(0.3, 0.5, 1.4)
 	for u: float in [0.0, 0.1, 0.25, 0.4, 0.75, 0.9, 1.0]:
 		check(path.get_point(u).is_equal_approx(path.reversed().get_point(1.0 - u)), "même point à %.2f" % u)
+
+
+## Le tracé suit ce que le joueur construit, tourne et démonte autour du câble.
+func test_path_follows_the_buildings_around() -> void:
+	var zone: Zone = Zone.new()
+	zone.size = ZONE
+	zone.start_credits = 10000
+	zone.buildings = [{"type": &"smelter", "cell": Vector2i(1, 1), "rotation": 0}, {"type": &"smelter", "cell": Vector2i(7, 1), "rotation": 0}]
+	var factory: FactorySystem = FactorySystem.new(_catalog, zone)
+	var routes: CableRoutes = CableRoutes.new(factory)
+	var link: NetworkLink = NetworkLink.new()
+	link.from = factory.get_building_at(Vector2i(1, 1))
+	link.to = factory.get_building_at(Vector2i(7, 1))
+	check(not routes.get_path(link).is_raised(), "rien sur le chemin")
+	var smelter: Building = factory.place(&"smelter", Vector2i(4, 1), 0)
+	check(not routes.get_path(link).is_raised(), "une fonderie se contourne en changeant de prises")
+	factory.remove(smelter.id)
+	var workshop: Building = factory.place(&"workshop", Vector2i(4, 1), 0)
+	check(routes.get_path(link).is_raised(), "un atelier prend toute la case : il est enjambé")
+	factory.remove(workshop.id)
+	check(not routes.get_path(link).is_raised(), "atelier démonté : le câble redescend")
 
 
 # --- Usines au hasard ---
@@ -102,7 +123,7 @@ func _is_attached(building: Building, point: Vector3) -> bool:
 	var down: Vector3 = Vector3(point.x, 0.0, point.z)
 	if CableRoutes.has_arms(building.type.id):
 		var center: Vector3 = Vector3(building.cell.x, point.y, building.cell.y)
-		return _hits(building, center.lerp(point, 1.5), center)
+		return _hits(building, center.lerp(point, 1.2), center.lerp(point, 0.8))
 	return _hits(building, down + Vector3.UP * PLINTH.y, down + Vector3.UP * PLINTH.x)
 
 

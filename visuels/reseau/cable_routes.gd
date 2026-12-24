@@ -47,28 +47,38 @@ const SIDES: int = 4
 ## Détour préféré à une traversée, en mètres.
 const CROSSING_COST: float = 100.0
 
+## Un tracé déjà calculé, et ce dont il dépend.
+class Route:
+	var path: CablePath
+	var area: Rect2i
+	## Numéros des bâtiments tenus ou longés par le câble.
+	var buildings: Array[int] = []
+
+
 var _factory: FactorySystem
-var _paths: Dictionary[int, CablePath] = {}
+var _routes: Dictionary[int, Route] = {}
 
 
 func _init(factory: FactorySystem) -> void:
 	_factory = factory
-	Events.network_link_added.connect(func(id: int, _from: int, _to: int) -> void: _paths.erase(id))
-	Events.network_link_removed.connect(func(id: int) -> void: _paths.erase(id))
-	Events.building_placed.connect(func(_id: int, _type: StringName, _cell: Vector2i, _steps: int) -> void: _paths.clear())
-	Events.building_removed.connect(func(_id: int, _cause: StringName) -> void: _paths.clear())
-	Events.building_rotated.connect(func(_id: int, _steps: int) -> void: _paths.clear())
+	Events.network_link_added.connect(func(id: int, _from: int, _to: int) -> void: _routes.erase(id))
+	Events.network_link_removed.connect(func(id: int) -> void: _routes.erase(id))
+	Events.building_placed.connect(func(_id: int, _type: StringName, cell: Vector2i, _steps: int) -> void: _forget_around(cell))
+	Events.building_removed.connect(func(id: int, _cause: StringName) -> void: _forget_with(id))
+	Events.building_rotated.connect(func(id: int, _steps: int) -> void: _forget_with(id))
 
 
 ## Tracé d'un câble, de `link.from` à `link.to`.
 func get_path(link: NetworkLink) -> CablePath:
-	if not _paths.has(link.id):
-		_paths[link.id] = find_path(link.from, link.to)
-	return _paths[link.id]
-
-
-func find_path(from: Building, to: Building) -> CablePath:
-	return find_path_between(from.type.id, from.cell, from.rotation_steps, to)
+	if not _routes.has(link.id):
+		var route: Route = Route.new()
+		route.path = find_path_between(link.from.type.id, link.from.cell, link.from.rotation_steps, link.to)
+		route.area = _get_area(link.from.cell, link.to.cell)
+		route.buildings = [link.from.id, link.to.id]
+		for obstacle: Building in _find_obstacles(link.from.cell, link.to):
+			route.buildings.append(obstacle.id)
+		_routes[link.id] = route
+	return _routes[link.id].path
 
 
 ## Tracé d'un câble dont le départ n'est pas encore construit.
@@ -122,14 +132,31 @@ static func get_top(type_id: StringName) -> float:
 	return TOPS.get(type_id, DEFAULT_TOP)
 
 
+func _forget_around(cell: Vector2i) -> void:
+	for id: int in _routes.keys():
+		if _routes[id].area.has_point(cell):
+			_routes.erase(id)
+
+
+func _forget_with(building_id: int) -> void:
+	for id: int in _routes.keys():
+		if building_id in _routes[id].buildings:
+			_routes.erase(id)
+
+
 # --- Obstacles ---
+
+# Cellules que le câble peut survoler.
+static func _get_area(from: Vector2i, to: Vector2i) -> Rect2i:
+	return Rect2i(from.min(to), (to - from).abs() + Vector2i.ONE).grow(1)
+
 
 # Bâtiments hauts dans le rectangle que couvre le câble.
 func _find_obstacles(cell: Vector2i, to: Building) -> Array[Building]:
 	var result: Array[Building] = []
-	var area: Rect2i = Rect2i(cell, Vector2i.ZERO).expand(to.cell).grow(1)
-	for y: int in range(area.position.y, area.end.y + 1):
-		for x: int in range(area.position.x, area.end.x + 1):
+	var area: Rect2i = _get_area(cell, to.cell)
+	for y: int in range(area.position.y, area.end.y):
+		for x: int in range(area.position.x, area.end.x):
 			var building: Building = _factory.get_building_at(Vector2i(x, y))
 			if building != null and building != to and building.cell != cell and not building.is_conveyor():
 				result.append(building)

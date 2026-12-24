@@ -82,6 +82,11 @@ Pour la vue réseau : `SimulationRunner.network.links` (câbles : `from`, `to`, 
 `get_energy(bâtiment)` : énergie produite (positive) ou consommée (négative), pour la charge des câbles.
 Appeler `network.update_network()` avant de lire. Exemple : `visuels/reseau/network_view.gd`.
 
+Pour s'accrocher à un câble (étincelles, pince) : `CableRoutes.new(usine).get_path(câble)` rend un `CablePath`. `get_point(u)` va de `from` (0)
+à `to` (1), `get_cut_ends()` donne les deux bouts d'un câble rompu, `is_raised()` dit s'il enjambe une machine. Même calcul que
+`cable_curve.gdshaderinc` : changer les deux ensemble. Un nouveau bâtiment câblable ajoute la place de sa borne (`CORNERS`) et sa hauteur (`TOPS`)
+dans `cable_routes.gd`.
+
 Pour les saboteurs : `SimulationRunner.sabotage.saboteurs` (`id`, `state`, `work_left`, `link` ou `building` visé) et
 `saboteur.get_position(interpolation)`, en cellules. Projecteurs : bâtiments `floodlight`, allumés si
 `network.is_online(bâtiment)`, portée `sabotage.light_range`. Exemple : `visuels/personnages/visitors_view.gd`.
