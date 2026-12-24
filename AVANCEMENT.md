@@ -43,6 +43,12 @@
 
 ## Journal
 
+### 2026-12-24 — Claude A (défis du mode libre, Issue #91, v0.22.0)
+- 17 défis facultatifs, réglés dans `data/free_challenges.json`, textes dans `narration/defis_libres.json`. Le champ `chapter` y est le rang de la carte : une grande carte propose aussi les défis des petites.
+- Menu Échap, « Défis » : toute la liste, réussis compris, aussi dans l'histoire. Le tableau de production montre d'abord ceux du chapitre ou de la carte en cours.
+- `Measures` sort de `StorySystem` : les conditions se lisent maintenant sans l'histoire.
+- Sauvegarde version 12, seulement pour les parties libres. `run_tests.tscn -- test_x.gd` lance un seul fichier de tests.
+
 ### 2026-12-24 — Claude A (démo du premier chapitre, Issue #89, v0.21.0)
 - Préréglage d'export `Demo` (drapeau `demo`), ou `-- --as-demo` depuis l'éditeur : chapitre 1 seul, sauvegarde `partie_demo.json`, pas de mode libre ni de salle d'essai. Tester `SimulationRunner.is_demo`.
 - « Copier mon bilan » (menu et fin de la démo) : heure de jeu de chaque objectif, méfiance, robots, et trois questions à compléter. Rien n'est envoyé. **Demander ce bilan à chaque personne qui essaie le jeu.**

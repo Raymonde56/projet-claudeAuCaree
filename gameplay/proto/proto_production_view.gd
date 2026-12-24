@@ -100,10 +100,7 @@ func _fill_challenges() -> void:
 	_clear(_challenge_box)
 	if _challenges == null:
 		return
-	# Les défis du chapitre en cours d'abord.
-	var open: Array[Challenge] = _challenges.get_open()
-	open.reverse()
-	for challenge: Challenge in open.slice(0, SHOWN_CHALLENGES):
+	for challenge: Challenge in _challenges.get_open().slice(0, SHOWN_CHALLENGES):
 		ProtoUi.add_label(_challenge_box, "Défi : %s   (%d crédits)" % [challenge.title, challenge.reward], ProtoUi.TEXT_SIZE, ProtoUi.AI_SIGNAL)
 		ProtoUi.add_label(_challenge_box, challenge.hint)
 

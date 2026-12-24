@@ -37,6 +37,7 @@ const FREE_SAVE_SCHEMA: Dictionary = {
 	"orders": OrderSystem.SAVE_SCHEMA,
 	"upgrades": UpgradeSystem.SAVE_SCHEMA,
 	"stats": ProductionStats.SAVE_SCHEMA,
+	"challenges": ChallengeSystem.SAVE_SCHEMA,
 }
 
 var simulation: Simulation
@@ -55,8 +56,9 @@ var offensive: OffensiveSystem
 var orders: OrderSystem
 var upgrades: UpgradeSystem
 var stats: ProductionStats
-## Null dans la salle d'essai et en mode libre, comme les défis.
+## Null dans la salle d'essai et en mode libre.
 var story: StorySystem
+## Null dans la salle d'essai.
 var challenges: ChallengeSystem
 ## Carte du mode libre, ou null.
 var free_map: FreeMap
@@ -102,6 +104,11 @@ func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, 
 		return
 	if map != null:
 		map.remove_upgrades(upgrades)
+		challenges = ChallengeSystem.new(factory, Measures.for_free_mode(factory, network, village, orders, stats), map.rank,
+				ChallengeSystem.FREE_PATH, ChallengeSystem.FREE_TEXTS_PATH)
+		errors = challenges.errors
+		if not errors.is_empty():
+			return
 	if not saved.is_empty():
 		if map == null:
 			_load_systems(saved)
@@ -118,7 +125,7 @@ func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, 
 # Dans leur ordre d'exécution. En mode libre, les menaces ne sont jamais exécutées.
 func _list_systems() -> Array[SimulationSystem]:
 	if free_map != null:
-		return [network, logic, factory, stats, village, orders, upgrades]
+		return [network, logic, factory, stats, village, orders, upgrades, challenges]
 	var systems: Array[SimulationSystem] = [network, logic, factory, stats, sabotage, blackout, infiltration, militia, offensive, village, union, inspection, orders, upgrades, mistrust]
 	if story != null:
 		systems.append(story)
@@ -181,6 +188,7 @@ func _save_free_state() -> Dictionary:
 		"orders": orders.save_state(),
 		"upgrades": upgrades.save_state(),
 		"stats": stats.save_state(),
+		"challenges": challenges.save_state(),
 	}
 
 
@@ -204,7 +212,7 @@ func _create_systems(random_seed: int, with_story: bool) -> void:
 		story = StorySystem.new(factory, network, mistrust, blackout, village, union, inspection, militia, offensive, orders, upgrades, stats, chapters.slice(0, chapter))
 		errors = story.errors
 		if errors.is_empty():
-			challenges = ChallengeSystem.new(factory, story, chapter)
+			challenges = ChallengeSystem.new(factory, story.measures, chapter)
 			errors = challenges.errors
 
 
@@ -236,4 +244,5 @@ func _load_free_systems(saved: Dictionary) -> void:
 	village.load_state(saved["village"], errors)
 	stats.load_state(saved["stats"])
 	orders.load_state(saved["orders"], errors)
+	challenges.load_state(saved["challenges"], errors)
 	network.update_network()

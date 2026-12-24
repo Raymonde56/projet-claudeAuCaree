@@ -1,0 +1,72 @@
+{
+	"challenges": {
+		"free_plates_60": {
+			"title": "60 plaques par minute",
+			"hint": "Une plaque par seconde. Une seule fonderie n'y suffira pas."
+		},
+		"free_by_hand": {
+			"title": "À la main",
+			"hint": "30 plaques en une minute avec au moins 6 ouvriers, et aucun robot."
+		},
+		"free_all_robots": {
+			"title": "Sans une pause",
+			"hint": "60 plaques en une minute avec au moins 6 robots, et aucun ouvrier."
+		},
+		"free_energy": {
+			"title": "Plein régime",
+			"hint": "Produis 80 unités d'énergie."
+		},
+		"free_thousand": {
+			"title": "La millième",
+			"hint": "Livre 1 000 plaques en tout. L'usine peut tourner pendant que tu l'agrandis."
+		},
+		"free_plates_120": {
+			"title": "120 plaques par minute",
+			"hint": "Deux par seconde. Les tapis deviennent le problème."
+		},
+		"free_street": {
+			"title": "Une rue éclairée",
+			"hint": "Alimente 8 maisons en même temps."
+		},
+		"free_streak_5": {
+			"title": "Fournisseur fiable",
+			"hint": "Tiens 5 commandes d'affilée."
+		},
+		"free_circuits_40": {
+			"title": "40 circuits par minute",
+			"hint": "Autant de silicium que de plaques, au même endroit, au même moment."
+		},
+		"free_modules_10": {
+			"title": "10 modules par minute",
+			"hint": "L'atelier veut des ouvriers, des circuits et des plaques."
+		},
+		"free_valley": {
+			"title": "La vallée éclairée",
+			"hint": "Alimente 20 maisons en même temps. Le mât haute tension porte loin."
+		},
+		"free_full_market": {
+			"title": "Quatre étals",
+			"hint": "En une même minute : 40 plaques, 20 siliciums, 20 circuits et 10 modules."
+		},
+		"free_streak_12": {
+			"title": "Jamais en retard",
+			"hint": "Tiens 12 commandes d'affilée."
+		},
+		"free_modules_30": {
+			"title": "30 modules par minute",
+			"hint": "Un module toutes les deux secondes. Compte tes ateliers avant tes tapis."
+		},
+		"free_city": {
+			"title": "Toutes les fenêtres",
+			"hint": "Alimente les 30 maisons en même temps."
+		},
+		"free_circuits_100": {
+			"title": "100 circuits par minute",
+			"hint": "La ville entière en réclame. Elle ne sait pas encore pourquoi."
+		},
+		"free_modules_60": {
+			"title": "60 modules par minute",
+			"hint": "Un par seconde. Personne ne te presse."
+		}
+	}
+}

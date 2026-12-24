@@ -140,9 +140,10 @@ func _ready() -> void:
 	if _story != null:
 		_story_view.setup(_story, _menu, self, UiTexts.get_key(&"toggle_operator"))
 		Events.objective_completed.connect(_on_objective_completed)
-		Events.challenge_completed.connect(_on_challenge_completed)
 	else:
 		_story_view.set_process(false)
+	if SimulationRunner.challenges != null:
+		Events.challenge_completed.connect(_on_challenge_completed)
 	_production_view.setup(SimulationRunner.stats, _factory.catalog, SimulationRunner.challenges)
 	_sort_view.setup(_factory, _camera)
 	add_child(_demolisher)

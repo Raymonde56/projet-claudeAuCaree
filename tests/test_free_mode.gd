@@ -67,7 +67,7 @@ func test_every_map_opens_without_threat_buildings() -> void:
 	for map: FreeMap in maps:
 		var game: Game = _start(map.id)
 		check_equal(game.factory.credits, map.start_credits, "crédits de départ sur %s" % map.id)
-		check(game.story == null and game.challenges == null, "sans histoire")
+		check(game.story == null, "sans histoire")
 		for building: Building in game.factory.buildings.values():
 			check(not building.type.id in THREAT_SOURCES, "%s sur %s" % [building.type.id, map.id])
 		check_equal(game.factory.locked.size(), map.locked.size(), "le reste est débloqué")
@@ -139,4 +139,66 @@ func test_an_unknown_map_is_refused() -> void:
 	check(not runner.start_free_saved() and runner._game == game, "la partie en cours ne change pas")
 	runner.start_free(&"lune")
 	check(not runner.errors.is_empty() and runner._game == game, "carte inconnue")
+	_free_runner(runner)
+
+
+# Débit maximal d'une ressource avec toutes les cellules de gisement tenues par des robots, sans amélioration.
+func _get_supply(game: Game, maker: StringName) -> float:
+	var type: BuildingType = game.factory.catalog.types[maker]
+	var cells: int = game.factory.zone.deposits.size() if maker == &"extractor" else game.factory.zone.silicon_deposits.size()
+	return cells * 60.0 / type.recipe_seconds * game.factory.catalog.operator_speeds[Building.ROBOT]
+
+
+# Métal et silicium à extraire pour livrer un objet de chaque sorte.
+func test_challenges_are_possible_where_they_appear() -> void:
+	var metal: Dictionary = {"plate": 2.0, "silicon": 0.0, "circuit": 2.0, "module": 4.0}
+	var silicon: Dictionary = {"plate": 0.0, "silicon": 1.0, "circuit": 1.0, "module": 1.0}
+	var errors: Array[String] = []
+	for map: FreeMap in FreeMap.load_all(errors):
+		var game: Game = _start(map.id)
+		var offered: Array[Challenge] = game.challenges.get_offered()
+		check(offered.any(func(challenge: Challenge) -> bool: return challenge.chapter == map.rank), "des défis nouveaux sur %s" % map.id)
+		check_equal(offered[0].chapter, map.rank, "ceux de la carte d'abord")
+		for challenge: Challenge in offered:
+			var needed: Vector2 = Vector2.ZERO
+			for condition: Dictionary in challenge.conditions:
+				if condition["goal"] == "houses":
+					check(condition["at_least"] <= game.village.get_houses().size(), "maisons pour %s sur %s" % [challenge.id, map.id])
+				elif condition["goal"] in ["orders", "order_streak"]:
+					check(game.factory.buildings.values().any(func(building: Building) -> bool: return building.type.id == VillageSystem.MARKET), "marché")
+				elif condition["goal"] == "rate":
+					needed += Vector2(metal[condition["item"]], silicon[condition["item"]]) * condition["at_least"]
+			check(needed.x <= _get_supply(game, &"extractor") and needed.y <= _get_supply(game, &"drill"), "gisements pour %s sur %s" % [challenge.id, map.id])
+
+
+func test_free_challenge_is_paid_once_and_saved() -> void:
+	var runner: Node = _make_runner()
+	runner.start_free(&"factory")
+	runner.factory.credits = 5000
+	runner.factory.place(&"relay", Vector2i(12, 2), 0)
+	for x: int in 8:
+		runner.factory.place(&"generator", Vector2i(8 + x, 0), 0)
+	_run(runner._game, 2.0)
+	check(runner.network.energy_produced < 80 and runner.challenges.done.is_empty(), "pas encore : %d" % runner.network.energy_produced)
+	runner.factory.place(&"generator", Vector2i(16, 0), 0)
+	var before: int = runner.factory.credits
+	_run(runner._game, 5.0)
+	check_equal(runner.challenges.done, [&"free_energy"] as Array[StringName], "réussi, énergie %d" % runner.network.energy_produced)
+	check_equal(runner.factory.credits - before, runner.challenges.find(&"free_energy").reward, "payé une fois")
+	check(runner.save_game() and runner.start_free_saved(), "reprise")
+	check_equal(runner.challenges.done, [&"free_energy"] as Array[StringName], "gardé")
+	_free_runner(runner)
+
+
+func test_a_free_save_from_before_the_challenges_still_opens() -> void:
+	var runner: Node = _make_runner()
+	runner.start_free(&"factory")
+	var values: Dictionary = runner._game.save_state()
+	values.erase("challenges")
+	SaveFile.write(values, PATH)
+	var text: String = FileAccess.get_file_as_string(PATH).replace("\"version\":%d" % SaveFile.VERSION, "\"version\":11")
+	var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	check(runner.start_free_saved() and runner.challenges.done.is_empty(), "ancienne partie libre")
 	_free_runner(runner)

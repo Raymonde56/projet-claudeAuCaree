@@ -38,6 +38,8 @@ func open_pause() -> void:
 	var is_saved: bool = SimulationRunner.can_save()
 	if SimulationRunner.story != null:
 		ProtoUi.add_button(box, "Mémoire de l'IA", open_memory)
+	if SimulationRunner.challenges != null:
+		ProtoUi.add_button(box, "Défis", open_challenges)
 	if is_saved:
 		var save_button: Button = ProtoUi.add_button(box, "Enregistrer", Callable())
 		save_button.pressed.connect(func() -> void:
@@ -112,6 +114,27 @@ func open_decision() -> void:
 	if not knows_secret:
 		ProtoUi.add_label(box, SECRET_HINT, ProtoUi.TEXT_SIZE, ProtoUi.SODIUM)
 	ProtoUi.add_button(box, "Pas encore", close).grab_focus()
+
+
+## Tous les défis proposés, réussis ou non.
+func open_challenges() -> void:
+	var system: ChallengeSystem = SimulationRunner.challenges
+	var offered: Array[Challenge] = system.get_offered()
+	var box: VBoxContainer = _open(ProtoUi.AI_SIGNAL, READER_SIZE.x)
+	ProtoUi.add_label(box, "Défis", ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
+	ProtoUi.add_label(box, "Réussis : %d sur %d. Rien ne presse, et ils paient." % [offered.size() - system.get_open().size(), offered.size()])
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = UPGRADES_SIZE
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	var list: VBoxContainer = ProtoUi.add_box(scroll, 6)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for challenge: Challenge in offered:
+		var is_done: bool = challenge.id in system.done
+		var state: String = "réussi" if is_done else "%d crédits" % challenge.reward
+		ProtoUi.add_label(list, "%s   %s" % [challenge.title, state], ProtoUi.TEXT_SIZE, ProtoUi.FOG if is_done else ProtoUi.AI_SIGNAL)
+		ProtoUi.add_label(list, challenge.hint + "\n").modulate.a = 0.5 if is_done else 0.8
+	ProtoUi.add_button(box, "Fermer", close).grab_focus()
 
 
 ## Améliorations du noyau, avec leur prix et ce que les habitants en penseront.
