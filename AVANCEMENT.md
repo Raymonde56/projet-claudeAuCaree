@@ -62,10 +62,33 @@ Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste
 - [ ] À la fin d'une séance : menu Échap > « Copier le bilan », et le coller dans un message à Claude.
 - [ ] Chapitres 2 à 6 : les objectifs « en produisant » sont-ils clairs, et les paliers de cadence trop hauts ou trop bas ?
 - [ ] `IA_Dominatrice_Essai_Camions\ESSAYER.bat` : l'histoire avec la carrière et les camions, dès le chapitre 1. Prix et cadences à juger, fluidité à mesurer.
+- [ ] Dans ce même essai : la fenêtre des camions repliée suffit-elle, et trouve-t-on facilement comment acheter un camion ?
+- [ ] Chapitre 5 : un barrage loin de l'écran se remarque-t-il ? Essayer d'attendre, de payer et de forcer.
 - [ ] Pour chacun : temps passé, quantités trop longues ou trop courtes, chantier facile à trouver ou non.
 - [ ] Mode libre > La carrière (essai), avec des camions en marche : menu Échap, « Mesurer la fluidité » (après la PR #126).
 
 ## Journal
+
+### 2026-12-24 — Claude A : passe de qualité de la version avec camions (Issue #135, v0.42.1)
+- **Regardé** : 83 parties, une par objectif et par barrage des six chapitres, rouvertes et photographiées (sous Linux, pas jouées à la main).
+- **Blocage corrigé** : six camions sur une route courte ne laissaient aucune place à un barrage, et « Passer 2 barrages » n'avançait plus. La milice se glisse maintenant entre deux camions, ou renonce après 40 s ; dans les deux cas, l'objectif avance.
+- **Fenêtre des camions repliée** : elle couvrait un quart de l'écran en permanence. « Détails », ou un clic sur un quai, montre les chiffres et les achats.
+- **Affichage** : les repères « Lire » passent sous l'interface ; un nombre reste avec son unité ; la pensée de l'IA ne couvre plus la barre du bas ; la touche du mât s'affiche entre guillemets.
+- **Façons de jouer peu sages, en simulation** : tout détruit et zéro crédit, bâtiments cassés, quai plein pendant dix minutes, quai démonté, barrage sauvegardé puis rouvert (état identique). La ferraille rapporte deux fois plus vite sous 120 crédits : repartir de rien était trop long.
+- **Fichiers du rôle B touchés, à relire par Delixima** : `ui/transport/line_panel.gd`, `ui/hud/alert_stack.gd`, `ui/hud/resource_strip.gd`, `ui/ui_texts.gd`.
+
+### 2026-12-24 — Claude A : grève des conducteurs et barrages sur la route (Issue #135, v0.42.0)
+
+- **Basée sur la PR #134**, à fusionner après elle. Contenu ajouté pour l'Issue #102 : des événements, aucune quantité plus grande.
+- Dès le chapitre 3, une grève arrête aussi les camions : ils finissent leur trajet et restent à quai.
+- Chapitre 5, nouvel objectif « Passer 2 barrages sur la route » : la milice ferme une case de la route. Attendre (2 minutes), payer d'un clic (le prix
+  monte avec la méfiance et à chaque paiement) ou forcer avec l'outil Démonter (méfiance +5, dont 1 pour toujours). Un pylône armé garde sa part de route.
+- Chapitre 6 : une vague ferme la route jusqu'à sa fin. On peut seulement forcer.
+- Une ligne va maintenant du premier quai cliqué au second (usine vers village aussi). Depuis la carrière, elle livre toujours, dans les deux ordres de clic.
+- Sauvegarde version 23 : l'objectif en cours ne change pas. Réglages dans `data/roadblocks.json`, choisis par Claude A, à juger en jouant.
+- **Pour le rôle B** : `gameplay/proto/proto_roadblock_view.gd` est provisoire (grille, bidon et miliciens existants). Une fonction ajoutée dans `ui/hud/game_hud.gd`.
+- Laissé de côté : le pont fermé du chapitre 4 (la carte n'a pas de pont) et les conducteurs dans le quota de l'accord.
+- **À essayer sous Windows** : trouver un barrage loin de l'écran, le payer, le forcer ; la fluidité avec un barrage et six camions.
 
 ### 2026-12-24 — Claude A (les six chapitres avec la carrière et les camions, v0.41.0, Issue #105)
 - Accord de Nathalie (carte du 2026-12-24 : « Oui, mais après le chapitre 6 »), après celui de Delixima. Les six cartes ont l'usine murée à l'ouest,

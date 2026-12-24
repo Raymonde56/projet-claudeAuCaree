@@ -273,3 +273,20 @@ func _make_menu(catalog: FactoryCatalog = FactoryCatalog.load_from_file()) -> Ra
 	actions[RadialMenu.DEMOLISH] = RadialMenu.DEMOLISH
 	menu.setup(catalog, actions)
 	return menu
+
+
+func test_a_number_stays_with_its_unit() -> void:
+	check_equal(UiTexts.keep_units("encore 220 s"), "encore 220\u00a0s", "secondes")
+	check_equal(UiTexts.keep_units("modules 0 / 60 · 3 × fil"), "modules 0\u00a0/\u00a060 · 3\u00a0×\u00a0fil", "fraction et quantité")
+	check_equal(UiTexts.keep_units("Barrage : 73 % ou 128 crédits"), "Barrage\u00a0: 73\u00a0% ou 128\u00a0crédits", "ponctuation")
+	check_equal(UiTexts.keep_units("4 maisons, 3 silicium"), "4 maisons, 3 silicium", "un mot ordinaire peut passer à la ligne")
+
+
+func test_the_line_panel_stays_small_until_asked() -> void:
+	var panel: LinePanel = LinePanel.new()
+	panel.setup(["Usine", "Carrière"], 200)
+	panel.show_line("Carrière  >  Usine", "")
+	check(not panel.is_open(), "repliée d'abord")
+	panel.set_open(true)
+	check(panel.is_open(), "les chiffres à la demande")
+	panel.free()

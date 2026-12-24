@@ -32,6 +32,7 @@ var militia: MilitiaSystem
 var offensive: OffensiveSystem
 var orders: OrderSystem
 var transport: TransportSystem
+var roadblocks: RoadblockSystem
 var upgrades: UpgradeSystem
 var stats: ProductionStats
 var story: StorySystem
@@ -216,6 +217,7 @@ func _use(game: Game) -> void:
 	offensive = game.offensive
 	orders = game.orders
 	transport = game.transport
+	roadblocks = game.roadblocks
 	upgrades = game.upgrades
 	stats = game.stats
 	story = game.story

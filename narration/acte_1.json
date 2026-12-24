@@ -42,7 +42,7 @@
 		},
 		"central_zone": {
 			"title": "Tenir 90 plaques par minute",
-			"hint": "Pendant une minute, avec deux camions en service. Les vieilles pierres ne suffiront plus longtemps.",
+			"hint": "Pendant une minute, avec deux camions en service : un clic sur un quai permet d'en acheter un. Les vieilles pierres ne suffiront plus longtemps.",
 			"while": [
 				"Camions"
 			]

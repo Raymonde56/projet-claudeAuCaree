@@ -63,6 +63,13 @@ const INSPECTION_MESSAGES: Dictionary[StringName, String] = {
 	InspectionSystem.PASSED: "Contrôle réussi. Prime de %d crédits, confiance %d / %d.",
 	InspectionSystem.FORGED: "Le faux rapport est passé. Prime de %d crédits, confiance %d / %d. Le prochain contrôle devra être bon.",
 }
+const ROADBLOCK_MESSAGES: Dictionary[StringName, String] = {
+	RoadblockSystem.LEFT: "Le barrage est parti : la route est libre.",
+	RoadblockSystem.PAID: "Passage payé : la route est libre. La prochaine fois, ils demanderont plus.",
+	RoadblockSystem.FORCED: "Barrage forcé. La méfiance augmente, en partie pour toujours.",
+	RoadblockSystem.AVOIDED: "Mes pylônes gardent toute la route : personne n'est venu la barrer.",
+	RoadblockSystem.CROWDED: "Trop de camions à la file : la milice n'a pas trouvé où barrer la route.",
+}
 const GATE_STATE_NAMES: Dictionary[StringName, String] = {
 	&"open": "ouverte",
 	&"closed": "fermée",
@@ -103,6 +110,7 @@ var plays_intro: bool = false
 @onready var _inspection: InspectionSystem = SimulationRunner.inspection
 @onready var _orders: OrderSystem = SimulationRunner.orders
 @onready var _transport: TransportSystem = SimulationRunner.transport
+@onready var _roadblocks: RoadblockSystem = SimulationRunner.roadblocks
 @onready var _upgrades: UpgradeSystem = SimulationRunner.upgrades
 @onready var _militia: MilitiaSystem = SimulationRunner.militia
 ## Null dans la salle d'essai et en mode libre.
@@ -114,6 +122,7 @@ var _speed_before_pause: float = 1.0
 var _cable_start: Building = null
 # Fenêtre des lignes de camions, ou null sur une carte sans route.
 var _transport_panel: ProtoTransportView = null
+var _roadblock_view: Node3D = preload("res://gameplay/proto/proto_roadblock_view.gd").new()
 var _demolisher: Demolisher = Demolisher.new()
 var _advice: MachineAdvice
 var _wrecks: WreckAdvice
@@ -157,6 +166,8 @@ func _ready() -> void:
 	_view.setup(_factory, _network)
 	_conveyors.setup(_factory, _view.control_map)
 	_transport_view.setup(_factory, _transport, _view.control_map, _view.ground_material)
+	add_child(_roadblock_view)
+	_roadblock_view.setup(_roadblocks, _factory, _view.control_map)
 	_humans_view.setup(_sabotage, _infiltration, _factory, _network)
 	_figures.setup(_factory, _network, _sabotage, _infiltration)
 	_militia_view.setup(_militia, _factory, _figures.operators)
@@ -213,6 +224,8 @@ func _ready() -> void:
 	Events.order_phase_changed.connect(_on_order_phase_changed)
 	Events.order_finished.connect(_on_order_finished)
 	Events.militia_shift_ended.connect(_on_militia_shift_ended)
+	Events.road_blocked_changed.connect(_on_road_blocked_changed)
+	Events.roadblock_ended.connect(_on_roadblock_ended)
 	Events.offensive_wave_ended.connect(_on_wave_ended)
 	_sabotage.saboteur_spotted.connect(_hud.show_message.bind("Un saboteur a fui la lumière. Il racontera ce qu'il a vu.", true))
 	if "--demo" in OS.get_cmdline_user_args():
@@ -234,7 +247,7 @@ func _ready() -> void:
 func _add_transport_panel() -> void:
 	_transport_panel = ProtoTransportView.new()
 	add_child(_transport_panel)
-	_transport_panel.setup(_factory, _network, _transport, _story != null)
+	_transport_panel.setup(_factory, _network, _transport, _roadblocks, _story != null)
 	_transport_panel.message_sent.connect(_hud.show_message)
 	_transport_panel.place_asked.connect(_camera.look_at_place.bind(SITE_DISTANCE))
 	# Dans l'histoire, la caméra part déjà de l'usine, à la distance où la cinématique la laisse.
@@ -265,6 +278,7 @@ func _process(delta: float) -> void:
 	_humans_view.refresh()
 	_figures.refresh(_simulation)
 	_militia_view.refresh(_simulation)
+	_roadblock_view.refresh((_simulation.tick + _simulation.get_interpolation()) * _simulation.tick_duration)
 	_logic_view.refresh()
 	_district_view.refresh()
 	_village_view.refresh(delta)
@@ -282,6 +296,7 @@ func _process(delta: float) -> void:
 	_hud.show_inspection(_inspection)
 	_hud.show_orders(_orders)
 	_hud.show_militia(_militia)
+	_hud.show_roadblock(_roadblocks)
 	_hud.show_offensive(_offensive, _militia)
 	_hud.show_infiltration(_infiltration)
 	_hud.show_status(_factory, _mistrust, _simulation.speed)
@@ -377,7 +392,8 @@ func _set_player_control(enabled: bool, shows_people: bool = enabled) -> void:
 	_journals_view.visible = shows_people
 	_figures.visitors.visible = shows_people
 	_militia_view.visible = shows_people
-	var residents: Array[SimulationSystem] = [_sabotage, _blackout, _infiltration, _militia, _offensive, _village, _union, _inspection, _orders]
+	_roadblock_view.visible = shows_people
+	var residents: Array[SimulationSystem] = [_sabotage, _blackout, _infiltration, _militia, _offensive, _roadblocks, _village, _union, _inspection, _orders]
 	if enabled:
 		residents.clear()
 	_simulation.hold(residents)
@@ -397,6 +413,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drag(cell)
 	elif event.is_action_pressed("build_place"):
 		_last_drag_cell = cell
+		if _use_roadblock(cell):
+			return
 		if _tool == RadialMenu.DEMOLISH:
 			_demolisher.press(cell)
 		elif not _dismiss_technician() and not _open_journal(cell) and not _open_decision(cell) and not _repair(cell) and not _sign_agreement(cell) \
@@ -540,6 +558,10 @@ func _update_cursor() -> void:
 		_hide_preview()
 		_hud.show_hint("Technicien   Clic : l'éconduire (la méfiance augmente)")
 		return
+	if _roadblocks.is_blocked() and _roadblocks.cell == cell:
+		_hide_preview()
+		_hud.show_hint(_describe_roadblock())
+		return
 	if _tool == RadialMenu.DEMOLISH:
 		_hide_preview()
 		_hud.show_hint(_guide_demolition(cell))
@@ -597,6 +619,15 @@ func _show_preview(cell: Vector2i, is_valid: bool) -> void:
 
 func _hide_preview() -> void:
 	_view.hide_preview()
+
+
+func _describe_roadblock() -> String:
+	if _tool == RadialMenu.DEMOLISH:
+		return "Barrage   Clic : le forcer (méfiance +%d, en partie pour toujours)" % roundi(_roadblocks.get_forced_mistrust())
+	var other: String = "%s : outil pour le forcer" % UiTexts.get_key(RadialMenu.DEMOLISH)
+	if _roadblocks.phase == RoadblockSystem.WAVE:
+		return "Barrage   Fermé jusqu'à la fin de la vague   %s" % other
+	return "Barrage   Clic : payer le passage (%d crédits)   %s" % [_roadblocks.get_price(), other]
 
 
 func _guide_demolition(cell: Vector2i) -> String:
@@ -780,6 +811,18 @@ func _forge_report(cell: Vector2i) -> bool:
 		_hud.show_message("Rapport falsifié. Si le contrôle suivant échoue, les ingénieurs comprendront.", true)
 	else:
 		_hud.show_message("%s : %s." % [UiTexts.NAMES[InspectionSystem.OFFICE], OFFICE_HINTS[_inspection.check_forgery()]])
+	return true
+
+
+# Un clic sur un barrage paie le passage ; avec l'outil Démonter, il le force. Renvoie true si le clic a servi à cela.
+func _use_roadblock(cell: Vector2i) -> bool:
+	if not _roadblocks.is_blocked() or _roadblocks.cell != cell:
+		return false
+	if _tool == RadialMenu.DEMOLISH:
+		_roadblocks.force()
+	elif not _roadblocks.pay():
+		_hud.show_message("Personne ne négocie pendant une vague." if _roadblocks.phase == RoadblockSystem.WAVE
+				else "Pas assez de crédits : ils en demandent %d." % _roadblocks.get_price())
 	return true
 
 
@@ -1065,6 +1108,16 @@ func _on_order_finished(order_id: StringName, was_kept: bool) -> void:
 
 func _on_militia_shift_ended(was_assault: bool) -> void:
 	_hud.show_message("La milice est rentrée à la caserne." if was_assault else "Relève de la milice : rien à signaler.")
+
+
+func _on_road_blocked_changed(cell: Vector2i, is_blocked: bool) -> void:
+	if not is_blocked:
+		return
+	_hud.show_message("La route est barrée, côté « %s ». Les camions attendent devant." % _factory.zone.get_nearest_site_name(cell), true)
+
+
+func _on_roadblock_ended(result: StringName) -> void:
+	_hud.show_message(ROADBLOCK_MESSAGES[result], result == RoadblockSystem.FORCED)
 
 
 func _on_wave_ended(was_repelled: bool) -> void:

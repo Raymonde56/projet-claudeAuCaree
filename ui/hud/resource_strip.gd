@@ -4,7 +4,7 @@ extends PanelContainer
 
 const ICON_SIDE: float = 38.0
 const NUMBER_SIZE: int = 28
-const GAP: int = 18
+const GAP: int = 14
 
 var _credits: Label
 var _energy: Label

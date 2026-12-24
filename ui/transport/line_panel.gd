@@ -17,6 +17,9 @@ const DISABLED_OPACITY: float = 0.45
 
 var _advice: Label
 var _line_box: VBoxContainer
+## Chiffres et achats : repliés d'ordinaire, pour ne pas couvrir l'usine.
+var _details: VBoxContainer
+var _toggle: Button
 var _route: Label
 var _problem: Label
 var _trucks: Label
@@ -31,7 +34,11 @@ func setup(place_names: Array[String], truck_cost: int) -> void:
 	add_theme_stylebox_override("panel", UiPalette.make_plate(UiPalette.AI_SIGNAL, Vector2(20, 16)))
 	custom_minimum_size.x = WIDTH
 	var column: VBoxContainer = _add_column(self, GAP)
-	UiPalette.add_title(column, "Ligne de camions", TITLE_SIZE)
+	var head: HBoxContainer = HBoxContainer.new()
+	column.add_child(head)
+	UiPalette.add_title(head, "Ligne de camions", TITLE_SIZE).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_toggle = _add_button(head, "", func() -> void: set_open(not _details.visible))
+	_toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_advice = UiPalette.add_label(column, "", 19, UiPalette.SODIUM)
 	_advice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_advice.custom_minimum_size.x = WIDTH - 44.0
@@ -40,18 +47,30 @@ func setup(place_names: Array[String], truck_cost: int) -> void:
 	_problem = UiPalette.add_label(_line_box, "", 18, UiPalette.SODIUM)
 	_problem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_problem.custom_minimum_size.x = WIDTH - 44.0
-	_trucks = _add_row(_line_box, "Camions")
-	_rate = _add_row(_line_box, "Débit au mieux")
-	_source_stock = _add_row(_line_box, "Quai de chargement")
-	_target_stock = _add_row(_line_box, "Quai d'arrivée")
-	_buy = _add_button(_line_box, "Ajouter un camion   %d crédits" % truck_cost, buy_pressed.emit)
-	_close = _add_button(_line_box, "", close_pressed.emit)
+	_details = _add_column(_line_box, SMALL_GAP)
+	_trucks = _add_row(_details, "Camions")
+	_rate = _add_row(_details, "Débit au mieux")
+	_source_stock = _add_row(_details, "Quai de chargement")
+	_target_stock = _add_row(_details, "Quai d'arrivée")
+	_buy = _add_button(_details, "Ajouter un camion   %d crédits" % truck_cost, buy_pressed.emit)
+	_close = _add_button(_details, "", close_pressed.emit)
 	var places: HBoxContainer = HBoxContainer.new()
 	places.add_theme_constant_override("separation", GAP)
 	column.add_child(places)
 	for i: int in place_names.size():
 		var button: Button = _add_button(places, "Voir : %s" % place_names[i], place_pressed.emit.bind(i))
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hide_line()
+	set_open(false)
+
+
+func set_open(is_open: bool) -> void:
+	_details.visible = is_open
+	_toggle.text = "Réduire" if is_open else "Détails"
+
+
+func is_open() -> bool:
+	return _details.visible
 
 
 ## Prochaine étape conseillée, vide quand tout tourne.
@@ -63,6 +82,7 @@ func show_advice(text: String) -> void:
 ## `problem` : ce qui bloque la ligne, ou une chaîne vide.
 func show_line(route: String, problem: String) -> void:
 	_line_box.show()
+	_toggle.show()
 	_route.text = route
 	_problem.text = problem
 	_problem.visible = problem != ""
@@ -85,6 +105,7 @@ func show_trucks(count: int, max_count: int, items_per_minute: int, can_pay: boo
 
 func hide_line() -> void:
 	_line_box.hide()
+	_toggle.hide()
 
 
 func _add_column(parent: Node, gap: int) -> VBoxContainer:

@@ -5,7 +5,7 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 22
+const VERSION: int = 23
 const DEFAULT_PATH: String = "user://partie.json"
 const FREE_PATH: String = "user://partie_libre.json"
 const DEMO_PATH: String = "user://partie_demo.json"
@@ -29,6 +29,8 @@ const TURBINE_OBJECTIVES: Dictionary[int, Array] = {4: [5, 8, 10, 12]}
 const HOSPITAL_OBJECTIVES: Dictionary[int, Array] = {5: [4, 6, 9, 12]}
 # Objectifs ajoutés par la version 21, même forme : les trois étapes du refuge.
 const REFUGE_OBJECTIVES: Dictionary[int, Array] = {6: [1, 3, 5]}
+# Objectif ajouté par la version 23, même forme : les barrages sur la route.
+const ROAD_OBJECTIVES: Dictionary[int, Array] = {5: [5]}
 # Avant la version 14, les commandes étaient comptées depuis le début de la partie : total que demandait déjà le
 # chapitre précédent.
 const ORDERS_BEFORE: Dictionary[int, float] = {3: 2.0, 4: 5.0, 5: 7.0, 6: 9.0}
@@ -72,6 +74,9 @@ static func read(path: String, schema: Dictionary, errors: Array[String]) -> Dic
 		if not FileAccess.file_exists(path + OLD_MAPS_SUFFIX):
 			DirAccess.copy_absolute(path, path + OLD_MAPS_SUFFIX)
 		MapUpgrade.apply(values)
+	# Version 23 : barrages, avec leur objectif. Après MapUpgrade, qui compte les objectifs de la version 21.
+	if found.is_empty() and int(values["version"]) < 23:
+		_skip_objectives(values, ROAD_OBJECTIVES)
 	errors.append_array(found)
 	return values if found.is_empty() else {}
 

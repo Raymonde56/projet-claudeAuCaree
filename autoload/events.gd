@@ -42,6 +42,10 @@ signal human_state_changed(id: int, state: StringName)
 signal truck_state_changed(line_id: int, truck_id: int, state: StringName)
 ## Ligne ouverte, fermée, ou nombre de camions changé.
 signal transport_line_changed(line_id: int)
+## Un barrage ferme cette cellule de route, ou la rouvre.
+signal road_blocked_changed(cell: Vector2i, is_blocked: bool)
+## Résultat : RoadblockSystem.LEFT, PAID, FORCED AVOIDED (les pylônes gardaient toute la route) ou CROWDED (trop de camions).
+signal roadblock_ended(result: StringName)
 ## Une cellule de veine ne donne plus que son reste.
 signal deposit_depleted(cell: Vector2i)
 

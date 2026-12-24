@@ -17,6 +17,9 @@ const READ_SECONDS_PER_LETTER: float = 0.035
 ## Hauteur d'un repère au-dessus du sol, en mètres : au-dessus de la lanterne, ou de la machine qui la recouvre.
 const MARKER_HEIGHT: float = 1.15
 const COVERED_MARKER_HEIGHT: float = 1.9
+const MARKER_LAYER: int = 0
+## Hauteur laissée sous une pensée : la barre du bas y décrit ce que montre le curseur.
+const THOUGHT_BOTTOM: int = 84
 
 var _story: StorySystem
 var _objective_panel: PanelContainer
@@ -33,6 +36,7 @@ var _shown_letters: float = 0.0
 var _waiting: Array[StoryEntry] = []
 var _factory: FactorySystem
 var _markers: Dictionary[StringName, JournalMarker] = {}
+var _marker_canvas: CanvasLayer = CanvasLayer.new()
 var _marker_layer: Control = Control.new()
 # Journal à portée mais hors de l'écran : bouton pour aller le voir.
 var _call: Button
@@ -50,10 +54,14 @@ func setup(story: StorySystem, menu: CanvasLayer, factory: FactorySystem, robot_
 	_factory = factory
 	_marker_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_marker_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_marker_layer)
+	# Sous l'interface : un repère ne cache jamais une alerte ni la jauge.
+	_marker_canvas.layer = MARKER_LAYER
+	add_child(_marker_canvas)
+	_marker_canvas.add_child(_marker_layer)
 	Events.story_entry_unlocked.connect(_on_entry_unlocked)
 	_build_objective_panel()
 	_entry_edge = _make_right_edge()
+	_entry_edge.add_theme_constant_override("margin_bottom", THOUGHT_BOTTOM)
 
 
 ## `advice` : consigne du guide, qui remplace celle de l'objectif ; vide sans guide.
@@ -63,15 +71,15 @@ func refresh(advice: String = "") -> void:
 	_progress.visible = objective != null
 	_progress_text.visible = objective != null
 	if objective != null:
-		_objective_title.text = objective.title
-		_objective_hint.text = advice if advice != "" else objective.hint.format({"robot_key": _robot_key, "quota": SimulationRunner.union.quota, "order_key": UiTexts.get_key(&"accept_order"), "mast_key": UiTexts.get_key(&"build_mast"),
-				"build_key": UiTexts.get_key(&"build_menu"), "help_key": UiTexts.get_key(&"toggle_help")})
+		_objective_title.text = UiTexts.keep_units(objective.title)
+		_objective_hint.text = UiTexts.keep_units(advice if advice != "" else objective.hint.format({"robot_key": _robot_key, "quota": SimulationRunner.union.quota, "order_key": UiTexts.get_key(&"accept_order"), "mast_key": UiTexts.get_key(&"build_mast"),
+				"build_key": UiTexts.get_key(&"build_menu"), "help_key": UiTexts.get_key(&"toggle_help")}))
 		_progress.max_value = objective.amount
 		_progress.value = _story.get_progress()
 		if objective.goal == &"works" and SimulationRunner.works.works.has(objective.item):
 			_progress.max_value = 1.0
 			_progress.value = SimulationRunner.works.works[objective.item].get_stage_share()
-		_progress_text.text = _describe_progress(objective)
+		_progress_text.text = UiTexts.keep_units(_describe_progress(objective))
 	else:
 		_show_finished()
 
@@ -107,6 +115,7 @@ func _describe_condition(condition: Dictionary, label: String) -> String:
 
 func set_shown(is_shown: bool) -> void:
 	visible = is_shown
+	_marker_canvas.visible = is_shown
 	set_process(is_shown and _story != null)
 
 

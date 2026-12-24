@@ -93,6 +93,18 @@ func get_deposit(cell: Vector2i) -> StringName:
 	return SILICON if silicon_deposits.has(cell) else &""
 
 
+## Nom du terrain le plus proche de cette cellule, ou un nom vide sur une carte sans terrains.
+func get_nearest_site_name(cell: Vector2i) -> String:
+	var found: String = ""
+	var nearest: float = INF
+	for index: int in sites.size():
+		var distance: float = cell.distance_to(cell.clamp(sites[index].position, sites[index].end - Vector2i.ONE))
+		if distance < nearest:
+			nearest = distance
+			found = site_names[index]
+	return found
+
+
 ## Où la caméra commence, en cellules : au milieu de l'usine, ou de la carte si elle n'a pas de sites.
 func get_view_center() -> Vector2:
 	var index: int = site_kinds.find(FACTORY_KIND)

@@ -13,6 +13,7 @@
 	],
 	"messages": [
 		{"id": "fires", "goal": "always", "item": "", "amount": 1},
+		{"id": "wave_road", "goal": "road_waves", "item": "", "amount": 1},
 		{"id": "core_breached", "goal": "core_down", "item": "", "amount": 1},
 		{"id": "final_mistrust_85", "goal": "mistrust", "item": "", "amount": 85}
 	],
