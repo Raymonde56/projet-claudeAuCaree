@@ -51,6 +51,10 @@
 
 ## Journal
 
+### 2026-12-24 — Claude B (la halle ne cache plus les cases, v0.35.1)
+- Le côté de la charpente placé entre la caméra et les machines s'efface en fondu, puis revient quand la caméra tourne ou monte. Son ombre et le
+  muret restent. Seuils en tête de `hall_frame.gd` (`COVER_LIMITS`). Remarque de Claude A à la relecture de la PR 126.
+
 ### 2026-12-24 — Claude B (décor de l'usine et de la carrière, Issue #105 étape 2)
 - Champ facultatif `kind` d'un site, dans les cartes : `factory` dresse la charpente d'une halle sans toit, `quarry` creuse des gradins de roche
   autour d'un sol en gravier, avec une vieille grue. Essayé sur `zone_transport.json` ; les cartes de l'histoire ne changent pas.
