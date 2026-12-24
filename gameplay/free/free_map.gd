@@ -3,6 +3,8 @@ extends RefCounted
 ## Carte du mode libre : une zone de l'histoire, sans les bâtiments d'où viennent les menaces.
 
 const DEFAULT_PATH: String = "res://data/free_mode.json"
+## Carte d'essai des camions (Issue 105), à part du mode libre : ni défis ni sauvegarde.
+const TRIAL_PATH: String = "res://data/essai_camions.json"
 const SCHEMA: Dictionary = {
 	"maps": {JsonFile.ANY: {
 		"id": TYPE_STRING, "title": TYPE_STRING, "hint": TYPE_STRING, "zone": TYPE_STRING, "start_credits": TYPE_FLOAT,
@@ -25,6 +27,7 @@ var removed: Array[StringName] = []
 var locked: Array[StringName] = []
 ## Améliorations qui ne servent que contre les menaces.
 var removed_upgrades: Array[StringName] = []
+var is_trial: bool = false
 
 
 static func load_all(errors: Array[String], path: String = DEFAULT_PATH) -> Array[FreeMap]:
@@ -52,6 +55,15 @@ static func find(id: StringName, errors: Array[String]) -> FreeMap:
 			return map
 	errors.append("carte inconnue : %s" % id)
 	return null
+
+
+## Carte d'essai des camions, ou null en ajoutant la raison à `errors`.
+static func load_trial(errors: Array[String]) -> FreeMap:
+	var maps: Array[FreeMap] = load_all(errors, TRIAL_PATH)
+	if maps.is_empty():
+		return null
+	maps[0].is_trial = true
+	return maps[0]
 
 
 ## Adapte la zone lue dans son fichier.

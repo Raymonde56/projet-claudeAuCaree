@@ -44,6 +44,8 @@ var repair_share: float
 ## Sous ce nombre de crédits, le noyau récupère de la ferraille : 1 crédit par période. Personne ne reste bloqué.
 var salvage_below: int
 var salvage_seconds: float
+## Items qu'un quai de camion peut garder (carte avec des routes seulement).
+var dock_capacity: int = 0
 var errors: Array[String] = []
 
 

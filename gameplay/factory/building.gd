@@ -64,6 +64,8 @@ var jammed_side: int = JunctionRules.NO_SIDE
 ## Côté qui coince en ce moment, et depuis combien de ticks.
 var jam_candidate: int = JunctionRules.NO_SIDE
 var jam_ticks: int = 0
+## Quai : vrai si un camion y décharge. Ses items sortent alors vers l'avant ; sinon les tapis le remplissent.
+var is_receiving: bool = false
 
 
 func get_direction() -> Vector2i:
@@ -120,6 +122,10 @@ func is_gate() -> bool:
 	return type.kind == BuildingType.Kind.GATE
 
 
+func is_dock() -> bool:
+	return type.kind == BuildingType.Kind.DOCK
+
+
 func wants_side_exit() -> bool:
 	return signal_active and has_side_exit
 
@@ -132,6 +138,15 @@ func is_gate_ready() -> bool:
 ## Quantité d'une ressource qu'une machine accepte de garder.
 func get_stock_limit(item: StringName) -> int:
 	return type.inputs.get(item, 0) * STOCK_RECIPES
+
+
+## Items gardés dans les stocks d'entrée et de sortie.
+func count_stock() -> int:
+	var total: int = 0
+	for stock: Dictionary[StringName, int] in [stock_in, stock_out]:
+		for amount: int in stock.values():
+			total += amount
+	return total
 
 
 ## Trajet d'un item dans un aiguillage : (côté d'entrée, côté de sortie).

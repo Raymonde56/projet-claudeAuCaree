@@ -122,6 +122,8 @@ func check_placement(type_id: StringName, cell: Vector2i) -> StringName:
 		return OUT_OF_ZONE
 	if _by_cell.has(cell):
 		return OCCUPIED
+	if zone.roads != null and zone.roads.check_ground(type, cell) != RoadMap.VALID:
+		return zone.roads.check_ground(type, cell)
 	if type.deposit != &"" and zone.get_deposit(cell) != type.deposit:
 		return NO_DEPOSIT
 	if type.cost > credits:
@@ -135,7 +137,7 @@ func place(type_id: StringName, cell: Vector2i, rotation_steps: int) -> Building
 	if not type.buildable or check_placement(type_id, cell) != VALID:
 		return null
 	credits -= type.cost
-	return _add_building(type, cell, rotation_steps)
+	return _add_building(type, cell, zone.roads.get_bay(cell).rotation_steps if type.kind == BuildingType.Kind.DOCK else rotation_steps)
 
 
 ## Démonte un bâtiment et rembourse son prix, moins la réparation pour une épave. Les robots ne sont
@@ -159,7 +161,8 @@ func remove(id: int) -> bool:
 func rotate_building(id: int, rotation_steps: int) -> void:
 	var building: Building = buildings.get(id)
 	var steps: int = posmod(rotation_steps, Building.DIRECTIONS.size())
-	if building == null or not building.type.buildable or building.rotation_steps == steps:
+	# Un quai garde son arrière contre la route.
+	if building == null or not building.type.buildable or building.is_dock() or building.rotation_steps == steps:
 		return
 	building.rotation_steps = steps
 	_layout_changed = true
@@ -243,15 +246,24 @@ func set_sort_rule(id: int, side: int, rule: StringName) -> bool:
 	return true
 
 
+## Un quai reçoit ce qu'un camion décharge, ou garde ce que les tapis apportent. Ses stocks suivent.
+func set_dock_role(dock: Building, is_receiving: bool) -> void:
+	if dock.is_receiving == is_receiving:
+		return
+	dock.is_receiving = is_receiving
+	var from: Dictionary[StringName, int] = dock.stock_in if is_receiving else dock.stock_out
+	var to: Dictionary[StringName, int] = dock.stock_out if is_receiving else dock.stock_in
+	for item: StringName in from:
+		to[item] = to.get(item, 0) + from[item]
+	from.clear()
+	_layout_changed = true
+
+
 ## Quantité d'items sur la ligne d'un convoyeur, ou dans les stocks d'une machine.
 func count_items(building: Building) -> int:
 	if building.is_conveyor():
 		return building.segment.items.size() if building.segment != null else 0
-	var total: int = 0
-	for stock: Dictionary[StringName, int] in [building.stock_in, building.stock_out]:
-		for amount: int in stock.values():
-			total += amount
-	return total
+	return building.count_stock()
 
 
 func count_wrecks() -> int:
@@ -395,11 +407,13 @@ func _get_output_sides(building: Building) -> Array[int]:
 
 
 func _get_target_toward(building: Building, direction: Vector2i) -> Building:
-	if not building.is_machine() and not building.is_conveyor():
+	if not building.is_machine() and not building.is_conveyor() and not (building.is_dock() and building.is_receiving):
 		return null
 	var target: Building = _by_cell.get(building.cell + direction)
 	if target == null or target.type.kind == BuildingType.Kind.NETWORK:
 		return null
+	if target.is_dock():
+		return null if target.is_receiving else target
 	if target.type.kind == BuildingType.Kind.DELIVERY:
 		return target
 	if target.is_junction():
@@ -675,6 +689,8 @@ func _can_accept(consumer: Building, feeder: Building, item: StringName) -> bool
 					and JunctionRules.choose_exit(consumer, item, catalog) != JunctionRules.NO_SIDE
 		BuildingType.Kind.DELIVERY:
 			return catalog.prices.has(item)
+		BuildingType.Kind.DOCK:
+			return consumer.count_stock() < catalog.dock_capacity
 	return consumer.stock_in.get(item, 0) < consumer.get_stock_limit(item)
 
 
@@ -689,7 +705,7 @@ func _accept(consumer: Building, feeder: Building, item: StringName, entry_move:
 			consumer.segment.push_back(item, entry_move)
 		BuildingType.Kind.DELIVERY:
 			_deliver(consumer, item)
-		BuildingType.Kind.MACHINE:
+		BuildingType.Kind.MACHINE, BuildingType.Kind.DOCK:
 			consumer.stock_in[item] = consumer.stock_in.get(item, 0) + 1
 
 

@@ -1,0 +1,14 @@
+{
+	"maps": [
+		{
+			"id": "trucks",
+			"title": "Essai : une ligne de camion",
+			"hint": "Une usine, une carrière, une route.",
+			"zone": "res://data/zone_essai_camions.json",
+			"start_credits": 1500
+		}
+	],
+	"removed_buildings": [],
+	"locked_buildings": ["floodlight", "pylon", "drill"],
+	"removed_upgrades": ["spare_parts"]
+}

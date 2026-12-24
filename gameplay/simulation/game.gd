@@ -58,10 +58,12 @@ var upgrades: UpgradeSystem
 var stats: ProductionStats
 ## Null dans la salle d'essai et en mode libre.
 var story: StorySystem
-## Null dans la salle d'essai.
+## Null dans la salle d'essai et sur la carte d'essai des camions.
 var challenges: ChallengeSystem
 ## Carte du mode libre, ou null.
 var free_map: FreeMap
+## Null sur une carte sans routes.
+var transport: TransportSystem
 ## Numéro du chapitre en cours, à partir de 1.
 var chapter: int
 var chapters: Array[Chapter] = []
@@ -83,13 +85,19 @@ func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, 
 	var zone: Zone = Zone.load_from_file(chapters[chapter - 1].zone_path if map == null else map.zone_path)
 	if map != null:
 		map.apply(zone)
+	# Les quais n'existent que sur une carte avec des routes.
+	var trucks: TransportSettings = TransportSettings.load_from_file() if zone.roads != null else TransportSettings.new()
+	catalog.types.merge(trucks.types)
+	catalog.dock_capacity = trucks.dock_capacity
 	if catalog.errors.is_empty():
 		zone.check_types(catalog)
 	mistrust = MistrustSystem.new()
-	errors = catalog.errors + zone.errors + mistrust.errors
+	errors = catalog.errors + zone.errors + trucks.errors + mistrust.errors
 	if not errors.is_empty():
 		return
 	factory = FactorySystem.new(catalog, zone)
+	if zone.roads != null:
+		transport = TransportSystem.new(factory, trucks)
 	if map != null:
 		map.lock_buildings(factory)
 		mistrust.silence()
@@ -104,6 +112,7 @@ func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, 
 		return
 	if map != null:
 		map.remove_upgrades(upgrades)
+	if map != null and not map.is_trial:
 		challenges = ChallengeSystem.new(factory, Measures.for_free_mode(factory, network, village, orders, stats), map.rank,
 				ChallengeSystem.FREE_PATH, ChallengeSystem.FREE_TEXTS_PATH)
 		errors = challenges.errors
@@ -125,7 +134,12 @@ func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, 
 # Dans leur ordre d'exécution. En mode libre, les menaces ne sont jamais exécutées.
 func _list_systems() -> Array[SimulationSystem]:
 	if free_map != null:
-		return [network, logic, factory, stats, village, orders, upgrades, challenges]
+		var peaceful: Array[SimulationSystem] = [network, logic, factory, stats, village, orders, upgrades]
+		if transport != null:
+			peaceful.append(transport)
+		if challenges != null:
+			peaceful.append(challenges)
+		return peaceful
 	var systems: Array[SimulationSystem] = [network, logic, factory, stats, sabotage, blackout, infiltration, militia, offensive, village, union, inspection, orders, upgrades, mistrust]
 	if story != null:
 		systems.append(story)

@@ -26,6 +26,8 @@ var silicon_deposits: Dictionary[Vector2i, bool] = {}
 var buildings: Array[Dictionary] = []
 ## Quartiers dont les habitants peuvent couper le courant.
 var districts: Array[District] = []
+## Routes, quais et dalles, ou null : sans eux, on construit partout.
+var roads: RoadMap
 var errors: Array[String] = []
 
 
@@ -48,6 +50,8 @@ static func load_from_file(path: String = CENTRAL_PATH) -> Zone:
 		})
 	for entry: Dictionary in values["districts"]:
 		zone._read_district(entry)
+	if values.has("roads"):
+		zone.roads = RoadMap.read(values["roads"], zone.size, zone.errors)
 	return zone
 
 
