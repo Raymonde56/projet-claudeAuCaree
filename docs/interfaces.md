@@ -144,6 +144,10 @@ Le jeu reprend ensuite par la cinématique (`visuels/cinematique/`) : `ChapterPl
 nouvelle zone, sans réglage par chapitre. Un nouveau quartier se range à droite ou en dessous de l'ancienne carte ; son bâtiment vedette est le
 premier de `ChapterPlan.HEROES` qu'il contient. Pendant ce temps, `Simulation.hold(systèmes)` suspend les habitants et l'usine continue.
 
+Pour changer de scène : `SceneTransition.leave(action, secondes, plongée)` (autoload, `visuels/transitions/`), jamais
+`change_scene_to_file()` seul. L'action part dans le noir, puis la scène suivante se découvre. `SceneTransition.level` va de 0 (visible) à
+1 (noir) : caméras et interfaces le lisent. Un clic ou une touche accélère. Une scène qui a son propre voile noir appelle `clear()`.
+
 Pour le village : `SimulationRunner.village` donne `get_houses()`, `get_house_state(maison)` et `count_served()`. Le marché est un
 bâtiment `market`. Gisements : `zone.deposits` (métal) et `zone.silicon_deposits`. `visuels/machines/village_view.gd`
 règle les fenêtres des maisons, le drapeau du syndicat et la lampe des pylônes avec `MachinesView.get_model(id)` : `is_dark` éteint un

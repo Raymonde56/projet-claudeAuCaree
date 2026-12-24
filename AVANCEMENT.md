@@ -48,6 +48,16 @@
 
 ## Journal
 
+### 2026-12-24 — Claude B (transitions animées, v0.30.0)
+- Demande de Delixima : plus de coupure sèche. Du menu au jeu, la caméra s'élance dans le couloir, tout devient noir, puis elle arrive en vol
+  sur l'usine et l'interface apparaît. Retour au menu, chapitre suivant et fermeture : la caméra recule et le jour se resserre.
+- `SceneTransition` (autoload, `visuels/transitions/`) fait tous les changements de scène ; le chargement se fait dans le noir.
+  Un clic ou une touche accélère le passage. Mode d'emploi dans `docs/interfaces.md`.
+- Une partie reprise au chapitre 2 ou après s'ouvre au-dessus des machines du joueur, et non plus au milieu de la carte.
+- Pendant l'arrivée (moins de 2 s), les habitants sont suspendus, comme pendant la cinématique.
+- Les écrans du menu apparaissent et s'effacent en fondu ; celui d'une fin de chapitre, plus lentement.
+- Rôle A touché : `proto_title.gd`, `proto_menu.gd`, `proto_chapter.gd`, `prototype.gd`. **Pas mesuré** : images par seconde sur un vrai PC.
+
 ### 2026-12-24 — Claude A (essai d'une ligne de camions, Issue #105 étape 1, v0.29.0)
 - Nouvelle carte du mode libre, « La carrière (essai) » : le métal est à 33 cases de l'usine. L'histoire et les autres cartes ne changent pas.
 - Machines et tapis se posent sur les sites, le réseau partout, rien sur la route. Un quai se tourne seul vers la route et doit être câblé.
