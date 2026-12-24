@@ -6,7 +6,7 @@
 		},
 		"dam_masts": {
 			"title": "Relier 2 mâts haute tension",
-			"hint": "Poser le premier mât près d'un relais de la cité, et le second plus à l'ouest, vers le barrage. Un câble entre deux mâts porte deux fois plus loin. Touche : {mast_key}."
+			"hint": "Poser le premier mât près d'un relais de la cité, et le second plus à l'ouest, vers le barrage. Un câble entre deux mâts (touche « {mast_key} ») porte deux fois plus loin."
 		},
 		"dam_link": {
 			"title": "Relier la centrale, sans câble coupé",

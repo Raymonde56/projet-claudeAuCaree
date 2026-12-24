@@ -89,7 +89,7 @@ route qui en sort en face) lui laisse la place de tourner. Sans cour, il fait de
 gravier et gradins de roche, hors de la carte seulement). Sans ce champ, un terrain garde ses bords simples.
 
 Barrages (Issue #135) : `SimulationRunner.roadblocks` ; `phase` (`RoadblockSystem.OPEN`, `BLOCKED` ou `WAVE`, route fermée par une vague), `cell` (cellule
-fermée), `time_left`, `get_price()`. Le joueur agit par `pay()` et `force()`. Signaux : `road_blocked_changed(cellule, fermée)` et `roadblock_ended(résultat)`.
+fermée), `time_left`, `get_price()`. Le joueur agit par `pay()` et `force()`. Signaux : `road_blocked_changed(cellule, fermée)` et `roadblock_ended(résultat)`. `time_left` négatif : la milice cherche une place entre les camions.
 Les camions s'arrêtent à `TransportSystem.BLOCK_GAP` cellules, dans les deux sens. Affichage provisoire à reprendre par le rôle B :
 `gameplay/proto/proto_roadblock_view.gd`, avec des modèles existants. Pendant une grève (`factory.is_on_strike`), les camions finissent leur trajet et restent à quai.
 

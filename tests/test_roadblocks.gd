@@ -98,6 +98,27 @@ func test_a_short_line_can_be_blocked_too() -> void:
 	check(_line.trucks.all(func(truck: Truck) -> bool: return absf(truck.position - 3.0) > 1.5), "pas sur un camion")
 
 
+# Six camions sur une route de sept cellules, ou une file que rien ne vide : l'histoire avance quand même.
+func test_a_crowded_road_never_stops_the_story() -> void:
+	_start()
+	_game.transport.remove_line(_line)
+	var from: Building = _game.factory.place(TransportSystem.DOCK, Vector2i(61, 3), 0)
+	var to: Building = _game.factory.place(TransportSystem.DOCK, Vector2i(63, 9), 2)
+	_line = _game.transport.add_line(from, to)
+	for i: int in 5:
+		_game.transport.add_truck(_line)
+	_run(30.0)
+	_game.roadblocks.start()
+	_run(500.0)
+	check(_game.roadblocks.ended >= 2, "ils finissent par venir, ou par renoncer (%d)" % _game.roadblocks.ended)
+	var before: int = _game.roadblocks.ended
+	for i: int in 6000:
+		_line.to.stock_out[&"metal"] = _line.to.type.capacity
+		_game.transport.step(i, TICK)
+		_game.roadblocks.step(i, TICK)
+	check(_game.roadblocks.ended >= before + 2, "route engorgée (%d)" % _game.roadblocks.ended)
+
+
 func test_paying_opens_the_road_and_costs_more_each_time() -> void:
 	_start()
 	_game.mistrust.value = 40.0

@@ -68,6 +68,7 @@ const ROADBLOCK_MESSAGES: Dictionary[StringName, String] = {
 	RoadblockSystem.PAID: "Passage payé : la route est libre. La prochaine fois, ils demanderont plus.",
 	RoadblockSystem.FORCED: "Barrage forcé. La méfiance augmente, en partie pour toujours.",
 	RoadblockSystem.AVOIDED: "Mes pylônes gardent toute la route : personne n'est venu la barrer.",
+	RoadblockSystem.CROWDED: "Trop de camions à la file : la milice n'a pas trouvé où barrer la route.",
 }
 const GATE_STATE_NAMES: Dictionary[StringName, String] = {
 	&"open": "ouverte",

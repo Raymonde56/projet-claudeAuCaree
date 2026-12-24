@@ -57,11 +57,12 @@ func refresh() -> void:
 	visible = is_shown and not _factory.locked.has(TransportSystem.DOCK)
 	if not _line in _transport.lines:
 		_line = null if _transport.lines.is_empty() else _transport.lines.back()
-	_panel.show_advice(_get_advice())
+	var advice: String = _get_advice()
+	_panel.show_advice(advice)
 	if _line == null:
 		_panel.hide_line()
 		return
-	_panel.show_line("%s  >  %s" % [_get_place(_line.from), _get_place(_line.to)], _get_problem(_line))
+	_panel.show_line("%s  >  %s" % [_get_place(_line.from), _get_place(_line.to)], _get_problem(_line) if advice == "" else "")
 	_panel.show_stocks(_get_stock(_line.from), _get_stock(_line.to))
 	_panel.show_trucks(_line.trucks.size(), _transport.max_trucks, floori(_transport.get_line_capacity(_line)),
 			_factory.credits >= _transport.truck_cost, _line.trucks.size() * _transport.truck_cost)
@@ -79,6 +80,7 @@ func click(building: Building) -> bool:
 			selected = building
 		else:
 			_line = line
+			_panel.set_open(true)
 		return true
 	if selected != building:
 		_open_line(selected, building)
@@ -120,6 +122,7 @@ func _open_line(first: Building, second: Building) -> void:
 		message_sent.emit(UiTexts.REASONS[state])
 		return
 	_line = _transport.add_line(from, to)
+	_panel.set_open(true)
 	message_sent.emit("Ligne ouverte : %s vers %s. Le premier camion est en route." % [_get_place(from), _get_place(to)])
 
 

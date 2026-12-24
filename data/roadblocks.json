@@ -4,6 +4,8 @@
 	"hold_seconds": 120.0,
 	"dock_margin": 5,
 	"truck_margin": 4.0,
+	"tight_margin": 1.2,
+	"crowded_seconds": 40.0,
 	"price": 80.0,
 	"price_per_mistrust": 2.0,
 	"price_growth": 40.0,

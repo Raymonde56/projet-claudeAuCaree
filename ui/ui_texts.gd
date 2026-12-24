@@ -2,6 +2,8 @@ class_name UiTexts
 extends RefCounted
 ## Noms, explications et raisons affichés par l'interface.
 
+static var _glued: RegEx = null
+
 const NAMES: Dictionary[StringName, String] = {
 	&"extractor": "Extracteur",
 	&"smelter": "Fonderie",
@@ -145,6 +147,13 @@ static func get_key(action: StringName) -> String:
 			label = DisplayServer.keyboard_get_label_from_physical(key.physical_keycode)
 		return KEY_NAMES.get(label, OS.get_keycode_string(label))
 	return "?"
+
+
+## Garde sur la même ligne un nombre et son unité, une fraction, et la ponctuation double avec le mot d'avant.
+static func keep_units(text: String) -> String:
+	if _glued == null:
+		_glued = RegEx.create_from_string("(?<=\\d) (?=(?:s|%|crédits?|unités?)(?![\\p{L}\\d]))|(?<=\\d) (?=[/×])|(?<=[/×]) (?=\\S)| (?=[:;?!»%])|(?<=«) ")
+	return _glued.sub(text, "\u00a0", true)
 
 
 ## 12400 -> « 12 400 », avec une espace insécable.

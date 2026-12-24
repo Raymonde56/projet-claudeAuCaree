@@ -13,6 +13,8 @@ const SCHEMA: Dictionary = {
 	"hold_seconds": TYPE_FLOAT,
 	"dock_margin": TYPE_FLOAT,
 	"truck_margin": TYPE_FLOAT,
+	"tight_margin": TYPE_FLOAT,
+	"crowded_seconds": TYPE_FLOAT,
 	"price": TYPE_FLOAT,
 	"price_per_mistrust": TYPE_FLOAT,
 	"price_growth": TYPE_FLOAT,
@@ -36,13 +38,15 @@ const WIDEST_ROAD: int = 2
 const DOCKED_ROOM: float = 0.5
 
 ## Fins d'un barrage. AVOIDED : les pylônes gardaient toute la route, personne n'est venu.
+## CROWDED : trop de camions à la file, aucun endroit où poser une barrière.
 const LEFT: StringName = &"left"
 const PAID: StringName = &"paid"
 const FORCED: StringName = &"forced"
 const AVOIDED: StringName = &"avoided"
+const CROWDED: StringName = &"crowded"
 
 var phase: StringName = OPEN
-## Secondes avant le prochain barrage, ou avant que celui-ci s'en aille.
+## Secondes avant le prochain barrage, ou avant que celui-ci s'en aille. Négatif : il cherche une place depuis ce temps.
 var time_left: float = 0.0
 ## Cellule fermée, ou TransportSystem.NO_CELL.
 var cell: Vector2i = TransportSystem.NO_CELL
@@ -93,7 +97,7 @@ func step(_tick: int, tick_duration: float) -> void:
 		# La ligne a été fermée ou déplacée : il n'y a plus rien à barrer.
 		_end(LEFT)
 	elif phase == BLOCKED or (is_active and not _transport.lines.is_empty()):
-		time_left = maxf(time_left - tick_duration, 0.0)
+		time_left -= tick_duration
 		if time_left <= 0.0:
 			_change()
 
@@ -154,11 +158,11 @@ func _change() -> void:
 	if not cells.is_empty():
 		_block(BLOCKED, cells)
 		time_left = _values["hold_seconds"]
-	elif _find_cells(false).is_empty():
-		# Des camions partout où un barrage tiendrait : ce sera au prochain creux.
-		return
-	else:
+	elif not _find_cells(false).is_empty():
 		_end(AVOIDED)
+	elif time_left <= -_values["crowded_seconds"]:
+		# Une file de camions arrêtés ne laisse jamais de creux : l'histoire ne doit pas l'attendre.
+		_end(CROWDED)
 
 
 func _close_for_wave() -> void:
@@ -225,6 +229,9 @@ func _is_narrow(place: Vector2i) -> bool:
 # Un camion à quai est à `dock_margin` cellules : il ne doit pas compter comme trop près.
 func _is_clear(place: Vector2i, dock_margin: int) -> bool:
 	var margin: float = minf(_values["truck_margin"], dock_margin - DOCKED_ROOM)
+	if phase == OPEN and time_left < 0.0:
+		# Faute de mieux, entre deux camions qui se suivent.
+		margin = minf(margin, _values["tight_margin"])
 	return _transport.lines.all(func(line: TransportLine) -> bool: return line.is_clear(place, margin))
 
 
@@ -250,7 +257,7 @@ func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 		load_errors.append("barrage impossible")
 		return
 	is_active = values["is_active"]
-	time_left = maxf(values["time_left"], 0.0)
+	time_left = maxf(values["time_left"], -_values["crowded_seconds"])
 	ended = maxi(int(values["ended"]), 0)
 	paid = maxi(int(values["paid"]), 0)
 	forced = maxi(int(values["forced"]), 0)
