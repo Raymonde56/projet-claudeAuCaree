@@ -22,12 +22,6 @@ extends Resource
 @export_group("Chapitre")
 ## Bâtiments du jeu posés dans le couloir : ceux que le joueur connaît à ce chapitre.
 @export var machines: Array[StringName] = [&"extractor", &"smelter"]
-## Ce qu'on voit au bout du couloir.
-@export var horizon: CorridorHorizon.Place = CorridorHorizon.Place.NONE
-## Lumière du dehors, au bout du couloir.
-@export var glow: float = 0.0
-## Part des maisons éclairées par l'usine : fenêtres blanches au lieu d'ambre.
-@export var served: float = 0.0
 ## Banderoles du syndicat sur les ponts.
 @export var has_banners: bool = false
 
