@@ -235,6 +235,17 @@ func test_older_city_save_keeps_its_chapter() -> void:
 	check(_inspection.is_present(), "centrale ajoutée")
 
 
+## Le cahier d'école du chapitre 4 portait le nom de celui du chapitre 2 : une ancienne partie garde le premier, l'autre reste à lire.
+func test_older_save_can_find_both_school_books() -> void:
+	var values: Dictionary = Game.new(_config, 3).save_for_next_chapter()
+	values["chapter"] = 4
+	values["story"]["unlocked"].append("journal_school")
+	_use(Game.new(_config, 5, true, JSON.parse_string(JSON.stringify(values, "", false, true))))
+	check_equal(_game.errors, [] as Array[String], "reprise")
+	check(not _game.story.hidden_journals.has(&"journal_school"), "déjà lu")
+	check(_game.story.hidden_journals.has(&"journal_exercise"), "reste à lire")
+
+
 func test_dam_chapter_can_be_finished() -> void:
 	play_dam_chapter()
 

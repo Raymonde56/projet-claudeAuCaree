@@ -23,7 +23,7 @@
 		{"id": "journal_turbine", "cell": [12, 25]},
 		{"id": "journal_inspector", "cell": [28, 19]},
 		{"id": "journal_wall", "cell": [44, 21]},
-		{"id": "journal_school", "cell": [37, 25]}
+		{"id": "journal_exercise", "cell": [37, 25]}
 	],
 	"journal_range": 3.5,
 	"endings": [

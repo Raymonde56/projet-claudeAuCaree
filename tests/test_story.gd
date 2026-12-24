@@ -98,19 +98,38 @@ func test_sandbox_has_no_locks() -> void:
 	check(sandbox.factory.locked.is_empty(), "tout est ouvert")
 
 
-func test_journal_is_found_by_the_network() -> void:
+func test_journal_waits_for_the_player() -> void:
+	Events.journal_reached.connect(_on_journal_reached)
 	_run(1.0)
-	check_equal(_game.story.hidden_journals.size(), 5, "le noyau seul ne trouve rien")
+	check(_game.story.reached_journals.is_empty(), "le noyau seul n'atteint rien")
+	check(not _game.story.open_journal(&"journal_core"), "trop loin pour être ouvert")
+	_place(&"relay", Vector2i(12, 3))
+	_run(5.0)
+	Events.journal_reached.disconnect(_on_journal_reached)
+	check_equal(_received, [&"journal_core"] as Array[StringName], "annoncé une seule fois")
+	check(_game.story.hidden_journals.has(&"journal_core"), "il ne s'ouvre pas tout seul")
+	check(_game.story.open_journal(&"journal_core"), "ouvert par le joueur")
+	check_equal(_game.story.unlocked.back().id, &"journal_core", "texte reçu")
+	check_equal(_game.story.hidden_journals.size(), 4, "les autres attendent encore")
+	check(not _game.story.open_journal(&"journal_core"), "déjà lu")
+
+
+func test_journal_is_lost_with_its_network() -> void:
 	_place(&"relay", Vector2i(12, 3))
 	_run(1.0)
-	check(not _game.story.hidden_journals.has(&"journal_core"), "journal près du relais")
-	check_equal(_game.story.hidden_journals.size(), 4, "les autres restent cachés")
+	_factory.remove(_factory.get_building_at(Vector2i(12, 3)).id)
+	_run(1.0)
+	check(not _game.story.open_journal(&"journal_core"), "le réseau ne va plus jusqu'à lui")
+
+
+func _on_journal_reached(id: StringName) -> void:
+	_received.append(id)
 
 
 func test_journal_needs_a_linked_building() -> void:
 	_place(&"relay", Vector2i(19, 12))
 	_run(1.0)
-	check(_game.story.hidden_journals.has(&"journal_docks"), "un relais isolé ne lit rien")
+	check(_game.story.reached_journals.is_empty(), "un relais isolé n'atteint rien")
 
 
 func test_message_is_sent_once() -> void:

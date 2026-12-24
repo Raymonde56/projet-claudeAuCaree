@@ -13,8 +13,8 @@ const GAUGE_SCALE: float = 1.12
 const GAUGE_SHIFT: float = 50.0
 ## Laisse les aides du curseur passer entre les commandes et le rappel des touches.
 const HELP_GAP: int = 80
-const FREE_LOCK_HINT: String = "Inutile en mode libre : rien ne menace l'usine."
-const SANDBOX_HINT: String = "Relie un extracteur à la fonderie, puis au point de livraison. Chaque machine doit être câblée au noyau."
+const FREE_LOCK_HINT: String = "Inutile en mode libre : rien ne me menace."
+const SANDBOX_HINT: String = "Relier un extracteur à la fonderie, puis au point de livraison. Chaque machine doit être câblée à mon noyau."
 
 var _strip: ResourceStrip
 var _village_plate: PanelContainer
@@ -125,7 +125,7 @@ func show_union(union: UnionSystem) -> void:
 	if union.is_below_quota():
 		text = "Accord bientôt rompu : il faut %d ouvriers dans %d s" % [union.quota, ceili(union.grace_left)]
 	elif union.phase == UnionSystem.NOTICE:
-		text = "Préavis de grève : %d s. Signe l'accord à la maison du syndicat, ou rends des postes aux ouvriers." % ceili(union.time_left)
+		text = "Préavis de grève : %d s. Signer l'accord à la maison du syndicat, ou rendre des postes aux ouvriers." % ceili(union.time_left)
 	elif union.phase == UnionSystem.STRIKE:
 		text = "Grève : les ouvriers reprennent dans %d s" % ceili(union.time_left)
 	_alerts.show_lasting(&"union", text)
@@ -139,7 +139,7 @@ func show_inspection(inspection: InspectionSystem) -> void:
 		if inspection.is_forged:
 			state = "rapport falsifié"
 		elif not inspection.is_active():
-			state = "suspendu, la centrale est coupée du noyau"
+			state = "suspendu, la centrale est coupée de mon noyau"
 		text = "Contrôle dans %d s. %s   %s, %s" % [ceili(inspection.time_left), inspection.get_text(inspection.criterion, "request"),
 				inspection.get_text(inspection.criterion, "unit") % roundi(inspection.get_measure()), state]
 	_alerts.show_lasting(&"inspection", text)
@@ -171,7 +171,7 @@ func show_militia(militia: MilitiaSystem) -> void:
 	_village_text.text += "\n" + state
 	var alert: String = ""
 	if militia.phase == MilitiaSystem.WARNING:
-		alert = "La milice descend dans %d s. Repasse sous %d %% de méfiance pour la retenir." % [ceili(militia.warning_left), threshold]
+		alert = "La milice descend dans %d s. Repasser sous %d %% de méfiance pour la retenir." % [ceili(militia.warning_left), threshold]
 	elif militia.phase == MilitiaSystem.ASSAULT and not militia.is_mobilized:
 		alert = "Assaut de la milice : %d dans la zone" % militia.squad.size()
 	_alerts.show_lasting(&"militia", alert)
@@ -184,7 +184,7 @@ func show_offensive(offensive: OffensiveSystem, militia: MilitiaSystem) -> void:
 		text = "Prochaine vague dans %d s : environ %d assaillants, de tous les côtés" % [ceili(offensive.warning_left), offensive.get_wave_size()]
 	elif offensive.phase == OffensiveSystem.WAVE:
 		var aiming: int = militia.squad.filter(func(man: Militiaman) -> bool: return man.aims_core and man.state != Militiaman.RETREATING).size()
-		text = "Vague en cours : %d dans la zone, dont %d vers le noyau" % [militia.squad.size(), aiming]
+		text = "Vague en cours : %d dans la zone, dont %d vers mon noyau" % [militia.squad.size(), aiming]
 	_alerts.show_lasting(&"offensive", text)
 
 
@@ -192,9 +192,9 @@ func show_infiltration(infiltration: InfiltrationSystem) -> void:
 	var technician: Technician = infiltration.technician
 	var text: String = ""
 	if infiltration.is_core_down():
-		text = "Noyau arrêté, redémarrage dans %d s" % ceili(infiltration.core_down_left)
+		text = "Mon noyau est arrêté, redémarrage dans %d s" % ceili(infiltration.core_down_left)
 	elif technician != null and technician.state == Technician.DISABLING:
-		text = "Désactivation du noyau : %d %%" % roundi(infiltration.get_work_progress() * 100.0)
+		text = "Désactivation de mon noyau : %d %%" % roundi(infiltration.get_work_progress() * 100.0)
 	_alerts.show_lasting(&"infiltration", text)
 
 
