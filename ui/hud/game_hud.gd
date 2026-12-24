@@ -4,12 +4,16 @@ extends CanvasLayer
 
 signal tool_chosen(type_id: StringName)
 
+## Histoire, mode libre (sans menace ni méfiance), ou salle d'essai (avec les touches qui appellent les menaces).
+enum Mode { STORY, FREE, SANDBOX }
+
 const EDGE: float = 24.0
 ## Agrandissement de la jauge, et décalage vers la droite pour laisser sa place au bandeau.
 const GAUGE_SCALE: float = 1.12
 const GAUGE_SHIFT: float = 50.0
 ## Laisse les aides du curseur passer entre les commandes et le rappel des touches.
 const HELP_GAP: int = 80
+const FREE_LOCK_HINT: String = "Inutile en mode libre : rien ne menace l'usine."
 const SANDBOX_HINT: String = "Relie un extracteur à la fonderie, puis au point de livraison. Chaque machine doit être câblée au noyau."
 
 var _strip: ResourceStrip
@@ -23,8 +27,7 @@ var _menu: RadialMenu
 var _catalog: FactoryCatalog
 
 
-## `is_sandbox` : salle d'essai, avec les touches qui appellent les menaces.
-func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, StringName], is_sandbox: bool, mistrust: MistrustSystem) -> void:
+func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, StringName], mode: Mode, mistrust: MistrustSystem) -> void:
 	_catalog = catalog
 	var root: Control = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -53,6 +56,7 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	_gauge.setup(read_thresholds(), mistrust.value, mistrust.scar)
 	_gauge.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
 	_gauge.scale = Vector2.ONE * GAUGE_SCALE
+	_gauge.visible = mode != Mode.FREE
 	_gauge.position.x += GAUGE_SHIFT - _gauge.size.x * (GAUGE_SCALE - 1.0) / 2.0
 
 	_tools = ToolBar.new()
@@ -66,7 +70,7 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	corner.add_theme_constant_override("separation", HELP_GAP)
 	root.add_child(corner)
 	_help = HelpPanel.new()
-	_help.setup(is_sandbox)
+	_help.setup(mode)
 	_help.hide()
 	corner.add_child(_help)
 	var reminder: PanelContainer = _add_reminder(corner)
@@ -78,7 +82,9 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	root.add_child(_menu)
 	_menu.setup(catalog, build_actions)
 	_menu.tool_chosen.connect(tool_chosen.emit)
-	if is_sandbox:
+	if mode == Mode.FREE:
+		_menu.lock_hint = FREE_LOCK_HINT
+	if mode == Mode.SANDBOX:
 		show_message(SANDBOX_HINT)
 
 

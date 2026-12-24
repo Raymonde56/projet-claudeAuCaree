@@ -93,7 +93,7 @@ const NO_CELL: Vector2i = Vector2i(-1, -1)
 @onready var _orders: OrderSystem = SimulationRunner.orders
 @onready var _upgrades: UpgradeSystem = SimulationRunner.upgrades
 @onready var _militia: MilitiaSystem = SimulationRunner.militia
-## Null dans la salle d'essai.
+## Null dans la salle d'essai et en mode libre.
 @onready var _story: StorySystem = SimulationRunner.story
 var _tool: StringName = &""
 var _rotation: int = 0
@@ -133,10 +133,10 @@ func _ready() -> void:
 	_figures.setup(_factory, _network, _sabotage, _infiltration)
 	_militia_view.setup(_militia, _factory, _figures.operators)
 	_network_view.setup(_factory, _network, _view.control_map)
-	_logic_view.setup(_logic, _factory)
+	_logic_view.setup(_logic, _factory, _view.control_map)
 	_district_view.setup(_blackout)
 	_village_view.setup(_factory, _view, _village, _union, _militia, _inspection)
-	_hud.setup(_factory.catalog, BUILD_ACTIONS, _story == null, _mistrust)
+	_hud.setup(_factory.catalog, BUILD_ACTIONS, _get_mode(), _mistrust)
 	if _story != null:
 		_story_view.setup(_story, _menu, self, UiTexts.get_key(&"toggle_operator"))
 		Events.objective_completed.connect(_on_objective_completed)
@@ -158,7 +158,8 @@ func _ready() -> void:
 	Events.network_link_changed.connect(_on_link_changed)
 	Events.machine_state_changed.connect(_on_machine_state_changed)
 	Events.core_state_changed.connect(_on_core_state_changed)
-	Events.house_outage_blamed.connect(func(_id: int) -> void: _hud.show_message("Une maison est restée dans le noir : le village t'en veut."))
+	if not SimulationRunner.is_free():
+		Events.house_outage_blamed.connect(func(_id: int) -> void: _hud.show_message("Une maison est restée dans le noir : le village t'en veut."))
 	Events.union_agreement_changed.connect(_on_agreement_changed)
 	Events.inspection_phase_changed.connect(_on_inspection_phase_changed)
 	Events.inspection_ended.connect(_on_inspection_ended)
@@ -170,6 +171,12 @@ func _ready() -> void:
 	if "--demo" in OS.get_cmdline_user_args():
 		_build_demo()
 	SimulationRunner.running = true
+
+
+func _get_mode() -> GameHud.Mode:
+	if _story != null:
+		return GameHud.Mode.STORY
+	return GameHud.Mode.FREE if SimulationRunner.is_free() else GameHud.Mode.SANDBOX
 
 
 func _exit_tree() -> void:
@@ -257,7 +264,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("open_memory"):
 		if _story != null:
 			_menu.open_memory()
-	elif _story == null and _use_debug_key(event):
+	elif _get_mode() == GameHud.Mode.SANDBOX and _use_debug_key(event):
 		return
 	elif event.is_action_pressed("cancel_tool"):
 		if _sort_view.visible:

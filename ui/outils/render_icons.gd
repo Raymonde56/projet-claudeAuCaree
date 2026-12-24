@@ -24,6 +24,9 @@ const SAMPLE_SIZE: float = 1.25
 ## Tourne les signes d'un trieur face à la caméra : une croix, et trois points à l'horizontale.
 const SIGN_TURN: float = 128.0
 const SORT_PREFIX: String = "sort_"
+## Aiguille de la porte, montrée déviée.
+const GATE_ARM_HEIGHT: float = 0.424
+const GATE_ARM_TURN: float = -45.0
 ## Entrées des fusionneurs, sorties des répartiteurs (côtés de JunctionMesh).
 const MERGER_INPUTS: Dictionary[StringName, Array] = {
 	&"merger_2": [JunctionMesh.LEFT, JunctionMesh.RIGHT],
@@ -133,6 +136,11 @@ func _make_subject(subject: StringName) -> Node3D:
 		root.add_child(ModelLibrary.instantiate(subject))
 	if subject in [&"conveyor", &"gate"]:
 		_add_part(root, ConveyorMesh.build(0, null, null))
+	if subject == &"gate":
+		var arm: Node3D = ModelLibrary.instantiate(&"gate_arm")
+		arm.position.y = GATE_ARM_HEIGHT
+		arm.rotation_degrees.y = GATE_ARM_TURN
+		root.add_child(arm)
 	if subject in [SortSigns.REST, SortSigns.CLOSED]:
 		root.rotation_degrees.y = SIGN_TURN
 	var piece: StringName = _get_plain_piece(subject)

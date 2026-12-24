@@ -11,7 +11,12 @@ const WIRE_HEIGHT: float = 0.5
 const ACTIVE_WIDTH: float = 0.06
 const IDLE_WIDTH: float = 0.025
 const LABEL_HEIGHT: float = 0.85
-const BAR_HEIGHT: float = 0.42
+const GATE_ARM: StringName = &"gate_arm"
+## L'aiguille passe au-dessus des objets, sous la couronne de la porte.
+const ARM_HEIGHT: float = 0.424
+## Trait de couleur posé sur l'aiguille : il dit l'état de la porte.
+const LAMP_SIZE: Vector3 = Vector3(0.62, 0.012, 0.022)
+const LAMP_LIFT: float = 0.028
 const BAR_ANGLES: Dictionary[StringName, float] = {
 	&"open": 0.0,
 	&"closed": PI / 2.0,
@@ -20,14 +25,17 @@ const BAR_ANGLES: Dictionary[StringName, float] = {
 
 var _logic: LogicSystem
 var _factory: FactorySystem
+var _arm_material: ShaderMaterial
 var _labels: Dictionary[int, Label3D] = {}
 var _bars: Dictionary[int, MeshInstance3D] = {}
 var _wires: Dictionary[int, MeshInstance3D] = {}
 
 
-func setup(logic: LogicSystem, factory: FactorySystem) -> void:
+func setup(logic: LogicSystem, factory: FactorySystem, control_map: ControlMap) -> void:
 	_logic = logic
 	_factory = factory
+	_arm_material = FactoryMaterials.make_object_material()
+	control_map.apply_to(_arm_material)
 	Events.building_placed.connect(func(id: int, _t: StringName, _c: Vector2i, _r: int) -> void: _add(id))
 	Events.building_removed.connect(_on_building_removed)
 	Events.logic_wire_changed.connect(func(gate_id: int, _source_id: int) -> void: _drop(_wires, gate_id))
@@ -52,7 +60,8 @@ func _add(id: int) -> void:
 	var building: Building = _factory.buildings[id]
 	var place: Vector3 = Vector3(building.cell.x, 0.0, building.cell.y)
 	if building.is_gate():
-		_bars[id] = _make_bar(Vector3(0.8, 0.08, 0.08), place + Vector3.UP * BAR_HEIGHT)
+		_bars[id] = _make_bar(LAMP_SIZE, place + Vector3.UP * (ARM_HEIGHT + LAMP_LIFT))
+		_bars[id].add_child(_make_arm())
 	elif building.type.id in [LogicSource.COUNTER, LogicSource.TIMER]:
 		var label: Label3D = Label3D.new()
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -99,6 +108,14 @@ func _make_bar(size: Vector3, place: Vector3) -> MeshInstance3D:
 	bar.position = place
 	add_child(bar)
 	return bar
+
+
+func _make_arm() -> MeshInstance3D:
+	var arm: MeshInstance3D = MeshInstance3D.new()
+	arm.mesh = ModelLibrary.get_mesh(GATE_ARM)
+	arm.material_override = _arm_material
+	arm.position = Vector3.DOWN * LAMP_LIFT
+	return arm
 
 
 func _set_color(bar: MeshInstance3D, color: Color) -> void:

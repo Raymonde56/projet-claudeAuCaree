@@ -1,0 +1,35 @@
+{
+	"maps": [
+		{
+			"id": "factory",
+			"title": "L'usine",
+			"hint": "Petite carte fermée, sans habitants.",
+			"zone": "res://data/zone_central.json",
+			"start_credits": 1000
+		},
+		{
+			"id": "village",
+			"title": "Le village",
+			"hint": "8 maisons à éclairer et un marché qui passe commande.",
+			"zone": "res://data/zone_village.json",
+			"start_credits": 1500
+		},
+		{
+			"id": "valley",
+			"title": "La vallée",
+			"hint": "20 maisons et 3 marchés, avec de la place au sud.",
+			"zone": "res://data/zone_dam.json",
+			"start_credits": 2500
+		},
+		{
+			"id": "city",
+			"title": "La ville",
+			"hint": "La plus grande carte : 30 maisons et 4 marchés.",
+			"zone": "res://data/zone_city.json",
+			"start_credits": 4000
+		}
+	],
+	"removed_buildings": ["hall", "barracks", "dam", "office"],
+	"locked_buildings": ["floodlight", "pylon"],
+	"removed_upgrades": ["spare_parts"]
+}
