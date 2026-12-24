@@ -5,6 +5,7 @@ const SETTLED_FRAMES: int = 80
 ## Un modèle peut dépasser un peu de sa cellule (goulotte de sortie), jamais gêner la voisine.
 const MAX_REACH: float = 0.53
 const MAX_TRIANGLES: int = 2500
+const STROKE_STEPS: int = 12
 
 
 func _make_factory() -> FactorySystem:
@@ -73,6 +74,47 @@ func test_moving_parts_match_their_motion() -> void:
 		var scene: Node3D = ModelLibrary.instantiate(type_id)
 		check_equal(scene.has_node(NodePath(ModelLibrary.MOVING)), MachineModel.get_motion(type_id) != null, "pièce mobile de %s" % type_id)
 		scene.free()
+
+
+# Une tige qui monte et descend garde son bout dans son fourreau : ni vide en bas de course, ni dépassement en haut.
+func test_sliding_rods_never_leave_their_sleeve() -> void:
+	for type_id: StringName in [&"extractor", &"smelter", &"drill"]:
+		var model: Node3D = ModelLibrary.instantiate(type_id)
+		var parts: MovingParts = MovingParts.new(model, MachineModel.get_motion(type_id))
+		var body: MeshInstance3D = model.get_node(NodePath(ModelLibrary.BODY))
+		for part_name: StringName in [ModelLibrary.MOVING, ModelLibrary.SLIDING]:
+			var part: MeshInstance3D = model.get_node_or_null(NodePath(part_name))
+			if part == null:
+				continue
+			var ends: Array[Vector3] = _get_top_points(part.mesh)
+			for step: int in STROKE_STEPS:
+				parts.show_phase(float(step) / STROKE_STEPS / MachineModel.get_motion(type_id).strokes)
+				for end: Vector3 in ends:
+					var point: Vector3 = part.transform * end
+					check(_is_inside(body.mesh, body.transform.affine_inverse() * point),
+							"%s : %s hors de son fourreau à %.3f m" % [type_id, part_name, point.y])
+		model.free()
+
+
+func _get_top_points(mesh: Mesh) -> Array[Vector3]:
+	var top: float = mesh.get_aabb().end.y
+	var points: Array[Vector3] = []
+	for vertex: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+		if vertex.y > top - 0.001 and vertex not in points:
+			points.append(vertex)
+	return points
+
+
+# Vers le haut, on sort d'un volume de plus qu'on n'y entre : le point est dans la matière.
+func _is_inside(mesh: Mesh, point: Vector3) -> bool:
+	var depth: int = 0
+	var faces: PackedVector3Array = mesh.get_faces()
+	for i: int in range(0, faces.size(), 3):
+		var hit: Variant = Geometry3D.ray_intersects_triangle(point, Vector3.UP, faces[i], faces[i + 1], faces[i + 2])
+		if hit != null:
+			# Les faces de Godot tournent dans le sens des aiguilles d'une montre.
+			depth += 1 if (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i]).y > 0.0 else -1
+	return depth > 0
 
 
 func test_material_table_matches_the_shader() -> void:
