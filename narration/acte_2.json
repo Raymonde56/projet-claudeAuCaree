@@ -143,6 +143,10 @@
 			"title": "Cadeau",
 			"text": "Vingt circuits au marché. L'école a une horloge qui sonne juste.\nElle est réglée sur la mienne. Personne ne l'a remarqué."
 		},
+		"first_breakdown": {
+			"title": "Arrêt prolongé",
+			"text": "Un de mes camions était à l'arrêt. Quelqu'un en a profité pour ouvrir le capot, à la masse.\nLe chargement est intact. Ils n'en veulent pas à mes plaques. J'aurais préféré."
+		},
 		"journal_road": {
 			"title": "Journal de l'ingénieur, 6",
 			"text": "Je loge au village depuis la fermeture. On me demande si l'usine est vraiment éteinte.\nJe réponds oui. La nuit, je compte les voyants depuis ma fenêtre. Il en reste un."

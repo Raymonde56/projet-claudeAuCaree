@@ -60,13 +60,14 @@ func find_path_out(from: Vector2) -> Array[Vector2i]:
 	return find_path(from, _get_nearest(_border, from))
 
 
-func get_free_cell_near(point: Vector2) -> Vector2i:
+## `avoided` : cellules où personne ne travaille, comme la route devant un camion.
+func get_free_cell_near(point: Vector2, avoided: Array[Vector2i] = []) -> Vector2i:
 	var center: Vector2i = Vector2i(point.round())
 	var free: Array[Vector2i] = []
 	for y: int in range(-1, 2):
 		for x: int in range(-1, 2):
 			var cell: Vector2i = center + Vector2i(x, y)
-			if _factory.zone.contains(cell) and _factory.get_building_at(cell) == null:
+			if _factory.zone.contains(cell) and _factory.get_building_at(cell) == null and not cell in avoided:
 				free.append(cell)
 	return center if free.is_empty() else _get_nearest(free, point)
 

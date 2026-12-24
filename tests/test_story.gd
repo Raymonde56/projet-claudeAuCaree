@@ -62,6 +62,9 @@ func _live() -> void:
 	for building: Building in _factory.buildings.values():
 		if building.is_broken():
 			_factory.repair_building(building.id)
+	for line: TransportLine in _game.transport.lines:
+		for truck: Truck in line.trucks:
+			_game.transport.repair_truck(truck)
 
 
 func _hire_robot(cell: Vector2i) -> void:

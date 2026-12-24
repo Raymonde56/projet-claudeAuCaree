@@ -230,6 +230,9 @@ func _repair_everything() -> void:
 	for building: Building in _factory.buildings.values():
 		if building.is_broken():
 			_factory.repair_building(building.id)
+	for line: TransportLine in _game.transport.lines:
+		for truck: Truck in line.trucks:
+			_game.transport.repair_truck(truck)
 
 
 func test_house_calms_then_outage_worries() -> void:

@@ -224,6 +224,7 @@ func _create_systems(random_seed: int, with_story: bool) -> void:
 	stats = ProductionStats.new(factory)
 	transport = TransportSystem.new(factory)
 	sabotage = SabotageSystem.new(factory, network, mistrust, random_seed)
+	sabotage.transport = transport
 	blackout = BlackoutSystem.new(factory, network, mistrust, random_seed + 1)
 	infiltration = InfiltrationSystem.new(network, mistrust, sabotage, random_seed + 2)
 	logic = LogicSystem.new(factory, network)
@@ -250,6 +251,8 @@ func _load_systems(saved: Dictionary) -> void:
 	upgrades.load_state(saved["upgrades"], errors)
 	network.load_state(saved["network"], errors)
 	mistrust.load_state(saved["mistrust"])
+	# Un saboteur vise peut-être un camion : les lignes sont lues avant lui.
+	_load_optional(saved.get("transport", TransportSystem.EMPTY_SAVE), "transport", TransportSystem.SAVE_SCHEMA, transport.load_state)
 	sabotage.load_state(saved["sabotage"], errors)
 	infiltration.load_state(saved["infiltration"], errors)
 	blackout.load_state(saved["blackout"])
@@ -263,7 +266,6 @@ func _load_systems(saved: Dictionary) -> void:
 	stats.load_state(saved["stats"])
 	challenges.load_state(saved["challenges"], errors)
 	orders.load_state(saved["orders"], errors)
-	_load_optional(saved.get("transport", TransportSystem.EMPTY_SAVE), "transport", TransportSystem.SAVE_SCHEMA, transport.load_state)
 	if saved.has("roadblocks") and errors.is_empty():
 		_load_optional(saved["roadblocks"], "roadblocks", RoadblockSystem.SAVE_SCHEMA, roadblocks.load_state)
 	story.load_state(saved["story"], errors)

@@ -42,6 +42,8 @@ const TOO_EXPENSIVE: StringName = &"too_expensive"
 var lines: Array[TransportLine] = []
 ## Objets déchargés depuis le début.
 var hauled: int = 0
+## Camions sabotés depuis le début.
+var breakdowns: int = 0
 ## Cellule de route fermée par un barrage, ou NO_CELL.
 var blocked_cell: Vector2i = NO_CELL
 var truck_cost: int
@@ -86,6 +88,8 @@ func step(_tick: int, tick_duration: float) -> void:
 		for truck: Truck in line.trucks:
 			truck.last_position = truck.position
 			_advance(line, truck, tick_duration)
+			var is_still: bool = truck.is_on_road() and truck.position == truck.last_position
+			truck.still_seconds = truck.still_seconds + tick_duration if is_still else 0.0
 
 
 # --- Lignes ---
@@ -158,10 +162,55 @@ func rehire_driver(line: TransportLine) -> bool:
 	return true
 
 
+## Met un camion en panne (sabotage). Il garde son chargement et sa place sur la route.
+func break_truck(truck: Truck) -> void:
+	var line: TransportLine = get_line_of_truck(truck)
+	if line == null or truck.is_broken:
+		return
+	truck.is_broken = true
+	breakdowns += 1
+	Events.truck_broken_changed.emit(line.id, truck.id, true)
+
+
+## Répare un camion. Renvoie false s'il n'est pas en panne ou si les crédits manquent.
+func repair_truck(truck: Truck) -> bool:
+	var line: TransportLine = get_line_of_truck(truck)
+	if line == null or not truck.is_broken or not _factory.spend(get_repair_cost()):
+		return false
+	truck.is_broken = false
+	truck.still_seconds = 0.0
+	Events.truck_broken_changed.emit(line.id, truck.id, false)
+	return true
+
+
+func get_repair_cost() -> int:
+	return ceili(truck_cost * _factory.catalog.repair_share)
+
+
+func get_line_of_truck(truck: Truck) -> TransportLine:
+	for line: TransportLine in lines:
+		if truck in line.trucks:
+			return line
+	return null
+
+
+func get_truck(id: int) -> Truck:
+	for line: TransportLine in lines:
+		for truck: Truck in line.trucks:
+			if truck.id == id:
+				return truck
+	return null
+
+
+## Crédits rendus si la ligne ferme : une panne se paie, comme pour une épave démontée.
+func get_refund(line: TransportLine) -> int:
+	return line.trucks.size() * truck_cost - line.count_broken() * get_repair_cost()
+
+
 ## Ferme une ligne. Les camions sont remboursés, comme un bâtiment démonté ; leur chargement est perdu.
 func remove_line(line: TransportLine) -> void:
 	lines.erase(line)
-	_factory.credits += line.trucks.size() * truck_cost
+	_factory.credits += get_refund(line)
 	_count_drivers()
 	Events.transport_line_changed.emit(line.id)
 
@@ -269,6 +318,8 @@ func _advance(line: TransportLine, truck: Truck, tick_duration: float) -> void:
 
 
 func _drive(line: TransportLine, truck: Truck, stop: float, at_stop: StringName, tick_duration: float) -> void:
+	if truck.is_broken:
+		return
 	var room: float = minf(_get_distance_ahead(line, truck) - _gap, _get_distance_to_block(line, truck) - BLOCK_GAP)
 	truck.position += clampf(room, 0.0, _speed * tick_duration)
 	if truck.position < stop:
@@ -357,7 +408,7 @@ func save_state() -> Dictionary:
 	for line: TransportLine in lines:
 		saved.append({"id": line.id, "from": line.from.id, "to": line.to.id,
 				"trucks": line.trucks.map(func(truck: Truck) -> Dictionary: return truck.save_state())})
-	return {"next_line": _next_line, "next_truck": _next_truck, "lines": saved, "hauled": hauled}
+	return {"next_line": _next_line, "next_truck": _next_truck, "lines": saved, "hauled": hauled, "breakdowns": breakdowns}
 
 
 func load_state(values: Dictionary, load_errors: Array[String]) -> void:
@@ -376,6 +427,7 @@ func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 			line.trucks.append(truck)
 	# Absent des parties enregistrées avant ce compteur.
 	hauled = maxi(int(values.get("hauled", 0)), 0)
+	breakdowns = maxi(int(values.get("breakdowns", 0)), 0)
 	_next_line = maxi(int(values["next_line"]), _next_line)
 	_next_truck = maxi(int(values["next_truck"]), _next_truck)
 	_count_drivers()
@@ -390,6 +442,8 @@ func _load_truck(line: TransportLine, values: Dictionary) -> Truck:
 	truck.docked_seconds = maxf(values["docked_seconds"], 0.0)
 	# Absent des parties d'avant : un humain conduit.
 	truck.is_self_driven = values.get("is_self_driven", false) == true
+	truck.is_broken = values.get("is_broken", false) == true and truck.is_on_road()
+	truck.still_seconds = maxf(float(values.get("still_seconds", 0.0)), 0.0)
 	for item: String in values["cargo"]:
 		if not _factory.catalog.prices.has(StringName(item)):
 			return null

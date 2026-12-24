@@ -104,6 +104,26 @@ func refresh(share: float, game_time: float) -> void:
 	_show_docks(delta, pending)
 
 
+## Place d'un camion à l'écran, l'avant vers x. Avant sa première image, le milieu de sa route.
+func get_truck_transform(truck: Truck) -> Transform3D:
+	var line: TransportLine = _transport.get_line_of_truck(truck)
+	if line == null:
+		return Transform3D.IDENTITY
+	if _lines.has(line.id) and _lines[line.id].trucks.has(truck.id):
+		return _lines[line.id].trucks[truck.id].model.transform.orthonormalized()
+	var point: Vector2 = line.get_truck_point(truck)
+	return Transform3D(Basis.IDENTITY, Vector3(point.x, 0.0, point.y))
+
+
+## Camion en panne sous ce point du sol, ou null.
+func find_broken_truck(point: Vector3, reach: float) -> Truck:
+	for line: TransportLine in _transport.lines:
+		for truck: Truck in line.trucks:
+			if truck.is_broken and point.is_finite() and get_truck_transform(truck).origin.distance_to(point) <= reach:
+				return truck
+	return null
+
+
 func _show_truck(line: TransportLine, view: LineView, truck: Truck, share: float, delta: float, pending: Dictionary[int, Array]) -> void:
 	var place: float = lerpf(truck.last_position, truck.position, share)
 	if not view.trucks.has(truck.id):
@@ -112,7 +132,8 @@ func _show_truck(line: TransportLine, view: LineView, truck: Truck, share: float
 	shown.motion.advance(place, delta)
 	var stretch: float = (view.route.points.size() - 1.0) * LineRoute.SPACING / (2.0 * line.get_length())
 	shown.model.show_at(view.route, shown.motion.place, shown.motion.speed * stretch, delta)
-	shown.model.show_self_driven(truck.is_self_driven)
+	shown.model.show_self_driven(truck.is_self_driven and not truck.is_broken)
+	shown.model.show_broken(truck.is_broken)
 	var count: int = truck.count_cargo()
 	var target: float = count
 	if truck.state == Truck.UNLOADING and truck.docked_seconds < _transport.dock_seconds:

@@ -65,10 +65,17 @@ Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste
 - [ ] Dans ce même essai : la fenêtre des camions repliée suffit-elle, et trouve-t-on facilement comment acheter un camion ?
 - [ ] Chapitre 3 : remplacer un conducteur vaut-il ses 120 crédits et la méfiance, avant ou pendant une grève ?
 - [ ] Chapitre 5 : un barrage loin de l'écran se remarque-t-il ? Essayer d'attendre, de payer et de forcer.
+- [ ] Un camion en panne se remarque-t-il de loin, et la réparation est-elle évidente ?
 - [ ] Pour chacun : temps passé, quantités trop longues ou trop courtes, chantier facile à trouver ou non.
 - [ ] Mode libre > La carrière (essai), avec des camions en marche : menu Échap, « Mesurer la fluidité » (après la PR #126).
 
 ## Journal
+
+### 2026-12-24 — Claude A : camions en panne (Issue #140, v0.44.0)
+- **Un camion immobilisé sur la route** depuis 12 s, à 4 cases au moins des quais, peut être saboté à partir de 30 % de méfiance. S'il repart avant, le saboteur cherche autre chose. Une route plus courte que cela ne risque rien.
+- **En panne**, il garde son chargement et bloque ceux qui le suivent. Un clic, ou le bouton de la fenêtre des lignes, le répare au même tarif qu'une machine.
+- Affichage provisoire à reprendre par le rôle B : caisse penchée, pointe rouge, coups de masse contre la cabine (`truck_model.gd`, `work_stance.gd`). Réglages dans `data/sabotage.json`, à juger en jouant.
+- **Anciennes parties dans la v0.41.0** : 354 parties faites avec 7 versions (v0.8.0 à v0.39.0) s'ouvrent, tournent 20 minutes et se réenregistrent sans erreur ; le chapitre 2 a été rejoué en entier par le joueur automatique depuis trois d'entre elles.
 
 ### 2026-12-24 — Claude A : choisir qui conduit les camions (Issue #137, v0.43.0)
 - **Un volant à la fois**, dans la fenêtre d'une ligne : confier un camion à l'IA (120 crédits, plus de salaire ni de grève, mais la méfiance monte comme pour un ouvrier remplacé), ou rendre le volant à un humain sans frais.

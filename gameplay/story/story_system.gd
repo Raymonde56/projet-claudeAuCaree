@@ -138,6 +138,7 @@ var _sources: Dictionary[StringName, Callable] = {
 	&"rate": func(item: StringName) -> float: return _stats.get_delivered(item),
 	&"trucks": func(_item: StringName) -> float: return _transport.count_trucks(),
 	&"hauled": func(_item: StringName) -> float: return _transport.hauled,
+	&"breakdowns": func(_item: StringName) -> float: return _transport.breakdowns,
 	&"driver_strikes": func(_item: StringName) -> float: return _union.strikes if _transport.count_trucks() > 0 else 0,
 	ROADBLOCKS: func(_item: StringName) -> float: return _roadblocks.ended,
 	&"roadblock_now": func(_item: StringName) -> float: return float(_roadblocks.phase == RoadblockSystem.BLOCKED),

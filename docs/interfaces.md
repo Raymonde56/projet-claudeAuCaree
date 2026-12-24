@@ -28,7 +28,7 @@
 | `mistrust_changed` | A | B (jauge, musique) | `global` (villages plus tard), ancienne et nouvelle valeur en % | émis ; part définitive dans `MistrustSystem.scar` |
 | `mistrust_threshold_crossed` | A | B (alerte, ambiance) | seuil (20, 60, 85), vrai si la méfiance monte | émis |
 | `human_action_started` | A | B (alerte) | type (`sabotage` = câble, `destruction` = machine, `blackout` = coupure annoncée, `infiltration` = technicien, `assault` = milice, `offensive` = vague du dernier chapitre), cellule d'entrée ou centre du quartier | émis |
-| `human_state_changed` | A | B (animation du personnage) | id, état (`approaching`, `cutting`, `breaking` = frappe une machine, `fleeing`, `gone` ; technicien : `approaching`, `disabling`, `leaving`, `gone` ; milicien : `approaching`, `breaking`, `retreating`, `gone`) | émis ; à `gone`, retirer le personnage |
+| `human_state_changed` | A | B (animation du personnage) | id, état (`approaching`, `cutting`, `breaking` = frappe une machine ou un camion, `fleeing`, `gone` ; technicien : `approaching`, `disabling`, `leaving`, `gone` ; milicien : `approaching`, `breaking`, `retreating`, `gone`) | émis ; à `gone`, retirer le personnage |
 | `house_state_changed` | A | B (fenêtres qui s'allument ou s'éteignent) | id de la maison, état (`waiting` = jamais éclairée par l'usine, `served`, `outage` = panne) | émis |
 | `house_outage_blamed` | A | B (alerte, son) | id de la maison restée trop longtemps en panne | émis une fois par panne |
 | `union_phase_changed` | A | B (drapeau, banderoles, son) | `calm`, `notice` (préavis), `strike` (grève) | émis ; en grève, les machines tenues par des ouvriers passent à `idle` |
@@ -91,6 +91,10 @@ gravier et gradins de roche, hors de la carte seulement). Sans ce champ, un terr
 Conducteurs (Issue #137) : `truck.is_self_driven` (l'IA conduit), `line.count_self_driven()`, `transport.self_driving_cost`. Le joueur agit par
 `replace_driver(ligne)` et `rehire_driver(ligne)`, un camion à la fois ; `Events.transport_line_changed` suit. À l'écran, `TruckModel.show_self_driven()`
 allume une lampe blanche sur la cabine, provisoire.
+
+Pannes (Issue #140) : `truck.is_broken`, `line.count_broken()`, `transport.repair_truck(camion)`, `transport.get_repair_cost()`. Signal
+`truck_broken_changed(ligne, camion, en panne)`. Un saboteur qui vise un camion a `saboteur.truck` ; `saboteur.is_breaker()` dit s'il porte une masse.
+À l'écran, `transport_view.get_truck_transform(camion)` donne sa place ; `TruckModel.show_broken()` penche la caisse et pose une pointe rouge, provisoire.
 
 Barrages (Issue #135) : `SimulationRunner.roadblocks` ; `phase` (`RoadblockSystem.OPEN`, `BLOCKED` ou `WAVE`, route fermée par une vague), `cell` (cellule
 fermée), `time_left`, `get_price()`. Le joueur agit par `pay()` et `force()`. Signaux : `road_blocked_changed(cellule, fermée)` et `roadblock_ended(résultat)`. `time_left` négatif : la milice cherche une place entre les camions.

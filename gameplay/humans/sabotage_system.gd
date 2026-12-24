@@ -1,7 +1,7 @@
 class_name SabotageSystem
 extends SimulationSystem
 ## Saboteurs : quand la méfiance monte, des habitants entrent dans la zone pour couper des câbles,
-## puis pour détruire des machines.
+## puis pour détruire des machines. Un camion immobilisé sur la route les attire aussi.
 ##
 ## Un projecteur relié au noyau fait fuir ceux qu'il éclaire, mais ils racontent ce qu'ils ont vu.
 
@@ -20,6 +20,10 @@ const SCHEMA: Dictionary = {
 	"break_seconds": TYPE_FLOAT,
 	"breakable": {JsonFile.ANY: TYPE_STRING},
 	"light_range": TYPE_FLOAT,
+	"truck_mistrust": TYPE_FLOAT,
+	"truck_share": TYPE_FLOAT,
+	"truck_still_seconds": TYPE_FLOAT,
+	"truck_dock_distance": TYPE_FLOAT,
 }
 const NO_TARGET: int = 0
 const SAVE_SCHEMA: Dictionary = {
@@ -36,6 +40,8 @@ const FLOODLIGHT: StringName = &"floodlight"
 
 var saboteurs: Array[Saboteur] = []
 var light_range: float
+## Lignes de camions, ou null : personne ne vise alors de camion.
+var transport: TransportSystem
 ## Trajets, partagés avec les autres visiteurs.
 var paths: VisitorPaths
 var errors: Array[String] = []
@@ -58,6 +64,11 @@ var _break_mistrust: float
 var _break_share: float
 var _break_seconds: float
 var _breakable: Array[StringName] = []
+# À partir de cette méfiance, une part des saboteurs vise un camion arrêté depuis assez longtemps, loin des quais.
+var _truck_mistrust: float
+var _truck_share: float
+var _truck_still_seconds: float
+var _truck_dock_distance: float
 # Avancement vers la prochaine arrivée, de 0 à 1.
 var _progress: float = 0.0
 
@@ -90,13 +101,13 @@ func step(_tick: int, tick_duration: float) -> void:
 
 
 ## Fait entrer un saboteur par le bord de la zone. Il vise une machine si demandé et s'il en reste
-## une debout, sinon un câble. Renvoie null s'il n'a rien à saboter.
-func send_saboteur(wants_machine: bool = false) -> Saboteur:
+## une debout, un camion arrêté de la même façon, sinon un câble. Renvoie null s'il n'a rien à saboter.
+func send_saboteur(wants_machine: bool = false, wants_truck: bool = false) -> Saboteur:
 	var saboteur: Saboteur = Saboteur.new(paths.take_id(), paths.find_entry(_random, is_lit))
-	if not _choose_target(saboteur, wants_machine):
+	if not _choose_target(saboteur, wants_machine, wants_truck):
 		return null
 	saboteurs.append(saboteur)
-	var action: StringName = CUT_ACTION if saboteur.building == null else BREAK_ACTION
+	var action: StringName = BREAK_ACTION if saboteur.is_breaker() else CUT_ACTION
 	Events.human_action_started.emit(action, Vector2i(saboteur.position))
 	Events.human_state_changed.emit(saboteur.id, saboteur.state)
 	return saboteur
@@ -130,7 +141,8 @@ func _plan_wave(tick_duration: float) -> void:
 		return
 	_progress = 0.0
 	for i: int in size:
-		send_saboteur(_mistrust.value >= _break_mistrust and _random.randf() < _break_share)
+		var wants_machine: bool = _mistrust.value >= _break_mistrust and _random.randf() < _break_share
+		send_saboteur(wants_machine, _mistrust.value >= _truck_mistrust and _has_stuck_truck() and _random.randf() < _truck_share)
 
 
 func _get_interval() -> float:
@@ -138,12 +150,13 @@ func _get_interval() -> float:
 	return remap(_mistrust.value, first_threshold, MistrustSystem.MAXIMUM, _slowest_interval, _fastest_interval)
 
 
-func _choose_target(saboteur: Saboteur, wants_machine: bool) -> bool:
-	saboteur.building = _choose_building() if wants_machine else null
-	saboteur.link = _choose_link() if saboteur.building == null else null
+func _choose_target(saboteur: Saboteur, wants_machine: bool, wants_truck: bool) -> bool:
+	saboteur.truck = _choose_truck() if wants_truck else null
+	saboteur.building = _choose_building() if wants_machine and saboteur.truck == null else null
+	saboteur.link = null if saboteur.is_breaker() else _choose_link()
 	if not _has_target(saboteur):
 		return false
-	saboteur.path = paths.find_path(saboteur.position, paths.get_free_cell_near(_get_target_point(saboteur)))
+	saboteur.path = paths.find_path(saboteur.position, _get_work_cell(saboteur))
 	return true
 
 
@@ -165,8 +178,28 @@ func _choose_link() -> NetworkLink:
 	return null if choices.is_empty() else choices[_random.randi_range(0, choices.size() - 1)]
 
 
+func _has_stuck_truck() -> bool:
+	return transport != null and transport.lines.any(func(line: TransportLine) -> bool:
+		return line.trucks.any(_is_stuck.bind(line)))
+
+
+# Camion immobilisé, pris au hasard parmi ceux que personne d'autre ne vise.
+func _choose_truck() -> Truck:
+	var choices: Array[Truck] = []
+	if transport != null:
+		for line: TransportLine in transport.lines:
+			for truck: Truck in line.trucks:
+				if _is_stuck(truck, line) and not _is_targeted(truck):
+					choices.append(truck)
+	return null if choices.is_empty() else choices[_random.randi_range(0, choices.size() - 1)]
+
+
+func _is_stuck(truck: Truck, line: TransportLine) -> bool:
+	return not truck.is_broken and truck.still_seconds >= _truck_still_seconds and line.get_dock_distance(truck) >= _truck_dock_distance
+
+
 func _is_targeted(target: RefCounted) -> bool:
-	return saboteurs.any(func(other: Saboteur) -> bool: return other.link == target or other.building == target)
+	return saboteurs.any(func(other: Saboteur) -> bool: return target in [other.link, other.building, other.truck])
 
 
 # --- Comportement ---
@@ -193,7 +226,7 @@ func _act(saboteur: Saboteur, tick_duration: float) -> void:
 	elif saboteur.state != Saboteur.APPROACHING:
 		_sabotage(saboteur, tick_duration)
 	elif saboteur.walk(_walk_speed * tick_duration):
-		var cuts: bool = saboteur.building == null
+		var cuts: bool = not saboteur.is_breaker()
 		saboteur.work_left = _cut_seconds if cuts else _break_seconds
 		saboteur.set_state(Saboteur.CUTTING if cuts else Saboteur.BREAKING)
 
@@ -202,16 +235,18 @@ func _sabotage(saboteur: Saboteur, tick_duration: float) -> void:
 	saboteur.work_left -= tick_duration
 	if saboteur.work_left > 0.0:
 		return
-	if saboteur.building != null:
+	if saboteur.truck != null:
+		transport.break_truck(saboteur.truck)
+	elif saboteur.building != null:
 		_factory.break_building(saboteur.building.id)
 	else:
 		_network.cut_link(saboteur.link.id)
 	_flee(saboteur)
 
 
-# Le joueur a retiré ce qu'il visait, ou quelqu'un l'a déjà saboté.
+# Le joueur a retiré ce qu'il visait, quelqu'un l'a déjà saboté, ou le camion est reparti.
 func _change_target(saboteur: Saboteur) -> void:
-	if _choose_target(saboteur, saboteur.building != null):
+	if _choose_target(saboteur, saboteur.building != null, saboteur.truck != null):
 		saboteur.set_state(Saboteur.APPROACHING)
 	else:
 		_flee(saboteur)
@@ -220,15 +255,25 @@ func _change_target(saboteur: Saboteur) -> void:
 func _flee(saboteur: Saboteur) -> void:
 	saboteur.link = null
 	saboteur.building = null
+	saboteur.truck = null
 	saboteur.path = paths.find_path_out(saboteur.position)
 	saboteur.set_state(Saboteur.FLEEING)
 
 
 func _has_target(saboteur: Saboteur) -> bool:
+	if saboteur.truck != null:
+		return not saboteur.truck.is_broken and saboteur.truck.still_seconds > 0.0 and transport.get_line_of_truck(saboteur.truck) != null
 	if saboteur.building != null:
 		return _factory.buildings.has(saboteur.building.id) and not saboteur.building.is_broken()
 	var link: NetworkLink = saboteur.link
 	return link != null and _network.links.has(link.id) and link.state != NetworkLink.CUT
+
+
+func _get_work_cell(saboteur: Saboteur) -> Vector2i:
+	if saboteur.truck != null:
+		var line: TransportLine = transport.get_line_of_truck(saboteur.truck)
+		return paths.get_free_cell_near(line.get_truck_point(saboteur.truck), line.road)
+	return paths.get_free_cell_near(_get_target_point(saboteur))
 
 
 # Machine visée, ou milieu du câble visé.
@@ -263,6 +308,7 @@ func save_state() -> Dictionary:
 			"work_left": saboteur.work_left,
 			"link": saboteur.link.id if saboteur.link != null else NO_TARGET,
 			"building": saboteur.building.id if saboteur.building != null else NO_TARGET,
+			"truck": saboteur.truck.id if saboteur.truck != null else NO_TARGET,
 		})
 	# L'état du hasard dépasse la précision des nombres JSON : il est gardé en texte.
 	return {"progress": _progress, "random": str(_random.state), "next_visitor": paths.next_id, "saboteurs": saved}
@@ -282,6 +328,8 @@ func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 		# Une cible disparue est gérée comme en jeu : il en choisit une autre.
 		saboteur.link = _network.links.get(int(entry["link"]))
 		saboteur.building = _factory.buildings.get(int(entry["building"]))
+		# Absent des parties d'avant les pannes.
+		saboteur.truck = null if transport == null else transport.get_truck(int(entry.get("truck", NO_TARGET)))
 		saboteurs.append(saboteur)
 
 
@@ -297,6 +345,12 @@ func _read(values: Dictionary) -> void:
 	_break_mistrust = values["break_mistrust"]
 	_break_share = values["break_share"]
 	_break_seconds = values["break_seconds"]
+	_truck_mistrust = values["truck_mistrust"]
+	_truck_share = values["truck_share"]
+	_truck_still_seconds = values["truck_still_seconds"]
+	_truck_dock_distance = values["truck_dock_distance"]
+	if _truck_share > 1.0:
+		errors.append("sabotage.json > truck_share doit être entre 0 et 1")
 	if _break_share < 0.0 or _break_share > 1.0:
 		errors.append("sabotage.json > break_share doit être entre 0 et 1")
 	for key: String in values:

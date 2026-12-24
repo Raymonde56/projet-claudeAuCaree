@@ -1,6 +1,6 @@
 class_name MachineEffects
 extends RefCounted
-## Coups de masse, casse, épave et réparation d'une machine ou d'un générateur.
+## Coups de masse, casse, épave et réparation d'une machine, d'un générateur ou d'un camion.
 
 const DUST_COLOR: Color = Color(0.62, 0.605, 0.575, 0.85)
 const REPAIR_DUST_COLOR: Color = Color(0.725, 0.741, 0.722, 0.6)
@@ -30,6 +30,11 @@ var find_hit_point: Callable = Callable()
 ## Miliciens, qui frappent à la même cadence, et le point que touche leur masse.
 var militia: MilitiaSystem
 var find_militia_hit_point: Callable = Callable()
+## Lignes de camions, et fonction(Truck) -> Transform3D qui donne la place d'un camion à l'écran.
+var transport: TransportSystem
+var find_truck: Callable = Callable()
+# Camion en panne -> secondes avant son prochain crachat d'étincelles.
+var _stalled: Dictionary[int, float] = {}
 # Étincelles secondaires à venir : x = secondes restantes, puis la position au sol.
 var _echoes: Array[Vector3] = []
 
@@ -45,6 +50,7 @@ func _init(feel: EffectsFeel, factory: FactorySystem, sabotage: SabotageSystem, 
 	_flashes = flashes
 	Events.machine_state_changed.connect(_on_state_changed)
 	Events.building_removed.connect(_on_building_removed)
+	Events.truck_broken_changed.connect(_on_truck_changed)
 	for building: Building in factory.buildings.values():
 		if building.is_broken():
 			_wrecks[building.id] = _pick_wait()
@@ -62,6 +68,35 @@ func refresh(delta: float) -> void:
 		if _wrecks[id] <= 0.0:
 			_wrecks[id] = _pick_wait()
 			_spit(_get_place(_factory.buildings[id], WRECK_HEIGHT), _feel.wreck_sparks)
+	_show_stalled(delta)
+
+
+func _show_stalled(delta: float) -> void:
+	if transport == null or not find_truck.is_valid():
+		return
+	for line: TransportLine in transport.lines:
+		for truck: Truck in line.trucks:
+			if not truck.is_broken:
+				continue
+			_stalled[truck.id] = _stalled.get(truck.id, _pick_wait()) - delta
+			if _stalled[truck.id] <= 0.0:
+				_stalled[truck.id] = _pick_wait()
+				_spit(_get_truck_place(truck) + Vector3.UP * WRECK_HEIGHT, _feel.wreck_sparks)
+
+
+func _on_truck_changed(_line_id: int, truck_id: int, is_broken: bool) -> void:
+	var truck: Truck = null if transport == null else transport.get_truck(truck_id)
+	if truck == null or not find_truck.is_valid():
+		return
+	if is_broken:
+		_break(_get_truck_place(truck))
+	else:
+		_stalled.erase(truck_id)
+		_raise_dust(_get_truck_place(truck) + Vector3.UP * WRECK_HEIGHT)
+
+
+func _get_truck_place(truck: Truck) -> Vector3:
+	return (find_truck.call(truck) as Transform3D).origin
 
 
 func _on_state_changed(id: int, state: StringName) -> void:
@@ -73,8 +108,11 @@ func _on_state_changed(id: int, state: StringName) -> void:
 		_break(_get_place(building, 0.0))
 	elif _wrecks.erase(id):
 		# La machine se redresse : la poussière accumulée sur le dessus retombe.
-		_dust.burst(_get_place(building, TOP_HEIGHT), _feel.repair_dust, Vector2(0.2, 1.1), Vector2(0.12, 0.26),
-				Vector2(0.9, 1.7), REPAIR_DUST_COLOR, 1.0, 0.45)
+		_raise_dust(_get_place(building, TOP_HEIGHT))
+
+
+func _raise_dust(place: Vector3) -> void:
+	_dust.burst(place, _feel.repair_dust, Vector2(0.2, 1.1), Vector2(0.12, 0.26), Vector2(0.9, 1.7), REPAIR_DUST_COLOR, 1.0, 0.45)
 
 
 func _on_building_removed(id: int, _cause: StringName) -> void:
@@ -108,24 +146,25 @@ func _show_hits() -> void:
 	var seen: Dictionary[Visitor, int] = {}
 	for saboteur: Saboteur in _sabotage.saboteurs:
 		if saboteur.state == Saboteur.BREAKING and saboteur.building != null:
-			seen[saboteur] = _show_work(saboteur, saboteur.work_left, saboteur.building, find_hit_point)
+			seen[saboteur] = _show_work(saboteur, saboteur.work_left, _get_place(saboteur.building, HIT_HEIGHT), find_hit_point)
+		elif saboteur.state == Saboteur.BREAKING and saboteur.truck != null and find_truck.is_valid():
+			seen[saboteur] = _show_work(saboteur, saboteur.work_left, _get_truck_place(saboteur.truck) + Vector3.UP * WRECK_HEIGHT, find_hit_point)
 	if militia != null:
 		for man: Militiaman in militia.squad:
 			if man.state == Militiaman.BREAKING and man.building != null:
-				seen[man] = _show_work(man, man.work_left, man.building, find_militia_hit_point)
+				seen[man] = _show_work(man, man.work_left, _get_place(man.building, HIT_HEIGHT), find_militia_hit_point)
 	_hits = seen
 
 
 # Montre un coup si le temps restant vient d'en passer un. Renvoie son numéro.
-func _show_work(visitor: Visitor, work_left: float, building: Building, find_point: Callable) -> int:
+func _show_work(visitor: Visitor, work_left: float, target: Vector3, find_point: Callable) -> int:
 	var hit: int = floori(maxf(work_left - HIT_MARGIN, 0.0) / _feel.hit_interval)
 	if _hits.get(visitor, hit) != hit:
-		_hit(visitor, building, find_point)
+		_hit(visitor, target, find_point)
 	return hit
 
 
-func _hit(visitor: Visitor, building: Building, find_point: Callable) -> void:
-	var target: Vector3 = _get_place(building, HIT_HEIGHT)
+func _hit(visitor: Visitor, target: Vector3, find_point: Callable) -> void:
 	# L'impact est sur la face tournée vers celui qui frappe.
 	var from: Vector3 = Vector3(visitor.position.x, HIT_HEIGHT, visitor.position.y)
 	var place: Vector3 = target.move_toward(from, 0.4)
