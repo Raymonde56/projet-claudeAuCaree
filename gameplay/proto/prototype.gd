@@ -120,6 +120,7 @@ var _intro: ChapterIntro = null
 @onready var _camera: Node3D = $CameraPivot
 @onready var _hud: GameHud = $Hud
 @onready var _story_view: CanvasLayer = $StoryView
+@onready var _guide_view: Node3D = $GuideView
 @onready var _production_view: CanvasLayer = $ProductionView
 @onready var _sort_view: CanvasLayer = $SortView
 @onready var _menu: CanvasLayer = $Menu
@@ -145,6 +146,8 @@ func _ready() -> void:
 	if _story != null:
 		_story_view.setup(_story, _menu, self, UiTexts.get_key(&"toggle_operator"))
 		Events.objective_completed.connect(_on_objective_completed)
+		_guide_view.setup(BuildGuide.new(_story, _factory, _network), _view)
+		_menu.guide_toggled.connect(_guide_view.set_enabled)
 	else:
 		_story_view.set_process(false)
 	if SimulationRunner.challenges != null:
@@ -206,7 +209,8 @@ func _process(delta: float) -> void:
 	_district_view.refresh()
 	_village_view.refresh(delta)
 	if _story != null:
-		_story_view.refresh()
+		_guide_view.refresh(delta, _get_mouse_cell() if _tool != &"" else NO_CELL)
+		_story_view.refresh(_guide_view.text)
 	_effects.refresh(delta, shown_speed)
 	_hud.show_energy(_network)
 	_hud.show_village(_village)
@@ -252,6 +256,7 @@ func _set_player_control(enabled: bool) -> void:
 	# Repères de jeu posés dans le décor : portée des projecteurs, compteurs.
 	_humans_view.visible = enabled
 	_logic_view.visible = enabled
+	_guide_view.visible = enabled
 	_figures.visitors.visible = enabled
 	_militia_view.visible = enabled
 	var residents: Array[SimulationSystem] = [_sabotage, _blackout, _infiltration, _militia, _offensive, _village, _union, _inspection, _orders]

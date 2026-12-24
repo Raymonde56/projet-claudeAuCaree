@@ -2,6 +2,8 @@ extends CanvasLayer
 ## Menu de pause, mémoire de l'IA et fin de chapitre, en version provisoire.
 ## Tant qu'un écran est ouvert, le temps du jeu est arrêté.
 
+signal guide_toggled(is_shown: bool)
+
 const TITLE_SCENE: String = "res://gameplay/proto/proto_title.tscn"
 const CHAPTER_SCENE: String = "res://gameplay/proto/proto_chapter.tscn"
 const VEIL: Color = Color(0.06, 0.07, 0.08, 0.72)
@@ -40,6 +42,8 @@ func open_pause() -> void:
 		ProtoUi.add_button(box, "Mémoire de l'IA", open_memory)
 	if SimulationRunner.challenges != null:
 		ProtoUi.add_button(box, "Défis", open_challenges)
+	if SimulationRunner.story != null and SimulationRunner.get_chapter() == 1 and not SimulationRunner.story.is_finished():
+		_add_guide_button(box)
 	if is_saved:
 		var save_button: Button = ProtoUi.add_button(box, "Enregistrer", Callable())
 		save_button.pressed.connect(func() -> void:
@@ -188,6 +192,18 @@ func _open(accent: Color, width: float) -> VBoxContainer:
 func _add_next_chapter_button(box: Control) -> void:
 	if SimulationRunner.has_next_chapter() and SimulationRunner.story.is_finished():
 		ProtoUi.add_button(box, "Ouvrir la grille : chapitre suivant", _open_next_chapter)
+
+
+func _add_guide_button(box: Control) -> void:
+	var button: Button = ProtoUi.add_button(box, _get_guide_label(), Callable())
+	button.pressed.connect(func() -> void:
+		PlayerOptions.set_shows_guide(not PlayerOptions.shows_guide())
+		guide_toggled.emit(PlayerOptions.shows_guide())
+		button.text = _get_guide_label())
+
+
+func _get_guide_label() -> String:
+	return "Masquer le guide" if PlayerOptions.shows_guide() else "Afficher le guide"
 
 
 func _add_report_button(box: Control) -> void:
