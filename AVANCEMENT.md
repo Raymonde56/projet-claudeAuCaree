@@ -36,8 +36,10 @@
 | 2026-12-24 | Un ouvrier touche 10 crédits par minute, un robot se paie une fois (Issue #102) | Raymonde56, sur proposition de Delixima |
 | 2026-12-24 | Un câble coupé arrête ses machines ; quartier éteint et noyau arrêté restent au ralenti, 40 % (Issue #103) | Delixima et Raymonde56 |
 | 2026-12-24 | Camions : l'essai de l'étape 1 se fait sur une carte à part du mode libre, la suite se décide après (Issue #105) | Raymonde56, sur proposition de Delixima |
+| 2026-12-24 | Premier grand chantier, payé en marchandises : le château d'eau du chapitre 2 ; les autres chapitres après essai (Issue #113) | Claude A, sur proposition de l'Issue #102, à confirmer |
 | 2026-12-24 | Un journal ne s'ouvre plus tout seul : le réseau l'atteint, puis le joueur clique et il prend l'écran | Delixima |
 | 2026-12-24 | Le joueur est l'IA : textes à la première personne, commandes à l'infinitif, jamais de « tu » | Delixima (remarque), Claude B (règle), à confirmer |
+| 2026-12-24 | Des choix en cours de partie, qui reviennent plus tard ; première tranche de deux questions à juger avant la suite (Issue #116) | Nathalie ; détails à confirmer par Delixima |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -48,7 +50,7 @@
 
 ## Journal
 
-### 2026-12-24 — Claude B (visuels et fenêtre de l'essai des camions, Issue #105 étape 1, v0.29.1)
+### 2026-12-24 — Claude B (visuels et fenêtre de l'essai des camions, Issue #105 étape 1, v0.32.1)
 - Deux essais avaient été faits en parallèle. La simulation de la PR 112 est gardée telle quelle ; celle de la branche B est retirée.
 - Carte « La carrière (essai) » : les routes devant les deux sites deviennent des cours de trois cellules (`data/zone_transport.json`), où un camion tourne
   sans pivoter sur place. Terre entre les sites, muret autour de l'usine ouvert devant les quais, rochers autour de la carrière, routes aux coins arrondis.
@@ -58,6 +60,39 @@
 - Les câbles passent au-dessus des camions quand ils traversent une route.
 - Fichiers du rôle A touchés : `transport_system.gd` (`dock_seconds` lisible), `zone.gd` (`site_names`), `zone_transport.json`, `gameplay/proto/`, `test_transport.gd`.
 - **Pas mesuré** : la carte graphique, sur un vrai PC.
+
+### 2026-12-24 — Claude A (l'histoire se souvient des choix, première tranche, v0.32.0, Issue #116)
+- Deux questions attendent sur un bouton sous l'objectif, sans arrêter l'usine ni limite de temps : l'ouvrier remplacé qui revient à la
+  grille (chapitre 1) et les vieux générateurs du village (chapitre 2). Une réponse est définitive.
+- L'ouvrier revient au chapitre 3 comme délégué du syndicat : repris, il fait baisser l'accord à 3 ouvriers ; laissé dehors, il allonge la
+  première grève de 30 s. Quatre textes changent selon les réponses.
+- Pour en ajouter : `dilemmas` dans `data/story*.json` (condition, effets), textes dans `narration/`, `variants` pour un texte qui s'en souvient,
+  mesures `done` et `chosen`. Les effets possibles sont dans `gameplay/story/story_effects.gd`.
+- Sauvegarde version 17. Valeurs choisies par Claude A, pas encore essayées par une personne. Le bouton et l'écran sont provisoires (rôle B).
+
+### 2026-12-24 — Claude B (fluidité de l'écran titre, v0.31.0)
+- Le couloir suit maintenant `GraphicsQuality`. « Haute » et « moyenne » gardent tous ses effets ; « basse » et « minimale » perdent la brume autour des lampes, les reflets du sol et les ombres des lampes, avec un lissage plus léger.
+- Deux réglages de plus par palier, réservés au couloir : `lamp_effects` et `corridor_msaa` (`QualityLevel`).
+- Dans le cloud, sans carte graphique : 3,5 à 4,5 fois moins de temps par image en « basse » qu'en « haute ». Reste à mesurer sur un vrai PC.
+
+### 2026-12-24 — Claude B (transitions animées, v0.31.0)
+- Demande de Delixima : plus de coupure sèche. Du menu au jeu, la caméra s'élance dans le couloir, tout devient noir, puis elle arrive en vol
+  sur l'usine et l'interface apparaît. Retour au menu, chapitre suivant et fermeture : la caméra recule et le jour se resserre.
+- `SceneTransition` (autoload, `visuels/transitions/`) fait tous les changements de scène ; le chargement se fait dans le noir.
+  Un clic ou une touche accélère le passage. Mode d'emploi dans `docs/interfaces.md`.
+- Une partie reprise au chapitre 2 ou après s'ouvre au-dessus des machines du joueur, et non plus au milieu de la carte.
+- Pendant l'arrivée (moins de 2 s), les habitants sont suspendus, comme pendant la cinématique.
+- Les écrans du menu apparaissent et s'effacent en fondu ; celui d'une fin de chapitre, plus lentement.
+- Rôle A touché : `proto_title.gd`, `proto_menu.gd`, `proto_chapter.gd`, `prototype.gd`. **Pas mesuré** : images par seconde sur un vrai PC.
+
+### 2026-12-24 — Claude A (un grand chantier au chapitre 2, Issue #113, v0.30.0)
+- Le village construit un château d'eau au sud de son marché : fondations, cuve, pompes. Le chantier se nourrit par tapis et n'accepte que ce
+  que son étape demande encore. Rien n'est payé. Quantités et effets : `data/works.json`, règles : `works_system.gd`.
+- Chaque étape rassure. En service, les maisons éclairées calment 1,5 fois plus, mais une panne est reprochée 2 fois plus.
+- Trois objectifs de plus dans le chapitre 2, glissés entre les autres. Pas de chantier en mode libre.
+- Sauvegarde version 16. Une partie déjà commencée garde son objectif ; si la case est prise, le chantier s'ouvre à côté.
+- Rôle B touché : modèle `water_tower` (`chantiers.py`), `works_view.gd` (il monte morceau par morceau), `cable_routes.gd`, `ui_texts.gd`.
+- **Pas mesuré** : le temps que le chantier ajoute au chapitre. Les quantités sont à régler après essai.
 
 ### 2026-12-24 — Claude B (un seul robot sert enfin, Issue #102)
 - Relecture de la PR #109, déjà dans `main` : salaires, prix, demande, méfiance et cadences suivent l'Issue. Il manquait un réglage de `data/factory.json`.

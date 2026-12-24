@@ -7,9 +7,12 @@
 		{"id": "first_silicon", "goal": "delivered", "item": "silicon", "amount": 5, "unlocks": ["assembler"]},
 		{"id": "first_circuits", "goal": "delivered", "item": "circuit", "amount": 5, "unlocks": []},
 		{"id": "village_orders", "goal": "orders_here", "item": "", "amount": 2, "unlocks": []},
+		{"id": "tower_footing", "goal": "works", "item": "water_tower", "amount": 1, "unlocks": []},
 		{"id": "village_shift", "goal": "robots", "item": "", "amount": 6, "unlocks": []},
+		{"id": "tower_tank", "goal": "works", "item": "water_tower", "amount": 2, "unlocks": []},
 		{"id": "whole_village", "goal": "houses", "item": "", "amount": 8, "unlocks": []},
 		{"id": "village_upgrade", "goal": "upgrades", "item": "", "amount": 1, "unlocks": []},
+		{"id": "tower_pumps", "goal": "works", "item": "water_tower", "amount": 3, "unlocks": []},
 		{"id": "village_circuits", "goal": "rate", "item": "circuit", "amount": 40, "hold_seconds": 180, "unlocks": []}
 	],
 	"messages": [
@@ -19,6 +22,12 @@
 		{"id": "village_mistrust_60", "goal": "mistrust", "item": "", "amount": 60},
 		{"id": "village_mistrust_85", "goal": "mistrust", "item": "", "amount": 85},
 		{"id": "market_gift", "goal": "shared", "item": "circuit", "amount": 20}
+	],
+	"dilemmas": [
+		{"id": "old_generators", "goal": "done", "item": "lit_street", "amount": 1, "until_chapter": 3, "options": [
+			{"id": "dismantle_generators", "mistrust": 0, "effects": {"core_energy": 12}},
+			{"id": "leave_generators", "mistrust": 0, "effects": {"outage_share": 0.5}}
+		]}
 	],
 	"journals": [
 		{"id": "journal_road", "cell": [25, 4]},

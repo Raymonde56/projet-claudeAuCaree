@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://gameplay/proto/proto_menu.gd" id="menu"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_production_view.gd" id="production_view"]
 [ext_resource type="Script" path="res://visuels/machines/village_view.gd" id="village_view"]
+[ext_resource type="Script" path="res://visuels/machines/works_view.gd" id="works_view"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_sort_view.gd" id="sort_view"]
 
 [ext_resource type="Script" path="res://visuels/transport/transport_view.gd" id="transport_view"]
@@ -97,6 +98,9 @@ script = ExtResource("9")
 
 [node name="VillageView" type="Node3D" parent="."]
 script = ExtResource("village_view")
+
+[node name="WorksView" type="Node" parent="."]
+script = ExtResource("works_view")
 
 [node name="DistrictView" type="Node3D" parent="."]
 script = ExtResource("10")

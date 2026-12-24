@@ -37,6 +37,8 @@ var _marker_layer: Control = Control.new()
 # Journal à portée mais hors de l'écran : bouton pour aller le voir.
 var _call: Button
 var _called_cell: Vector2i
+# Question de l'histoire qui attend une réponse.
+var _question: Button
 var _menu: CanvasLayer
 
 
@@ -57,20 +59,34 @@ func setup(story: StorySystem, menu: CanvasLayer, factory: FactorySystem, robot_
 ## `advice` : consigne du guide, qui remplace celle de l'objectif ; vide sans guide.
 func refresh(advice: String = "") -> void:
 	var objective: Objective = _story.get_objective()
+	_show_question()
 	_progress.visible = objective != null
 	_progress_text.visible = objective != null
 	if objective != null:
 		_objective_title.text = objective.title
-		_objective_hint.text = advice if advice != "" else objective.hint.format({"robot_key": _robot_key, "order_key": UiTexts.get_key(&"accept_order"), "mast_key": UiTexts.get_key(&"build_mast"),
+		_objective_hint.text = advice if advice != "" else objective.hint.format({"robot_key": _robot_key, "quota": SimulationRunner.union.quota, "order_key": UiTexts.get_key(&"accept_order"), "mast_key": UiTexts.get_key(&"build_mast"),
 				"build_key": UiTexts.get_key(&"build_menu"), "help_key": UiTexts.get_key(&"toggle_help")})
 		_progress.max_value = objective.amount
 		_progress.value = _story.get_progress()
+		if objective.goal == &"works" and SimulationRunner.works.works.has(objective.item):
+			_progress.max_value = 1.0
+			_progress.value = SimulationRunner.works.works[objective.item].get_stage_share()
 		_progress_text.text = _describe_progress(objective)
 	else:
 		_show_finished()
 
 
+# Rien n'interrompt l'usine : la question attend sur un bouton, aussi longtemps qu'il faut.
+func _show_question() -> void:
+	var dilemma: Dilemma = _story.get_dilemma()
+	_question.visible = dilemma != null
+	if dilemma != null:
+		_question.text = "%s : on attend ma réponse" % dilemma.title
+
+
 func _describe_progress(objective: Objective) -> String:
+	if objective.goal == &"works" and SimulationRunner.works.works.has(objective.item):
+		return UiTexts.describe_work(SimulationRunner.works.works[objective.item])
 	var text: String = "%d / %d" % [floori(_story.get_progress()), roundi(objective.amount)]
 	if objective.goal == &"rate":
 		text += " par minute"
@@ -136,6 +152,12 @@ func _build_objective_panel() -> void:
 	_call.focus_mode = Control.FOCUS_NONE
 	_call.add_theme_stylebox_override("normal", UiPalette.make_plate(UiPalette.SODIUM))
 	_call.hide()
+	_question = ProtoUi.add_button(column, "", func() -> void: _menu.open_dilemma(_story.get_dilemma()))
+	_question.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_question.custom_minimum_size.x = OBJECTIVE_WIDTH
+	_question.focus_mode = Control.FOCUS_NONE
+	_question.add_theme_stylebox_override("normal", UiPalette.make_plate(UiPalette.SODIUM))
+	_question.hide()
 	var box: VBoxContainer = ProtoUi.add_box(_objective_panel, 8)
 	_objective_title = ProtoUi.add_label(box, "", ProtoUi.TITLE_SIZE - 4, ProtoUi.AI_SIGNAL)
 	_objective_hint = ProtoUi.add_label(box, "")

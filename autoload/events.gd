@@ -58,9 +58,15 @@ signal offensive_phase_changed(phase: StringName)
 signal offensive_wave_ended(was_repelled: bool)
 signal order_phase_changed(phase: StringName)
 signal order_finished(order_id: StringName, was_kept: bool)
+## Une étape d'un grand chantier est finie. `stage` : nombre d'étapes finies.
+signal work_stage_finished(building_id: int, stage: int, is_done: bool)
 signal upgrade_bought(upgrade_id: StringName)
 signal challenge_completed(challenge_id: StringName)
 signal objective_completed(id: StringName)
+## Une question de l'histoire attend une réponse. Rien ne presse.
+signal dilemma_offered(id: StringName)
+## Le joueur a répondu : identifiants de la question et de la réponse.
+signal dilemma_answered(id: StringName, option: StringName)
 ## Le réseau atteint un journal : le joueur peut l'ouvrir.
 signal journal_reached(id: StringName)
 signal story_entry_unlocked(entry_id: StringName, type: StringName)

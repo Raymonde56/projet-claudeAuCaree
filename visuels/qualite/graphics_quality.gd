@@ -10,10 +10,10 @@ signal level_changed
 const AUTO: int = -1
 ## Du plus beau au plus léger.
 static var LEVELS: Array[QualityLevel] = [
-	QualityLevel.new("haute", 0, true, true, 4096, RenderingServer.SHADOW_QUALITY_SOFT_LOW, 1.0),
-	QualityLevel.new("moyenne", 1080, true, true, 4096, RenderingServer.SHADOW_QUALITY_SOFT_LOW, 1.5),
-	QualityLevel.new("basse", 810, false, true, 4096, RenderingServer.SHADOW_QUALITY_HARD, 2.0),
-	QualityLevel.new("minimale", 600, false, false, 2048, RenderingServer.SHADOW_QUALITY_HARD, 3.0),
+	QualityLevel.new("haute", 0, true, true, 4096, RenderingServer.SHADOW_QUALITY_SOFT_LOW, 1.0, true, Viewport.MSAA_4X),
+	QualityLevel.new("moyenne", 1080, true, true, 4096, RenderingServer.SHADOW_QUALITY_SOFT_LOW, 1.5, true, Viewport.MSAA_4X),
+	QualityLevel.new("basse", 810, false, true, 4096, RenderingServer.SHADOW_QUALITY_HARD, 2.0, false, Viewport.MSAA_2X),
+	QualityLevel.new("minimale", 600, false, false, 2048, RenderingServer.SHADOW_QUALITY_HARD, 3.0, false, Viewport.MSAA_DISABLED),
 ]
 const DISCRETE_START: int = 0
 const INTEGRATED_START: int = 1

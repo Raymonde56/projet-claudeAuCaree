@@ -11,7 +11,14 @@ const TITLE_FONT_SIZE: int = 72
 const MENU_SHARE: float = 0.44
 ## Panneau un peu transparent, lisible aussi devant le couloir blanc du dernier chapitre.
 const PANEL_OPACITY: float = 0.86
+## Le menu s'efface dans la première part du passage, en glissant vers la gauche.
+const PANEL_LEAVES: float = 0.3
+const PANEL_SLIDE: float = 90.0
+const PLUNGE_SECONDS: float = 1.7
+const QUIT_SECONDS: float = 0.6
 
+var _corridor: TitleCorridor
+var _screen: Control
 var _wake: Label
 var _notice: Label
 var _new_button: Button
@@ -28,9 +35,11 @@ func _ready() -> void:
 	if not SimulationRunner.is_ready() or "--demo" in OS.get_cmdline_user_args():
 		_open_game.call_deferred()
 		return
-	add_child(TitleCorridor.new(SimulationRunner.get_saved_chapter()))
+	_corridor = TitleCorridor.new(SimulationRunner.get_saved_chapter())
+	add_child(_corridor)
 	var center: CenterContainer = ProtoUi.add_screen(self, Color.TRANSPARENT)
 	center.anchor_right = MENU_SHARE
+	_screen = center.get_parent()
 	var panel: PanelContainer = ProtoUi.make_panel(ProtoUi.AI_SIGNAL, COLUMN_WIDTH)
 	panel.self_modulate.a = PANEL_OPACITY
 	center.add_child(panel)
@@ -44,10 +53,13 @@ func _ready() -> void:
 	var version: Label = ProtoUi.add_label(column, ("Démo %s, premier chapitre" if SimulationRunner.is_demo else "Version %s, visuels provisoires") % ProjectSettings.get_setting("application/config/version"))
 	version.modulate.a = 0.6
 	_show_home()
+	SceneTransition.open()
+	_follow_transition()
 
 
 func _process(delta: float) -> void:
 	if _wake != null:
+		_follow_transition()
 		_shown_letters += delta * LETTERS_PER_SECOND
 		_wake.visible_characters = mini(int(_shown_letters), WAKE_TEXT.length())
 
@@ -63,7 +75,7 @@ func _show_home() -> void:
 	if not SimulationRunner.is_demo:
 		ProtoUi.add_button(_buttons, "Mode libre (construire sans menace)", _show_free_maps)
 		ProtoUi.add_button(_buttons, "Salle d'essai (tout est débloqué, sans sauvegarde)", _start_sandbox)
-	ProtoUi.add_button(_buttons, "Quitter", get_tree().quit)
+	ProtoUi.add_button(_buttons, "Quitter", _quit)
 
 
 # `asked_map` : carte dont il faut confirmer le remplacement, ou vide.
@@ -140,7 +152,20 @@ func _open_if_valid() -> void:
 
 
 func _open_game() -> void:
-	get_tree().change_scene_to_file(GAME_SCENE)
+	SceneTransition.leave(get_tree().change_scene_to_file.bind(GAME_SCENE), PLUNGE_SECONDS, true)
+
+
+func _quit() -> void:
+	SceneTransition.leave(get_tree().quit, QUIT_SECONDS, true)
+
+
+# La caméra s'élance dans le couloir pendant que le menu s'efface. À l'ouverture de l'écran, l'inverse.
+func _follow_transition() -> void:
+	var level: float = SceneTransition.level
+	_corridor.rush = level * level
+	var gone: float = smoothstep(0.0, PANEL_LEAVES, level)
+	_screen.modulate.a = 1.0 - gone
+	_screen.position.x = -PANEL_SLIDE * gone
 
 
 func _add_gap(parent: Control) -> void:

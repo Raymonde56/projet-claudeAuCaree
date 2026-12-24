@@ -36,6 +36,11 @@ const STATES: Array[StringName] = [WAITING, SERVED, OUTAGE]
 var outages: int = 0
 ## Livraisons au marché qui rassureront encore. Trop fréquentes, elles deviennent une habitude.
 var goodwill: float
+## Effet des grands chantiers : calme apporté par une maison éclairée, et reproches pour une panne.
+var calm_share: float = 1.0
+var outage_share: float = 1.0
+## Reproches pour une panne quand les habitants ont de quoi s'éclairer sans l'usine (choix de l'histoire).
+var fallback_share: float = 1.0
 var errors: Array[String] = []
 
 var _factory: FactorySystem
@@ -82,7 +87,7 @@ func step(_tick: int, tick_duration: float) -> void:
 	for house: Building in _houses:
 		_update_house(house, tick_duration)
 	goodwill = minf(goodwill + _goodwill_per_second * tick_duration, _goodwill_maximum)
-	_mistrust.calm(_calm_per_second * mini(count_served(), _calming_houses) * tick_duration)
+	_mistrust.calm(_calm_per_second * calm_share * mini(count_served(), _calming_houses) * tick_duration)
 
 
 func get_houses() -> Array[Building]:
@@ -114,7 +119,7 @@ func _update_house(house: Building, tick_duration: float) -> void:
 		outages += 1
 		# Une même panne n'empire pas sans fin : au-delà de quelques maisons, c'est toujours la même colère.
 		if _count_blaming() <= _blaming_houses:
-			_mistrust.add(_outage_mistrust)
+			_mistrust.add(_outage_mistrust * outage_share * fallback_share)
 		Events.house_outage_blamed.emit(house.id)
 
 

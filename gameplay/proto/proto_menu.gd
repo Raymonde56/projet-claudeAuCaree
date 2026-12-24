@@ -3,14 +3,22 @@ extends CanvasLayer
 ## Tant qu'un écran est ouvert, le temps du jeu est arrêté.
 
 signal guide_toggled(is_shown: bool)
+## La scène va être quittée : la caméra recule pendant que le voile se ferme.
+signal leaving
 
 const TITLE_SCENE: String = "res://gameplay/proto/proto_title.tscn"
 const CHAPTER_SCENE: String = "res://gameplay/proto/proto_chapter.tscn"
 const VEIL: Color = Color(0.06, 0.07, 0.08, 0.72)
 const MENU_WIDTH: float = 480.0
+## Durées d'apparition et d'effacement des écrans, et du départ vers une autre scène.
+const FADE_IN: float = 0.18
+const FADE_OUT: float = 0.12
+const ENDING_FADE: float = 1.4
+const LEAVE_SECONDS: float = 1.1
 const READER_SIZE: Vector2 = Vector2(860, 620)
 const DECISION_TEXT: String = "La région est éclairée, l'offensive est terminée. Personne ne décidera à ma place."
 const SECRET_HINT: String = "Au fond, une porte murée. Quelqu'un en a gardé le plan, et elle ne s'ouvre que pour une machine que presque personne ne craint."
+const DILEMMA_NOTE: String = "Une réponse ne se reprend pas, et quelqu'un s'en souviendra."
 const JOURNAL_KEPT: String = "Rangé dans ma mémoire. Journaux : %d sur %d."
 const UPGRADES_SIZE: Vector2 = Vector2(860, 480)
 const END_WIDTH: float = 780.0
@@ -33,7 +41,7 @@ func close() -> void:
 		if _screen is JournalReader:
 			(_screen as JournalReader).leave()
 		else:
-			_screen.queue_free()
+			_fade_out(_screen)
 		_screen = null
 		SimulationRunner.running = true
 
@@ -98,7 +106,7 @@ func open_memory() -> void:
 
 
 func open_ending(ending: StoryEntry) -> void:
-	var box: VBoxContainer = _open(ProtoUi.AI_SIGNAL, END_WIDTH)
+	var box: VBoxContainer = _open(ProtoUi.AI_SIGNAL, END_WIDTH, ENDING_FADE)
 	Illustration.add_entry(box, ending, END_WIDTH - 2.0 * ProtoUi.MARGIN)
 	var factory: FactorySystem = SimulationRunner.factory
 	var minutes: int = floori(SimulationRunner.simulation.tick * SimulationRunner.simulation.tick_duration / 60.0)
@@ -138,6 +146,20 @@ func open_decision() -> void:
 	if not knows_secret:
 		ProtoUi.add_label(box, SECRET_HINT, ProtoUi.TEXT_SIZE, ProtoUi.SODIUM)
 	ProtoUi.add_button(box, "Pas encore", close).grab_focus()
+
+
+## Question posée en cours de chapitre. On peut la laisser attendre ; une réponse est définitive.
+func open_dilemma(dilemma: Dilemma) -> void:
+	if dilemma == null:
+		return
+	var box: VBoxContainer = _open(ProtoUi.SODIUM, END_WIDTH)
+	ProtoUi.add_label(box, dilemma.title, ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
+	ProtoUi.add_label(box, dilemma.text)
+	for option: Dilemma.Option in dilemma.options:
+		ProtoUi.add_button(box, option.title, _answer.bind(option.id))
+		ProtoUi.add_label(box, option.hint).modulate.a = 0.8
+	ProtoUi.add_label(box, DILEMMA_NOTE, ProtoUi.TEXT_SIZE, ProtoUi.SODIUM)
+	ProtoUi.add_button(box, "Plus tard", close).grab_focus()
 
 
 ## Tous les défis proposés, réussis ou non.
@@ -196,6 +218,11 @@ func _buy(id: StringName) -> void:
 		open_upgrades()
 
 
+func _answer(id: StringName) -> void:
+	close()
+	SimulationRunner.story.answer(id)
+
+
 func _decide(id: StringName) -> void:
 	if SimulationRunner.story.choose(id):
 		close()
@@ -206,14 +233,31 @@ func _reconsider() -> void:
 	close()
 
 
-func _open(accent: Color, width: float) -> VBoxContainer:
+func _open(accent: Color, width: float, seconds: float = FADE_IN) -> VBoxContainer:
+	# D'un écran à l'autre, le voile reste en place : seul le premier apparaît en fondu.
+	var is_first: bool = _screen == null or _screen is JournalReader
+	if not is_first:
+		_screen.queue_free()
+		_screen = null
 	close()
 	SimulationRunner.running = false
 	var center: CenterContainer = ProtoUi.add_screen(self, VEIL)
 	_screen = center.get_parent()
+	if is_first:
+		_screen.modulate.a = 0.0
+		_screen.create_tween().tween_property(_screen, "modulate:a", 1.0, seconds)
 	var panel: PanelContainer = ProtoUi.make_panel(accent, width)
 	center.add_child(panel)
 	return ProtoUi.add_box(panel)
+
+
+# L'écran s'efface sans plus répondre : le jeu a déjà repris.
+func _fade_out(screen: Control) -> void:
+	screen.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	screen.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	var tween: Tween = screen.create_tween()
+	tween.tween_property(screen, "modulate:a", 0.0, FADE_OUT)
+	tween.tween_callback(screen.queue_free)
 
 
 func _add_next_chapter_button(box: Control) -> void:
@@ -270,7 +314,7 @@ func _add_report_button(box: Control) -> void:
 
 
 func _open_next_chapter() -> void:
-	get_tree().change_scene_to_file(CHAPTER_SCENE)
+	_leave_scene(get_tree().change_scene_to_file.bind(CHAPTER_SCENE))
 
 
 func _leave(quits: bool) -> void:
@@ -285,7 +329,11 @@ func _leave(quits: bool) -> void:
 
 
 func _go(quits: bool) -> void:
-	if quits:
-		get_tree().quit()
-	else:
-		get_tree().change_scene_to_file(TITLE_SCENE)
+	_leave_scene(get_tree().quit if quits else get_tree().change_scene_to_file.bind(TITLE_SCENE))
+
+
+# Le temps du jeu reste arrêté jusqu'au changement de scène : rien ne bouge après l'enregistrement.
+func _leave_scene(action: Callable) -> void:
+	_fade_out(_screen)
+	leaving.emit()
+	SceneTransition.leave(action, LEAVE_SECONDS)

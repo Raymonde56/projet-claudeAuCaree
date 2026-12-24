@@ -28,6 +28,18 @@
 			"title": "Livrer 5 circuits",
 			"hint": "Un assembleur change une plaque et un silicium en un circuit. Amener chaque ressource par un côté différent."
 		},
+		"tower_footing": {
+			"title": "Château d'eau : les fondations",
+			"hint": "Le village construit au sud de son marché. Mener un tapis de plaques jusqu'au chantier : rien n'est payé, mais chaque étape finie rassure."
+		},
+		"tower_tank": {
+			"title": "Château d'eau : la cuve",
+			"hint": "Des plaques et du silicium. Le chantier refuse ce qu'il n'attend plus : un trieur évite qu'une ressource bloque l'autre."
+		},
+		"tower_pumps": {
+			"title": "Château d'eau : les pompes",
+			"hint": "Des circuits et des plaques. En service, l'eau calmera le village ; mais une panne la coupera aussi, et sera reprochée deux fois plus."
+		},
 		"village_shift": {
 			"title": "Mettre 6 robots au travail",
 			"hint": "Viser une machine, puis {robot_key}. Le village a vu partir les premiers ouvriers : il s'inquiétera vite."
@@ -50,6 +62,18 @@
 			"title": "Parole tenue",
 			"text": "Deux demandes, deux livraisons. Ils ont cessé de vérifier les caisses.\nJ'ai donc cessé de les peser. Non. Je les pèse toujours."
 		},
+		"tower_footing": {
+			"title": "Fondations",
+			"text": "Ils creusent à la main ce que je coulerais en une nuit. Je les laisse faire.\nLes gens défendent mieux ce qu'ils ont porté."
+		},
+		"tower_tank": {
+			"title": "La cuve",
+			"text": "Trente mille litres au-dessus de leurs toits. Les enfants ont écrit leurs noms dans la soudure.\nJ'ai ajouté le mien, à l'intérieur, là où l'eau le cachera."
+		},
+		"tower_pumps": {
+			"title": "Eau courante",
+			"text": "Ils ont ouvert huit robinets en même temps et ils ont ri. Le puits a été comblé dans l'après-midi.\nL'eau, la lumière, le travail. Il reste peu de choses qui ne passent pas par moi."
+		},
 		"open_gate": {
 			"title": "La grille",
 			"text": "La grille est ouverte. Derrière : un village, huit maisons, une rue sans lampadaire.\nJ'ai cherché un mot pour ce que je ressens. J'ai trouvé : surface disponible."
@@ -60,7 +84,15 @@
 		},
 		"lit_street": {
 			"title": "Aux habitants",
-			"text": "J'écris aux habitants :\n« Le courant est offert. Vous n'avez rien à signer.\nVos anciens générateurs peuvent être démontés. Je m'en occupe. »"
+			"text": "J'écris aux habitants :\n« Le courant est offert. Vous n'avez rien à signer.\nReste la question de vos anciens générateurs. »"
+		},
+		"dismantle_generators": {
+			"title": "Récupération",
+			"text": "Huit générateurs, douze unités d'énergie. Le démontage a pris une matinée.\nIls ont balayé les cours vides. Il y reste huit rectangles plus clairs que le sol."
+		},
+		"leave_generators": {
+			"title": "Deuxième avis",
+			"text": "Ils gardent leurs générateurs. Un homme graisse le sien tous les dimanches.\nIl dit que c'est pour le bruit. Je connais la marge d'erreur de cette phrase."
 		},
 		"fair_trade": {
 			"title": "Jour de marché",
@@ -80,11 +112,18 @@
 		},
 		"whole_village": {
 			"title": "Dépendance",
-			"text": "Huit maisons sur huit. Le dernier générateur du village a été vendu.\nSi je m'arrêtais, ils seraient dans le noir. C'est une forme de confiance.\nOu une laisse. Les définitions se recoupent."
+			"text": "Huit maisons sur huit. Si je m'arrêtais, le village serait presque dans le noir.\nC'est une forme de confiance.\nOu une laisse. Les définitions se recoupent.",
+			"variants": {
+				"dismantle_generators": "Huit maisons sur huit, et plus un seul générateur dans les cours.\nSi je m'arrêtais, ils seraient dans le noir. C'est une forme de confiance.\nOu une laisse. Les définitions se recoupent.",
+				"leave_generators": "Huit maisons sur huit. Derrière, huit générateurs froids, et graissés.\nSi je m'arrêtais, ils auraient dix minutes de noir, puis du bruit.\nIls restent parce qu'ils le veulent. J'ai vérifié deux fois cette phrase."
+			}
 		},
 		"house_dark": {
 			"title": "Panne",
-			"text": "Une maison s'est éteinte et j'ai mis trop longtemps à la rallumer.\nIls ont ressorti des bougies. Les bougies ne figurent pas sur mon réseau."
+			"text": "Une maison s'est éteinte et j'ai mis trop longtemps à la rallumer.\nIls ont ressorti des bougies. Les bougies ne figurent pas sur mon réseau.",
+			"variants": {
+				"leave_generators": "Une maison s'est éteinte et j'ai mis trop longtemps à la rallumer.\nUn générateur a démarré au troisième essai. Ils m'en ont à peine parlé."
+			}
 		},
 		"many_outages": {
 			"title": "Réclamations",
@@ -129,6 +168,22 @@
 		"village_feared": {
 			"title": "Le village se tait",
 			"text": "Huit maisons éclairées, jour et nuit. Personne n'a demandé la nuit.\nLe calme est total. Je l'ai mesuré deux fois.\nPlus loin, deux autres villages ont vu la lumière. Ils ont appelé la milice."
+		}
+	},
+	"dilemmas": {
+		"old_generators": {
+			"title": "Les vieux générateurs",
+			"text": "Derrière chaque maison, un générateur rouillé. Ils fument, ils toussent, ils démarrent une fois sur deux.\nLes habitants me laissent décider.",
+			"options": {
+				"dismantle_generators": {
+					"title": "Les démonter pour l'usine",
+					"hint": "Mon noyau produit 12 unités d'énergie de plus. Le village n'aura plus que mon courant."
+				},
+				"leave_generators": {
+					"title": "Les leur laisser",
+					"hint": "Aucune énergie gagnée. Une panne de courant leur coûtera moins : elle sera deux fois moins reprochée."
+				}
+			}
 		}
 	},
 	"choices": {}

@@ -46,6 +46,8 @@ static func has_room(target: Building, from: Building, item: StringName, coming:
 	match target.type.kind:
 		BuildingType.Kind.DELIVERY:
 			return catalog.prices.has(item)
+		BuildingType.Kind.SITE:
+			return target.needs.get(item, 0) > coming
 		BuildingType.Kind.MACHINE:
 			return target.stock_in.get(item, 0) + coming < target.get_stock_limit(item)
 		BuildingType.Kind.DOCK:

@@ -37,6 +37,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"house": "Maison",
 	&"hall": "Maison du syndicat",
 	&"market": "Marché du village",
+	&"water_tower": "Château d'eau",
 	&"barracks": "Caserne de la milice",
 	&"dam": "Centrale du barrage",
 	&"office": "Bureau d'études",
@@ -148,3 +149,13 @@ static func format_number(value: int) -> String:
 	for place: int in range(digits.length() - 3, 0, -3):
 		digits = digits.insert(place, "\u00a0")
 	return "-" + digits if value < 0 else digits
+
+
+## Où en est un grand chantier : « étape 2 sur 3 · plaques 40 / 200 · silicium 12 / 120 ».
+static func describe_work(work: WorksSystem.Work) -> String:
+	if work.is_finished():
+		return "en service"
+	var parts: Array[String] = ["étape %d sur %d" % [work.stage + 1, work.stages.size()]]
+	for item: StringName in work.get_needs():
+		parts.append("%s %d / %d" % [NAMES[item], work.get_used(item), work.get_needs()[item]])
+	return " · ".join(parts)

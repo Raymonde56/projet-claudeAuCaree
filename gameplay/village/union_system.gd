@@ -49,6 +49,8 @@ var time_left: float = 0.0
 var is_signed: bool = false
 ## Ouvriers à garder tant que l'accord est signé.
 var quota: int
+## Secondes de plus pour la première grève de la partie (choix de l'histoire).
+var first_strike_bonus: float = 0.0
 ## Secondes laissées pour revenir au quota avant que l'accord soit rompu.
 var grace_left: float = 0.0
 ## Secondes pendant lesquelles le syndicat refuse de resigner, après une rupture.
@@ -151,7 +153,7 @@ func _break_agreement() -> void:
 
 func _start_strike() -> void:
 	strikes += 1
-	_enter(STRIKE, _values["strike_seconds"])
+	_enter(STRIKE, _values["strike_seconds"] + (first_strike_bonus if strikes == 1 else 0.0))
 
 
 func _enter(new_phase: StringName, seconds: float) -> void:

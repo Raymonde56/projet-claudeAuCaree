@@ -1,0 +1,15 @@
+{
+	"stage_mistrust": -4.0,
+	"works": [
+		{
+			"id": "water_tower",
+			"stages": [
+				{"plate": 240},
+				{"plate": 200, "silicon": 120},
+				{"circuit": 150, "plate": 120}
+			],
+			"calm_share": 1.5,
+			"outage_share": 2.0
+		}
+	]
+}

@@ -41,12 +41,15 @@
 | `offensive_phase_changed` | A | B (lumière, tocsin) | `idle`, `warning` (vague annoncée), `wave` | émis ; dernier chapitre |
 | `offensive_wave_ended` | A | B (alerte, son) | vrai si le noyau a tenu | émis |
 | `order_phase_changed` | A | B (marché, son) | `pause`, `offered` (demande proposée), `accepted` | émis dès qu'un marché est sur la carte |
+| `work_stage_finished` | A | B (étape de chantier fêtée) | identifiant du chantier, étapes finies, ouvrage en service | émis |
 | `order_finished` | A | B (livraison fêtée ou déception) | identifiant de la commande, tenue ou manquée | émis |
 | `upgrade_bought` | A | B (noyau qui change, son) | identifiant de l'amélioration | émis |
 | `challenge_completed` | A | B (fête, son) | identifiant du défi réussi | émis |
 | `objective_completed` | A | B (son, retour visuel) | id de l'objectif franchi | émis ; l'objectif suivant est déjà en place dans `SimulationRunner.story` |
 | `story_entry_unlocked` | A | B (lecteur de journaux, message de l'IA) | id du texte, type (`message`, `journal`, `ending` = fin du chapitre) | émis ; le texte est le dernier de `story.unlocked` |
 | `journal_reached` | A | B (lanterne qui s'éclaire, repère à cliquer) | id du journal | émis une fois par journal et par partie ouverte ; `story.open_journal(id)` le lit |
+| `dilemma_offered` | A | B (bouton sous l'objectif, personnage qui attend) | id de la question | émis une fois par question et par partie ouverte ; `story.get_dilemma()` la donne |
+| `dilemma_answered` | A | B (réaction du personnage) | id de la question, id de la réponse | émis ; définitif, enregistré dans `story.answers` |
 | `act_changed` | A | B (lumière, musique, titre) | acte | proposé |
 
 ## Lecture directe de la simulation
@@ -145,6 +148,10 @@ suivante s'ouvre dans une scène intermédiaire (`gameplay/proto/proto_chapter.t
 Le jeu reprend ensuite par la cinématique (`visuels/cinematique/`) : `ChapterPlan` la déduit de `SimulationRunner.get_previous_zone()` et de la
 nouvelle zone, sans réglage par chapitre. Un nouveau quartier se range à droite ou en dessous de l'ancienne carte ; son bâtiment vedette est le
 premier de `ChapterPlan.HEROES` qu'il contient. Pendant ce temps, `Simulation.hold(systèmes)` suspend les habitants et l'usine continue.
+
+Pour changer de scène : `SceneTransition.leave(action, secondes, plongée)` (autoload, `visuels/transitions/`), jamais
+`change_scene_to_file()` seul. L'action part dans le noir, puis la scène suivante se découvre. `SceneTransition.level` va de 0 (visible) à
+1 (noir) : caméras et interfaces le lisent. Un clic ou une touche accélère. Une scène qui a son propre voile noir appelle `clear()`.
 
 Pour le village : `SimulationRunner.village` donne `get_houses()`, `get_house_state(maison)` et `count_served()`. Le marché est un
 bâtiment `market`. Gisements : `zone.deposits` (métal) et `zone.silicon_deposits`. `visuels/machines/village_view.gd`

@@ -17,12 +17,19 @@ const SCHEMA: Dictionary = {
 	"journals": {JsonFile.ANY: {"id": TYPE_STRING, "cell": JsonFile.CELL}},
 	"journal_range": TYPE_FLOAT,
 	"endings": {JsonFile.ANY: {"id": TYPE_STRING, "below": TYPE_FLOAT}},
+	"dilemmas": {JsonFile.ANY: {
+		"id": TYPE_STRING, "goal": TYPE_STRING, "item": TYPE_STRING, "amount": TYPE_FLOAT, "until_chapter": TYPE_FLOAT,
+		"options": {JsonFile.ANY: {"id": TYPE_STRING, "mistrust": TYPE_FLOAT, "effects": {JsonFile.ANY: TYPE_FLOAT}}},
+	}},
 	"choices": {JsonFile.ANY: {"id": TYPE_STRING, "is_secret": TYPE_BOOL, "conditions": Measures.CONDITIONS_SCHEMA}},
 }
 const TEXT_SCHEMA: Dictionary = {
 	"objectives": {JsonFile.ANY: {"title": TYPE_STRING, "hint": TYPE_STRING}},
 	"entries": {JsonFile.ANY: {"title": TYPE_STRING, "text": TYPE_STRING}},
 	"choices": {JsonFile.ANY: {"title": TYPE_STRING, "hint": TYPE_STRING}},
+	"dilemmas": {JsonFile.ANY: {
+		"title": TYPE_STRING, "text": TYPE_STRING, "options": {JsonFile.ANY: {"title": TYPE_STRING, "hint": TYPE_STRING}},
+	}},
 }
 const SAVE_SCHEMA: Dictionary = {
 	"objective": TYPE_FLOAT,
@@ -33,6 +40,7 @@ const SAVE_SCHEMA: Dictionary = {
 	"completed_ticks": {JsonFile.ANY: TYPE_FLOAT},
 	"orders_before": TYPE_FLOAT,
 	"held_seconds": TYPE_FLOAT,
+	"answers": {JsonFile.ANY: TYPE_STRING},
 }
 ## Mesures qui font commencer l'offensive et attendre un choix, quand un objectif les demande.
 const WAVES: StringName = &"waves"
@@ -55,6 +63,10 @@ var journal_range: float
 var choices: Array[StoryChoice] = []
 ## Fin choisie, ou vide.
 var decision: StringName = &""
+## Questions sans réponse qui peuvent encore se poser, celles des chapitres précédents comprises.
+var dilemmas: Array[Dilemma] = []
+## Question -> réponse donnée.
+var answers: Dictionary[StringName, StringName] = {}
 ## Objectif atteint -> tick où il l'a été, chapitres précédents compris.
 var completed_ticks: Dictionary[StringName, int] = {}
 ## Temps déjà tenu, pour un objectif qui en demande.
@@ -73,15 +85,21 @@ var _militia: MilitiaSystem
 var _offensive: OffensiveSystem
 var _orders: OrderSystem
 var _upgrades: UpgradeSystem
+var _works: WorksSystem
 var _stats: ProductionStats
 # Livraisons déjà faites à l'ouverture du chapitre.
 var _delivered_before: Dictionary = {}
 var _shared_before: Dictionary = {}
 var _orders_before: int = 0
+var _effects: StoryEffects
 var _entries: Dictionary[StringName, StoryEntry] = {}
 var _messages: Array[Objective] = []
 # Journaux déjà annoncés : une coupure de courant ne les annonce pas une deuxième fois.
 var _announced_journals: Dictionary[StringName, bool] = {}
+# Toutes les questions jusqu'à ce chapitre, même celles qui ne se posent plus : leurs réponses comptent encore.
+var _known_dilemmas: Array[Dilemma] = []
+# Questions déjà annoncées.
+var _announced_dilemmas: Dictionary[StringName, bool] = {}
 # Fins possibles, de la méfiance la plus basse à la plus haute : [identifiant, méfiance maximale].
 var _endings: Array[Array] = []
 var _index: int = 0
@@ -112,9 +130,12 @@ var _sources: Dictionary[StringName, Callable] = {
 	&"orders_here": func(_item: StringName) -> float: return _orders.kept - _orders_before,
 	&"surplus": func(_item: StringName) -> float: return _factory.accounts.surplus,
 	&"order_streak": func(_item: StringName) -> float: return _orders.streak,
+	&"works": func(item: StringName) -> float: return _works.count_stages(item),
 	&"rate": func(item: StringName) -> float: return _stats.get_delivered(item),
 	&"journals": func(_item: StringName) -> float: return unlocked.filter(func(entry: StoryEntry) -> bool: return entry.type == StoryEntry.JOURNAL).size(),
 	&"upgrades": func(_item: StringName) -> float: return _upgrades.owned.size(),
+	&"done": func(item: StringName) -> float: return float(completed_ticks.has(item)),
+	&"chosen": func(item: StringName) -> float: return float(item in answers.values()),
 	WAVES: func(_item: StringName) -> float: return _offensive.repelled,
 	DECISION: func(_item: StringName) -> float: return float(decision != &""),
 	&"journal": func(item: StringName) -> float: return float(unlocked.any(func(entry: StoryEntry) -> bool: return entry.id == item)),
@@ -133,7 +154,7 @@ var _sources: Dictionary[StringName, Callable] = {
 ## `chapters` : les chapitres jusqu'à celui en cours. Des précédents restent les textes et les journaux à retrouver.
 func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSystem, blackout: BlackoutSystem,
 		village: VillageSystem, union: UnionSystem, inspection: InspectionSystem, militia: MilitiaSystem, offensive: OffensiveSystem,
-		orders: OrderSystem, upgrades: UpgradeSystem, stats: ProductionStats, chapters: Array[Chapter]) -> void:
+		orders: OrderSystem, upgrades: UpgradeSystem, works: WorksSystem, stats: ProductionStats, chapters: Array[Chapter]) -> void:
 	_factory = factory
 	_network = network
 	_mistrust = mistrust
@@ -145,7 +166,9 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 	_offensive = offensive
 	_orders = orders
 	_upgrades = upgrades
+	_works = works
 	_stats = stats
+	_effects = StoryEffects.new(factory, network, village, union)
 	measures = Measures.new(factory, _sources)
 	var values: Dictionary = {}
 	var texts: Dictionary = {}
@@ -156,6 +179,7 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 			return
 		_read_entries(values, texts)
 		_read_journals(values)
+		_read_dilemmas(values, texts, chapters.size())
 	_read(values, texts)
 	if errors.is_empty():
 		_lock_buildings(values["start_unlocked"])
@@ -169,6 +193,7 @@ func step(tick: int, tick_duration: float) -> void:
 			_messages.erase(message)
 			_unlock(message.id)
 	_reach_journals()
+	_announce_dilemma()
 	var objective: Objective = get_objective()
 	if objective != null and _is_reached(objective, CHECK_PERIOD_TICKS * tick_duration):
 		_complete(objective, tick)
@@ -202,6 +227,27 @@ func open_journal(id: StringName) -> bool:
 	reached_journals.erase(id)
 	hidden_journals.erase(id)
 	_unlock(id)
+	return true
+
+
+## Question qui attend une réponse, ou null.
+func get_dilemma() -> Dilemma:
+	for dilemma: Dilemma in dilemmas:
+		if _measure(dilemma.condition) >= dilemma.condition.amount:
+			return dilemma
+	return null
+
+
+## Répond à la question posée. Définitif. Renvoie false si elle ne se pose pas, ou n'a pas cette réponse.
+func answer(option_id: StringName) -> bool:
+	var dilemma: Dilemma = get_dilemma()
+	var option: Dilemma.Option = null if dilemma == null else dilemma.find_option(option_id)
+	if option == null:
+		return false
+	_keep_answer(dilemma, option)
+	_mistrust.add(option.mistrust)
+	_unlock(option.id)
+	Events.dilemma_answered.emit(dilemma.id, option.id)
 	return true
 
 
@@ -263,9 +309,30 @@ func _complete(objective: Objective, tick: int) -> void:
 func _unlock(id: StringName) -> void:
 	var entry: StoryEntry = _entries[id]
 	# Une fin peut être revue : elle repasse en dernier, sans doublon.
+	_adapt(entry)
 	unlocked.erase(entry)
 	unlocked.append(entry)
 	Events.story_entry_unlocked.emit(id, entry.type)
+
+
+func _keep_answer(dilemma: Dilemma, option: Dilemma.Option) -> void:
+	dilemmas.erase(dilemma)
+	answers[dilemma.id] = option.id
+	_effects.apply(option)
+
+
+func _announce_dilemma() -> void:
+	var dilemma: Dilemma = get_dilemma()
+	if dilemma != null and not _announced_dilemmas.has(dilemma.id):
+		_announced_dilemmas[dilemma.id] = true
+		Events.dilemma_offered.emit(dilemma.id)
+
+
+# Un texte peut dépendre d'une réponse déjà donnée.
+func _adapt(entry: StoryEntry) -> void:
+	for option_id: StringName in entry.variants:
+		if option_id in answers.values():
+			entry.text = entry.variants[option_id]
 
 
 func _choose_ending() -> StringName:
@@ -324,6 +391,7 @@ func save_state() -> Dictionary:
 		"completed_ticks": completed_ticks,
 		"orders_before": _orders_before,
 		"held_seconds": held_seconds,
+		"answers": answers,
 	}
 
 
@@ -342,13 +410,26 @@ func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 	for i: int in _index:
 		for type_id: StringName in objectives[i].unlocks:
 			_factory.locked.erase(type_id)
+	for id: String in values["answers"]:
+		if not _load_answer(StringName(id), StringName(values["answers"][id])):
+			load_errors.append("réponse inconnue : %s" % id)
+			return
 	for id: String in values["unlocked"]:
 		if not _entries.has(StringName(id)):
 			load_errors.append("texte inconnu : %s" % id)
 			return
+		_adapt(_entries[StringName(id)])
 		unlocked.append(_entries[StringName(id)])
 		hidden_journals.erase(StringName(id))
 		_messages = _messages.filter(func(message: Objective) -> bool: return message.id != StringName(id))
+
+
+func _load_answer(id: StringName, option_id: StringName) -> bool:
+	for dilemma: Dilemma in _known_dilemmas:
+		if dilemma.id == id and dilemma.find_option(option_id) != null:
+			_keep_answer(dilemma, dilemma.find_option(option_id))
+			return true
+	return false
 
 
 # --- Lecture des fichiers ---
@@ -360,6 +441,8 @@ func _read_entries(values: Dictionary, texts: Dictionary) -> void:
 		entry.type = StoryEntry.MESSAGE
 		entry.title = texts["entries"][id]["title"]
 		entry.text = texts["entries"][id]["text"]
+		for option_id: String in texts["entries"][id].get("variants", {}):
+			entry.variants[StringName(option_id)] = texts["entries"][id]["variants"][option_id]
 		_entries[entry.id] = entry
 	for key: String in ["messages", "journals", "endings", "choices"]:
 		var type: StringName = ENTRY_TYPES[key]
@@ -372,6 +455,41 @@ func _read_journals(values: Dictionary) -> void:
 		hidden_journals[StringName(source["id"])] = JsonFile.to_cell(source["cell"])
 		if not _factory.zone.contains(JsonFile.to_cell(source["cell"])):
 			errors.append("story.json : journal « %s » hors de la zone" % source["id"])
+
+
+func _read_dilemmas(values: Dictionary, texts: Dictionary, chapter: int) -> void:
+	for source: Dictionary in values["dilemmas"]:
+		if not texts["dilemmas"].has(source["id"]):
+			errors.append("narration : question « %s » sans texte" % source["id"])
+			continue
+		var words: Dictionary = texts["dilemmas"][source["id"]]
+		var dilemma: Dilemma = Dilemma.new()
+		dilemma.id = StringName(source["id"])
+		dilemma.title = words["title"]
+		dilemma.text = words["text"]
+		dilemma.condition = _read_condition(source)
+		dilemma.until_chapter = int(source["until_chapter"])
+		for option: Dictionary in source["options"]:
+			dilemma.options.append(_read_option(option, words["options"]))
+		_known_dilemmas.append(dilemma)
+		if chapter <= dilemma.until_chapter:
+			dilemmas.append(dilemma)
+
+
+func _read_option(source: Dictionary, words: Dictionary) -> Dilemma.Option:
+	var option: Dilemma.Option = Dilemma.Option.new()
+	option.id = StringName(source["id"])
+	option.mistrust = source["mistrust"]
+	for effect: String in source["effects"]:
+		option.effects[StringName(effect)] = source["effects"][effect]
+		if not _effects.has(StringName(effect)):
+			errors.append("story.json : effet inconnu « %s »" % effect)
+	if words.has(source["id"]) and _entries.has(option.id):
+		option.title = words[source["id"]]["title"]
+		option.hint = words[source["id"]]["hint"]
+	else:
+		errors.append("narration : réponse « %s » sans texte" % option.id)
+	return option
 
 
 func _read(values: Dictionary, texts: Dictionary) -> void:

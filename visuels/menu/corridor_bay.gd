@@ -73,6 +73,12 @@ func show_time(time: float) -> void:
 		machine.show_time(time + _index * 1.7)
 
 
+## Les ombres des vieilles lampes : chacune redessine toute la travée.
+func set_lamp_shadows(is_enabled: bool) -> void:
+	for lamp: Lamp in _lamps:
+		lamp.light.shadow_enabled = lamp.is_old and is_enabled
+
+
 func _build_hall() -> void:
 	var ground: MeshInstance3D = _pieces.add(self, &"Floor", _look.hall_control)
 	ground.material_override = _pieces.ground_material
@@ -176,7 +182,6 @@ func _add_old_lamp(root: Node3D, number: int) -> void:
 	light.spot_attenuation = 1.2
 	light.light_color = FactoryMaterials.SODIUM_LAMP
 	light.light_volumetric_fog_energy = LAMP_HAZE
-	light.shadow_enabled = true
 	_add_lamp(root, number, true, [mesh], light, LAMP_ENERGY)
 
 
