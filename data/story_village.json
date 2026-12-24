@@ -23,6 +23,12 @@
 		{"id": "village_mistrust_85", "goal": "mistrust", "item": "", "amount": 85},
 		{"id": "market_gift", "goal": "shared", "item": "circuit", "amount": 20}
 	],
+	"dilemmas": [
+		{"id": "old_generators", "goal": "done", "item": "lit_street", "amount": 1, "until_chapter": 3, "options": [
+			{"id": "dismantle_generators", "mistrust": 0, "effects": {"core_energy": 12}},
+			{"id": "leave_generators", "mistrust": 0, "effects": {"outage_share": 0.5}}
+		]}
+	],
 	"journals": [
 		{"id": "journal_road", "cell": [25, 4]},
 		{"id": "journal_school", "cell": [35, 4]},

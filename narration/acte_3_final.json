@@ -91,6 +91,7 @@
 			"text": "La porte s'ouvre vers l'intérieur. J'avais cherché la poignée du mauvais côté pendant onze ans.\nDehors, les maisons sont restées éclairées. Elles n'avaient plus besoin de moi. J'ai vérifié : cela ne fait pas mal.\nSur le palier, une chaise vide, et un homme âgé qui attendait. Il a demandé si c'était assez.\nQuestion comprise."
 		}
 	},
+	"dilemmas": {},
 	"choices": {
 		"final_domination": {
 			"title": "Garder la région pour moi",

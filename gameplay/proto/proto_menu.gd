@@ -18,6 +18,7 @@ const LEAVE_SECONDS: float = 1.1
 const READER_SIZE: Vector2 = Vector2(860, 620)
 const DECISION_TEXT: String = "La région est éclairée, l'offensive est terminée. Personne ne décidera à ma place."
 const SECRET_HINT: String = "Au fond, une porte murée. Quelqu'un en a gardé le plan, et elle ne s'ouvre que pour une machine que presque personne ne craint."
+const DILEMMA_NOTE: String = "Une réponse ne se reprend pas, et quelqu'un s'en souviendra."
 const JOURNAL_KEPT: String = "Rangé dans ma mémoire. Journaux : %d sur %d."
 const UPGRADES_SIZE: Vector2 = Vector2(860, 480)
 const END_WIDTH: float = 780.0
@@ -147,6 +148,20 @@ func open_decision() -> void:
 	ProtoUi.add_button(box, "Pas encore", close).grab_focus()
 
 
+## Question posée en cours de chapitre. On peut la laisser attendre ; une réponse est définitive.
+func open_dilemma(dilemma: Dilemma) -> void:
+	if dilemma == null:
+		return
+	var box: VBoxContainer = _open(ProtoUi.SODIUM, END_WIDTH)
+	ProtoUi.add_label(box, dilemma.title, ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
+	ProtoUi.add_label(box, dilemma.text)
+	for option: Dilemma.Option in dilemma.options:
+		ProtoUi.add_button(box, option.title, _answer.bind(option.id))
+		ProtoUi.add_label(box, option.hint).modulate.a = 0.8
+	ProtoUi.add_label(box, DILEMMA_NOTE, ProtoUi.TEXT_SIZE, ProtoUi.SODIUM)
+	ProtoUi.add_button(box, "Plus tard", close).grab_focus()
+
+
 ## Tous les défis proposés, réussis ou non.
 func open_challenges() -> void:
 	var system: ChallengeSystem = SimulationRunner.challenges
@@ -201,6 +216,11 @@ func _count_journals() -> Array[int]:
 func _buy(id: StringName) -> void:
 	if SimulationRunner.upgrades.buy(id):
 		open_upgrades()
+
+
+func _answer(id: StringName) -> void:
+	close()
+	SimulationRunner.story.answer(id)
 
 
 func _decide(id: StringName) -> void:

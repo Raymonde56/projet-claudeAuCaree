@@ -48,6 +48,8 @@
 | `objective_completed` | A | B (son, retour visuel) | id de l'objectif franchi | émis ; l'objectif suivant est déjà en place dans `SimulationRunner.story` |
 | `story_entry_unlocked` | A | B (lecteur de journaux, message de l'IA) | id du texte, type (`message`, `journal`, `ending` = fin du chapitre) | émis ; le texte est le dernier de `story.unlocked` |
 | `journal_reached` | A | B (lanterne qui s'éclaire, repère à cliquer) | id du journal | émis une fois par journal et par partie ouverte ; `story.open_journal(id)` le lit |
+| `dilemma_offered` | A | B (bouton sous l'objectif, personnage qui attend) | id de la question | émis une fois par question et par partie ouverte ; `story.get_dilemma()` la donne |
+| `dilemma_answered` | A | B (réaction du personnage) | id de la question, id de la réponse | émis ; définitif, enregistré dans `story.answers` |
 | `act_changed` | A | B (lumière, musique, titre) | acte | proposé |
 
 ## Lecture directe de la simulation

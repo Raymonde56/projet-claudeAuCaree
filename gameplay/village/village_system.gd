@@ -39,6 +39,8 @@ var goodwill: float
 ## Effet des grands chantiers : calme apporté par une maison éclairée, et reproches pour une panne.
 var calm_share: float = 1.0
 var outage_share: float = 1.0
+## Reproches pour une panne quand les habitants ont de quoi s'éclairer sans l'usine (choix de l'histoire).
+var fallback_share: float = 1.0
 var errors: Array[String] = []
 
 var _factory: FactorySystem
@@ -117,7 +119,7 @@ func _update_house(house: Building, tick_duration: float) -> void:
 		outages += 1
 		# Une même panne n'empire pas sans fin : au-delà de quelques maisons, c'est toujours la même colère.
 		if _count_blaming() <= _blaming_houses:
-			_mistrust.add(_outage_mistrust * outage_share)
+			_mistrust.add(_outage_mistrust * outage_share * fallback_share)
 		Events.house_outage_blamed.emit(house.id)
 
 

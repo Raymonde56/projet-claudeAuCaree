@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="L'IA Dominatrice"
-config/version="0.31.0"
+config/version="0.32.0"
 run/main_scene="res://gameplay/proto/proto_title.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 

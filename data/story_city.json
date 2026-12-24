@@ -21,6 +21,7 @@
 		{"id": "city_mistrust_60", "goal": "mistrust", "item": "", "amount": 60},
 		{"id": "city_mistrust_85", "goal": "mistrust", "item": "", "amount": 85}
 	],
+	"dilemmas": [],
 	"journals": [
 		{"id": "journal_council", "cell": [61, 5]},
 		{"id": "journal_recruit", "cell": [67, 14]},

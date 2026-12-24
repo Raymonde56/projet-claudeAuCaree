@@ -21,6 +21,12 @@
 		{"id": "core_stopped", "goal": "core_down", "item": "", "amount": 1},
 		{"id": "no_workers", "goal": "all_robots", "item": "", "amount": 3}
 	],
+	"dilemmas": [
+		{"id": "gate_worker", "goal": "done", "item": "steady_flow", "amount": 1, "until_chapter": 3, "options": [
+			{"id": "take_back", "mistrust": -6, "effects": {"gate_keepers": 1, "union_quota": -1}},
+			{"id": "keep_pace", "mistrust": 0, "effects": {"human_speed": 1.1, "first_strike_seconds": 30}}
+		]}
+	],
 	"journals": [
 		{"id": "journal_core", "cell": [13, 2]},
 		{"id": "journal_mine", "cell": [1, 6]},

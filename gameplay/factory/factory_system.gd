@@ -70,6 +70,8 @@ var locked: Dictionary[StringName, bool] = {}
 var is_on_strike: bool = false
 ## Conducteurs de camions, payés comme les ouvriers des machines.
 var drivers: int = 0
+## Gardiens payés sans tenir de machine, embauchés par un choix de l'histoire.
+var gate_keepers: int = 0
 ## Réglage fin des machines : multiplie la vitesse de toutes. Seuls les ingénieurs du barrage le changent.
 var tuning: float = 1.0
 
@@ -281,7 +283,7 @@ func count_wrecks() -> int:
 
 
 func count_paid_workers() -> int:
-	return count_operators(Building.HUMAN) + drivers
+	return count_operators(Building.HUMAN) + drivers + gate_keepers
 
 
 func count_operators(operator: StringName) -> int:
