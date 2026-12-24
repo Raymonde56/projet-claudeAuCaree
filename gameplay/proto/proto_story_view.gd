@@ -46,7 +46,8 @@ func refresh() -> void:
 	_progress_text.visible = objective != null
 	if objective != null:
 		_objective_title.text = objective.title
-		_objective_hint.text = objective.hint.format({"robot_key": _robot_key, "order_key": UiTexts.get_key(&"accept_order"), "mast_key": UiTexts.get_key(&"build_mast")})
+		_objective_hint.text = objective.hint.format({"robot_key": _robot_key, "order_key": UiTexts.get_key(&"accept_order"), "mast_key": UiTexts.get_key(&"build_mast"),
+				"build_key": UiTexts.get_key(&"build_menu"), "help_key": UiTexts.get_key(&"toggle_help")})
 		_progress.max_value = objective.amount
 		_progress.value = _story.get_progress()
 		_progress_text.text = "%d / %d" % [floori(_story.get_progress()), roundi(objective.amount)]
@@ -57,7 +58,12 @@ func refresh() -> void:
 func _show_finished() -> void:
 	_objective_title.text = "Chapitre terminé"
 	var can_continue: bool = SimulationRunner.has_next_chapter()
-	_objective_hint.text = "Ouvre le menu (Échap) pour passer au chapitre suivant." if can_continue else "C'était la fin de l'histoire. L'usine peut continuer de tourner."
+	if can_continue:
+		_objective_hint.text = "Ouvre le menu (Échap) pour passer au chapitre suivant."
+	elif SimulationRunner.is_demo:
+		_objective_hint.text = "C'était la fin de la démo. Ton bilan t'attend dans le menu (Échap)."
+	else:
+		_objective_hint.text = "C'était la fin de l'histoire. L'usine peut continuer de tourner."
 
 
 func _process(delta: float) -> void:

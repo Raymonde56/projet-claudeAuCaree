@@ -32,6 +32,7 @@
 | 2026-12-23 | Un fusionneur est obligatoire pour réunir deux tapis ; les anciennes parties sont converties sans frais | Nathalie |
 | 2026-12-24 | Chapitre 4 : les ingénieurs du barrage, qui contrôlent l'usine ; la ville passe au chapitre 5 | Claude A, à confirmer |
 | 2026-12-24 | Mode libre : quatre cartes de l'histoire, sans menace ni méfiance, avec sa propre sauvegarde | Claude A, à confirmer |
+| 2026-12-24 | Prochaine étape : une démo du premier chapitre, à faire essayer pour régler l'équilibrage | Nathalie |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -45,11 +46,26 @@
 ### 2026-12-24 — Claude B (couloir 3D de l'écran titre)
 - À la demande de Delixima, l'image de l'écran titre laisse place au même couloir en 3D, où la caméra avance sans fin (`visuels/menu/`).
 - Six états, un par chapitre, dans `corridor_looks.tres` : ruine et lampes qui hésitent au 1, lumières stables au 2, modules d'émail à partir du 3, tout blanc au 6.
+- Les machines du couloir sont celles du jeu (`ModelLibrary`, `MachineModel`), agrandies : un modèle qui change dans l'usine change aussi au menu.
+- Au bout du couloir, le lieu du chapitre avec ses vrais bâtiments (`corridor_horizon.gd`) : village au 2, salle du syndicat et banderoles au 3, barrage et haute tension au 4, cité et projecteurs de la milice au 5, noyau au 6.
 - L'état suit la partie enregistrée : nouveau `SimulationRunner.get_saved_chapter()`, qui lit la sauvegarde sans l'ouvrir. 1 sans sauvegarde.
 - Le menu passe à gauche sur un panneau sombre : le fond du couloir reste visible, et le texte lisible devant le blanc du chapitre 6.
 - Les pièces se fabriquent avec `assets/modeles/source/couloir.py`, en mètres. Une lampe ne fait jamais plus de trois éclairs par seconde.
 - Fichiers du rôle A touchés : `gameplay/proto/proto_title.gd`, `gameplay/simulation/simulation_runner.gd`. `ecran_titre.png` reste dans le dépôt, sans être affichée.
 - Reste à mesurer sur un vrai PC : images par seconde de l'écran titre.
+
+### 2026-12-24 — Claude A (défis du mode libre, Issue #91, v0.22.0)
+- 17 défis facultatifs, réglés dans `data/free_challenges.json`, textes dans `narration/defis_libres.json`. Le champ `chapter` y est le rang de la carte : une grande carte propose aussi les défis des petites.
+- Menu Échap, « Défis » : toute la liste, réussis compris, aussi dans l'histoire. Le tableau de production montre d'abord ceux du chapitre ou de la carte en cours.
+- `Measures` sort de `StorySystem` : les conditions se lisent maintenant sans l'histoire.
+- Sauvegarde version 12, seulement pour les parties libres. `run_tests.tscn -- test_x.gd` lance un seul fichier de tests.
+
+### 2026-12-24 — Claude A (démo du premier chapitre, Issue #89, v0.21.0)
+- Préréglage d'export `Demo` (drapeau `demo`), ou `-- --as-demo` depuis l'éditeur : chapitre 1 seul, sauvegarde `partie_demo.json`, pas de mode libre ni de salle d'essai. Tester `SimulationRunner.is_demo`.
+- « Copier mon bilan » (menu et fin de la démo) : heure de jeu de chaque objectif, méfiance, robots, et trois questions à compléter. Rien n'est envoyé. **Demander ce bilan à chaque personne qui essaie le jeu.**
+- Sauvegarde version 11 : `StorySystem.completed_ticks`. Les anciennes parties s'ouvrent, avec des temps inconnus.
+- La première consigne dit maintenant quelle touche ouvre la roue et laquelle montre les commandes.
+- Une nouvelle image de fin d'un autre chapitre est à ajouter dans `exclude_filter` du préréglage `Demo`.
 
 ### 2026-12-24 — Claude A (mode libre, Issue #86, v0.20.0)
 - « Mode libre » sur l'écran de départ : usine, village, vallée ou ville. Cartes, crédits de départ et éléments retirés se règlent dans `data/free_mode.json`.

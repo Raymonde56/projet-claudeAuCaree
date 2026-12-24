@@ -65,6 +65,35 @@ func test_arm_touches_its_parts_without_crossing_them() -> void:
 	arm.free()
 
 
+## Le menu montre les vrais modèles du jeu : aucun nom inventé.
+func test_machines_come_from_the_game() -> void:
+	for look: CorridorLook in TitleCorridor.LOOKS.looks:
+		for type: StringName in look.machines:
+			check(ModelLibrary.has_model(type), "modèle %s" % type)
+	for rows: Array[Array] in [CorridorHorizon.VILLAGE, CorridorHorizon.UNION, CorridorHorizon.CITY]:
+		for row: Array in rows:
+			check(ModelLibrary.has_model(row[0]), "modèle %s" % row[0])
+
+
+## Chaque chapitre a son lieu au bout du couloir, et ses bâtiments ne se traversent pas ni ne débordent de l'allée.
+func test_buildings_at_the_end_stay_apart() -> void:
+	const AISLE_HALF: float = 3.6
+	var seen: Array[int] = []
+	for look: CorridorLook in TitleCorridor.LOOKS.looks:
+		check(not seen.has(look.horizon), "un lieu par chapitre")
+		seen.append(look.horizon)
+	for rows: Array[Array] in [CorridorHorizon.VILLAGE, CorridorHorizon.UNION, CorridorHorizon.CITY]:
+		var boxes: Array[AABB] = []
+		for row: Array in rows:
+			var tier: Vector2 = CorridorHorizon.TIERS[row[2]]
+			var turn: Basis = Basis(Vector3.UP, -PI / 2.0).scaled(Vector3.ONE * float(row[3]))
+			var box: AABB = Transform3D(turn, Vector3(row[1], tier.y, tier.x)) * ModelLibrary.get_mesh(row[0]).get_aabb()
+			check(absf(box.position.x) < AISLE_HALF and absf(box.end.x) < AISLE_HALF, "%s à %.2f dans l'allée" % [row[0], row[1]])
+			for i: int in boxes.size():
+				check(not box.grow(-0.02).intersects(boxes[i]), "%s à %.2f, gradin %d, touche %s à %.2f" % [row[0], row[1], row[2], rows[i][0], rows[i][1]])
+			boxes.append(box)
+
+
 func test_saved_chapter_is_read_without_opening_the_game() -> void:
 	var runner: Node = load("res://gameplay/simulation/simulation_runner.gd").new()
 	runner.config = SimulationConfig.load_from_file()

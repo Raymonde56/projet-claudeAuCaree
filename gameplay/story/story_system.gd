@@ -7,10 +7,6 @@ extends SimulationSystem
 const CONDITION_SCHEMA: Dictionary = {
 	"id": TYPE_STRING, "goal": TYPE_STRING, "item": TYPE_STRING, "amount": TYPE_FLOAT,
 }
-## Conditions à remplir ensemble : chaque mesure entre `at_least` compris et `below` exclu.
-const CONDITIONS_SCHEMA: Dictionary = {JsonFile.ANY: {
-	"goal": TYPE_STRING, "item": TYPE_STRING, "at_least": TYPE_FLOAT, "below": TYPE_FLOAT,
-}}
 const SCHEMA: Dictionary = {
 	"start_unlocked": {JsonFile.ANY: TYPE_STRING},
 	"objectives": {JsonFile.ANY: {
@@ -21,7 +17,7 @@ const SCHEMA: Dictionary = {
 	"journals": {JsonFile.ANY: {"id": TYPE_STRING, "cell": JsonFile.CELL}},
 	"journal_range": TYPE_FLOAT,
 	"endings": {JsonFile.ANY: {"id": TYPE_STRING, "below": TYPE_FLOAT}},
-	"choices": {JsonFile.ANY: {"id": TYPE_STRING, "is_secret": TYPE_BOOL, "conditions": CONDITIONS_SCHEMA}},
+	"choices": {JsonFile.ANY: {"id": TYPE_STRING, "is_secret": TYPE_BOOL, "conditions": Measures.CONDITIONS_SCHEMA}},
 }
 const TEXT_SCHEMA: Dictionary = {
 	"objectives": {JsonFile.ANY: {"title": TYPE_STRING, "hint": TYPE_STRING}},
@@ -34,6 +30,7 @@ const SAVE_SCHEMA: Dictionary = {
 	"delivered_before": {JsonFile.ANY: TYPE_FLOAT},
 	"shared_before": {JsonFile.ANY: TYPE_FLOAT},
 	"decision": TYPE_STRING,
+	"completed_ticks": {JsonFile.ANY: TYPE_FLOAT},
 }
 ## Mesures qui font commencer l'offensive et attendre un choix, quand un objectif les demande.
 const WAVES: StringName = &"waves"
@@ -54,6 +51,9 @@ var journal_range: float
 var choices: Array[StoryChoice] = []
 ## Fin choisie, ou vide.
 var decision: StringName = &""
+## Objectif atteint -> tick où il l'a été, chapitres précédents compris.
+var completed_ticks: Dictionary[StringName, int] = {}
+var measures: Measures
 var errors: Array[String] = []
 
 var _factory: FactorySystem
@@ -76,8 +76,8 @@ var _messages: Array[Objective] = []
 # Fins possibles, de la méfiance la plus basse à la plus haute : [identifiant, méfiance maximale].
 var _endings: Array[Array] = []
 var _index: int = 0
-# Mesure -> fonction(objet) -> valeur actuelle.
-var _measures: Dictionary[StringName, Callable] = {
+# Voir Measures.
+var _sources: Dictionary[StringName, Callable] = {
 	&"always": func(_item: StringName) -> float: return 1.0,
 	&"linked": _count_linked,
 	&"delivered": func(item: StringName) -> float: return _factory.delivered.get(item, 0),
@@ -135,6 +135,7 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 	_orders = orders
 	_upgrades = upgrades
 	_stats = stats
+	measures = Measures.new(factory, _sources)
 	var values: Dictionary = {}
 	var texts: Dictionary = {}
 	for chapter: Chapter in chapters:
@@ -159,7 +160,7 @@ func step(tick: int, _tick_duration: float) -> void:
 	_find_journals()
 	var objective: Objective = get_objective()
 	if objective != null and _measure(objective) >= objective.amount:
-		_complete(objective)
+		_complete(objective, tick)
 
 
 ## Objectif en cours, ou null une fois l'acte terminé.
@@ -183,24 +184,7 @@ func is_choosing() -> bool:
 
 
 func is_available(choice: StoryChoice) -> bool:
-	return are_met(choice.conditions)
-
-
-func are_met(conditions: Array[Dictionary]) -> bool:
-	return conditions.all(func(condition: Dictionary) -> bool:
-		var value: float = _measures[StringName(condition["goal"])].call(StringName(condition["item"]))
-		return value >= condition["at_least"] and value < condition["below"])
-
-
-## Erreurs dans des conditions lues dans un fichier de réglages.
-func check_conditions(conditions: Array[Dictionary]) -> Array[String]:
-	var found: Array[String] = []
-	for condition: Dictionary in conditions:
-		if not _measures.has(StringName(condition["goal"])):
-			found.append("mesure inconnue « %s »" % condition["goal"])
-		elif condition["goal"] == "rate" and not _factory.catalog.prices.has(StringName(condition["item"])):
-			found.append("ressource inconnue « %s »" % condition["item"])
-	return found
+	return measures.are_met(choice.conditions)
 
 
 ## Choisit la fin. Renvoie false si ce n'est pas le moment, ou si ses conditions ne sont pas remplies.
@@ -223,7 +207,8 @@ func reconsider() -> bool:
 
 # --- Déroulement ---
 
-func _complete(objective: Objective) -> void:
+func _complete(objective: Objective, tick: int) -> void:
+	completed_ticks[objective.id] = tick
 	for type_id: StringName in objective.unlocks:
 		_factory.locked.erase(type_id)
 	_index += 1
@@ -270,7 +255,7 @@ func _find_journals() -> void:
 # --- Mesures ---
 
 func _measure(objective: Objective) -> float:
-	return _measures[objective.goal].call(objective.item)
+	return measures.read(objective.goal, objective.item)
 
 
 func _count_linked(type_id: StringName) -> float:
@@ -291,6 +276,7 @@ func save_state() -> Dictionary:
 		"delivered_before": _delivered_before,
 		"shared_before": _shared_before,
 		"decision": decision,
+		"completed_ticks": completed_ticks,
 	}
 
 
@@ -299,6 +285,8 @@ func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 	_delivered_before = values["delivered_before"]
 	_shared_before = values["shared_before"]
 	decision = StringName(values["decision"])
+	for id: String in values["completed_ticks"]:
+		completed_ticks[StringName(id)] = int(values["completed_ticks"][id])
 	if _index < 0 or _index > objectives.size():
 		load_errors.append("objectif inconnu")
 		return
@@ -365,7 +353,7 @@ func _read_choice(source: Dictionary, texts: Dictionary) -> StoryChoice:
 	choice.id = StringName(source["id"])
 	choice.is_secret = source["is_secret"]
 	choice.conditions.assign(source["conditions"])
-	errors.append_array(check_conditions(choice.conditions))
+	errors.append_array(measures.check(choice.conditions))
 	if texts["choices"].has(source["id"]):
 		choice.title = texts["choices"][source["id"]]["title"]
 		choice.hint = texts["choices"][source["id"]]["hint"]
@@ -380,7 +368,7 @@ func _read_condition(source: Dictionary) -> Objective:
 	objective.goal = StringName(source["goal"])
 	objective.item = StringName(source["item"])
 	objective.amount = source["amount"]
-	if not _measures.has(objective.goal):
+	if not measures.has(objective.goal):
 		errors.append("story.json : mesure inconnue « %s »" % objective.goal)
 	if objective.goal == &"linked":
 		_check_building(objective.item)

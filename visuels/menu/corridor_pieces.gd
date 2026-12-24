@@ -23,6 +23,7 @@ func _init(look: CorridorLook) -> void:
 	scene.free()
 	_material = FactoryMaterials.make(PIECE_SHADER)
 	_material.set_shader_parameter("signal_color", FactoryMaterials.AI_SIGNAL)
+	_material.set_shader_parameter("ember_color", FactoryMaterials.EMBER_GLOW)
 	_material.set_shader_parameter("sodium_color", FactoryMaterials.SODIUM_LAMP)
 	ground_material = FactoryMaterials.make(GROUND_SHADER)
 	ground_material.set_shader_parameter("wetness", look.wetness)
@@ -48,6 +49,13 @@ func add(parent: Node3D, piece: StringName, control: float, power: float = 0.0, 
 	if parent != null:
 		parent.add_child(instance)
 	return instance
+
+
+## Un bâtiment du jeu, posé par l'appelant.
+func add_machine(parent: Node3D, type_id: StringName, control: float, is_running: bool) -> CorridorMachine:
+	var machine: CorridorMachine = CorridorMachine.new(type_id, _material, control, is_running)
+	parent.add_child(machine)
+	return machine
 
 
 func add_arm(parent: Node3D) -> CorridorArm:

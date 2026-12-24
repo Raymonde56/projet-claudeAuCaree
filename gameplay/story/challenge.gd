@@ -9,5 +9,5 @@ var hint: String
 var chapter: int
 ## Crédits versés quand il est réussi.
 var reward: int
-## À remplir toutes en même temps : {"goal", "item", "at_least", "below"}, avec les mesures de StorySystem.
+## À remplir toutes en même temps : {"goal", "item", "at_least", "below"}, avec les mesures de Measures.
 var conditions: Array[Dictionary] = []

@@ -2,7 +2,7 @@
 	"objectives": {
 		"wake_extractor": {
 			"title": "Rebrancher un extracteur",
-			"hint": "Pose un relais près du noyau, puis un extracteur sur les dalles brunes, à portée du relais."
+			"hint": "Appuie sur {build_key} pour choisir un bâtiment. Pose un relais près du noyau, puis un extracteur sur les pierres brunes, à portée du relais. {help_key} : toutes les commandes."
 		},
 		"first_metal": {
 			"title": "Livrer 5 métaux",

@@ -18,8 +18,8 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
-from batiments import extrude
-from forme import CONCRETE, COPPER, ENAMEL, GLASS, PAINT, RUBBER, SHADOW, SIGNAL, STEEL, Shape
+from batiments import _add, extrude
+from forme import CLOTH, CONCRETE, COPPER, ENAMEL, GLASS, ORE, PAINT, RUBBER, SCARF, SHADOW, SIGNAL, STEEL, Shape
 
 OUT = Path(__file__).resolve().parent.parent
 BUDGET = 60000  # triangles pour toutes les pièces
@@ -124,10 +124,10 @@ def panes():
     """Carreaux de la verrière et des murs : une seule matière, découpée en carreaux par le shader."""
     s = Shape("Panes")
     n = lambda *points: s._finish([s.bm.faces.new([s.bm.verts.new(p) for p in points])], GLASS, Matrix.Identity(4))
-    for side in (-1, 1):
-        e = side * (WALL + 0.2)
+    for k in (-1, 1):
+        e = k * (WALL + 0.2)
         n((0, RIDGE - 0.02, -4), (0, RIDGE - 0.02, 4), (e, EAVES - 0.02, 4), (e, EAVES - 0.02, -4))
-        n((side * WALL, 3.3, -4), (side * WALL, 3.3, 4), (side * WALL, 8.45, 4), (side * WALL, 8.45, -4))
+        n((k * WALL, 3.3, -4), (k * WALL, 3.3, 4), (k * WALL, 8.45, 4), (k * WALL, 8.45, -4))
     return s
 
 
@@ -209,37 +209,6 @@ def lamp():
     return s
 
 
-def old_press():
-    """Vieille machine à capot bombé : la tôle peinte part en rouille."""
-    s = Shape("OldPress")
-    for x in (4.5, 6.5):
-        s.box(CONCRETE, (x, CURB + 0.17, 0), (0.42, 0.34, 4.0), 0.04)
-    cx, r = 5.5, 1.12
-    outline = [(cx + r, 0.5), (cx - r, 0.5), (cx - r, 2.15)]
-    outline += [(cx - r * math.cos(a), 2.15 + 0.95 * math.sin(a)) for a in (math.pi * k / 10 for k in range(1, 10))] + [(cx + r, 2.15)]
-    extrude(s, PAINT, outline, -1.95, 1.95)
-    grown = [(cx + (x - cx) * 1.035, 0.5 + (y - 0.5) * 1.02) for x, y in outline]
-    for z in (-1.98, -0.62, 0.62, 1.98):
-        extrude(s, STEEL, grown, z - 0.045, z + 0.045)
-    # Portes, grille et pupitre sur l'allée.
-    face = cx - r
-    s.box(STEEL, (face - 0.015, 1.35, 0), (0.05, 1.3, 1.0), 0.0)
-    s.box(SHADOW, (face - 0.045, 1.35, 0), (0.02, 1.16, 0.86), 0.0)
-    for i in range(5):
-        s.box(STEEL, (face - 0.06, 0.88 + i * 0.235, 0), (0.03, 0.05, 0.9), 0.0)
-    s.box(STEEL, (face - 0.02, 1.4, 1.28), (0.05, 1.0, 0.86), 0.01)
-    s.rod(STEEL, (face - 0.03, 1.4, 1.62), (face - 0.1, 1.4, 1.62), 0.035, sides=8)
-    s.box(STEEL, (face - 0.1, 1.72, -1.3), (0.22, 0.6, 0.62), 0.03)
-    s.box(SIGNAL, (face - 0.22, 1.86, -1.44), (0.03, 0.09, 0.09), 0.0)
-    s.box(SHADOW, (face - 0.215, 1.6, -1.3), (0.02, 0.2, 0.4), 0.0)
-    # Cheminée coudée vers la conduite du mur, et trappe sur le dessus.
-    s.rod(STEEL, (5.75, 3.0, -1.0), (5.75, 3.62, -1.0), 0.26, 0.22, sides=14)
-    s.pipe(STEEL, [(5.75, 3.6, -1.0), (5.75, 4.3, -1.0), (7.2, 5.0, -1.0), (7.9, 5.0, -1.0)], 0.13, sides=12)
-    s.box(PAINT, (5.5, 3.1, 0.95), (0.8, 0.12, 0.7), 0.03)
-    rail(s, (4.02, CURB, -2.2), (4.02, CURB, 2.2), 4)
-    return s
-
-
 def old_belt():
     """Vieux convoyeur en pente : il descend d'une trémie vers un bac, le long de l'allée."""
     s = Shape("OldBelt")
@@ -277,6 +246,7 @@ def old_belt():
     for px in (-1, 1):
         for pz in (-1, 1):
             s.rod(STEEL, (x + px * 0.62, CURB, hz + pz * 0.62), (x + px * 0.5, 3.45, hz + pz * 0.44), 0.05, sides=6)
+            s.box(STEEL, (x + px * 0.62, CURB + 0.02, hz + pz * 0.62), (0.2, 0.04, 0.2), 0.0)
     for px in (-1, 1):
         s.rod(STEEL, (x + px * 0.6, 0.6, hz - 0.6), (x + px * 0.54, 2.6, hz + 0.5), 0.03, sides=6)
     # Bac en bas.
@@ -290,6 +260,7 @@ def old_belt():
                dice.uniform(0.12, 0.17), detail=1, rough=0.15, seed=i)
     s.box(STEEL, (x - w - 0.25, 1.35, 0.4), (0.2, 0.5, 0.42), 0.03)
     s.rod(STEEL, (x - w - 0.25, CURB, 0.4), (x - w - 0.25, 1.12, 0.4), 0.04, sides=8)
+    s.box(STEEL, (x - w - 0.25, CURB + 0.02, 0.4), (0.2, 0.04, 0.2), 0.0)
     s.box(SIGNAL, (x - w - 0.36, 1.46, 0.4), (0.03, 0.09, 0.09), 0.0)
     rail(s, (4.02, CURB, 0.9), (4.02, CURB, 3.2), 3)
     return s
@@ -331,6 +302,81 @@ def rubble():
     return s
 
 
+def base():
+    """Assise de deux vraies machines du jeu (visuels/menu/corridor_machine.gd les pose dessus), et leurs départs vers la conduite du mur."""
+    s = Shape("Base")
+    s.box(CONCRETE, (5.43, CURB + 0.06, 0), (2.66, 0.12, 5.3), 0.02)
+    for z in (-1.3, 1.3):
+        s.box(PAINT, (6.9, 0.76, z), (0.24, 1.0, 0.5), 0.02)
+        s.box(SHADOW, (6.775, 0.9, z), (0.02, 0.3, 0.32), 0.0)
+        s.pipe(STEEL, [(6.9, 1.2, z), (6.9, 5.0, z), (7.9, 5.0, z)], 0.09, sides=10)
+        for y in (2.2, 3.8):
+            s.rod(STEEL, (6.9, y - 0.04, z), (6.9, y + 0.04, z), 0.125, sides=10)
+    rail(s, (3.86, CURB, -2.6), (3.86, CURB, 2.6), 5, 0.95)
+    return s
+
+
+# --- Au bout du couloir ---
+
+# Le lieu du chapitre, en perspective forcée : (profondeur, hauteur) de chaque gradin. Bâtiments posés par corridor_horizon.gd.
+TIERS = ((0.0, 0.0), (-1.9, 0.85), (-3.7, 1.75), (-5.4, 2.75))
+
+
+def hill(name, tiers):
+    s = Shape(name)
+    for i in range(tiers):
+        z, y = TIERS[i]
+        back = -7.2
+        half = 3.25 - 0.18 * i
+        s.box(ORE, (0, y / 2 + 0.03, (z + 1.0 + back) / 2), (2 * half, y + 0.06, z + 1.0 - back), 0.03)
+        if i:
+            s.box(CONCRETE, (0, y / 2 + 0.05, z + 1.0), (2 * half + 0.06, y + 0.12, 0.08), 0.01)
+    return s
+
+
+# Mâts du jeu : bouts des traverses, comme dans batiments.mast(), et leur place au bout du couloir.
+MAST_X, MAST_Z, MAST_SCALE = 2.55, 0.35, 2.15
+MAST_TIPS = ((0.423, 1.14), (0.288, 1.38))
+
+
+def wires():
+    """Lignes haute tension entre les deux mâts du barrage."""
+    s = Shape("Wires")
+    for reach, height in MAST_TIPS:
+        for d in (-1, 1):
+            points = []
+            for i in range(13):
+                t = i / 12
+                points.append((MAST_X * (2 * t - 1), height * MAST_SCALE - 0.28 * 4 * t * (1 - t), MAST_Z + d * reach * MAST_SCALE))
+            s.tube(COPPER, points, [0.013] * 13, sides=5)
+    return s
+
+
+def banner():
+    """Banderole du syndicat, pendue au garde-corps d'un pont : toile rouille, ourlet et cordes."""
+    s = Shape("Banner")
+    width, top, low = 6.4, 5.62, 4.2
+    n = 24
+    points, faces = [], []
+    for back in (0.0, -0.02):
+        for y in (top, (top + low) / 2, low):
+            for i in range(n + 1):
+                x = -width / 2 + width * i / n
+                droop = 0.06 * (1 - (2 * i / n - 1) ** 2) * (1 if y == top else 1.6)
+                points.append((x, y - droop, 0.75 + back + 0.05 * math.sin(i * 1.1) * (top - y) / (top - low)))
+    w = n + 1
+    for k in (0, 3):
+        for r in (0, 1):
+            for i in range(n):
+                p = (k + r) * w + i
+                faces.append((p, p + 1, p + w + 1, p + w))
+    _add(s, SCARF, points, faces)
+    for i in range(5):
+        x = -width / 2 + 0.05 + (width - 0.1) * i / 4
+        s.rod(CLOTH, (x, top - 0.09, 0.75), (x, 6.22, 0.69), 0.012, sides=5)
+    return s
+
+
 # --- Côté de l'IA ---
 
 def cabinet():
@@ -355,25 +401,6 @@ def cabinet():
     s.rod(STEEL, (6.05, 3.44, -0.9), (6.05, 3.56, -0.9), 0.24, sides=14)
     s.pipe(STEEL, [(5.7, 2.3, 1.35), (5.7, 2.9, 1.35), (5.7, 2.9, 0.5)], 0.12, sides=12)
     rail(s, (4.3, 0.8, -2.25), (4.3, 0.8, 2.25), 5, 0.95)
-    return s
-
-
-def tanks():
-    """Deux cuves cerclées d'un anneau de signal, reliées par une conduite."""
-    s = Shape("Tanks")
-    s.box(CONCRETE, (5.51, CURB + 0.22, 0), (2.62, 0.44, 4.7), 0.03)
-    for z in (-1.12, 1.12):
-        r = 0.94
-        rings = [(0.6, r * 1.04), (0.72, r * 1.04), (0.73, r), (2.75, r), (2.98, r * 0.93), (3.18, r * 0.72), (3.3, r * 0.4), (3.33, 0.24), (3.5, 0.24)]
-        s.loft(PAINT, [(y, 5.6, z, q, q) for y, q in rings], sides=28)
-        for y in (1.02, 2.42):
-            s.rod(STEEL, (5.6, y - 0.05, z), (5.6, y + 0.05, z), r * 1.015, sides=28)
-        s.rod(SIGNAL, (5.6, 1.72, z), (5.6, 1.77, z), r * 1.012, sides=28)
-        s.rod(STEEL, (4.75, 1.3, z), (4.56, 1.3, z), 0.2, sides=16)
-        s.rod(SHADOW, (4.57, 1.3, z), (4.55, 1.3, z), 0.14, sides=16)
-    s.pipe(STEEL, [(5.6, 3.45, -1.12), (5.6, 3.78, -1.12), (5.6, 3.78, 1.12), (5.6, 3.45, 1.12)], 0.12, sides=12)
-    s.pipe(STEEL, [(5.6, 3.78, 0), (6.4, 3.78, 0), (6.4, 5.0, 0), (7.9, 5.0, 0)], 0.12, sides=12)
-    rail(s, (4.32, 0.6, -2.25), (4.32, 0.6, 2.25), 5, 0.95)
     return s
 
 
@@ -504,8 +531,9 @@ def shuttle():
 
 def pieces():
     yield from (floor(), frame(), roof_bars(), panes(), side(), walkway("Walkway", 0.0), walkway("WalkwayOpen", 0.62), bridge())
-    yield from (lamp(), old_press(), old_belt(), cables(), rubble())
-    yield from (cabinet(), tanks(), casing(), module(), cell(), floor_lines(), ribbons(), shuttle())
+    yield from (lamp(), base(), old_belt(), cables(), rubble())
+    yield from (hill("HillLow", 1), hill("HillVillage", 3), hill("HillCity", 4), wires(), banner())
+    yield from (cabinet(), casing(), module(), cell(), floor_lines(), ribbons(), shuttle())
     yield from (arm_turret(), arm_half("ArmUpper", 0.17, 0.11), arm_half("ArmFore", 0.13, 0.08), arm_tool())
 
 
