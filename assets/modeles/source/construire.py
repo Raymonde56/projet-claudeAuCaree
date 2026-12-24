@@ -1,4 +1,4 @@
-"""Fabrique les personnages, la porte et les bornes de câble (assets/modeles/*.glb). Les autres modèles viennent de machines.py,
+"""Fabrique les personnages et les bornes de câble (assets/modeles/*.glb). Les autres modèles viennent de machines.py,
 de batiments.py et de jonctions.py.
 
     pip install bpy==5.3.1
@@ -21,20 +21,6 @@ from humain import Human, shade, swing
 OUT = Path(__file__).parent.parent
 BUDGET = 2500  # triangles par bâtiment
 FIGURE_BUDGET = 12500  # une silhouette humaine
-
-
-def gate():
-    """Portique au-dessus du tapis, que dessine la vue des convoyeurs. Pieds aux coins : les quatre côtés restent
-    libres, puisqu'une porte peut dévier vers sa droite."""
-    s = Shape("Body")
-    for x in (-1, 1):
-        for z in (-1, 1):
-            s.box(CONCRETE, (x * 0.45, 0.04, z * 0.45), (0.1, 0.08, 0.1), 0.012)
-            s.box(STEEL, (x * 0.45, 0.24, z * 0.45), (0.05, 0.36, 0.05), 0.008)
-    for z in (-1, 1):
-        s.box(PAINT, (0, 0.44, z * 0.45), (0.96, 0.07, 0.08), 0.012)
-        s.box(SIGNAL, (0, 0.478, z * 0.45), (0.4, 0.014, 0.03), 0.0)
-    return [(s, None)]
 
 
 def cable_terminal():
@@ -376,7 +362,7 @@ def robot():
 
 
 FIGURES = {"worker", "technician", "saboteur", "militiaman"}
-MODELS = [gate, cable_terminal, cable_post, worker, technician, saboteur, militiaman, robot, console]
+MODELS = [cable_terminal, cable_post, worker, technician, saboteur, militiaman, robot, console]
 
 
 def export(build):

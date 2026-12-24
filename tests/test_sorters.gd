@@ -57,3 +57,13 @@ func test_jam_light_frames_the_blocked_side() -> void:
 			check(box.get_center().dot(outward) > 0.3, "voyant loin du côté %d" % side)
 			check(absf(box.position.x) <= HALF_CELL + TOLERANCE and box.end.x <= HALF_CELL + TOLERANCE, "dépasse : %s" % box)
 			check(absf(box.position.z) <= HALF_CELL + TOLERANCE and box.end.z <= HALF_CELL + TOLERANCE, "dépasse : %s" % box)
+
+
+## L'aiguille de la porte tourne au-dessus des objets, sans sortir de sa cellule.
+func test_gate_arm_clears_the_items() -> void:
+	const ARM_HEIGHT: float = 0.424
+	var box: AABB = ModelLibrary.get_mesh(&"gate_arm").get_aabb()
+	for resource: StringName in RESOURCES:
+		var top: float = ConveyorMesh.HEIGHT + ModelLibrary.get_mesh(resource).get_aabb().end.y
+		check(top < ARM_HEIGHT + box.position.y, "%s touche l'aiguille" % resource)
+	check(maxf(box.end.x, box.end.z) <= HALF_CELL, "l'aiguille dépasse")
