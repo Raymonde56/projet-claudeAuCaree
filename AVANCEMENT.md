@@ -43,6 +43,15 @@
 
 ## Journal
 
+### 2026-12-24 — Claude A (pièces mobiles tenues par leur machine, Issue #96, v0.23.1)
+- Demande de Nathalie : une pièce qui descend ne doit plus se retrouver dans le vide, ni dépasser du haut en remontant.
+- Extracteur, fonderie et foreuse : tiges télescopiques, dont le bout reste toujours dans un fourreau fixe. Course de la fonderie ramenée de 7 à 5 cm.
+- Foreuse : les tiges des vérins et leur joug suivent la vis sans tourner, nouveau nœud facultatif `Sliding` dans les `.glb`.
+- Générateur et atelier : l'axe du volant et celui de la meule reposent sur des paliers.
+- `MovingParts` pose les pièces mobiles, pour l'usine comme pour le couloir du titre. Un test suit chaque tige sur toute sa course.
+- L'anneau du noyau flotte toujours : c'est voulu.
+- Fichiers du rôle B touchés : `machines.py`, `batiments.py`, cinq `.glb`, `visuels/machines/`, `visuels/menu/corridor_machine.gd`.
+
 ### 2026-12-24 — Claude A (mains, cinématique et écran titre de Delixima réunis, Issue #93, v0.23.0)
 - PR #76, #85 et #88 réunies avec `main`, leurs branches non modifiées. Seul `AVANCEMENT.md` était en conflit.
 - Modèles comparés un par un avec ceux validés par Nathalie : tous en place dans l'usine, les cinématiques et le couloir. Seules différences,

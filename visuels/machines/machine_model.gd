@@ -31,8 +31,7 @@ var is_dark: bool = false
 
 var _type_id: StringName
 var _model: Node3D
-var _moving: Node3D
-var _moving_rest: Vector3
+var _parts: MovingParts
 var _meshes: Array[MeshInstance3D] = []
 var _ember_light: OmniLight3D
 var _lamp_light: OmniLight3D
@@ -50,9 +49,7 @@ func _init(type_id: StringName, material: Material) -> void:
 	for mesh: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		(mesh as MeshInstance3D).material_override = material
 		_meshes.append(mesh)
-	_moving = _model.get_node_or_null(NodePath(ModelLibrary.MOVING))
-	if _moving != null:
-		_moving_rest = _moving.position
+	_parts = MovingParts.new(_model, get_motion(type_id))
 	if EMBER_LIGHT.has(type_id):
 		_ember_light = _make_light(EMBER_PLACE, FactoryMaterials.EMBER_GLOW, EMBER_RANGE)
 	if LAMP_LIGHTS.has(type_id):
@@ -68,9 +65,8 @@ func get_part(part: StringName) -> MeshInstance3D:
 func show_look(look: MachineLook, sim_delta: float, delta: float, control: float) -> void:
 	_speed = lerpf(look.speed, _speed, exp(-SPIN_UP * sim_delta))
 	phase += _speed * sim_delta
-	var motion: MachineMotion = get_motion(_type_id)
-	if _moving != null and motion != null and _wreck < 0.5:
-		motion.apply(_moving, _moving_rest, phase)
+	if _wreck < 0.5:
+		_parts.show_phase(phase)
 	var lamps: float = 0.0 if is_dark else lamp_level
 	_power = lerpf(look.power * lamps, _power, exp(-LAMP_EASE * delta))
 	_heat = lerpf(look.heat, _heat, exp(-HEAT_EASE * delta))
@@ -93,7 +89,7 @@ func show_look(look: MachineLook, sim_delta: float, delta: float, control: float
 static func get_motion(type_id: StringName) -> MachineMotion:
 	if _motions.is_empty():
 		_motions[&"extractor"] = _make_motion(Vector3(0.0, 0.9, 0.0), Vector3(0.0, 0.055, 0.0), 0.45)
-		_motions[&"smelter"] = _make_motion(Vector3.ZERO, Vector3(0.0, 0.07, 0.0), 0.7)
+		_motions[&"smelter"] = _make_motion(Vector3.ZERO, Vector3(0.0, 0.05, 0.0), 0.7)
 		_motions[&"generator"] = _make_motion(Vector3(1.3, 0.0, 0.0), Vector3.ZERO, 0.0)
 		_motions[&"dam"] = _make_motion(Vector3(0.0, 1.1, 0.0), Vector3.ZERO, 0.0)
 		_motions[&"core"] = _make_motion(Vector3(0.0, 0.06, 0.0), Vector3(0.0, 0.05, 0.0), 0.12)
