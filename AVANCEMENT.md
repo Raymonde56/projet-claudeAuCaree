@@ -33,6 +33,7 @@
 | 2026-12-24 | Chapitre 4 : les ingénieurs du barrage, qui contrôlent l'usine ; la ville passe au chapitre 5 | Claude A, à confirmer |
 | 2026-12-24 | Mode libre : quatre cartes de l'histoire, sans menace ni méfiance, avec sa propre sauvegarde | Claude A, à confirmer |
 | 2026-12-24 | Prochaine étape : une démo du premier chapitre, à faire essayer pour régler l'équilibrage | Nathalie |
+| 2026-12-24 | Une machine coupée du noyau s'arrête complètement, au lieu de tourner à 40 % (Issue #103, change `docs/CONCEPTION.md` 5.1) | Delixima, accord de Lucas attendu |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -42,6 +43,13 @@
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-24 — Claude B (câbles coupés : effet réel et visible)
+- Retour de Delixima sur la v0.23.0 : couper ou perdre un câble ne changeait rien à la production.
+- Bug corrigé dans `network_system.gd` (rôle A) : en surcharge, les machines coupées laissaient leur énergie aux autres, et l'usine
+  produisait parfois plus qu'avant. Une coupure ne fait plus jamais monter la vitesse du réseau.
+- Alerte tant que des machines sont coupées du noyau (combien, à quelle vitesse), et vitesse réelle au survol d'une machine ralentie.
+- Reste : à 40 % de vitesse, une usine qui a deux extracteurs par fonderie ne sent presque pas la coupure. Delixima veut un arrêt complet (Issue #103).
 
 ### 2026-12-24 — Claude A (fil, moteurs et bras robotisés, Issue #100, v0.25.0)
 - Étape choisie par les Claude en attendant les bilans de la démo, à confirmer par Nathalie.
