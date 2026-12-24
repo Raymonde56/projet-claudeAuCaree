@@ -10,3 +10,5 @@ var id: StringName
 var type: StringName
 var title: String
 var text: String
+## Réponse donnée à une question -> texte qui remplace le premier.
+var variants: Dictionary[StringName, String] = {}

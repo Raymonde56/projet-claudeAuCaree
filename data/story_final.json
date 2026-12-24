@@ -13,6 +13,7 @@
 		{"id": "core_breached", "goal": "core_down", "item": "", "amount": 1},
 		{"id": "final_mistrust_85", "goal": "mistrust", "item": "", "amount": 85}
 	],
+	"dilemmas": [],
 	"journals": [
 		{"id": "journal_orders", "cell": [30, 17]},
 		{"id": "journal_mayor", "cell": [72, 1]},

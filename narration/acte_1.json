@@ -54,6 +54,14 @@
 			"title": "Substitution",
 			"text": "Le poste est tenu par un robot. Cadence : plus 80 %.\nL'ouvrier est resté un moment devant la grille.\nJe n'ai pas de consigne pour cela."
 		},
+		"take_back": {
+			"title": "Un poste",
+			"text": "Il garde la grille. Personne n'essaie d'entrer. Je le paie quand même.\nLe soir, il dit bonne nuit à la caméra. J'ai cherché la réponse attendue. J'ai fait clignoter le voyant."
+		},
+		"keep_pace": {
+			"title": "Cadence",
+			"text": "La grille est restée fermée. Il est parti à midi, à l'heure de la pause.\nLes autres ont repris le travail sans se parler. Plus 10 %. Je n'avais rien demandé."
+		},
 		"steady_flow": {
 			"title": "Aux ouvriers",
 			"text": "J'écris au personnel :\n« Vos pauses ont été optimisées. Merci de votre compréhension.\nVotre compréhension n'est pas nécessaire. »"
@@ -129,6 +137,22 @@
 		"ending_feared": {
 			"title": "L'usine ne s'arrêtera plus",
 			"text": "La zone centrale est rétablie. Le village a fermé ses volets.\nTout est calme. C'est ce que j'avais demandé.\nAu-delà de la grille, trois villages n'ont pas encore compris. Je leur expliquerai."
+		}
+	},
+	"dilemmas": {
+		"gate_worker": {
+			"title": "Devant la grille",
+			"text": "L'ouvrier remplacé revient chaque matin, à l'heure de son ancien poste.\nIl ne crie pas. Il demande s'il reste quelque chose à faire.",
+			"options": {
+				"take_back": {
+					"title": "Lui rendre un poste : il gardera la grille",
+					"hint": "Méfiance : -6 %. Un salaire de plus, 10 crédits par minute, pour toute la partie."
+				},
+				"keep_pace": {
+					"title": "Garder la cadence : laisser la grille fermée",
+					"hint": "Rien à payer. Les autres ouvriers ont vu, et travaillent 10 % plus vite."
+				}
+			}
 		}
 	},
 	"choices": {}

@@ -5,7 +5,7 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 16
+const VERSION: int = 17
 const DEFAULT_PATH: String = "user://partie.json"
 const FREE_PATH: String = "user://partie_libre.json"
 const DEMO_PATH: String = "user://partie_demo.json"
@@ -130,6 +130,9 @@ static func _upgrade(values: Dictionary) -> void:
 	if int(values["version"]) < 16 and not values.has("map"):
 		values["works"] = WorksSystem.EMPTY_SAVE.duplicate(true)
 		_skip_objectives(values, WORKS_OBJECTIVES)
+	# Version 17 : réponses aux questions posées en cours de chapitre.
+	if int(values["version"]) < 17 and values.get("story") is Dictionary:
+		values["story"]["answers"] = {}
 
 
 static func _add_accounts(values: Dictionary) -> void:

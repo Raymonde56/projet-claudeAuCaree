@@ -20,6 +20,7 @@
 		{"id": "dam_mistrust_60", "goal": "mistrust", "item": "", "amount": 60},
 		{"id": "dam_mistrust_85", "goal": "mistrust", "item": "", "amount": 85}
 	],
+	"dilemmas": [],
 	"journals": [
 		{"id": "journal_turbine", "cell": [12, 25]},
 		{"id": "journal_inspector", "cell": [28, 19]},

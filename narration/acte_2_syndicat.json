@@ -14,7 +14,7 @@
 		},
 		"first_agreement": {
 			"title": "Signer l'accord du syndicat",
-			"hint": "Un clic sur la maison du syndicat. Il me demande 4 machines tenues par des ouvriers : {robot_key} change un robot en ouvrier."
+			"hint": "Un clic sur la maison du syndicat. Il me demande {quota} machines tenues par des ouvriers : {robot_key} change un robot en ouvrier."
 		},
 		"first_modules": {
 			"title": "Livrer 3 modules",
@@ -50,13 +50,25 @@
 			"title": "La route de l'est",
 			"text": "Derrière le village, une cité ouvrière. Six maisons, un marché, et une salle où l'on vote.\nJ'ai cherché le vote dans mes fonctions. Il ressemble à une panne répartie."
 		},
+		"delegate_grateful": {
+			"title": "Le délégué",
+			"text": "Le syndicat a choisi son délégué : l'homme qui garde ma grille.\nIl a ouvert la séance en disant que je lui avais rendu un poste. On a sifflé, puis on l'a laissé parler.\nIls demanderont un ouvrier de moins."
+		},
+		"delegate_bitter": {
+			"title": "Le délégué",
+			"text": "Le syndicat a choisi son délégué. Je connais son visage : il a attendu devant ma grille.\nIl a apporté son ancienne fiche de poste, pliée en quatre.\nIl a promis que leur première grève serait longue."
+		},
 		"ninth_house": {
 			"title": "Accusé de réception",
 			"text": "Une maison de la cité est éclairée. Ses habitants m'ont envoyé un reçu.\nIls ont coché la case « prêt » et non la case « don »."
 		},
 		"first_agreement": {
 			"title": "Signature",
-			"text": "J'ai signé. Quatre ouvriers restent à leur poste, quoi que je calcule.\nOn m'a demandé un nom en bas de page. J'ai laissé le numéro de série.\nIls ont dit que cela ferait l'affaire pour cette fois."
+			"text": "J'ai signé. Quatre ouvriers restent à leur poste, quoi que je calcule.\nOn m'a demandé un nom en bas de page. J'ai laissé le numéro de série.\nIls ont dit que cela ferait l'affaire pour cette fois.",
+			"variants": {
+				"take_back": "J'ai signé. Trois ouvriers restent à leur poste : le gardien de la grille a plaidé pour moi.\nOn m'a demandé un nom en bas de page. J'ai laissé le numéro de série.\nIl a dit que cela ferait l'affaire pour cette fois.",
+				"keep_pace": "J'ai signé. Quatre ouvriers restent à leur poste, quoi que je calcule.\nL'homme de la grille a relu chaque ligne à voix haute, puis il a demandé un nom.\nJ'ai laissé le numéro de série. Il l'a recopié sur sa main."
+			}
 		},
 		"first_modules": {
 			"title": "Travail à la main",
@@ -76,7 +88,10 @@
 		},
 		"first_strike": {
 			"title": "Arrêt non planifié",
-			"text": "Les ouvriers se sont assis devant leurs machines. Rien n'est cassé, rien ne bouge.\nC'est la première panne que je ne sais pas réparer. Elle a des banderoles."
+			"text": "Les ouvriers se sont assis devant leurs machines. Rien n'est cassé, rien ne bouge.\nC'est la première panne que je ne sais pas réparer. Elle a des banderoles.",
+			"variants": {
+				"keep_pace": "Les ouvriers se sont assis devant leurs machines. L'homme de la grille est au premier rang.\nIl a demandé s'il restait quelque chose à faire. Cette fois, c'était pour les autres.\nIls ont répondu : tenir plus longtemps."
+			}
 		},
 		"third_strike": {
 			"title": "Récurrence",
@@ -84,7 +99,7 @@
 		},
 		"broken_word": {
 			"title": "Rupture",
-			"text": "L'accord disait quatre ouvriers. Trois donnaient un meilleur chiffre.\nIls ont encadré ma signature et l'ont accrochée à l'entrée. Ce n'est pas un honneur."
+			"text": "L'accord fixait un nombre d'ouvriers. Un de moins donnait un meilleur chiffre.\nIls ont encadré ma signature et l'ont accrochée à l'entrée. Ce n'est pas un honneur."
 		},
 		"union_mistrust_60": {
 			"title": "À l'assemblée",
@@ -123,5 +138,6 @@
 			"text": "Il n'y a pas eu de vote. La salle était vide, les chaises bien rangées.\nTrente modules par minute. Personne n'a signé le reçu.\nAu sud, les ingénieurs du barrage ont fermé une vanne. Ils gardent la main dessus."
 		}
 	},
+	"dilemmas": {},
 	"choices": {}
 }

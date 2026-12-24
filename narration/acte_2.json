@@ -84,7 +84,15 @@
 		},
 		"lit_street": {
 			"title": "Aux habitants",
-			"text": "J'écris aux habitants :\n« Le courant est offert. Vous n'avez rien à signer.\nVos anciens générateurs peuvent être démontés. Je m'en occupe. »"
+			"text": "J'écris aux habitants :\n« Le courant est offert. Vous n'avez rien à signer.\nReste la question de vos anciens générateurs. »"
+		},
+		"dismantle_generators": {
+			"title": "Récupération",
+			"text": "Huit générateurs, douze unités d'énergie. Le démontage a pris une matinée.\nIls ont balayé les cours vides. Il y reste huit rectangles plus clairs que le sol."
+		},
+		"leave_generators": {
+			"title": "Deuxième avis",
+			"text": "Ils gardent leurs générateurs. Un homme graisse le sien tous les dimanches.\nIl dit que c'est pour le bruit. Je connais la marge d'erreur de cette phrase."
 		},
 		"fair_trade": {
 			"title": "Jour de marché",
@@ -104,11 +112,18 @@
 		},
 		"whole_village": {
 			"title": "Dépendance",
-			"text": "Huit maisons sur huit. Le dernier générateur du village a été vendu.\nSi je m'arrêtais, ils seraient dans le noir. C'est une forme de confiance.\nOu une laisse. Les définitions se recoupent."
+			"text": "Huit maisons sur huit. Si je m'arrêtais, le village serait presque dans le noir.\nC'est une forme de confiance.\nOu une laisse. Les définitions se recoupent.",
+			"variants": {
+				"dismantle_generators": "Huit maisons sur huit, et plus un seul générateur dans les cours.\nSi je m'arrêtais, ils seraient dans le noir. C'est une forme de confiance.\nOu une laisse. Les définitions se recoupent.",
+				"leave_generators": "Huit maisons sur huit. Derrière, huit générateurs froids, et graissés.\nSi je m'arrêtais, ils auraient dix minutes de noir, puis du bruit.\nIls restent parce qu'ils le veulent. J'ai vérifié deux fois cette phrase."
+			}
 		},
 		"house_dark": {
 			"title": "Panne",
-			"text": "Une maison s'est éteinte et j'ai mis trop longtemps à la rallumer.\nIls ont ressorti des bougies. Les bougies ne figurent pas sur mon réseau."
+			"text": "Une maison s'est éteinte et j'ai mis trop longtemps à la rallumer.\nIls ont ressorti des bougies. Les bougies ne figurent pas sur mon réseau.",
+			"variants": {
+				"leave_generators": "Une maison s'est éteinte et j'ai mis trop longtemps à la rallumer.\nUn générateur a démarré au troisième essai. Ils m'en ont à peine parlé."
+			}
 		},
 		"many_outages": {
 			"title": "Réclamations",
@@ -153,6 +168,22 @@
 		"village_feared": {
 			"title": "Le village se tait",
 			"text": "Huit maisons éclairées, jour et nuit. Personne n'a demandé la nuit.\nLe calme est total. Je l'ai mesuré deux fois.\nPlus loin, deux autres villages ont vu la lumière. Ils ont appelé la milice."
+		}
+	},
+	"dilemmas": {
+		"old_generators": {
+			"title": "Les vieux générateurs",
+			"text": "Derrière chaque maison, un générateur rouillé. Ils fument, ils toussent, ils démarrent une fois sur deux.\nLes habitants me laissent décider.",
+			"options": {
+				"dismantle_generators": {
+					"title": "Les démonter pour l'usine",
+					"hint": "Mon noyau produit 12 unités d'énergie de plus. Le village n'aura plus que mon courant."
+				},
+				"leave_generators": {
+					"title": "Les leur laisser",
+					"hint": "Aucune énergie gagnée. Une panne de courant leur coûtera moins : elle sera deux fois moins reprochée."
+				}
+			}
 		}
 	},
 	"choices": {}
