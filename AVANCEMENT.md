@@ -60,10 +60,33 @@ Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste
 - [ ] `ESSAYER_L_HOPITAL.bat` : hôpital (chapitre 5), avec la seconde ligne vers les pylônes.
 - [ ] `ESSAYER_LE_REFUGE.bat` : refuge (chapitre 6), puis les vagues.
 - [ ] À la fin d'une séance : menu Échap > « Copier le bilan », et le coller dans un message à Claude.
+- [ ] Chapitres 2 à 6 : les objectifs « en produisant » sont-ils clairs, et les paliers de cadence trop hauts ou trop bas ?
+- [ ] `IA_Dominatrice_Essai_Camions\ESSAYER.bat` : l'histoire avec la carrière et les camions, dès le chapitre 1. Prix et cadences à juger, fluidité à mesurer.
 - [ ] Pour chacun : temps passé, quantités trop longues ou trop courtes, chantier facile à trouver ou non.
 - [ ] Mode libre > La carrière (essai), avec des camions en marche : menu Échap, « Mesurer la fluidité » (après la PR #126).
 
 ## Journal
+
+### 2026-12-24 — Claude A (les six chapitres avec la carrière et les camions, v0.41.0, Issue #105)
+- Accord de Nathalie (carte du 2026-12-24 : « Oui, mais après le chapitre 6 »), après celui de Delixima. Les six cartes ont l'usine murée à l'ouest,
+  la route, la carrière, puis les villages 38 cellules plus à l'est et la rive sud 2 cellules plus bas. Une rue (x = 62) sépare la carrière du
+  premier village : ses plaques y vont en camion. Le métal de l'usine est une vieille veine qui s'épuise.
+- Chapitre 1 : après l'énergie, deux quais, une ligne, 100 objets déchargés, puis 90 plaques par minute avec deux camions (avant : 120 sans camion).
+- Le joueur automatique finit les six chapitres, jusqu'à la fin secrète. Les cadences demandées tiennent sur chaque carte, veine épuisée comprise.
+- Sauvegarde version 22 (`gameplay/save/map_upgrade.gd`). Chapitre 1 : la partie continue. Ensuite : l'usine reste, le dehors est remboursé en entier,
+  le chapitre reprend à son début ; un chapitre fini le reste. Améliorations, méfiance, journaux et chantiers gardés. L'ancien fichier est copié
+  une fois à côté, en `.avant_camions`, et le jeu ne l'efface jamais. Sept vraies parties de test rouvertes sans erreur.
+- Le mode libre garde ses cartes d'avant (`zone_free_*.json`) et ses parties.
+- Fichiers du rôle B touchés : `chapter_plan.gd` (la cinématique finit au-dessus de l'usine, `zone.get_view_center()`) et `site_borders.gd` (pas de
+  rochers sur le site voisin).
+- **Pas fait** : essai par une personne ou sous Windows, fluidité sur ces cartes plus larges.
+
+### 2026-12-24 — Claude A (des objectifs moins vite remplis, chapitres 2 à 6, v0.40.0, Issue #102)
+- Neuf objectifs se remplissaient en posant quelques relais. Ils demandent maintenant de garder autre chose en même temps, 90 à 120 secondes :
+  une cadence, qui monte par paliers vers celle de la fin du chapitre, ou un réseau sans câble coupé. Champ facultatif `while` des objectifs.
+- Joueur automatique, même partie, temps simulé des chapitres 2 à 6 : 52 minutes avant, 59 après. Lui reçoit les marchandises des chantiers et ne
+  tient qu'une cadence réduite : le temps d'une vraie personne reste à mesurer (« Copier le bilan »).
+- Sauvegardes inchangées (version 21) : mêmes objectifs, dans le même ordre.
 
 ### 2026-12-24 — Claude B (la halle ne cache plus les cases, v0.39.1)
 - Le côté de la charpente placé entre la caméra et les machines s'efface en fondu, puis revient quand la caméra tourne ou monte. Son ombre et le

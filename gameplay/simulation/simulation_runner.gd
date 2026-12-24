@@ -37,6 +37,9 @@ var stats: ProductionStats
 var story: StorySystem
 var challenges: ChallengeSystem
 
+## La partie reprise vient d'anciennes cartes : le dehors a été remboursé. Le jeu le dit une fois.
+var has_map_changed: bool = false
+
 var _game: Game
 var _autosave_left: float = AUTOSAVE_SECONDS
 
@@ -154,8 +157,11 @@ func can_save() -> bool:
 ## Reprend la dernière partie, ou la précédente si le fichier est abîmé. Renvoie false si aucune des
 ## deux n'est lisible : la partie en cours ne change pas.
 func start_saved() -> bool:
-	return _start_from(save_path, Game.SAVE_SCHEMA, func(values: Dictionary, _found: Array[String]) -> Game:
+	var is_open: bool = _start_from(save_path, Game.SAVE_SCHEMA, func(values: Dictionary, _found: Array[String]) -> Game:
+		has_map_changed = values.has(MapUpgrade.CHANGED)
 		return Game.new(config, randi(), true, values))
+	has_map_changed = has_map_changed and is_open
+	return is_open
 
 
 ## Reprend la partie libre, avec la même règle.

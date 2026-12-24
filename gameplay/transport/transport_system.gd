@@ -37,6 +37,8 @@ const TOO_CLOSE: StringName = &"too_close"
 const TOO_EXPENSIVE: StringName = &"too_expensive"
 
 var lines: Array[TransportLine] = []
+## Objets déchargés depuis le début.
+var hauled: int = 0
 var truck_cost: int
 var truck_capacity: int
 var max_trucks: int
@@ -254,6 +256,7 @@ func _unload(line: TransportLine, truck: Truck, tick_duration: float) -> void:
 		truck.cargo[item] -= moved
 		line.to.stock_out[item] = line.to.stock_out.get(item, 0) + moved
 		room -= moved
+		hauled += moved
 	if truck.count_cargo() == 0:
 		truck.cargo.clear()
 		_set_state(line, truck, Truck.RETURNING)
@@ -291,7 +294,7 @@ func save_state() -> Dictionary:
 	for line: TransportLine in lines:
 		saved.append({"id": line.id, "from": line.from.id, "to": line.to.id,
 				"trucks": line.trucks.map(func(truck: Truck) -> Dictionary: return truck.save_state())})
-	return {"next_line": _next_line, "next_truck": _next_truck, "lines": saved}
+	return {"next_line": _next_line, "next_truck": _next_truck, "lines": saved, "hauled": hauled}
 
 
 func load_state(values: Dictionary, load_errors: Array[String]) -> void:
@@ -308,6 +311,8 @@ func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 				load_errors.append("camion impossible : %d" % int(truck_entry["id"]))
 				return
 			line.trucks.append(truck)
+	# Absent des parties enregistrées avant ce compteur.
+	hauled = maxi(int(values.get("hauled", 0)), 0)
 	_next_line = maxi(int(values["next_line"]), _next_line)
 	_next_truck = maxi(int(values["next_truck"]), _next_truck)
 	_count_drivers()

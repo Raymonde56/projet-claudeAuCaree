@@ -92,7 +92,17 @@ func _describe_progress(objective: Objective) -> String:
 		text += " par minute"
 	if objective.hold_seconds > 0.0:
 		text += "   À tenir encore %d s" % ceili(_story.get_hold_left())
+	for i: int in objective.conditions.size():
+		text += "\n" + _describe_condition(objective.conditions[i], objective.condition_labels[i])
 	return text
+
+
+# « Circuits par minute : 12 / 20 », ou « Câbles coupés : 1 (aucun admis) ».
+func _describe_condition(condition: Dictionary, label: String) -> String:
+	var value: int = floori(_story.measures.read(StringName(condition["goal"]), StringName(condition["item"])))
+	if condition["at_least"] > 0.0:
+		return "%s : %d / %d" % [label, value, roundi(condition["at_least"])]
+	return "%s : %d (il en faut 0)" % [label, value]
 
 
 func set_shown(is_shown: bool) -> void:

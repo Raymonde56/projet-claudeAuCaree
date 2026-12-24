@@ -1,0 +1,16 @@
+{
+	"size": [24, 14],
+	"start_credits": 420,
+	"deposits": [[2, 3], [3, 3], [2, 4], [3, 4], [2, 9], [3, 9], [2, 10], [3, 10]],
+	"silicon_deposits": [],
+	"districts": [
+		{"id": "north_mine", "name": "Mine nord", "cell": [0, 0], "size": [8, 7]},
+		{"id": "south_mine", "name": "Mine sud", "cell": [0, 7], "size": [8, 7]},
+		{"id": "foundry", "name": "Fonderies", "cell": [8, 0], "size": [8, 14]},
+		{"id": "docks", "name": "Quais", "cell": [16, 0], "size": [8, 14]}
+	],
+	"buildings": [
+		{"type": "core", "cell": [10, 1], "rotation": 0},
+		{"type": "delivery", "cell": [21, 6], "rotation": 0}
+	]
+}

@@ -41,16 +41,18 @@
 			"hint": "La chaîne de bras assemble deux moteurs et un circuit. Un bras rapporte plus du double d'un module, mais chaque livraison inquiète les habitants."
 		},
 		"city_street": {
-			"title": "Éclairer 25 maisons en tout",
-			"hint": "La milice casse ce qu'elle trouve de plus proche. Un pylône devant la ligne de relais la protège."
+			"title": "Éclairer 25 maisons en produisant",
+			"hint": "La milice casse ce qu'elle trouve de plus proche. Un pylône devant la ligne de relais la protège, et la production avec elle.",
+			"while": ["Modules par minute"]
 		},
 		"fourth_shift": {
 			"title": "Passer 4 relèves de la milice",
 			"hint": "Un assaut repoussé et une relève calme comptent autant. Je choisis ce que la ville retiendra."
 		},
 		"whole_city": {
-			"title": "Éclairer les 30 maisons",
-			"hint": "Chaque maison demande 2 d'énergie, et un pylône 4. Un réseau en surcharge désarme les pylônes."
+			"title": "Éclairer les 30 maisons en produisant",
+			"hint": "Chaque maison demande 2 d'énergie, et un pylône 4. Un réseau en surcharge désarme les pylônes et ralentit les ateliers.",
+			"while": ["Modules par minute"]
 		},
 		"city_modules": {
 			"title": "Tenir 90 modules par minute",

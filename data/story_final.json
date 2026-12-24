@@ -1,5 +1,5 @@
 {
-	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler", "workshop", "mast", "wire_mill", "winder", "arm_line", "pylon"],
+	"start_unlocked": ["extractor", "dock", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler", "workshop", "mast", "wire_mill", "winder", "arm_line", "pylon"],
 	"objectives": [
 		{"id": "last_harvest", "goal": "rate", "item": "module", "amount": 120, "hold_seconds": 180, "unlocks": []},
 		{"id": "refuge_walls", "goal": "works", "item": "refuge", "amount": 1, "unlocks": []},
@@ -8,7 +8,7 @@
 		{"id": "ready_line", "goal": "linked", "item": "pylon", "amount": 3, "unlocks": []},
 		{"id": "refuge_beds", "goal": "works", "item": "refuge", "amount": 3, "unlocks": []},
 		{"id": "three_waves", "goal": "waves", "item": "", "amount": 3, "unlocks": []},
-		{"id": "lit_region", "goal": "houses", "item": "", "amount": 30, "unlocks": []},
+		{"id": "lit_region", "goal": "houses", "item": "", "amount": 30, "hold_seconds": 120, "while": [{"goal": "cut_cables", "item": "", "at_least": 0, "below": 1}, {"goal": "wrecks", "item": "", "at_least": 0, "below": 1}], "unlocks": []},
 		{"id": "level_zero", "goal": "decision", "item": "", "amount": 1, "unlocks": []}
 	],
 	"messages": [
@@ -18,10 +18,10 @@
 	],
 	"dilemmas": [],
 	"journals": [
-		{"id": "journal_orders", "cell": [30, 17]},
-		{"id": "journal_mayor", "cell": [72, 1]},
+		{"id": "journal_orders", "cell": [30, 19]},
+		{"id": "journal_mayor", "cell": [110, 1]},
 		{"id": "journal_last", "cell": [22, 12]},
-		{"id": "journal_plan", "cell": [75, 19]}
+		{"id": "journal_plan", "cell": [75, 21]}
 	],
 	"journal_range": 3.5,
 	"endings": [],

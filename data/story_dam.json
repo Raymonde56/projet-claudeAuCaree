@@ -1,16 +1,16 @@
 {
-	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler", "workshop"],
+	"start_unlocked": ["extractor", "dock", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler", "workshop"],
 	"objectives": [
 		{"id": "dam_house", "goal": "houses", "item": "", "amount": 15, "unlocks": ["mast"]},
 		{"id": "dam_masts", "goal": "linked", "item": "mast", "amount": 2, "unlocks": []},
-		{"id": "dam_link", "goal": "linked", "item": "dam", "amount": 1, "unlocks": ["wire_mill", "winder"]},
+		{"id": "dam_link", "goal": "linked", "item": "dam", "amount": 1, "hold_seconds": 120, "while": [{"goal": "cut_cables", "item": "", "at_least": 0, "below": 1}], "unlocks": ["wire_mill", "winder"]},
 		{"id": "first_inspection", "goal": "inspections", "item": "", "amount": 1, "unlocks": []},
 		{"id": "dam_motors", "goal": "delivered", "item": "motor", "amount": 10, "unlocks": []},
 		{"id": "turbine_base", "goal": "works", "item": "turbine_hall", "amount": 1, "unlocks": []},
 		{"id": "dam_orders", "goal": "orders_here", "item": "", "amount": 2, "unlocks": []},
 		{"id": "dam_trust", "goal": "engineers_trust", "item": "", "amount": 3, "unlocks": []},
 		{"id": "turbine_vault", "goal": "works", "item": "turbine_hall", "amount": 2, "unlocks": []},
-		{"id": "dam_village", "goal": "houses", "item": "", "amount": 20, "unlocks": []},
+		{"id": "dam_village", "goal": "houses", "item": "", "amount": 20, "hold_seconds": 120, "while": [{"goal": "rate", "item": "module", "at_least": 45, "below": 1000000}], "unlocks": []},
 		{"id": "dam_shelter", "goal": "sheltered", "item": "dam", "amount": 1, "unlocks": []},
 		{"id": "dam_upgrades", "goal": "upgrades", "item": "", "amount": 4, "unlocks": []},
 		{"id": "turbine_rotors", "goal": "works", "item": "turbine_hall", "amount": 3, "unlocks": []},
@@ -26,10 +26,10 @@
 	],
 	"dilemmas": [],
 	"journals": [
-		{"id": "journal_turbine", "cell": [12, 25]},
-		{"id": "journal_inspector", "cell": [28, 19]},
-		{"id": "journal_wall", "cell": [44, 21]},
-		{"id": "journal_exercise", "cell": [37, 25]}
+		{"id": "journal_turbine", "cell": [12, 27]},
+		{"id": "journal_inspector", "cell": [28, 21]},
+		{"id": "journal_wall", "cell": [44, 23]},
+		{"id": "journal_exercise", "cell": [37, 27]}
 	],
 	"journal_range": 3.5,
 	"endings": [

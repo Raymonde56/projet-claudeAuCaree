@@ -135,6 +135,8 @@ func _list_systems() -> Array[SimulationSystem]:
 	if free_map != null:
 		return [network, logic, factory, transport, stats, village, orders, upgrades, challenges]
 	var systems: Array[SimulationSystem] = [network, logic, factory, stats, sabotage, blackout, infiltration, militia, offensive, village, union, inspection, orders, works, upgrades, mistrust]
+	if not factory.zone.roads.is_empty():
+		systems.insert(systems.find(stats), transport)
 	if story != null:
 		systems.append(story)
 		systems.append(challenges)
@@ -164,7 +166,7 @@ func save_state() -> Dictionary:
 	network.update_network()
 	if free_map != null:
 		return _save_free_state()
-	return {
+	var values: Dictionary = {
 		"tick": simulation.tick,
 		"chapter": chapter,
 		"factory": factory.save_state(),
@@ -186,6 +188,10 @@ func save_state() -> Dictionary:
 		"challenges": challenges.save_state(),
 		"story": story.save_state(),
 	}
+	# Les cartes sans route n'ont rien à garder.
+	if not factory.zone.roads.is_empty():
+		values["transport"] = transport.save_state()
+	return values
 
 
 func _save_free_state() -> Dictionary:
@@ -223,7 +229,7 @@ func _create_systems(random_seed: int, with_story: bool) -> void:
 	upgrades = UpgradeSystem.new(factory, network, mistrust, chapter)
 	errors = network.errors + transport.errors + sabotage.errors + blackout.errors + infiltration.errors + logic.errors + village.errors + union.errors + inspection.errors + militia.errors + offensive.errors + orders.errors + works.errors + upgrades.errors
 	if with_story and errors.is_empty():
-		story = StorySystem.new(factory, network, mistrust, blackout, village, union, inspection, militia, offensive, orders, upgrades, works, stats, chapters.slice(0, chapter))
+		story = StorySystem.new(factory, network, mistrust, blackout, village, union, inspection, militia, offensive, orders, upgrades, works, stats, transport, chapters.slice(0, chapter))
 		errors = story.errors
 		if errors.is_empty():
 			challenges = ChallengeSystem.new(factory, story.measures, chapter)
@@ -248,8 +254,17 @@ func _load_systems(saved: Dictionary) -> void:
 	stats.load_state(saved["stats"])
 	challenges.load_state(saved["challenges"], errors)
 	orders.load_state(saved["orders"], errors)
+	_load_story_transport(saved.get("transport", TransportSystem.EMPTY_SAVE))
 	story.load_state(saved["story"], errors)
 	network.update_network()
+
+
+# Champ facultatif de la sauvegarde : il n'est pas dans SAVE_SCHEMA.
+func _load_story_transport(values: Variant) -> void:
+	var count: int = errors.size()
+	JsonFile.check(values, TransportSystem.SAVE_SCHEMA, "transport", errors)
+	if errors.size() == count:
+		transport.load_state(values, errors)
 
 
 func _load_free_systems(saved: Dictionary) -> void:

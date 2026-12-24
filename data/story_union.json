@@ -1,5 +1,5 @@
 {
-	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler"],
+	"start_unlocked": ["extractor", "dock", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler"],
 	"objectives": [
 		{"id": "ninth_house", "goal": "houses", "item": "", "amount": 9, "unlocks": []},
 		{"id": "first_agreement", "goal": "agreement", "item": "", "amount": 1, "unlocks": ["workshop"]},
@@ -7,9 +7,9 @@
 		{"id": "shared_modules", "goal": "shared", "item": "module", "amount": 8, "unlocks": []},
 		{"id": "union_orders", "goal": "orders_here", "item": "", "amount": 3, "unlocks": []},
 		{"id": "school_walls", "goal": "works", "item": "school", "amount": 1, "unlocks": []},
-		{"id": "hired_workers", "goal": "humans", "item": "", "amount": 8, "unlocks": []},
+		{"id": "hired_workers", "goal": "humans", "item": "", "amount": 8, "hold_seconds": 120, "while": [{"goal": "rate", "item": "module", "at_least": 10, "below": 1000000}], "unlocks": []},
 		{"id": "school_roof", "goal": "works", "item": "school", "amount": 2, "unlocks": []},
-		{"id": "both_villages", "goal": "houses", "item": "", "amount": 14, "unlocks": []},
+		{"id": "both_villages", "goal": "houses", "item": "", "amount": 14, "hold_seconds": 120, "while": [{"goal": "rate", "item": "module", "at_least": 20, "below": 1000000}], "unlocks": []},
 		{"id": "second_line", "goal": "sheltered", "item": "house", "amount": 6, "unlocks": []},
 		{"id": "union_upgrades", "goal": "upgrades", "item": "", "amount": 3, "unlocks": []},
 		{"id": "school_machines", "goal": "works", "item": "school", "amount": 3, "unlocks": []},
@@ -27,10 +27,10 @@
 	],
 	"dilemmas": [],
 	"journals": [
-		{"id": "journal_minutes", "cell": [41, 5]},
-		{"id": "journal_ledger", "cell": [51, 5]},
-		{"id": "journal_letter", "cell": [46, 10]},
-		{"id": "journal_blueprint", "cell": [55, 13]}
+		{"id": "journal_minutes", "cell": [79, 5]},
+		{"id": "journal_ledger", "cell": [89, 5]},
+		{"id": "journal_letter", "cell": [84, 10]},
+		{"id": "journal_blueprint", "cell": [93, 13]}
 	],
 	"journal_range": 3.5,
 	"endings": [

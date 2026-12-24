@@ -174,13 +174,10 @@ func test_orders_and_upgrades_are_saved() -> void:
 
 
 # Une partie de la version 5 garde son objectif, même si d'autres ont été ajoutés avant lui.
-func test_older_saves_keep_their_objective() -> void:
-	var expected: Dictionary[int, StringName] = {
-		4: &"first_circuits", 5: &"village_shift", 6: &"whole_village", 7: &"village_circuits",
-	}
+func test_older_saves_restart_their_chapter() -> void:
 	_start(2)
-	for old_index: int in expected:
-		check_equal(_upgrade_from_five(old_index).story.get_objective().id, expected[old_index], "ancien rang %d" % old_index)
+	for old_index: int in [4, 5, 6, 7]:
+		check_equal(_upgrade_from_five(old_index).story.get_objective().id, &"first_house", "le chapitre reprend, ancien rang %d" % old_index)
 	check(_upgrade_from_five(8).story.is_finished(), "un chapitre terminé le reste")
 
 

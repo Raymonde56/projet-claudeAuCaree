@@ -6,9 +6,13 @@ signal message_sent(text: String)
 signal place_asked(center: Vector3)
 
 const EDGE: int = 24
+## Dans l'histoire, l'objectif occupe déjà la droite : la fenêtre passe en bas à gauche, au-dessus des touches.
+const STORY_BOTTOM: int = 90
 const FACTORY_SITE: int = 0
 
 ## Premier quai choisi pour une nouvelle ligne.
+## Faux pendant une cinématique.
+var is_shown: bool = true
 var selected: Building
 
 var _factory: FactorySystem
@@ -19,21 +23,21 @@ var _panel: LinePanel = LinePanel.new()
 var _line: TransportLine
 
 
-func setup(factory: FactorySystem, network: NetworkSystem, transport: TransportSystem) -> void:
+func setup(factory: FactorySystem, network: NetworkSystem, transport: TransportSystem, has_story: bool = false) -> void:
 	_factory = factory
 	_network = network
 	_transport = transport
 	var root: MarginContainer = MarginContainer.new()
 	for side: String in ["left", "top", "right", "bottom"]:
-		root.add_theme_constant_override("margin_" + side, EDGE)
+		root.add_theme_constant_override("margin_" + side, STORY_BOTTOM if has_story and side == "bottom" else EDGE)
 	root.theme = preload("res://ui/theme/theme.tres")
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
 	_panel.setup(factory.zone.site_names, transport.truck_cost)
 	root.add_child(_panel)
-	_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
-	_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if has_story else Control.SIZE_SHRINK_END
+	_panel.size_flags_vertical = Control.SIZE_SHRINK_END if has_story else Control.SIZE_SHRINK_BEGIN
 	_panel.buy_pressed.connect(func() -> void: _transport.add_truck(_line))
 	_panel.close_pressed.connect(func() -> void: _transport.remove_line(_line))
 	_panel.place_pressed.connect(func(index: int) -> void: place_asked.emit(get_site_center(index)))
@@ -47,6 +51,8 @@ func get_site_center(index: int) -> Vector3:
 
 
 func refresh() -> void:
+	# Rien à en dire tant que l'histoire n'a pas donné les quais.
+	visible = is_shown and not _factory.locked.has(TransportSystem.DOCK)
 	if not _line in _transport.lines:
 		_line = null if _transport.lines.is_empty() else _transport.lines.back()
 	_panel.show_advice(_get_advice())

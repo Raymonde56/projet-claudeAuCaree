@@ -166,6 +166,9 @@ func _ready() -> void:
 	_village_view.setup(_factory, _view, _village, _union, _militia, _inspection)
 	_works_view.setup(SimulationRunner.works, _view)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS, _get_mode(), _mistrust)
+	if SimulationRunner.has_map_changed:
+		SimulationRunner.has_map_changed = false
+		_hud.show_message.call_deferred("La région a changé : une carrière et une route séparent mon usine des villages. Tout ce qui était dehors est remboursé, et ce chapitre reprend à son début.")
 	if _story != null:
 		_journals_view.setup(_story, _factory, _view.control_map)
 		_story_view.setup(_story, _menu, _factory, UiTexts.get_key(&"toggle_operator"))
@@ -191,7 +194,8 @@ func _ready() -> void:
 	_effects.machines.find_militia_hit_point = _militia_view.get_hit_point
 	_hud.tool_chosen.connect(_choose_tool)
 	var zone_end: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE)
-	_camera.setup(Vector3(zone_end.x, 0.0, zone_end.y) / 2.0, Rect2(Vector2.ZERO, zone_end))
+	var start: Vector2 = _factory.zone.get_view_center()
+	_camera.setup(Vector3(start.x, 0.0, start.y), Rect2(Vector2.ZERO, zone_end))
 	if not _factory.zone.sites.is_empty():
 		_add_transport_panel()
 	Events.mistrust_threshold_crossed.connect(_on_threshold_crossed)
@@ -221,7 +225,7 @@ func _ready() -> void:
 	elif SceneTransition.is_busy():
 		_set_player_control(false, true)
 		# Les cartes suivantes sont plus grandes que l'écran : on arrive au-dessus de l'usine, pas au milieu des quartiers.
-		if SimulationRunner.get_chapter() > 1:
+		if SimulationRunner.get_chapter() > 1 and _factory.zone.sites.is_empty():
 			_camera.setup(_get_factory_center(), Rect2(Vector2.ZERO, zone_end))
 		_start_flight(false)
 	SimulationRunner.running = true
@@ -230,10 +234,12 @@ func _ready() -> void:
 func _add_transport_panel() -> void:
 	_transport_panel = ProtoTransportView.new()
 	add_child(_transport_panel)
-	_transport_panel.setup(_factory, _network, _transport)
+	_transport_panel.setup(_factory, _network, _transport, _story != null)
 	_transport_panel.message_sent.connect(_hud.show_message)
 	_transport_panel.place_asked.connect(_camera.look_at_place.bind(SITE_DISTANCE))
-	_camera.look_at_place(_transport_panel.get_site_center(ProtoTransportView.FACTORY_SITE), SITE_DISTANCE)
+	# Dans l'histoire, la caméra part déjà de l'usine, à la distance où la cinématique la laisse.
+	if _story == null:
+		_camera.look_at_place(_transport_panel.get_site_center(ProtoTransportView.FACTORY_SITE), SITE_DISTANCE)
 
 
 func _get_mode() -> GameHud.Mode:
@@ -361,6 +367,9 @@ func _show_interface(opacity: float) -> void:
 func _set_player_control(enabled: bool, shows_people: bool = enabled) -> void:
 	_hud.visible = enabled
 	_story_view.set_shown(enabled)
+	if _transport_panel != null:
+		_transport_panel.is_shown = enabled
+		_transport_panel.visible = _transport_panel.visible and enabled
 	# Repères de jeu posés dans le décor : portée des projecteurs, compteurs.
 	_humans_view.visible = shows_people
 	_logic_view.visible = shows_people

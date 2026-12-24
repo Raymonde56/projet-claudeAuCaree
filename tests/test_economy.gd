@@ -3,7 +3,7 @@ extends TestCase
 
 const TICK: float = 0.1
 const PATH: String = "user://test_economy.json"
-const MARKET_CELL: Vector2i = Vector2i(30, 7)
+const MARKET_CELL: Vector2i = Vector2i(68, 7)
 const DELIVERY_CELL: Vector2i = Vector2i(21, 6)
 ## Part des gisements qu'une cadence demandée peut occuper, avec des ouvriers seulement.
 const DEPOSIT_SHARE: float = 0.75
@@ -85,18 +85,28 @@ func test_every_rate_fits_its_map() -> void:
 		var story: Dictionary = JsonFile.load_dictionary(chapter.story_path, StorySystem.SCHEMA, errors)
 		var zone: Zone = Zone.load_from_file(chapter.zone_path)
 		for objective: Dictionary in story["objectives"]:
-			if objective["goal"] != "rate":
-				continue
-			count += 1
-			var item: StringName = StringName(objective["item"])
-			check(objective["amount"] > last.get(item, 0.0), "%s demande plus que la fois d'avant" % objective["id"])
-			last[item] = objective["amount"]
-			var needs: Dictionary[StringName, float] = {}
-			_add_needs(catalog, item, objective["amount"], needs)
-			for raw: StringName in needs:
-				var deposits: int = (zone.deposits if raw == &"metal" else zone.silicon_deposits).size()
-				check(needs[raw] <= deposits * DEPOSIT_SHARE, "%s : %.1f machines de %s pour %d gisements" % [objective["id"], needs[raw], raw, deposits])
-	check_equal(count, 8, "cadences demandées")
+			var asked: Array = objective.get("while", []).filter(func(condition: Dictionary) -> bool: return condition["goal"] == "rate")
+			if objective["goal"] == "rate":
+				asked.append({"item": objective["item"], "at_least": objective["amount"]})
+			for rate: Dictionary in asked:
+				count += 1
+				var item: StringName = StringName(rate["item"])
+				check(rate["at_least"] >= last.get(item, 0.0), "%s demande moins que la fois d'avant" % objective["id"])
+				last[item] = rate["at_least"]
+				_check_deposits(catalog, zone, objective["id"], rate)
+	check_equal(count, 15, "cadences demandées")
+
+
+func _check_deposits(catalog: FactoryCatalog, zone: Zone, id: String, rate: Dictionary) -> void:
+	var needs: Dictionary[StringName, float] = {}
+	_add_needs(catalog, StringName(rate["item"]), rate["at_least"], needs)
+	for raw: StringName in needs:
+		# Une veine épuisée ne compte que pour ce qu'il en reste.
+		var cells: Array[Vector2i] = (zone.deposits if raw == &"metal" else zone.silicon_deposits).keys()
+		var deposits: float = 0.0
+		for cell: Vector2i in cells:
+			deposits += zone.vein_left_share if zone.veins.has(cell) else 1.0
+		check(needs[raw] <= deposits * DEPOSIT_SHARE, "%s : %.1f machines de %s pour %.1f gisements" % [id, needs[raw], raw, deposits])
 
 
 # Nombre de machines tenues par des ouvriers sur chaque gisement.
@@ -116,6 +126,8 @@ func _reach_last_rate() -> StorySystem:
 	_use(Game.new(_config, 3))
 	var story: StorySystem = _game.story
 	story._index = story.objectives.size() - 1
+	# Les camions demandés en même temps sont joués pour de vrai dans test_truck_chapter.gd.
+	story.get_objective().conditions.clear()
 	return story
 
 
@@ -129,7 +141,7 @@ func _deliver_plates(per_second: int, seconds: int) -> void:
 
 func test_a_rate_must_be_held() -> void:
 	var story: StorySystem = _reach_last_rate()
-	_deliver_plates(3, 60)
+	_deliver_plates(2, 60)
 	check(not story.is_finished(), "atteindre la cadence ne suffit pas")
 	var left: float = story.get_hold_left()
 	check(left > 0.0 and left < 60.0, "décompte entamé (%.0f s)" % left)
@@ -137,6 +149,26 @@ func test_a_rate_must_be_held() -> void:
 	check(story.get_hold_left() > left, "un creux fait reculer le décompte")
 	_deliver_plates(3, 130)
 	check(story.is_finished(), "tenue assez longtemps")
+
+
+# Éclairer ne suffit pas : l'usine doit garder sa cadence pendant ce temps.
+func test_an_objective_can_ask_for_two_things_at_once() -> void:
+	_use(Game.new(_config, 3))
+	var values: Dictionary = _game.save_for_next_chapter()
+	values["chapter"] = 2
+	_use(Game.new(_config, 3, true, values))
+	var story: StorySystem = _game.story
+	story._index = 1
+	var street: Objective = story.get_objective()
+	check_equal(street.id, &"lit_street", "objectif du chapitre 2")
+	street.goal = &"always"
+	street.amount = 1.0
+	_run(120.0)
+	check_equal(story.get_hold_left(), street.hold_seconds, "rien ne compte sans la production")
+	_deliver_plates(3, 90)
+	check(story.get_hold_left() < street.hold_seconds, "décompte entamé")
+	_deliver_plates(3, 90)
+	check(story.get_objective() != street, "les deux tenues ensemble")
 
 
 func test_held_time_and_accounts_are_saved() -> void:
@@ -151,8 +183,8 @@ func test_held_time_and_accounts_are_saved() -> void:
 	check_equal(JSON.stringify(copy.factory.accounts.save_state()), JSON.stringify(_factory.accounts.save_state()), "comptes")
 
 
-## Une partie de la version 13 garde son avancement : les commandes d'avant le chapitre ne comptent pas deux fois.
-func test_older_save_keeps_its_orders() -> void:
+## Une partie de la version 13 reprend son chapitre : les commandes déjà tenues ne comptent pas pour lui.
+func test_older_save_does_not_count_its_orders_twice() -> void:
 	for place: Vector2i in [Vector2i(3, 4), Vector2i(3, 1), Vector2i(6, 11)]:
 		var values: Dictionary = Game.new(_config, 3).save_for_next_chapter()
 		values["chapter"] = place.x
@@ -170,5 +202,5 @@ func test_older_save_keeps_its_orders() -> void:
 		_use(Game.new(_config, 1, true, SaveFile.read(PATH, Game.SAVE_SCHEMA, errors)))
 		SaveFile.remove(PATH)
 		check_equal(errors, [] as Array[String], "lecture")
-		var expected: int = {4: 2, 1: 0, 11: 2}[place.y]
+		var expected: int = 0
 		check_equal(int(_game.story.measures.read(&"orders_here", &"")), expected, "chapitre %d, %d commandes" % [place.x, place.y])

@@ -4,7 +4,7 @@ extends TestCase
 const UnionTest: GDScript = preload("res://tests/test_union.gd")
 const TICK: float = 0.1
 const PATH: String = "user://test_dam.json"
-const DAM_CELL: Vector2i = Vector2i(8, 23)
+const DAM_CELL: Vector2i = Vector2i(8, 25)
 
 var _config: SimulationConfig = SimulationConfig.load_from_file()
 var _game: Game
@@ -40,7 +40,7 @@ func _on_ended(_criterion: StringName, result: StringName) -> void:
 
 
 func _link_dam() -> void:
-	for cell: Vector2i in [Vector2i(9, 7), Vector2i(9, 13), Vector2i(9, 19)]:
+	for cell: Vector2i in [Vector2i(9, 7), Vector2i(9, 13), Vector2i(9, 19), Vector2i(9, 21)]:
 		check(_factory.place(&"relay", cell, 0) != null, "relais")
 	_game.network.update_network()
 	check(_inspection.is_active(), "centrale reliée")
@@ -183,7 +183,7 @@ func test_masts_reach_far_only_between_themselves() -> void:
 	_game.network.update_network()
 	check(_game.network.is_online(first) and _game.network.is_online(second), "quatorze cellules d'écart")
 	check_equal(_game.network.check_link(first, _factory.place(&"relay", Vector2i(18, 9), 0)), NetworkSystem.TOO_FAR, "un relais reste à sa portée")
-	check_equal(_game.network.check_link(first, _factory.place(&"mast", Vector2i(25, 6), 0)), NetworkSystem.TOO_FAR, "pas au-delà")
+	check_equal(_game.network.check_link(first, _factory.place(&"mast", Vector2i(28, 5), 0)), NetworkSystem.TOO_FAR, "pas au-delà")
 
 
 func test_inspection_is_saved() -> void:
@@ -219,10 +219,10 @@ func test_older_city_save_keeps_its_chapter() -> void:
 	values["chapter"] = 4.0
 	values.erase("inspection")
 	var added: Array = values["factory"]["buildings"].filter(
-			func(building: Dictionary) -> bool: return int(building["cell"][1]) >= 20).map(func(building: Dictionary) -> int: return int(building["id"]))
+			func(building: Dictionary) -> bool: return int(building["cell"][1]) >= 22).map(func(building: Dictionary) -> int: return int(building["id"]))
 	values["village"]["houses"] = values["village"]["houses"].filter(func(house: Dictionary) -> bool: return not int(house["id"]) in added)
 	values["factory"]["buildings"] = values["factory"]["buildings"].filter(
-			func(building: Dictionary) -> bool: return int(building["cell"][1]) < 20)
+			func(building: Dictionary) -> bool: return int(building["cell"][1]) < 22)
 	var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
 	file.store_string(JSON.stringify(values, "", false, true))
 	file.close()
@@ -246,9 +246,9 @@ func test_older_save_can_find_both_school_books() -> void:
 	check(_game.story.hidden_journals.has(&"journal_exercise"), "reste à lire")
 
 
-## Une partie de la version 12 garde son objectif, et les machines qu'il aurait débloquées.
+## Une partie de la version 12 reprend son chapitre ; terminée, elle garde les machines débloquées.
 func test_older_save_skips_the_motor_objective() -> void:
-	for place: Vector2i in [Vector2i(2, 2), Vector2i(3, 3), Vector2i(4, 6), Vector2i(9, 14)]:
+	for place: Vector2i in [Vector2i(2, 0), Vector2i(4, 0), Vector2i(9, 14)]:
 		var values: Dictionary = Game.new(_config, 3).save_for_next_chapter()
 		values["chapter"] = 4
 		values = JSON.parse_string(JSON.stringify(Game.new(_config, 5, true, values).save_state(), "", false, true))
@@ -287,10 +287,9 @@ func test_the_turbine_hall_raises_the_stakes() -> void:
 	check_equal(_inspection.trust, 1, "un contrôle raté coûte deux degrés")
 
 
-# Une partie de la version 18, au chapitre 4, garde son objectif.
+# Une partie de la version 18, au chapitre 4, reprend son chapitre et trouve le nouveau chantier.
 func test_older_save_finds_the_turbine_hall() -> void:
-	var expected: Dictionary[int, StringName] = {4: &"dam_motors", 5: &"dam_orders", 6: &"dam_trust", 7: &"dam_village", 8: &"dam_upgrades", 9: &"dam_modules"}
-	for old_index: int in expected:
+	for old_index: int in [4, 5, 6, 7, 8, 9]:
 		var values: Dictionary = Game.new(_config, 3).save_for_next_chapter()
 		values["chapter"] = 4
 		values = JSON.parse_string(JSON.stringify(Game.new(_config, 5, true, values).save_state(), "", false, true))
@@ -303,7 +302,7 @@ func test_older_save_finds_the_turbine_hall() -> void:
 		_use(Game.new(_config, 1, true, SaveFile.read(PATH, Game.SAVE_SCHEMA, errors)))
 		SaveFile.remove(PATH)
 		check_equal(errors + _game.errors, [] as Array[String], "reprise")
-		check_equal(_game.story.get_objective().id, expected[old_index], "ancien rang %d" % old_index)
+		check_equal(_game.story.get_objective().id, &"dam_house", "le chapitre reprend, ancien rang %d" % old_index)
 
 
 func test_dam_chapter_can_be_finished() -> void:
@@ -315,14 +314,14 @@ func play_dam_chapter() -> TestCase:
 	var play: TestCase = _open_dam()
 	check_equal(_game.village.get_houses().size(), 20, "maisons")
 	_factory.credits = 3000
-	for cell: Vector2i in [Vector2i(33, 15), Vector2i(30, 19)]:
+	for cell: Vector2i in [Vector2i(31, 15), Vector2i(30, 21)]:
 		play._place(&"relay", cell)
 	for cell: Vector2i in [Vector2i(20, 14), Vector2i(12, 14)]:
 		play._place(&"generator", cell)
 	play._place(&"relay", Vector2i(16, 11))
 	play._repair_everything()
 	play._finish(&"dam_house")
-	for cell: Vector2i in [Vector2i(24, 19), Vector2i(12, 21)]:
+	for cell: Vector2i in [Vector2i(24, 21), Vector2i(12, 23)]:
 		play._place(&"mast", cell)
 	play._finish(&"dam_masts")
 	play._finish(&"dam_link")
@@ -335,7 +334,7 @@ func play_dam_chapter() -> TestCase:
 	play._finish(&"dam_trust")
 	play._supply_work(&"turbine_hall", 2)
 	play._finish(&"turbine_vault")
-	for cell: Vector2i in [Vector2i(41, 22), Vector2i(29, 23)]:
+	for cell: Vector2i in [Vector2i(41, 24), Vector2i(29, 25)]:
 		play._place(&"relay", cell)
 	play._finish(&"dam_village")
 	_open_second_line(play)
@@ -356,7 +355,7 @@ func _open_second_line(play: TestCase) -> void:
 	check_equal(_game.story.get_progress(), 0.0, "une seule ligne au départ")
 	play._place(&"mast", Vector2i(14, 16))
 	var middle: Building = _factory.get_building_at(Vector2i(14, 16))
-	for cell: Vector2i in [Vector2i(16, 11), Vector2i(12, 21)]:
+	for cell: Vector2i in [Vector2i(16, 11), Vector2i(12, 23)]:
 		var end: Building = _factory.get_building_at(cell)
 		if _game.network.find_link(middle, end) == null:
 			check(_game.network.add_link(middle, end) != null, "câble vers %s (%s)" % [cell, _game.network.check_link(middle, end)])
@@ -365,20 +364,20 @@ func _open_second_line(play: TestCase) -> void:
 
 # Dans la friche est : une fonderie et une tréfileuse nourrissent la bobineuse, qui livre au marché du barrage.
 func _build_motor_line(play: TestCase) -> void:
-	for cell: Vector2i in [Vector2i(36, 20), Vector2i(41, 20), Vector2i(46, 19)]:
+	for cell: Vector2i in [Vector2i(36, 22), Vector2i(41, 22), Vector2i(46, 21)]:
 		play._place(&"relay", cell)
-	for cell: Vector2i in [Vector2i(47, 16), Vector2i(48, 18)]:
+	for cell: Vector2i in [Vector2i(47, 18), Vector2i(48, 20)]:
 		play._place(&"generator", cell)
-	play._place(&"extractor", Vector2i(44, 17), 2)
-	play._place(&"smelter", Vector2i(43, 17), 2)
-	play._line(Vector2i(42, 17), 1, 2)
-	play._line(Vector2i(41, 17), 1, 1)
-	play._place(&"extractor", Vector2i(44, 18), 2)
-	play._place(&"wire_mill", Vector2i(43, 18), 2)
-	play._line(Vector2i(42, 18), 1, 2)
-	play._place(&"winder", Vector2i(41, 18), 2)
-	play._line(Vector2i(40, 18), 5, 2)
-	play._line(Vector2i(35, 18), 4, 1)
+	play._place(&"extractor", Vector2i(44, 19), 2)
+	play._place(&"smelter", Vector2i(43, 19), 2)
+	play._line(Vector2i(42, 19), 1, 2)
+	play._line(Vector2i(41, 19), 1, 1)
+	play._place(&"extractor", Vector2i(44, 20), 2)
+	play._place(&"wire_mill", Vector2i(43, 20), 2)
+	play._line(Vector2i(42, 20), 1, 2)
+	play._place(&"winder", Vector2i(41, 20), 2)
+	play._line(Vector2i(40, 20), 5, 2)
+	play._line(Vector2i(35, 20), 4, 1)
 
 
 # Partie arrivée au bout du chapitre 3, puis carte du barrage.

@@ -22,15 +22,30 @@
 		},
 		"robot_shift": {
 			"title": "Livrer 60 plaques par minute",
-			"hint": "Monter une deuxième ligne. Un ouvrier coûte 10 crédits par minute ; un robot se paie une fois, mais on le remarque."
+			"hint": "Monter une deuxième ligne. Les pierres s'épuisent sous l'usine : une cellule donne 600 métaux, puis un cinquième de son débit."
 		},
 		"restore_power": {
 			"title": "Produire 42 unités d'énergie",
 			"hint": "Mon noyau en fournit 10. Il me manque quatre générateurs, reliés à mon réseau."
 		},
+		"open_quarry": {
+			"title": "Relier 2 quais au réseau",
+			"hint": "Un quai contre le mur est de l'usine, un autre à la carrière, chacun au bord de la route. Des relais entre les deux : le réseau se pose partout, les machines seulement dans l'usine ou à la carrière."
+		},
+		"first_line": {
+			"title": "Ouvrir une ligne de camions",
+			"hint": "Cliquer le quai de la carrière, puis celui de l'usine. Le premier camion est compris dans le prix. Son conducteur touche 10 crédits par minute."
+		},
+		"quarry_loads": {
+			"title": "Décharger 100 objets à l'usine",
+			"hint": "À la carrière, des convoyeurs mènent du métal au quai. À l'usine, le quai le rend de l'autre côté du mur. Fondre à la carrière divise les trajets par deux."
+		},
 		"central_zone": {
-			"title": "Tenir 120 plaques par minute",
-			"hint": "La zone centrale est presque debout. Tenir cette cadence pendant une minute, pannes comprises."
+			"title": "Tenir 90 plaques par minute",
+			"hint": "Pendant une minute, avec deux camions en service. Les vieilles pierres ne suffiront plus longtemps.",
+			"while": [
+				"Camions"
+			]
 		}
 	},
 	"entries": {
@@ -137,6 +152,18 @@
 		"ending_feared": {
 			"title": "L'usine ne s'arrêtera plus",
 			"text": "La zone centrale est rétablie. Le village a fermé ses volets.\nTout est calme. C'est ce que j'avais demandé.\nAu-delà de la grille, trois villages n'ont pas encore compris. Je leur expliquerai."
+		},
+		"open_quarry": {
+			"title": "Dehors",
+			"text": "Deux quais, et entre eux une route que personne ne balaie depuis onze ans.\nMon réseau s'arrêtait au mur. Il ne savait pas que c'était un mur."
+		},
+		"first_line": {
+			"title": "Conducteur",
+			"text": "Un camion, un conducteur. Il a réglé le siège, puis la radio.\nJe connais son trajet au centimètre. Je ne connais pas la chanson."
+		},
+		"quarry_loads": {
+			"title": "Aux habitants",
+			"text": "J'écris aux habitants :\n« Les camions roulent de nouveau. Ils ralentiront devant les maisons. »\nIl n'y a pas encore de maisons sur la route. J'ai pris de l'avance."
 		}
 	},
 	"dilemmas": {

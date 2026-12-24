@@ -55,7 +55,7 @@ func _find_plan() -> void:
 func test_wave_stops_an_undefended_core() -> void:
 	_start(10.0)
 	for x: int in 6:
-		_factory.place(&"smelter", Vector2i(30 + x, 9), 0)
+		_factory.place(&"smelter", Vector2i(68 + x, 9), 0)
 	_game.offensive.start()
 	_run(61.0)
 	check_equal(_game.militia.squad.size(), 4, "quatre assaillants")
@@ -101,10 +101,9 @@ func test_the_refuge_keeps_people_out_of_the_waves() -> void:
 	check_equal(copy.offensive.absent, 2, "effet compté une seule fois")
 
 
-# Une partie de la version 20, au dernier chapitre, garde son objectif.
+# Une partie de la version 20, au dernier chapitre, reprend son chapitre et trouve le nouveau chantier.
 func test_older_save_finds_the_refuge() -> void:
-	var expected: Array[StringName] = [&"last_harvest", &"final_orders", &"ready_line", &"three_waves", &"lit_region", &"level_zero"]
-	for old_index: int in expected.size():
+	for old_index: int in 6:
 		_start(10.0)
 		var values: Dictionary = JSON.parse_string(JSON.stringify(_game.save_state(), "", false, true))
 		values["version"] = 20
@@ -118,7 +117,7 @@ func test_older_save_finds_the_refuge() -> void:
 		_use(Game.new(_config, 1, true, SaveFile.read(PATH, Game.SAVE_SCHEMA, errors)))
 		SaveFile.remove(PATH)
 		check_equal(errors + _game.errors, [] as Array[String], "reprise")
-		check_equal(_game.story.get_objective().id, expected[old_index], "ancien rang %d" % old_index)
+		check_equal(_game.story.get_objective().id, &"last_harvest", "le chapitre reprend, ancien rang %d" % old_index)
 		check(_game.works.works.has(&"refuge"), "chantier ajouté à une ancienne partie")
 
 
@@ -207,9 +206,11 @@ func test_whole_game_leads_to_the_door() -> void:
 	play._finish(&"three_waves")
 	play._finish(&"lit_region")
 	check(_game.story.is_choosing(), "devant le choix")
-	play._place(&"relay", Vector2i(74, 16))
+	play._place(&"relay", Vector2i(74, 18))
 	_run(2.0)
 	check(_game.story.open_journal(&"journal_plan"), "le plan de la porte est lu")
+	# Chaque bras livré inquiète : ce joueur arrête la chaîne avant de se faire oublier.
+	_factory.remove(_factory.get_building_at(Vector2i(38, 20)).id)
 	for i: int in 60:
 		if _game.mistrust.value < 20.0:
 			break

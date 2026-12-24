@@ -93,6 +93,13 @@ func get_deposit(cell: Vector2i) -> StringName:
 	return SILICON if silicon_deposits.has(cell) else &""
 
 
+## Où la caméra commence, en cellules : au milieu de l'usine, ou de la carte si elle n'a pas de sites.
+func get_view_center() -> Vector2:
+	var index: int = site_kinds.find(FACTORY_KIND)
+	var area: Rect2i = Rect2i(Vector2i.ZERO, size) if index < 0 else sites[index]
+	return Vector2(area.position) + Vector2(area.size - Vector2i.ONE) / 2.0
+
+
 ## Faux entre deux sites : on n'y pose que le réseau.
 func is_on_site(cell: Vector2i) -> bool:
 	return sites.is_empty() or sites.any(func(site: Rect2i) -> bool: return site.has_point(cell))

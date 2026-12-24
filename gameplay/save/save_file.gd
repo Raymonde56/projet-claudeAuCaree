@@ -5,12 +5,16 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 21
+const VERSION: int = 22
 const DEFAULT_PATH: String = "user://partie.json"
 const FREE_PATH: String = "user://partie_libre.json"
 const DEMO_PATH: String = "user://partie_demo.json"
 const BACKUP_SUFFIX: String = ".ancienne"
 const TEMP_SUFFIX: String = ".tmp"
+## Copie gardée d'une partie commencée avant les camions, telle qu'elle était. Le jeu ne l'efface jamais.
+const OLD_MAPS_SUFFIX: String = ".avant_camions"
+## Première version où la carrière et la route séparent l'usine des villages.
+const TRUCKS_VERSION: int = 22
 # Objectifs ajoutés par la version 6 : chapitre -> leur rang dans la nouvelle liste, du premier au dernier.
 const ADDED_OBJECTIVES: Dictionary[int, Array] = {2: [5, 8], 3: [4, 7], 4: [4, 7], 5: [1]}
 # Objectifs ajoutés par la version 13, même forme : dix moteurs, cinq bras.
@@ -60,8 +64,14 @@ static func read(path: String, schema: Dictionary, errors: Array[String]) -> Dic
 		found.append("%s vient d'une autre version du jeu" % path.get_file())
 	if found.is_empty():
 		_upgrade(values)
+	var is_before_trucks: bool = found.is_empty() and int(values["version"]) < TRUCKS_VERSION and not values.has("map")
 	if found.is_empty():
 		JsonFile.check(values, schema, path.get_file(), found)
+	# Les cartes de l'histoire ont changé. Le mode libre a gardé les siennes.
+	if found.is_empty() and is_before_trucks and values.has("chapter"):
+		if not FileAccess.file_exists(path + OLD_MAPS_SUFFIX):
+			DirAccess.copy_absolute(path, path + OLD_MAPS_SUFFIX)
+		MapUpgrade.apply(values)
 	errors.append_array(found)
 	return values if found.is_empty() else {}
 

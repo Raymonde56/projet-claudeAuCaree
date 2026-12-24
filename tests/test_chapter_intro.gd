@@ -37,7 +37,7 @@ func test_intro_ends_on_the_game_view() -> void:
 	var chapters: Array[Chapter] = _load_chapters()
 	for i: int in range(1, chapters.size()):
 		var plan: ChapterPlan = _make_plan(chapters, i)
-		var center: Vector2 = Vector2(plan.new_size - Vector2i.ONE) / 2.0
+		var center: Vector2 = Zone.load_from_file(chapters[i].zone_path).get_view_center()
 		var view: Transform3D = plan.track.get_transform(plan.track.get_end())
 		check(view.origin.is_equal_approx(Vector3(center.x, DISTANCE * sin(PITCH), center.y + DISTANCE * cos(PITCH))), "chapitre %d : la vue saute à la fin" % (i + 1))
 

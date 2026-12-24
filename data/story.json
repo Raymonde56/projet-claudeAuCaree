@@ -7,8 +7,11 @@
 		{"id": "first_robot", "goal": "robots", "item": "", "amount": 1, "unlocks": ["floodlight"]},
 		{"id": "steady_flow", "goal": "rate", "item": "plate", "amount": 30, "unlocks": ["counter", "timer", "gate", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3"]},
 		{"id": "robot_shift", "goal": "rate", "item": "plate", "amount": 60, "unlocks": []},
-		{"id": "restore_power", "goal": "energy", "item": "", "amount": 42, "unlocks": []},
-		{"id": "central_zone", "goal": "rate", "item": "plate", "amount": 120, "hold_seconds": 60, "unlocks": []}
+		{"id": "restore_power", "goal": "energy", "item": "", "amount": 42, "unlocks": ["dock"]},
+		{"id": "open_quarry", "goal": "linked", "item": "dock", "amount": 2, "unlocks": []},
+		{"id": "first_line", "goal": "trucks", "item": "", "amount": 1, "unlocks": []},
+		{"id": "quarry_loads", "goal": "hauled", "item": "", "amount": 100, "unlocks": []},
+		{"id": "central_zone", "goal": "rate", "item": "plate", "amount": 90, "hold_seconds": 60, "while": [{"goal": "trucks", "item": "", "at_least": 2, "below": 1000000}], "unlocks": []}
 	],
 	"messages": [
 		{"id": "awakening", "goal": "always", "item": "", "amount": 1},
