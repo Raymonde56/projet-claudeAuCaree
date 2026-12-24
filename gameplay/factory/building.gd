@@ -120,6 +120,11 @@ func is_gate() -> bool:
 	return type.kind == BuildingType.Kind.GATE
 
 
+## Quai de camions.
+func is_dock() -> bool:
+	return type.kind == BuildingType.Kind.DOCK
+
+
 func wants_side_exit() -> bool:
 	return signal_active and has_side_exit
 
@@ -132,6 +137,15 @@ func is_gate_ready() -> bool:
 ## Quantité d'une ressource qu'une machine accepte de garder.
 func get_stock_limit(item: StringName) -> int:
 	return type.inputs.get(item, 0) * STOCK_RECIPES
+
+
+## Objets gardés, entrés ou prêts à sortir.
+func get_stored() -> int:
+	var total: int = 0
+	for stock: Dictionary[StringName, int] in [stock_in, stock_out]:
+		for amount: int in stock.values():
+			total += amount
+	return total
 
 
 ## Trajet d'un item dans un aiguillage : (côté d'entrée, côté de sortie).

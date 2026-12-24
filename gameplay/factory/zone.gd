@@ -14,6 +14,13 @@ const SCHEMA: Dictionary = {
 	"buildings": {JsonFile.ANY: {"type": TYPE_STRING, "cell": JsonFile.CELL, "rotation": TYPE_FLOAT}},
 }
 
+## Facultatif : absent, on construit partout et il n'y a pas de route.
+const TRANSPORT_SCHEMA: Dictionary = {
+	"sites": {JsonFile.ANY: {"name": TYPE_STRING, "cell": JsonFile.CELL, "size": JsonFile.CELL}},
+	"roads": {JsonFile.ANY: {"cell": JsonFile.CELL, "size": JsonFile.CELL}},
+}
+const NO_SIDE: int = -1
+
 const METAL: StringName = &"metal"
 const SILICON: StringName = &"silicon"
 
@@ -26,6 +33,10 @@ var silicon_deposits: Dictionary[Vector2i, bool] = {}
 var buildings: Array[Dictionary] = []
 ## Quartiers dont les habitants peuvent couper le courant.
 var districts: Array[District] = []
+## Terrains où se posent machines et tapis. Vide : partout.
+var sites: Array[Rect2i] = []
+## Cellules de route (ensemble).
+var roads: Dictionary[Vector2i, bool] = {}
 var errors: Array[String] = []
 
 
@@ -48,6 +59,8 @@ static func load_from_file(path: String = CENTRAL_PATH) -> Zone:
 		})
 	for entry: Dictionary in values["districts"]:
 		zone._read_district(entry)
+	if values.has("roads"):
+		zone._read_transport(values, path.get_file())
 	return zone
 
 
@@ -60,6 +73,37 @@ func get_deposit(cell: Vector2i) -> StringName:
 	if deposits.has(cell):
 		return METAL
 	return SILICON if silicon_deposits.has(cell) else &""
+
+
+## Faux entre deux sites : on n'y pose que le réseau.
+func is_on_site(cell: Vector2i) -> bool:
+	return sites.is_empty() or sites.any(func(site: Rect2i) -> bool: return site.has_point(cell))
+
+
+## Côté (direction de Building) où une route touche cette cellule, `preferred` d'abord, ou NO_SIDE.
+func find_road_side(cell: Vector2i, preferred: int) -> int:
+	for offset: int in Building.DIRECTIONS.size():
+		var side: int = (preferred + offset) % Building.DIRECTIONS.size()
+		if roads.has(cell + Building.DIRECTIONS[side]):
+			return side
+	return NO_SIDE
+
+
+func _read_transport(values: Dictionary, label: String) -> void:
+	var count: int = errors.size()
+	JsonFile.check(values, TRANSPORT_SCHEMA, label, errors)
+	if errors.size() > count:
+		return
+	for entry: Dictionary in values["sites"]:
+		sites.append(Rect2i(JsonFile.to_cell(entry["cell"]), JsonFile.to_cell(entry["size"])))
+	for entry: Dictionary in values["roads"]:
+		var area: Rect2i = Rect2i(JsonFile.to_cell(entry["cell"]), JsonFile.to_cell(entry["size"]))
+		for x: int in range(area.position.x, area.end.x):
+			for y: int in range(area.position.y, area.end.y):
+				roads[Vector2i(x, y)] = true
+	for cell: Vector2i in roads:
+		if not contains(cell) or get_deposit(cell) != &"":
+			errors.append("route impossible en %s" % cell)
 
 
 func _read_district(entry: Dictionary) -> void:

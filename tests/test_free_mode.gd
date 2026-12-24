@@ -157,8 +157,8 @@ func test_challenges_are_possible_where_they_appear() -> void:
 	for map: FreeMap in FreeMap.load_all(errors):
 		var game: Game = _start(map.id)
 		var offered: Array[Challenge] = game.challenges.get_offered()
-		check(offered.any(func(challenge: Challenge) -> bool: return challenge.chapter == map.rank), "des défis nouveaux sur %s" % map.id)
-		check_equal(offered[0].chapter, map.rank, "ceux de la carte d'abord")
+		check(offered.any(func(challenge: Challenge) -> bool: return challenge.chapter == map.challenge_rank), "des défis nouveaux sur %s" % map.id)
+		check_equal(offered[0].chapter, map.challenge_rank, "ceux de la carte d'abord")
 		for challenge: Challenge in offered:
 			var needed: Vector2 = Vector2.ZERO
 			for condition: Dictionary in challenge.conditions:

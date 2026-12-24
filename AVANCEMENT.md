@@ -35,6 +35,7 @@
 | 2026-12-24 | Prochaine étape : une démo du premier chapitre, à faire essayer pour régler l'équilibrage | Nathalie |
 | 2026-12-24 | Un ouvrier touche 10 crédits par minute, un robot se paie une fois (Issue #102) | Raymonde56, sur proposition de Delixima |
 | 2026-12-24 | Un câble coupé arrête ses machines ; quartier éteint et noyau arrêté restent au ralenti, 40 % (Issue #103) | Delixima et Raymonde56 |
+| 2026-12-24 | Camions : l'essai de l'étape 1 se fait sur une carte à part du mode libre, la suite se décide après (Issue #105) | Raymonde56, sur proposition de Delixima |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -44,6 +45,16 @@
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-24 — Claude A (essai d'une ligne de camions, Issue #105 étape 1, v0.28.0)
+- Nouvelle carte du mode libre, « La carrière (essai) » : le métal est à 33 cases de l'usine. L'histoire et les autres cartes ne changent pas.
+- Machines et tapis se posent sur les sites, le réseau partout, rien sur la route. Un quai se tourne seul vers la route et doit être câblé.
+- Deux clics sur deux quais ouvrent une ligne ; un clic de plus ajoute un camion (200 crédits, 6 au plus). Conducteur : 10 crédits par minute.
+- Une ligne est une boucle où deux camions gardent leur écart : la file d'attente devant un quai vient de là, sans règle à part.
+- Mesuré : 48 camions coûtent 0,16 ms par tick et 0,12 ms par image de processeur. **Pas mesuré** : la carte graphique, sur un vrai PC.
+- Pas encore là : murs, veine qui s'épuise, conducteur robot, barrages. Deux lignes qui partagent une route se traversent.
+- Sauvegarde version 15. Rôle B touché : `visuels/transport/`, `transport.py` et ses trois modèles, `usure.gdshader` (`is_vehicle`),
+  `machines_view.gd`, `cable_routes.gd`, `radial_menu.gd`, `ui_texts.gd`, icône du quai.
 
 ### 2026-12-24 — Claude A (un câble coupé arrête ses machines, Issue #103, v0.27.0)
 - Choix de Delixima et de Raymonde56 : `cut_speed` passe à 0. Une machine séparée du noyau par un câble coupé ne produit plus rien jusqu'à la réparation.
