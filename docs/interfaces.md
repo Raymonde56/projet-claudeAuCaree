@@ -163,3 +163,6 @@ Une partie reprise peut contenir d'emblée des épaves, des câbles coupés, des
 dans son `setup()`, elle n'attend pas un signal. On ne change de partie (`start_new`, `start_saved`, `start_sandbox`) que depuis
 l'écran de départ, quand aucune vue n'existe. Une nouvelle donnée de simulation s'ajoute à `save_state()`, `load_state()` et au
 `SAVE_SCHEMA` de son système.
+
+Pour l'écran titre : `SimulationRunner.get_saved_chapter()` donne le chapitre de la partie enregistrée sans l'ouvrir (1 sans sauvegarde).
+`TitleCorridor.new(chapitre)` est un décor complet (caméra, lumières, ciel) à ajouter derrière une interface.

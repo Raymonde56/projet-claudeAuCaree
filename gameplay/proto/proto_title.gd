@@ -7,8 +7,10 @@ const COLUMN_WIDTH: float = 620.0
 const LETTERS_PER_SECOND: float = 28.0
 const WAKE_TEXT: String = "Unité 0412. Tension stable. En attente de consigne."
 const TITLE_FONT_SIZE: int = 72
-## Assombrit l'illustration, pour que le menu reste lisible dessus.
-const VEIL: Color = Color(ProtoUi.SHADOW, 0.45)
+## Le menu tient dans la partie gauche : le fond du couloir reste visible.
+const MENU_SHARE: float = 0.44
+## Panneau un peu transparent, lisible aussi devant le couloir blanc du dernier chapitre.
+const PANEL_OPACITY: float = 0.86
 
 var _wake: Label
 var _notice: Label
@@ -26,10 +28,13 @@ func _ready() -> void:
 	if not SimulationRunner.is_ready() or "--demo" in OS.get_cmdline_user_args():
 		_open_game.call_deferred()
 		return
-	Illustration.add_background(self, Illustration.TITLE_SCREEN)
-	var center: CenterContainer = ProtoUi.add_screen(self, VEIL)
-	var column: VBoxContainer = ProtoUi.add_box(center)
-	column.custom_minimum_size.x = COLUMN_WIDTH
+	add_child(TitleCorridor.new(SimulationRunner.get_saved_chapter()))
+	var center: CenterContainer = ProtoUi.add_screen(self, Color.TRANSPARENT)
+	center.anchor_right = MENU_SHARE
+	var panel: PanelContainer = ProtoUi.make_panel(ProtoUi.AI_SIGNAL, COLUMN_WIDTH)
+	panel.self_modulate.a = PANEL_OPACITY
+	center.add_child(panel)
+	var column: VBoxContainer = ProtoUi.add_box(panel)
 	ProtoUi.add_label(column, "L'IA Dominatrice", TITLE_FONT_SIZE, ProtoUi.AI_SIGNAL)
 	_wake = ProtoUi.add_label(column, WAKE_TEXT)
 	_wake.visible_characters = 0

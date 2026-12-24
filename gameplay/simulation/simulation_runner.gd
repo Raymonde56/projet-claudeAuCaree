@@ -114,6 +114,18 @@ func has_save() -> bool:
 	return SaveFile.exists(save_path)
 
 
+## Chapitre de la partie enregistrée, sans l'ouvrir ; 1 s'il n'y a rien à reprendre.
+func get_saved_chapter() -> int:
+	for path: String in [save_path, save_path + SaveFile.BACKUP_SUFFIX]:
+		if not FileAccess.file_exists(path):
+			continue
+		var found: Array[String] = []
+		var values: Dictionary = SaveFile.read(path, Game.SAVE_SCHEMA, found)
+		if found.is_empty():
+			return int(values["chapter"])
+	return 1
+
+
 ## Nouvelle partie libre, sur la carte `map_id` de data/free_mode.json.
 func start_free(map_id: StringName) -> void:
 	var found: Array[String] = []
