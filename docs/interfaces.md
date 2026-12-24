@@ -85,6 +85,8 @@ interpoler depuis `truck.last_position`. `truck.state` (`Truck.WAITING`, pas enc
 Exemple complet : `visuels/transport/transport_view.gd`. Nouveau : `zone.site_names` (noms des terrains, dans l'ordre de `zone.sites` ; le premier est
 l'usine) et `transport.dock_seconds`. À l'écran, un camion suit `LineRoute` et non les cellules : devant un quai, une cour (trois cellules de route de large, la
 route qui en sort en face) lui laisse la place de tourner. Sans cour, il fait demi-tour sur place. Pas encore là : `road_blocked_changed` et `deposit_depleted`, prévus pour les étapes suivantes.
+`zone.site_kinds` : décor de chaque terrain, lu dans le champ facultatif `kind` de `sites` (`"factory"` : charpente et pans de mur ; `"quarry"` :
+gravier et gradins de roche, hors de la carte seulement). Sans ce champ, un terrain garde ses bords simples.
 
 Pour l'argent : `factory.accounts.get_full_items(id du point de livraison)` donne les ressources payées au prix réduit en ce moment ;
 `factory.catalog.demands` (unités par minute et par quai au prix fort), `surplus_share`, `wage_per_minute` et `wage_floor` sont les réglages.

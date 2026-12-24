@@ -242,6 +242,40 @@ func test_the_trail_closes_without_a_jump() -> void:
 	check(absf(last / PERIOD - roundf(last / PERIOD)) < 0.001, "%.3f périodes" % (last / PERIOD))
 
 
+# Le relief d'une carrière ne monte ni sur la carte, où l'on peut construire, ni sur une route.
+func test_the_pit_leaves_the_map_flat() -> void:
+	_start()
+	var zone: Zone = _factory.zone
+	var index: int = zone.site_kinds.find(Zone.QUARRY_KIND)
+	var pit: PitMesh = PitMesh.new(zone.sites[index], zone.size, zone.roads)
+	var mesh: ArrayMesh = pit.build(null, null)
+	check(mesh != null, "du relief autour de la carrière")
+	var map: Rect2 = Rect2(-Vector2.ONE * 0.5, zone.size)
+	for surface: int in mesh.get_surface_count():
+		for point: Vector3 in mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+			if map.has_point(Vector2(point.x, point.z)) and point.y > 0.0:
+				check(false, "relief sur la carte en %s" % point)
+				return
+
+
+# Aucun poteau de la halle ne gêne un quai, et chaque pan de mur borde la carte.
+func test_the_hall_leaves_docks_clear() -> void:
+	_start()
+	var area: Rect2i = _factory.zone.sites[0]
+	var hall: HallFrame = HallFrame.new()
+	hall.setup(_factory, area, null)
+	var dock: Vector3 = Vector3(_to.cell.x, 0.0, _to.cell.y)
+	var columns: MultiMesh = (hall.get_child(0) as MultiMeshInstance3D).multimesh
+	check(columns.instance_count > 0, "des poteaux")
+	for i: int in columns.instance_count:
+		check(columns.get_instance_transform(i).origin.distance_to(dock) > 1.0, "poteau %d contre le quai" % i)
+	for side: int in 4:
+		for step: int in (area.size.y if side % 2 == 0 else area.size.x):
+			check(area.has_point(hall.get_cell(side, step)), "cellule %d du côté %d" % [step, side])
+			check(not area.has_point(hall.get_cell(side, step) + Building.DIRECTIONS[side]), "bord %d du côté %d" % [step, side])
+	hall.free()
+
+
 # Un camion fait un tour en gardant son allure : il ralentit avant le quai, et deux camions gardent leur écart.
 func test_trucks_brake_before_a_stop() -> void:
 	var motion: TruckMotion = TruckMotion.new(0.0, 40.0)

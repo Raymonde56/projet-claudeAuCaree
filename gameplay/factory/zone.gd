@@ -20,6 +20,10 @@ const TRANSPORT_SCHEMA: Dictionary = {
 	"roads": {JsonFile.ANY: {"cell": JsonFile.CELL, "size": JsonFile.CELL}},
 }
 const NO_SIDE: int = -1
+## Champ facultatif `kind` d'un site : il choisit son décor.
+const FACTORY_KIND: StringName = &"factory"
+const QUARRY_KIND: StringName = &"quarry"
+const KINDS: Array[StringName] = [&"", FACTORY_KIND, QUARRY_KIND]
 
 const METAL: StringName = &"metal"
 const SILICON: StringName = &"silicon"
@@ -37,6 +41,8 @@ var districts: Array[District] = []
 var sites: Array[Rect2i] = []
 ## Leurs noms, dans le même ordre.
 var site_names: Array[String] = []
+## Leur décor : FACTORY_KIND, QUARRY_KIND ou un nom vide.
+var site_kinds: Array[StringName] = []
 ## Cellules de route (ensemble).
 var roads: Dictionary[Vector2i, bool] = {}
 var errors: Array[String] = []
@@ -98,6 +104,9 @@ func _read_transport(values: Dictionary, label: String) -> void:
 		return
 	for entry: Dictionary in values["sites"]:
 		site_names.append(entry["name"])
+		site_kinds.append(StringName(str(entry.get("kind", ""))))
+		if not KINDS.has(site_kinds.back()):
+			errors.append("décor de site inconnu : %s" % site_kinds.back())
 		sites.append(Rect2i(JsonFile.to_cell(entry["cell"]), JsonFile.to_cell(entry["size"])))
 	for entry: Dictionary in values["roads"]:
 		var area: Rect2i = Rect2i(JsonFile.to_cell(entry["cell"]), JsonFile.to_cell(entry["size"]))

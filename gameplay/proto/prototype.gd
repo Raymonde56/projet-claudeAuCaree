@@ -156,7 +156,7 @@ func _ready() -> void:
 	quality.setup($Sun, $WorldEnvironment)
 	_view.setup(_factory, _network)
 	_conveyors.setup(_factory, _view.control_map)
-	_transport_view.setup(_factory, _transport, _view.control_map)
+	_transport_view.setup(_factory, _transport, _view.control_map, _view.ground_material)
 	_humans_view.setup(_sabotage, _infiltration, _factory, _network)
 	_figures.setup(_factory, _network, _sabotage, _infiltration)
 	_militia_view.setup(_militia, _factory, _figures.operators)
