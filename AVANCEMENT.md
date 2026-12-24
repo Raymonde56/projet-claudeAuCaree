@@ -55,6 +55,16 @@
   était impossible. Celui du chapitre 4 devient `journal_exercise`. Les sauvegardes restent lisibles, sans changement de version.
 - Fichiers du rôle A touchés : `gameplay/story/story_system.gd` (`reached_journals`, `open_journal()`), `gameplay/proto/`, `data/story_dam.json`, tests.
 
+### 2026-12-24 — Claude B (fluidité, v0.26.0)
+- Retour de Delixima sur la v0.23.0 : le jeu peine sur un portable à puce graphique intégrée. Banc d'essai de 726 bâtiments : la simulation
+  coûte 0,7 ms par tick, c'est l'image qui pèse. `gameplay/simulation/` et `gameplay/factory/` n'ont pas changé.
+- À qualité égale : ouvriers dessinés avec 1 400 à 2 800 triangles vus du jeu au lieu de 11 400 (`FigureLods`), une carte d'ombres au lieu
+  de quatre, réglée sur ce que voit la caméra, et plus d'ombre sous les tapis. Triangles d'ombre : 1,9 million → 0,7 million.
+- `GraphicsQuality` (autoload, `visuels/qualite/`) : quatre paliers, de haute à minimale. En automatique, une puce intégrée part de « moyenne »
+  (3D calculée en 1080 lignes au plus, interface toujours nette), puis descend d'un cran si le jeu reste sous 50 images par seconde.
+- Menu Échap : choix de l'image, et « Mesurer la fluidité », qui affiche et copie les vrais chiffres du PC.
+- Fichiers du rôle A touchés : `prototype.gd` (`SceneQuality`), `proto_menu.gd` (deux boutons), `player_options.gd` (choix de l'image).
+
 ### 2026-12-24 — Claude B (câbles coupés : effet réel et visible)
 - Retour de Delixima sur la v0.23.0 : couper ou perdre un câble ne changeait rien à la production.
 - Bug corrigé dans `network_system.gd` (rôle A) : en surcharge, les machines coupées laissaient leur énergie aux autres, et l'usine

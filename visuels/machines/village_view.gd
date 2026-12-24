@@ -26,6 +26,8 @@ var _inspection: InspectionSystem
 var _flag_material: StandardMaterial3D = StandardMaterial3D.new()
 var _flag_height: float
 var _time: float = 0.0
+## Bâtiments dont cette vue s'occupe.
+var _shown: Array[Building] = []
 
 
 func setup(factory: FactorySystem, machines: MachinesView, village: VillageSystem, union: UnionSystem, militia: MilitiaSystem,
@@ -38,6 +40,9 @@ func setup(factory: FactorySystem, machines: MachinesView, village: VillageSyste
 	_inspection = inspection
 	_flag_material.roughness = FLAG_ROUGHNESS
 	_flag_height = _get_flag_target()
+	Events.building_placed.connect(func(_id: int, _type: StringName, _cell: Vector2i, _steps: int) -> void: _list_buildings())
+	Events.building_removed.connect(func(_id: int, _cause: StringName) -> void: _list_buildings())
+	_list_buildings()
 
 
 ## À appeler à chaque image. `delta` : secondes réelles.
@@ -45,7 +50,7 @@ func refresh(delta: float) -> void:
 	_time += delta
 	_flag_height = lerpf(_get_flag_target(), _flag_height, exp(-FLAG_EASE * delta))
 	_flag_material.albedo_color = get_flag_color()
-	for building: Building in _factory.buildings.values():
+	for building: Building in _shown:
 		match building.type.id:
 			VillageSystem.HOUSE:
 				_machines.get_model(building.id).is_dark = _village.get_house_state(building) == VillageSystem.OUTAGE
@@ -61,6 +66,11 @@ func get_flag_color() -> Color:
 	if _union.is_signed:
 		return FactoryMaterials.AI_SIGNAL
 	return FactoryMaterials.SODIUM_LAMP if _union.phase == UnionSystem.CALM else FactoryMaterials.RUST
+
+
+func _list_buildings() -> void:
+	_shown.assign(_factory.buildings.values().filter(func(building: Building) -> bool:
+		return building.type.id in [VillageSystem.HOUSE, MilitiaSystem.PYLON, InspectionSystem.DAM, UnionSystem.HALL]))
 
 
 func _show_flag(flag: MeshInstance3D) -> void:

@@ -137,6 +137,9 @@ func _ready() -> void:
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
+	var quality: SceneQuality = SceneQuality.new()
+	add_child(quality)
+	quality.setup($Sun, $WorldEnvironment)
 	_view.setup(_factory, _network)
 	_conveyors.setup(_factory, _view.control_map)
 	_humans_view.setup(_sabotage, _infiltration, _factory, _network)
