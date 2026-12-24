@@ -143,6 +143,7 @@ var _sources: Dictionary[StringName, Callable] = {
 	&"roadblock_now": func(_item: StringName) -> float: return float(_roadblocks.phase == RoadblockSystem.BLOCKED),
 	&"roadblocks_paid": func(_item: StringName) -> float: return _roadblocks.paid,
 	&"roadblocks_forced": func(_item: StringName) -> float: return _roadblocks.forced,
+	&"robot_drivers": func(_item: StringName) -> float: return _factory.robot_drivers,
 	&"road_waves": func(_item: StringName) -> float: return _roadblocks.waves,
 	&"journals": func(_item: StringName) -> float: return unlocked.filter(func(entry: StoryEntry) -> bool: return entry.type == StoryEntry.JOURNAL).size(),
 	&"upgrades": func(_item: StringName) -> float: return _upgrades.owned.size(),

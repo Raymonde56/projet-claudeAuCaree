@@ -4,6 +4,9 @@ extends PanelContainer
 
 signal buy_pressed
 signal close_pressed
+## Confier un camion à l'IA, ou rendre un volant à un humain.
+signal replace_pressed
+signal rehire_pressed
 ## Rang du site à montrer.
 signal place_pressed(index: int)
 
@@ -26,11 +29,14 @@ var _trucks: Label
 var _rate: Label
 var _source_stock: Label
 var _target_stock: Label
+var _drivers: Label
 var _buy: Button
+var _replace: Button
+var _rehire: Button
 var _close: Button
 
 
-func setup(place_names: Array[String], truck_cost: int) -> void:
+func setup(place_names: Array[String], truck_cost: int, self_driving_cost: int) -> void:
 	add_theme_stylebox_override("panel", UiPalette.make_plate(UiPalette.AI_SIGNAL, Vector2(20, 16)))
 	custom_minimum_size.x = WIDTH
 	var column: VBoxContainer = _add_column(self, GAP)
@@ -49,10 +55,13 @@ func setup(place_names: Array[String], truck_cost: int) -> void:
 	_problem.custom_minimum_size.x = WIDTH - 44.0
 	_details = _add_column(_line_box, SMALL_GAP)
 	_trucks = _add_row(_details, "Camions")
+	_drivers = _add_row(_details, "Au volant")
 	_rate = _add_row(_details, "Débit au mieux")
 	_source_stock = _add_row(_details, "Quai de chargement")
 	_target_stock = _add_row(_details, "Quai d'arrivée")
 	_buy = _add_button(_details, "Ajouter un camion   %d crédits" % truck_cost, buy_pressed.emit)
+	_replace = _add_button(_details, "Confier un camion à l'IA   %d crédits" % self_driving_cost, replace_pressed.emit)
+	_rehire = _add_button(_details, "Rendre un volant à un humain", rehire_pressed.emit)
 	_close = _add_button(_details, "", close_pressed.emit)
 	var places: HBoxContainer = HBoxContainer.new()
 	places.add_theme_constant_override("separation", GAP)
@@ -101,6 +110,19 @@ func show_trucks(count: int, max_count: int, items_per_minute: int, can_pay: boo
 	_buy.disabled = not can_pay
 	_buy.modulate.a = 1.0 if can_pay else DISABLED_OPACITY
 	_close.text = "Fermer la ligne   rend %d crédits" % refund
+
+
+func show_drivers(humans: int, self_driven: int, can_pay: bool) -> void:
+	var parts: Array[String] = []
+	if humans > 0:
+		parts.append("%d %s" % [humans, "humains" if humans > 1 else "humain"])
+	if self_driven > 0:
+		parts.append("%d par l'IA" % self_driven)
+	_drivers.text = ", ".join(parts)
+	_replace.visible = humans > 0
+	_replace.disabled = not can_pay
+	_replace.modulate.a = 1.0 if can_pay else DISABLED_OPACITY
+	_rehire.visible = self_driven > 0
 
 
 func hide_line() -> void:

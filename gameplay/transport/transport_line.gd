@@ -15,6 +15,10 @@ func get_length() -> float:
 	return road.size() - 1.0
 
 
+func count_self_driven() -> int:
+	return trucks.filter(func(truck: Truck) -> bool: return truck.is_self_driven).size()
+
+
 ## Vrai si aucun camion de la ligne n'est à moins de `margin` cellules de celle-ci, à l'aller comme au retour.
 func is_clear(cell: Vector2i, margin: float) -> bool:
 	var index: int = road.find(cell)

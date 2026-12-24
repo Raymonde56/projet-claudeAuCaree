@@ -112,6 +112,7 @@ func _show_truck(line: TransportLine, view: LineView, truck: Truck, share: float
 	shown.motion.advance(place, delta)
 	var stretch: float = (view.route.points.size() - 1.0) * LineRoute.SPACING / (2.0 * line.get_length())
 	shown.model.show_at(view.route, shown.motion.place, shown.motion.speed * stretch, delta)
+	shown.model.show_self_driven(truck.is_self_driven)
 	var count: int = truck.count_cargo()
 	var target: float = count
 	if truck.state == Truck.UNLOADING and truck.docked_seconds < _transport.dock_seconds:

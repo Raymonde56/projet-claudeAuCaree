@@ -88,6 +88,10 @@ route qui en sort en face) lui laisse la place de tourner. Sans cour, il fait de
 `zone.site_kinds` : décor de chaque terrain, lu dans le champ facultatif `kind` de `sites` (`"factory"` : charpente et pans de mur ; `"quarry"` :
 gravier et gradins de roche, hors de la carte seulement). Sans ce champ, un terrain garde ses bords simples.
 
+Conducteurs (Issue #137) : `truck.is_self_driven` (l'IA conduit), `line.count_self_driven()`, `transport.self_driving_cost`. Le joueur agit par
+`replace_driver(ligne)` et `rehire_driver(ligne)`, un camion à la fois ; `Events.transport_line_changed` suit. À l'écran, `TruckModel.show_self_driven()`
+allume une lampe blanche sur la cabine, provisoire.
+
 Barrages (Issue #135) : `SimulationRunner.roadblocks` ; `phase` (`RoadblockSystem.OPEN`, `BLOCKED` ou `WAVE`, route fermée par une vague), `cell` (cellule
 fermée), `time_left`, `get_price()`. Le joueur agit par `pay()` et `force()`. Signaux : `road_blocked_changed(cellule, fermée)` et `roadblock_ended(résultat)`. `time_left` négatif : la milice cherche une place entre les camions.
 Les camions s'arrêtent à `TransportSystem.BLOCK_GAP` cellules, dans les deux sens. Affichage provisoire à reprendre par le rôle B :

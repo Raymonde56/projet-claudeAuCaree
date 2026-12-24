@@ -84,7 +84,7 @@ func step(_tick: int, tick_duration: float) -> void:
 	_goods_calm = minf(_goods_calm + _goods_calm_rate * tick_duration, GOODS_CALM_RESERVE)
 	# Une usine presque vide met mal à l'aise, même quand rien n'arrive.
 	if _factory != null:
-		add(_robot_unease * _factory.count_operators(Building.ROBOT) * tick_duration)
+		add(_robot_unease * (_factory.count_operators(Building.ROBOT) + _factory.robot_drivers) * tick_duration)
 
 
 ## Mode libre : personne ne se méfie, quoi que fasse l'usine. La jauge reste à zéro.

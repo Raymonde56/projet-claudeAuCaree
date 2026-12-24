@@ -63,11 +63,18 @@ Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste
 - [ ] Chapitres 2 à 6 : les objectifs « en produisant » sont-ils clairs, et les paliers de cadence trop hauts ou trop bas ?
 - [ ] `IA_Dominatrice_Essai_Camions\ESSAYER.bat` : l'histoire avec la carrière et les camions, dès le chapitre 1. Prix et cadences à juger, fluidité à mesurer.
 - [ ] Dans ce même essai : la fenêtre des camions repliée suffit-elle, et trouve-t-on facilement comment acheter un camion ?
+- [ ] Chapitre 3 : remplacer un conducteur vaut-il ses 120 crédits et la méfiance, avant ou pendant une grève ?
 - [ ] Chapitre 5 : un barrage loin de l'écran se remarque-t-il ? Essayer d'attendre, de payer et de forcer.
 - [ ] Pour chacun : temps passé, quantités trop longues ou trop courtes, chantier facile à trouver ou non.
 - [ ] Mode libre > La carrière (essai), avec des camions en marche : menu Échap, « Mesurer la fluidité » (après la PR #126).
 
 ## Journal
+
+### 2026-12-24 — Claude A : choisir qui conduit les camions (Issue #137, v0.43.0)
+- **Un volant à la fois**, dans la fenêtre d'une ligne : confier un camion à l'IA (120 crédits, plus de salaire ni de grève, mais la méfiance monte comme pour un ouvrier remplacé), ou rendre le volant à un humain sans frais.
+- **Pendant une grève**, un camion garé à quai par son conducteur bloque ceux de l'IA derrière lui : il faut tout remplacer, ou attendre.
+- Une lampe blanche sur la cabine montre les camions de l'IA (`visuels/transport/truck_model.gd`, provisoire, à reprendre par le rôle B). Fenêtre : `ui/transport/line_panel.gd`.
+- Les parties d'avant se rechargent avec des conducteurs humains. Prix choisi par Claude, à juger en jouant.
 
 ### 2026-12-24 — Claude A : passe de qualité de la version avec camions (Issue #135, v0.42.1)
 - **Regardé** : 83 parties, une par objectif et par barrage des six chapitres, rouvertes et photographiées (sous Linux, pas jouées à la main).
