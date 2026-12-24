@@ -5,11 +5,11 @@
 			"hint": "Leur village est au sud de la route, sous la cité ouvrière. Faire descendre un relais de la cité : 21 maisons éclairées en tout."
 		},
 		"first_sand": {
-			"title": "Livrer 10 sables",
+			"title": "Livrer du sable",
 			"hint": "La sablière se pose sur le sable clair, au bord du village. Un tapis mène au marché. Elle est dans la roue, avec l'extracteur."
 		},
 		"first_glass": {
-			"title": "Livrer 10 verres",
+			"title": "Livrer du verre",
 			"hint": "Le four à verre fond deux sables en un verre. Tenu par un verrier du village, il va plus vite tant que les familles sont là."
 		},
 		"glasshouse_frame": {
@@ -18,7 +18,7 @@
 		},
 		"glass_crew": {
 			"title": "Confier 3 fours à des verriers",
-			"hint": "Un four tenu par un verrier fait vivre deux familles. Tenu par un robot, il en prive deux de travail : elles partent, sans prévenir. Garder la cadence pendant deux minutes.",
+			"hint": "Un four relié et tenu par un verrier fait vivre deux familles. Tenu par un robot, il en prive deux de travail : elles partent, sans prévenir. Garder la cadence pendant deux minutes.",
 			"while": ["Verres par minute"]
 		},
 		"glass_orders": {

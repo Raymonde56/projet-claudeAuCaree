@@ -113,9 +113,14 @@ func improve_skill(share: float) -> void:
 	_update_skill()
 
 
+## Un four débranché ou cassé ne fait vivre ni ne remplace personne.
+func is_giving_work(building: Building) -> bool:
+	return building.type.id == get_machine() and building.network_speed > 0.0 and not building.is_broken()
+
+
 func _count_machines(operator: StringName) -> int:
 	return _factory.buildings.values().filter(func(building: Building) -> bool:
-		return building.type.id == get_machine() and building.operator == operator).size()
+		return building.operator == operator and is_giving_work(building)).size()
 
 
 func _move_family(is_leaving: bool) -> void:

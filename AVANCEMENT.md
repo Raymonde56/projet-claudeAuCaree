@@ -62,6 +62,13 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 
 ## Journal
 
+### 2026-12-24 — Claude A : passe de qualité du village des verriers (Issue #142, v0.45.1)
+- **Regardé** : l'écran à chaque objectif du chapitre, puis l'arrivée en ville (sous Linux, pas joué à la main).
+- **Règle corrigée** : un four débranché ou cassé comptait comme un vrai. Un four de robot éteint chassait des familles, et des fours d'ouvriers jamais branchés suffisaient à les retenir. Seuls les fours reliés et en état comptent maintenant ; l'objectif « Confier 3 fours à des verriers » le dit.
+- **Façons de jouer peu sages, en simulation** : 9 parties d'un quart d'heure à démolir, couper les câbles, vider la caisse et changer les fours de mains. Aucune erreur, aucun bâtiment du village perdu.
+- **Sauvegarde en plein milieu** : 11 étapes, sauvées pendant des départs, reprises puis comparées une minute plus tard : même suite.
+- **Verrière ravitaillée par camion** depuis la carrière : les 380 plaques arrivent en 6 minutes environ avec deux fonderies.
+
 ### 2026-12-24 — Claude A : le village des verriers, un nouveau chapitre 5 (Issue #142, v0.45.0)
 - **Sept chapitres** : le village vient après le barrage, la ville passe au chapitre 6 et la fin au 7. Dix objectifs, trois journaux, trois fins de chapitre, deux commandes et un défi. La carte garde sa taille : le village occupe le sud de la route, sous la cité ouvrière.
 - **Une ressource à lui** : la sablière tire du sable, le four à verre en fait du verre. La ville et le dernier chapitre gardent les deux.

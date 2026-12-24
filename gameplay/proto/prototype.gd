@@ -705,7 +705,7 @@ func _describe(building: Building) -> String:
 		text += "   (aucun robot ne sait la tenir)"
 	elif not robot:
 		text += "   (robot : %d crédits)" % _factory.catalog.operator_costs[Building.ROBOT]
-	if building.type.id == SimulationRunner.craft.get_machine() and SimulationRunner.craft.is_present():
+	if SimulationRunner.craft.is_present() and SimulationRunner.craft.is_giving_work(building):
 		text += "   %s" % _describe_craft(robot)
 	var advice: String = _advice.describe(building)
 	return text if advice == "" else "%s\n%s" % [text, advice.left(1).to_upper() + advice.substr(1)]
@@ -714,8 +714,9 @@ func _describe(building: Building) -> String:
 # Un four compte pour les familles du village, dans un sens ou dans l'autre.
 func _describe_craft(robot: bool) -> String:
 	var craft: CraftSystem = SimulationRunner.craft
-	var families: String = "%d familles sur %d" % [craft.count_families(), craft.count_homes()]
-	return "%s, privées de ce travail" % families if robot else "%s : savoir-faire × %s" % [families, String.num(craft.get_skill(), 2).replace(".", ",")]
+	var count: int = craft.count_families()
+	var families: String = "%d %s sur %d" % [count, "famille" if count < 2 else "familles", craft.count_homes()]
+	return "prive des familles de travail, reste %s" % families if robot else "%s : savoir-faire × %s" % [families, String.num(craft.get_skill(), 2).replace(".", ",")]
 
 
 # Ressources livrées en trop en ce moment, donc payées bien moins cher.

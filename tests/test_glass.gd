@@ -31,7 +31,9 @@ func _start(chapter: float = CHAPTER) -> void:
 
 func _place_furnaces(operators: Array[StringName]) -> void:
 	for i: int in operators.size():
-		_factory.place(&"glass_furnace", FURNACES[i], 0).operator = operators[i]
+		var furnace: Building = _factory.place(&"glass_furnace", FURNACES[i], 0)
+		furnace.operator = operators[i]
+		furnace.network_speed = 1.0
 
 
 # Seuls les verriers avancent.
@@ -84,6 +86,19 @@ func test_giving_a_furnace_back_brings_families_home() -> void:
 	check_equal([_craft.count_families(), _craft.returns], [3, 1], "la première revient")
 	_step(600.0)
 	check_equal(_craft.count_families(), FAMILIES, "un four de chaque : l'équilibre suffit")
+
+
+func test_an_idle_furnace_changes_nothing() -> void:
+	_start()
+	_place_furnaces([Building.ROBOT, Building.HUMAN])
+	_step(600.0)
+	check_equal(_craft.count_families(), FAMILIES, "l'ouvrier compense le robot")
+	_factory.get_building_at(FURNACES[1]).network_speed = 0.0
+	_step(100.0)
+	check_equal([_craft.count_craftsmen(), _craft.count_families()], [0, 4], "son four débranché ne retient plus personne")
+	_factory.get_building_at(FURNACES[0]).network_speed = 0.0
+	_step(200.0)
+	check_equal(_craft.count_families(), FAMILIES, "un robot débranché ne prend le travail de personne")
 
 
 func test_an_empty_house_is_dark_and_does_not_count() -> void:
@@ -200,13 +215,13 @@ func play_glass_chapter() -> TestCase:
 	play._finish(&"first_glass")
 	play._supply_work(&"glasshouse", 1)
 	play._finish(&"glasshouse_frame")
+	play._place(&"relay", Vector2i(88, 22))
 	for cell: Vector2i in [Vector2i(84, 25), Vector2i(85, 25)]:
 		play._place(&"glass_furnace", cell)
 	play._finish(&"glass_crew")
 	play._finish(&"glass_orders")
 	play._supply_work(&"glasshouse", 2)
 	play._finish(&"glasshouse_panes")
-	play._place(&"relay", Vector2i(88, 22))
 	play._finish(&"glass_village")
 	play._supply_work(&"glasshouse", 3)
 	play._finish(&"glasshouse_lamps")
