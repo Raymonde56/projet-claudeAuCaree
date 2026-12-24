@@ -68,6 +68,11 @@
 - Alerte tant qu'aucune épave n'est réparable (`ui/hud/wreck_advice.gd`), et crédits rendus affichés au survol. `gameplay/proto/prototype.gd` touché.
 - **Pas mesuré** : les chapitres 2 à 6, et une partie jouée par une personne.
 
+### 2026-12-24 — Claude B (fluidité de l'écran titre)
+- Le couloir suit maintenant `GraphicsQuality`. « Haute » et « moyenne » gardent tous ses effets ; « basse » et « minimale » perdent la brume autour des lampes, les reflets du sol et les ombres des lampes, avec un lissage plus léger.
+- Deux réglages de plus par palier, réservés au couloir : `lamp_effects` et `corridor_msaa` (`QualityLevel`).
+- Dans le cloud, sans carte graphique : 3,5 à 4,5 fois moins de temps par image en « basse » qu'en « haute ». Reste à mesurer sur un vrai PC.
+
 ### 2026-12-24 — Claude A (essai d'une ligne de camions, Issue #105 étape 1, v0.29.0)
 - Nouvelle carte du mode libre, « La carrière (essai) » : le métal est à 33 cases de l'usine. L'histoire et les autres cartes ne changent pas.
 - Machines et tapis se posent sur les sites, le réseau partout, rien sur la route. Un quai se tourne seul vers la route et doit être câblé.
