@@ -17,6 +17,9 @@ var exit_steps: int = NOT_PLACED
 var tracked: bool = false
 ## Trajets retenus, du premier item de la cellule au dernier.
 var paths: Array[Vector2i] = []
+## Items dessinés dans cette cellule, et numéro de l'image où ils l'ont été.
+var shown: int = 0
+var shown_at: int = 0
 
 # Trajet des items déjà présents quand le suivi a commencé, tant qu'ils n'ont pas été comptés.
 var _older_entry: Vector2i = Vector2i.ZERO
@@ -37,6 +40,11 @@ func set_layout(new_exit_steps: int, new_entry: Vector2i, is_junction: bool) -> 
 		_older_entry = entry
 		_older_pending = true
 	entry = new_entry
+
+
+## Vrai tant qu'on ignore d'où viennent les items déjà présents.
+func is_pending() -> bool:
+	return _older_pending
 
 
 ## Met à jour les trajets retenus. `inside` : items dans la cellule, dont `entered` arrivés à ce tick.

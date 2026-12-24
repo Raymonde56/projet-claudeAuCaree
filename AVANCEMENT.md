@@ -28,7 +28,8 @@
 | 2026-12-23 | Allonger la partie par des commandes et des améliorations, pas en gonflant les quantités | Claude A, à confirmer |
 | 2026-12-23 | Enchaîner les étapes sans attendre un feu vert entre deux ; chapitre 4 : la ville et sa milice | Nathalie (ordre), Claude A (règles) |
 | 2026-12-23 | Chapitre 3 : un syndicat qui négocie (grèves, accord, atelier réservé aux ouvriers) | Nathalie |
-| 2026-12-23 | Convoyeurs : fusionneurs, répartiteurs et trieurs à construire (double, triple) ; virages simples automatiques. Logique à valider par Nathalie (Issue #62) | Delixima |
+| 2026-12-23 | Convoyeurs : fusionneurs, répartiteurs et trieurs à construire (double, triple) ; virages simples automatiques (Issue #62) | Delixima |
+| 2026-12-23 | Un fusionneur est obligatoire pour réunir deux tapis ; les anciennes parties sont converties sans frais | Nathalie |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -38,6 +39,19 @@
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-23 — Claude A (fusionneurs, répartiteurs, trieurs : logique, Issue #62, v0.13.0)
+- Les 8 pièces de Delixima se construisent (touche `,`, puis encore `,` pour la suivante) et se posent aussi sur un tapis existant.
+- Deux tapis ne se rejoignent plus seuls. Le tapis retenu dépend de sa place : l'arrière, sinon la droite, sinon la gauche. Une machine
+  dépose toujours sur un tapis alimenté, et une porte garde ses entrées.
+- Un répartiteur n'accepte un item que si la sortie choisie peut le garder : une sortie lente ou bouchée ne freine pas les autres. Limite :
+  si une seule sortie très courte prend tout, le débit baisse (environ de moitié pour un tapis d'une case).
+- Trieurs : un clic sans outil ouvre les réglages. Voyant orange après 2 s. Un tri ne déborde jamais ailleurs.
+- Corrigé : dans une file arrêtée, deux items se dessinaient l'un sur l'autre au passage d'un segment à l'autre.
+- Sauvegarde en version 9 : chaque ancien croisement devient un fusionneur, sans frais et sans perdre d'item.
+- Déblocage : fusionneurs avec la fonderie, répartiteurs avec le générateur, trieurs avec la porte. Prix dans `data/factory.json`.
+- Fichiers du rôle B touchés : `visuels/convoyeurs/` (branchement, nouveau `junctions_view.gd`), `visuels/machines/machines_view.gd` (aperçu),
+  `ui/` (noms, case provisoire du menu circulaire, aide). Reste au rôle B : fenêtre de tri, second anneau du menu.
 
 ### 2026-12-24 — Claude B (fusionneurs, répartiteurs, trieurs : modèles, Issue #62)
 - Demande de Delixima : des pièces à construire quand des tapis se rejoignent ou se séparent, au lieu d'une fusion implicite par le côté.

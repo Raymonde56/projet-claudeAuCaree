@@ -16,6 +16,8 @@ var length: int = 0
 var items: Array[StringName] = []
 ## Nombre d'items sortis depuis la création, pour mesurer le débit.
 var total_out: int = 0
+## Ordre d'avancée dans l'usine : un segment avance après ceux qu'il alimente, sauf dans une boucle.
+var rank: int = 0
 
 var _speed: int
 var _spacing: int
@@ -35,14 +37,15 @@ func _init(segment_id: int, speed: int, spacing: int) -> void:
 	_spacing = spacing
 
 
-func advance() -> void:
+## `clearance` : distance que l'item de tête garde avec la sortie, pour ne pas monter sur le dernier item parti.
+func advance(clearance: int = 0) -> void:
 	_moves.clear()
 	_tail_is_new = false
 	var ahead: int = 0
 	for i: int in items.size():
 		var free: int = _gaps[i] + ahead
 		# Négatif si deux items sont trop serrés après un raccord : le second attend, il ne recule pas.
-		var move: int = clampi(free, 0, _speed)
+		var move: int = clampi(free - clearance if i == 0 else free, 0, _speed)
 		_gaps[i] = free - move
 		ahead = move
 		if move == _speed:
@@ -53,6 +56,20 @@ func advance() -> void:
 
 func has_item_at_exit() -> bool:
 	return not items.is_empty() and _gaps[0] == 0
+
+
+## Vrai si l'item de tête attend, au bout ou juste derrière un item arrêté dans le segment suivant.
+func is_head_held(clearance: int) -> bool:
+	return not items.is_empty() and _gaps[0] <= clearance
+
+
+## Distance à garder derrière le dernier item entré ici, vue du bout du segment précédent.
+func get_clearance() -> int:
+	return 0 if items.is_empty() else maxi(_spacing - _tail, 0)
+
+
+func is_tail_still() -> bool:
+	return not items.is_empty() and get_last_move(items.size() - 1) == 0
 
 
 ## Retire l'item de tête. Renvoie son dernier déplacement, à transmettre au segment suivant.
@@ -111,7 +128,7 @@ func _get_entry_direction(index: int) -> Vector2i:
 	if index > 0:
 		return conveyors[index - 1].get_direction()
 	if conveyors[0].feeders.size() == 1:
-		return conveyors[0].feeders[0].get_exit_direction()
+		return conveyors[0].cell - conveyors[0].feeders[0].cell
 	return conveyors[0].get_direction()
 
 

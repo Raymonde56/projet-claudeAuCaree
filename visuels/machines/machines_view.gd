@@ -60,8 +60,8 @@ func refresh(game_time: float, delta: float) -> void:
 		var building: Building = _factory.buildings[id]
 		var operator_speed: float = _factory.catalog.operator_speeds.get(building.operator, 1.0)
 		var control: float = control_map.get_value(building.cell)
-		# Une porte n'a pas de câble : elle suit le terrain où elle est posée.
-		var held: bool = control > HELD if building.is_gate() else _network.is_cabled(building)
+		# Une porte ou un aiguillage n'a pas de câble : il suit le terrain où il est posé.
+		var held: bool = control > HELD if building.is_conveyor() else _network.is_cabled(building)
 		var look: MachineLook = MachineLook.read(building, held and _network.is_core_enabled(), operator_speed, _clock)
 		_models[id].show_look(look, game_delta, delta, control)
 
@@ -128,6 +128,12 @@ func _make_preview(type_id: StringName) -> Node3D:
 		root.add_child(belt)
 	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"counter"]:
 		root.add_child(_make_arrow())
+	if _factory.catalog.types.has(type_id):
+		for side: int in _factory.catalog.types[type_id].output_sides:
+			var pivot: Node3D = Node3D.new()
+			pivot.rotation.y = _get_angle(side)
+			pivot.add_child(_make_arrow())
+			root.add_child(pivot)
 	for mesh: Node in root.find_children("*", "MeshInstance3D", true, false):
 		(mesh as MeshInstance3D).material_override = _preview_material
 		(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -5,7 +5,7 @@ extends RefCounted
 const DEFAULT_PATH: String = "res://data/factory.json"
 
 const SCHEMA: Dictionary = {
-	"conveyor": {"units_per_tick": TYPE_FLOAT, "item_spacing": TYPE_FLOAT},
+	"conveyor": {"units_per_tick": TYPE_FLOAT, "item_spacing": TYPE_FLOAT, "jam_seconds": TYPE_FLOAT},
 	"operators": {
 		"human": {"speed": TYPE_FLOAT, "cost": TYPE_FLOAT},
 		"robot": {"speed": TYPE_FLOAT, "cost": TYPE_FLOAT},
@@ -18,11 +18,17 @@ const SCHEMA: Dictionary = {
 ## Bâtiments que le jeu propose toujours : ils doivent exister dans le fichier.
 const REQUIRED_BUILDINGS: Array[StringName] = [
 	&"extractor", &"smelter", &"conveyor", &"relay", &"generator", &"floodlight", &"gate", &"counter", &"timer",
+	&"merger_2", &"merger_3", &"splitter_2", &"splitter_3",
+	&"sort_merger_2", &"sort_merger_3", &"sort_splitter_2", &"sort_splitter_3",
 ]
 const RECIPE_SCHEMA: Dictionary = {
 	"inputs": {JsonFile.ANY: TYPE_FLOAT},
 	"outputs": {JsonFile.ANY: TYPE_FLOAT},
 	"seconds": TYPE_FLOAT,
+}
+const SIDES_SCHEMA: Dictionary = {
+	"inputs": {JsonFile.ANY: TYPE_FLOAT},
+	"outputs": {JsonFile.ANY: TYPE_FLOAT},
 }
 
 var types: Dictionary[StringName, BuildingType] = {}
@@ -31,6 +37,8 @@ var operator_speeds: Dictionary[StringName, float] = {}
 var operator_costs: Dictionary[StringName, int] = {}
 var conveyor_units_per_tick: int
 var item_spacing: int
+## Attente avant qu'un trieur signale le côté qui le coince.
+var jam_seconds: float
 ## Part du prix d'un bâtiment à payer pour réparer son épave (0 à 1).
 var repair_share: float
 ## Sous ce nombre de crédits, le noyau récupère de la ferraille : 1 crédit par période. Personne ne reste bloqué.
@@ -50,6 +58,7 @@ static func load_from_file(path: String = DEFAULT_PATH) -> FactoryCatalog:
 func _read(values: Dictionary) -> void:
 	conveyor_units_per_tick = int(values["conveyor"]["units_per_tick"])
 	item_spacing = int(values["conveyor"]["item_spacing"])
+	jam_seconds = values["conveyor"]["jam_seconds"]
 	# Sans cela, l'item suivant n'arrive pas pile au bout du convoyeur et le débit baisse.
 	if conveyor_units_per_tick < 1 or item_spacing < 1 or item_spacing % conveyor_units_per_tick != 0:
 		errors.append("conveyor.item_spacing doit être un multiple positif de units_per_tick")
@@ -82,4 +91,23 @@ func _read_building(type_id: String, values: Dictionary) -> void:
 		JsonFile.check(values.get("recipe"), RECIPE_SCHEMA, label + " > recipe", errors)
 		if errors.size() > count:
 			return
+	if BuildingType.KINDS[values["kind"]] == BuildingType.Kind.JUNCTION and not _check_sides(values, label):
+		return
 	types[StringName(type_id)] = BuildingType.from_dictionary(type_id, values)
+
+
+func _check_sides(values: Dictionary, label: String) -> bool:
+	var count: int = errors.size()
+	JsonFile.check({"inputs": values.get("inputs"), "outputs": values.get("outputs")}, SIDES_SCHEMA, label, errors)
+	if errors.size() > count:
+		return false
+	var seen: Array = []
+	for side: Variant in values["inputs"] + values["outputs"]:
+		if not int(side) in range(Building.DIRECTIONS.size()) or side in seen:
+			errors.append("%s : le côté %s est inconnu ou répété" % [label, side])
+		seen.append(side)
+	if values["inputs"].is_empty() or values["outputs"].is_empty():
+		errors.append("%s : il faut une entrée et une sortie" % label)
+	if not values.get("sorts", BuildingType.SORT_INPUTS) in [BuildingType.SORT_INPUTS, BuildingType.SORT_OUTPUTS]:
+		errors.append("%s > sorts est inconnu : %s" % [label, values["sorts"]])
+	return errors.size() == count

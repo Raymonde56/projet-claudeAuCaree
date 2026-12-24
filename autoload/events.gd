@@ -25,6 +25,8 @@ signal delivery_completed(point_id: int, resource: StringName, amount: int)
 
 # Logique de réseau
 signal gate_state_changed(id: int, state: StringName)
+## Règle de tri d'un côté : une ressource, JunctionRules.REST ou JunctionRules.CLOSED.
+signal sort_rule_changed(id: int, side: int, rule: StringName)
 signal logic_signal_changed(source_id: int, active: bool)
 signal logic_wire_changed(gate_id: int, source_id: int)
 signal logic_setting_changed(id: int, value: int)

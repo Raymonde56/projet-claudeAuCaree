@@ -18,6 +18,7 @@
 [ext_resource type="Script" path="res://gameplay/proto/proto_story_view.gd" id="story_view"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_menu.gd" id="menu"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_production_view.gd" id="production_view"]
+[ext_resource type="Script" path="res://gameplay/proto/proto_sort_view.gd" id="sort_view"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_village_view.gd" id="village_view"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
@@ -112,6 +113,9 @@ script = ExtResource("story_view")
 
 [node name="ProductionView" type="CanvasLayer" parent="."]
 script = ExtResource("production_view")
+
+[node name="SortView" type="CanvasLayer" parent="."]
+script = ExtResource("sort_view")
 
 [node name="Menu" type="CanvasLayer" parent="."]
 layer = 10
