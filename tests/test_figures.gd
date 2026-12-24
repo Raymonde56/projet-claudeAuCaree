@@ -491,10 +491,13 @@ func test_crowd_reuses_places_and_keeps_the_phase() -> void:
 	crowd.remove(slot)
 	check_equal(crowd.get_count(), 0, "personnages")
 	check_equal(crowd.add(FigureClips.Clip.WORK, 0.0, 1.0, 0.0), slot, "place réutilisée")
+	crowd.place(slot, Transform3D.IDENTITY)
 	for i: int in 40:
-		crowd.add(FigureClips.Clip.WORK, 0.0, 1.0, 0.0)
+		crowd.place(crowd.add(FigureClips.Clip.WORK, 0.0, 1.0, 0.0), Transform3D.IDENTITY)
 	check_equal(crowd.get_count(), 41, "personnages après agrandissement")
 	check_equal(crowd.multimesh.instance_count * FigureCrowd.STRIDE, crowd._buffer.size(), "taille du tampon")
+	crowd.commit(2.0)
+	check_equal(crowd.count_by_tier().reduce(func(sum: int, count: int) -> int: return sum + count), 41, "chaque personnage est dessiné une seule fois")
 	crowd.free()
 
 

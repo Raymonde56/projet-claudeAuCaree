@@ -11,11 +11,10 @@ const ARROW_PLACE: Vector3 = Vector3(0.62, 0.3, 0.0)
 const HELD: float = 0.5
 ## Sol visible autour de la zone, en cellules.
 const GROUND_BORDER: float = 60.0
-## Même valeur que dans sol.gdshader.
-const MAX_SLABS: int = 8
-## Campagne autour d'une carte à routes : elle s'assombrit peu à peu, sans bord net.
-const OPEN_LAND_LIGHT: float = 0.62
-const OPEN_LAND_EDGE: float = 14.0
+## Un bâtiment hors de l'image n'est relu qu'une image sur HIDDEN_SHARE.
+const HIDDEN_SHARE: int = 8
+## Rayon d'un bâtiment pour savoir s'il est dans l'image, portée de ses lampes comprise, en mètres.
+const VIEW_RADIUS: float = 4.5
 const WHOLE_GROUND: Vector2 = Vector2.ONE * 100000.0
 
 ## Emprise de l'IA, partagée avec la vue des convoyeurs.
@@ -29,6 +28,9 @@ var _ground_material: ShaderMaterial
 var _control_changed: bool = true
 var _last_time: float = 0.0
 var _clock: float = 0.0
+var _frame: int = 0
+## Temps de jeu et temps réel que chaque bâtiment hors de l'image n'a pas encore montrés.
+var _missed: Dictionary[int, Vector2] = {}
 var _preview: Node3D
 var _preview_type: StringName
 var _preview_material: StandardMaterial3D = StandardMaterial3D.new()
@@ -64,14 +66,37 @@ func refresh(game_time: float, delta: float) -> void:
 	var game_delta: float = maxf(game_time - _last_time, 0.0)
 	_last_time = game_time
 	_clock += delta
+	_frame += 1
+	var planes: Array[Plane] = _get_view_planes()
 	for id: int in _models:
+		var elapsed: Vector2 = Vector2(game_delta, delta) + _missed.get(id, Vector2.ZERO)
+		if (id + _frame) % HIDDEN_SHARE != 0 and not _is_in_view(_models[id].position, planes):
+			_missed[id] = elapsed
+			continue
+		_missed.erase(id)
 		var building: Building = _factory.buildings[id]
 		var operator_speed: float = _factory.catalog.operator_speeds.get(building.operator, 1.0)
 		var control: float = control_map.get_value(building.cell)
 		# Une porte ou un aiguillage n'a pas de câble : il suit le terrain où il est posé.
 		var held: bool = control > HELD if building.is_conveyor() else _network.is_cabled(building)
 		var look: MachineLook = MachineLook.read(building, held and _network.is_core_enabled(), operator_speed, _clock)
-		_models[id].show_look(look, game_delta, delta, control)
+		_models[id].show_look(look, elapsed.x, elapsed.y, control)
+
+
+# Vide sans caméra (tests) : tout est alors considéré dans l'image.
+func _get_view_planes() -> Array[Plane]:
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	var planes: Array[Plane] = []
+	if camera != null:
+		planes = camera.get_frustum()
+	return planes
+
+
+static func _is_in_view(place: Vector3, planes: Array[Plane]) -> bool:
+	for plane: Plane in planes:
+		if plane.distance_to(place) > VIEW_RADIUS:
+			return false
+	return true
 
 
 ## Intensité des lampes d'un bâtiment, de 0 (éteintes) à 1, en plus de son état. Pour les effets de coupure.
@@ -113,15 +138,18 @@ func hide_preview() -> void:
 
 
 func _on_building_placed(id: int, _type: StringName, _cell: Vector2i, _steps: int) -> void:
-	_control_changed = true
+	# Un tapis ne change pas l'emprise de l'IA : en poser une ligne ne la recalcule pas à chaque cellule.
+	if not _factory.buildings[id].is_conveyor():
+		_control_changed = true
 	_add_model(id)
 
 
 func _on_building_removed(id: int, _cause: StringName) -> void:
-	_control_changed = true
 	if _models.has(id):
+		_control_changed = true
 		_models[id].queue_free()
 		_models.erase(id)
+		_missed.erase(id)
 
 
 func _on_building_rotated(id: int, steps: int) -> void:
@@ -150,7 +178,9 @@ func make_ghost(type_id: StringName, material: Material) -> Node3D:
 		var belt: MeshInstance3D = MeshInstance3D.new()
 		belt.mesh = ConveyorMesh.build(0, null, null)
 		root.add_child(belt)
-	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"drill", &"assembler", &"workshop", &"wire_mill", &"winder", &"arm_line", &"counter", &"dock"]:
+	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"drill", &"assembler", &"workshop", &"wire_mill", &"winder", &"arm_line", &"counter"]:
+		root.add_child(make_arrow())
+	if type_id == TransportSystem.DOCK:
 		root.add_child(make_arrow())
 	if _factory.catalog.types.has(type_id):
 		for side: int in _factory.catalog.types[type_id].output_sides:
@@ -178,15 +208,6 @@ func make_arrow() -> MeshInstance3D:
 func _build_ground() -> void:
 	_ground_material = FactoryMaterials.make_ground_material()
 	control_map.apply_to(_ground_material)
-	if _factory.zone.roads != null:
-		var slabs: PackedVector4Array = []
-		for slab: RoadMap.Slab in _factory.zone.roads.slabs:
-			slabs.append(Vector4(slab.area.position.x, slab.area.position.y, slab.area.size.x, slab.area.size.y))
-		_ground_material.set_shader_parameter("slab_count", slabs.size())
-		slabs.resize(MAX_SLABS)
-		_ground_material.set_shader_parameter("slabs", slabs)
-		_ground_material.set_shader_parameter("outside_light", OPEN_LAND_LIGHT)
-		_ground_material.set_shader_parameter("outside_fade", OPEN_LAND_EDGE)
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(_factory.zone.size) + Vector2.ONE * GROUND_BORDER * 2.0
 	var ground: MeshInstance3D = MeshInstance3D.new()

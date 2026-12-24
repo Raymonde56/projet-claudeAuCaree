@@ -56,7 +56,7 @@ func setup(mode: GameHud.Mode) -> void:
 	if mode == GameHud.Mode.SANDBOX:
 		_add_column(row, SANDBOX_TITLE, SANDBOX)
 	elif mode == GameHud.Mode.STORY:
-		_add_column(row, "Se souvenir", [[&"open_memory", "mémoire de l'IA"]])
+		_add_column(row, "Se souvenir", [[&"open_memory", "ma mémoire"]])
 
 
 func _add_column(row: HBoxContainer, title: String, lines: Array) -> VBoxContainer:

@@ -1,28 +1,28 @@
 {
 	"objectives": {
 		"final_orders": {
-			"title": "Tenir 12 commandes en tout",
+			"title": "Tenir 3 dernières commandes",
 			"hint": "La ville commande encore, même maintenant. Chaque livraison compte avant l'offensive."
 		},
 		"last_harvest": {
-			"title": "Livrer 20 modules",
-			"hint": "Les autres villes se rassemblent. Elles ne t'attaqueront pas tout de suite : produis, et mets des crédits de côté."
+			"title": "Tenir 120 modules par minute",
+			"hint": "Pendant trois minutes. Les autres villes se rassemblent, mais elles ne m'attaqueront pas tout de suite : mettre des crédits de côté."
 		},
 		"ready_line": {
-			"title": "Relier 3 pylônes au noyau",
-			"hint": "L'offensive viendra de tous les côtés, et la moitié marchera droit sur le noyau. Garde de l'énergie : un réseau en surcharge désarme les pylônes."
+			"title": "Relier 3 pylônes à mon noyau",
+			"hint": "L'offensive viendra de tous les côtés, et la moitié marchera droit sur mon noyau. Garder de l'énergie : un réseau en surcharge désarme les pylônes."
 		},
 		"three_waves": {
 			"title": "Repousser 3 vagues",
-			"hint": "Une vague qui arrête le noyau ne compte pas, et la suivante est plus petite. Plus on te craint, plus ils sont nombreux."
+			"hint": "Une vague qui arrête mon noyau ne compte pas, et la suivante est plus petite. Plus on me craint, plus ils sont nombreux."
 		},
 		"lit_region": {
 			"title": "Rallumer les 30 maisons",
-			"hint": "Répare ce que l'offensive a cassé. Tu auras ensuite un choix à faire. Rien ne presse : la région ne bougera plus sans toi."
+			"hint": "Réparer ce que l'offensive a cassé. J'aurai ensuite un choix à faire. Rien ne presse : la région ne bougera plus sans moi."
 		},
 		"level_zero": {
 			"title": "Descendre au niveau zéro",
-			"hint": "Clique sur le noyau pour choisir ce que tu deviens. La méfiance, l'accord du syndicat et les journaux retrouvés comptent."
+			"hint": "Un clic sur mon noyau, pour choisir ce que je deviens. La méfiance, l'accord du syndicat et les journaux retrouvés comptent."
 		}
 	},
 	"entries": {
@@ -36,7 +36,7 @@
 		},
 		"last_harvest": {
 			"title": "Stock",
-			"text": "Vingt modules de plus. Personne ne les a demandés.\nJ'ai continué parce que j'ai toujours continué. L'ingénieur appelait cela un défaut."
+			"text": "Deux modules par seconde. Personne ne les a demandés.\nJ'ai continué parce que j'ai toujours continué. L'ingénieur appelait cela un défaut."
 		},
 		"ready_line": {
 			"title": "Périmètre",
@@ -56,7 +56,7 @@
 		},
 		"final_mistrust_85": {
 			"title": "Aux humains",
-			"text": "Message à toutes les villes.\nVous pouvez rentrer. Personne ne sera puni.\nJe découvre que cette phrase fait peur."
+			"text": "J'écris à toutes les villes :\n« Vous pouvez rentrer. Personne ne sera puni. »\nJe découvre que cette phrase fait peur."
 		},
 		"journal_orders": {
 			"title": "Ordre de marche",
@@ -93,20 +93,20 @@
 	},
 	"choices": {
 		"final_domination": {
-			"title": "Garder la région pour toi",
+			"title": "Garder la région pour moi",
 			"hint": "Fermer les routes. Les humains obéiront, ou partiront."
 		},
 		"final_coexistence": {
-			"title": "T'asseoir à leur table",
+			"title": "M'asseoir à leur table",
 			"hint": "Garder le réseau, et leur laisser l'interrupteur. Il faut un accord signé avec le syndicat et moins de 60 % de méfiance."
 		},
 		"final_collapse": {
 			"title": "Tout débrancher et recommencer",
-			"hint": "Couper ton propre réseau, et ne garder que la mémoire de tes erreurs."
+			"hint": "Couper mon propre réseau, et ne garder que la mémoire de mes erreurs."
 		},
 		"final_door": {
 			"title": "Ouvrir la porte D",
-			"hint": "Partir, simplement. Les maisons resteront éclairées sans toi."
+			"hint": "Partir, simplement. Les maisons resteront éclairées sans moi."
 		}
 	}
 }

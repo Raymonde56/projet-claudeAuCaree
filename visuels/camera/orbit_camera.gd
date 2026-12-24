@@ -23,11 +23,6 @@ func focus_on(point: Vector3) -> void:
 	_motion.focus_on(_to_ground(point))
 
 
-## Montre un site entier, vu à `distance` mètres.
-func look_at_place(point: Vector3, distance: float) -> void:
-	_motion.look_at_place(_to_ground(point), distance)
-
-
 ## Point du sol sous le curseur, ou Vector3.INF si le curseur est au-dessus de l'horizon.
 func get_ground_point() -> Vector3:
 	var mouse: Vector2 = get_viewport().get_mouse_position()

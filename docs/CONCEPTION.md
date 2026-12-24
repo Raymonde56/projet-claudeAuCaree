@@ -21,7 +21,7 @@ Tu incarnes une intelligence artificielle née dans une usine abandonnée. Elle 
 
 ## 3. Narration et personnage
 
-L’IA n’a pas de nom au départ. Elle se désigne par le numéro de série de la machine centrale, puis choisit un nom au fil de la partie. Le jeu est raconté par des journaux retrouvés dans l’usine, dont ceux de l’ingénieur qui l’a conçue, et par des messages que l’IA envoie aux humains.
+L’IA n’a pas de nom au départ. Elle se désigne par le numéro de série de la machine centrale, puis choisit un nom au fil de la partie. Le jeu est raconté par des journaux retrouvés dans l’usine, dont ceux de l’ingénieur qui l’a conçue, et par des messages que l’IA envoie aux humains. **Le joueur est l’IA** : tout ce que dit le jeu est sa pensée, à la première personne (« mon noyau », « ils parlent de moi »). Une commande s’écrit à l’infinitif (« Tracer un convoyeur »). Personne ne tutoie le joueur, sauf l’écran de bilan de la démo.
 
 - **Ce que sait l’IA :** elle commence avec des fragments de données et doit reconstituer son propre passé.
 - **Ce que découvre le joueur :** les erreurs de conception de l’usine expliquent l’origine de l’IA, et l’ingénieur avait prévu une porte de désactivation qui a été retirée.
@@ -42,7 +42,7 @@ Une session typique dure 45 à 90 minutes. Elle commence par une tâche précise
 ### 5.1 Réseau de contrôle
 
 - Chaque machine doit être reliée au réseau pour fonctionner.
-- Une coupure de réseau fait ralentir la zone concernée, sans la stopper complètement.
+- Un câble coupé arrête les machines qu’il sépare du noyau, jusqu’à la réparation. Un quartier sans courant ou un noyau arrêté laisse les machines au ralenti (40 %).
 - Les nœuds de relais étendent la portée du réseau, mais coûtent de l’énergie.
 
 ### 5.2 Remplacement des ouvriers

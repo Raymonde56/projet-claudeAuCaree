@@ -5,7 +5,7 @@ extends RefCounted
 ## NETWORK : noyau, relais, générateur, projecteur, compteur, minuterie ; sans rôle dans la production.
 ## GATE : convoyeur d'une cellule qui peut se fermer ou dévier les items.
 ## JUNCTION : fusionneur, répartiteur ou trieur, d'une cellule aussi.
-## DOCK : quai de camion, qui garde les items entre les tapis et la route.
+## DOCK : quai de camions, l'avant tourné vers la route.
 enum Kind { MACHINE, CONVEYOR, DELIVERY, NETWORK, GATE, JUNCTION, DOCK }
 
 const KINDS: Dictionary[String, Kind] = {
@@ -34,6 +34,8 @@ var price_share: float
 var inputs: Dictionary[StringName, int] = {}
 var outputs: Dictionary[StringName, int] = {}
 var recipe_seconds: float = 0.0
+## Quai : objets gardés en attendant un camion ou un tapis.
+var capacity: int = 0
 ## Côtés d'un aiguillage, en quarts de tour depuis l'avant dans le sens horaire : 0 avant, 1 droite, 2 arrière, 3 gauche.
 var input_sides: Array[int] = []
 var output_sides: Array[int] = []
@@ -52,6 +54,7 @@ static func from_dictionary(type_id: String, values: Dictionary) -> BuildingType
 	type.human_only = values.get("human_only", false)
 	type.deposit = StringName(values.get("deposit", ""))
 	type.price_share = values.get("price_share", 1.0)
+	type.capacity = int(values.get("capacity", 0))
 	if type.kind == Kind.MACHINE:
 		var recipe: Dictionary = values["recipe"]
 		type.inputs = _read_amounts(recipe["inputs"])

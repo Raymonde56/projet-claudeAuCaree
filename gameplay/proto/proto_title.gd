@@ -62,7 +62,6 @@ func _show_home() -> void:
 		_new_button.grab_focus()
 	if not SimulationRunner.is_demo:
 		ProtoUi.add_button(_buttons, "Mode libre (construire sans menace)", _show_free_maps)
-		ProtoUi.add_button(_buttons, "Essai : une ligne de camion (sans sauvegarde)", _start_trial)
 		ProtoUi.add_button(_buttons, "Salle d'essai (tout est débloqué, sans sauvegarde)", _start_sandbox)
 	ProtoUi.add_button(_buttons, "Quitter", get_tree().quit)
 
@@ -130,11 +129,6 @@ func _open_saved(is_open: bool) -> void:
 
 func _start_sandbox() -> void:
 	SimulationRunner.start_sandbox()
-	_open_if_valid()
-
-
-func _start_trial() -> void:
-	SimulationRunner.start_trial()
 	_open_if_valid()
 
 

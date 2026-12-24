@@ -37,11 +37,30 @@ func test_scar_never_heals() -> void:
 func test_habit_has_a_floor() -> void:
 	var mistrust: MistrustSystem = MistrustSystem.new()
 	mistrust.value = 50.0
-	mistrust.on_goods_delivered(100000)
-	check_equal(mistrust.value, 18.0, "les livraisons ne suffisent pas à gagner la confiance")
+	_deliver_for(mistrust, 20)
+	check_equal(mistrust.value, 24.0, "les livraisons ne suffisent pas à gagner la confiance")
 	mistrust.add(-10.0)
-	mistrust.on_goods_delivered(10)
-	check_equal(mistrust.value, 8.0, "et ne la font pas remonter")
+	_deliver_for(mistrust, 1)
+	check_equal(mistrust.value, 14.0, "et ne la font pas remonter")
+
+
+## Une usine plus grande ne calme pas plus vite : au-delà de cinq points par minute, livrer davantage ne change rien.
+func test_deliveries_calm_at_a_limited_pace() -> void:
+	var calmed: Array[float] = []
+	for per_second: int in [1, 5, 50]:
+		var mistrust: MistrustSystem = MistrustSystem.new()
+		mistrust.value = 70.0
+		for i: int in 240:
+			mistrust.step(i, 1.0)
+			mistrust.on_goods_delivered(per_second)
+		calmed.append(70.0 - mistrust.value)
+	check(calmed.all(func(amount: float) -> bool: return amount > 19.0 and amount < 21.1), "de 70 à 50 environ en 4 minutes (%s)" % [calmed])
+
+
+func _deliver_for(mistrust: MistrustSystem, minutes: int) -> void:
+	for i: int in minutes * 60:
+		mistrust.step(i, 1.0)
+		mistrust.on_goods_delivered(10)
 
 
 func test_stays_in_bounds() -> void:
@@ -57,7 +76,7 @@ func test_thresholds_are_reported_once_each_way() -> void:
 	while mistrust.value < 65.0:
 		mistrust.on_worker_replaced()
 	while mistrust.value >= 55.0:
-		mistrust.on_goods_delivered(1)
+		_deliver_for(mistrust, 1)
 	Events.mistrust_threshold_crossed.disconnect(_record)
 	check_equal(_crossings, [[20.0, true], [60.0, true], [60.0, false]] as Array[Array], "seuils franchis")
 
@@ -80,5 +99,5 @@ func test_worker_scar_is_capped() -> void:
 	var mistrust: MistrustSystem = MistrustSystem.new()
 	for i: int in 200:
 		mistrust.on_worker_replaced()
-	mistrust.on_goods_delivered(100000)
+	mistrust.add(-100.0)
 	check(mistrust.scar > 0.0 and mistrust.value < 20.0, "plancher : %f" % mistrust.value)

@@ -3,8 +3,6 @@ extends RefCounted
 ## Carte du mode libre : une zone de l'histoire, sans les bâtiments d'où viennent les menaces.
 
 const DEFAULT_PATH: String = "res://data/free_mode.json"
-## Carte d'essai des camions (Issue 105), à part du mode libre : ni défis ni sauvegarde.
-const TRIAL_PATH: String = "res://data/essai_camions.json"
 const SCHEMA: Dictionary = {
 	"maps": {JsonFile.ANY: {
 		"id": TYPE_STRING, "title": TYPE_STRING, "hint": TYPE_STRING, "zone": TYPE_STRING, "start_credits": TYPE_FLOAT,
@@ -17,6 +15,8 @@ const SCHEMA: Dictionary = {
 var id: StringName
 ## Rang dans la liste des cartes, à partir de 1 : les grandes cartes proposent aussi les défis des petites.
 var rank: int
+## Rang jusqu'auquel cette carte propose des défis. Le sien, sauf si free_mode.json en dit un autre.
+var challenge_rank: int
 var title: String
 var hint: String
 var zone_path: String
@@ -27,7 +27,6 @@ var removed: Array[StringName] = []
 var locked: Array[StringName] = []
 ## Améliorations qui ne servent que contre les menaces.
 var removed_upgrades: Array[StringName] = []
-var is_trial: bool = false
 
 
 static func load_all(errors: Array[String], path: String = DEFAULT_PATH) -> Array[FreeMap]:
@@ -45,6 +44,7 @@ static func load_all(errors: Array[String], path: String = DEFAULT_PATH) -> Arra
 		map.removed_upgrades = _read_names(values["removed_upgrades"])
 		maps.append(map)
 		map.rank = maps.size()
+		map.challenge_rank = int(entry.get("challenge_rank", map.rank))
 	return maps
 
 
@@ -55,15 +55,6 @@ static func find(id: StringName, errors: Array[String]) -> FreeMap:
 			return map
 	errors.append("carte inconnue : %s" % id)
 	return null
-
-
-## Carte d'essai des camions, ou null en ajoutant la raison à `errors`.
-static func load_trial(errors: Array[String]) -> FreeMap:
-	var maps: Array[FreeMap] = load_all(errors, TRIAL_PATH)
-	if maps.is_empty():
-		return null
-	maps[0].is_trial = true
-	return maps[0]
 
 
 ## Adapte la zone lue dans son fichier.

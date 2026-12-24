@@ -1,36 +1,37 @@
 class_name Truck
 extends RefCounted
-## Un camion et sa cargaison. Lecture seule en dehors de TransportSystem.
+## Un camion d'une ligne. `position` fait le tour de la ligne en cellules : 0 au quai de départ, la longueur de la
+## route au quai d'arrivée, le double de retour au départ.
 
-## Sans ligne : il attend sur place.
-const PARKED: StringName = &"parked"
-## En route à vide vers le quai de chargement.
-const RETURNING: StringName = &"returning"
+const WAITING: StringName = &"waiting"
 const LOADING: StringName = &"loading"
-const HAULING: StringName = &"hauling"
+const LOADED: StringName = &"loaded"
 const UNLOADING: StringName = &"unloading"
-const LEAVING: StringName = &"leaving"
+const RETURNING: StringName = &"returning"
+const STATES: Array[StringName] = [WAITING, LOADING, LOADED, UNLOADING, RETURNING]
 
-var state: StringName = PARKED
-## Ressources à bord, dans l'ordre du chargement.
-var cargo: Array[StringName] = []
-var path: TruckPath
-## Place du milieu du camion sur son trajet, et la même au tick d'avant : le rendu passe de l'une à l'autre.
-var distance: float = 0.0
-var previous_distance: float = 0.0
-var speed: float = 0.0
-## Place de quai où il est arrêté, ou vers laquelle il roule.
-var bay: RoadMap.Bay
-## Secondes passées à l'arrêt sans rien charger ni décharger.
-var idle_seconds: float = 0.0
-## Avance vers le prochain item chargé ou déchargé, en secondes.
-var handling: float = 0.0
+var id: int
+## WAITING : acheté, pas encore sur la route.
+var state: StringName = WAITING
+var position: float = 0.0
+## Position au tick d'avant, pour que le rendu interpole.
+var last_position: float = 0.0
+## Temps passé au quai.
+var docked_seconds: float = 0.0
+## Ressource -> quantité.
+var cargo: Dictionary[StringName, int] = {}
 
 
-func is_moving() -> bool:
-	return state in [RETURNING, HAULING, LEAVING]
+func count_cargo() -> int:
+	var total: int = 0
+	for amount: int in cargo.values():
+		total += amount
+	return total
 
 
-## Milieu du camion entre deux ticks, `share` de 0 à 1.
-func get_distance(share: float) -> float:
-	return lerpf(previous_distance, distance, share)
+func is_docked() -> bool:
+	return state == LOADING or state == UNLOADING
+
+
+func save_state() -> Dictionary:
+	return {"id": id, "state": state, "position": position, "docked_seconds": docked_seconds, "cargo": cargo}

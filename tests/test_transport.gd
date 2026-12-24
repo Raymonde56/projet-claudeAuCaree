@@ -1,207 +1,227 @@
 extends TestCase
-## Ligne de camion de la carte d'essai (Issue 105) : terrain, quais, trajet, chargement et débit.
+## Lignes de camions : pose des quais, trajet, chargement, file d'attente, salaires et sauvegarde.
 
 const TICK: float = 0.1
-const EAST: int = 0
-const WEST: int = 2
-const NORTH: int = 3
-## De quoi tenir quatre extracteurs et trois fonderies avant le premier générateur.
-const SPARE_ENERGY: int = 10
-const FACTORY_BAY: Vector2i = Vector2i(23, 4)
-const QUARRY_BAY: Vector2i = Vector2i(45, 20)
-## Longueur entre les deux essieux du plus grand camion.
-const WHEELBASE: float = 1.0
-## Plus grand écart de vitesse d'un tick au suivant, en cellules par seconde.
-const MAX_JOLT: float = 0.45
+const PATH: String = "user://test_transport.json"
+const QUARRY_CELL: Vector2i = Vector2i(44, 9)
+const FACTORY_CELL: Vector2i = Vector2i(17, 8)
 
 var _config: SimulationConfig = SimulationConfig.load_from_file()
+var _game: Game
+var _factory: FactorySystem
+var _transport: TransportSystem
+var _from: Building
+var _to: Building
 
 
-func _start() -> Game:
+func _start() -> void:
 	var errors: Array[String] = []
-	var map: FreeMap = FreeMap.load_trial(errors)
-	check_equal(errors, [] as Array[String], "carte d'essai")
-	var game: Game = Game.new(_config, 3, false, {}, map)
-	check_equal(game.errors, [] as Array[String], "partie d'essai")
-	game.factory.credits = 5000
-	return game
+	_use(Game.new(_config, 3, false, {}, FreeMap.find(&"transport", errors)))
+	_factory.credits = 20000
+	_from = _factory.place(TransportSystem.DOCK, QUARRY_CELL, 0)
+	_to = _factory.place(TransportSystem.DOCK, FACTORY_CELL, 1)
 
 
-func _run(game: Game, seconds: float) -> void:
+func _use(game: Game) -> void:
+	_game = game
+	check_equal(_game.errors, [] as Array[String], "ouverture")
+	_factory = game.factory
+	_transport = game.transport
+
+
+func _run(seconds: float) -> void:
 	for i: int in roundi(seconds / TICK):
-		game.simulation.advance(TICK)
+		_game.simulation.advance(TICK)
 
 
-func _open_line(game: Game) -> void:
-	var quarry: Building = game.factory.place(&"dock", QUARRY_BAY, EAST)
-	var factory: Building = game.factory.place(&"dock", FACTORY_BAY, EAST)
-	check_equal(game.transport.open_line(quarry, factory), TransportSystem.VALID, "ligne ouverte")
+# Un relais tous les six pas, du noyau à la carrière.
+func _cable() -> void:
+	for cell: Vector2i in [Vector2i(14, 4), Vector2i(20, 5), Vector2i(26, 7), Vector2i(32, 8), Vector2i(38, 8), Vector2i(44, 7)]:
+		check(_factory.place(&"relay", cell, 0) != null, "relais en %s" % cell)
+	for dock: Building in [_from, _to]:
+		var relay: Building = _factory.get_building_at(Vector2i(44, 7) if dock == _from else Vector2i(14, 4))
+		if _game.network.find_link(relay, dock) == null:
+			check(_game.network.add_link(relay, dock) != null, "quai câblé")
+	_run(0.2)
 
 
-func test_other_maps_have_no_trucks() -> void:
+func test_docks_face_the_road_and_machines_stay_on_sites() -> void:
+	_start()
+	check_equal([_from.get_direction(), _to.get_direction()], [Vector2i.LEFT, Vector2i.RIGHT], "l'avant vers la route")
+	var expected: Dictionary[Vector2i, StringName] = {
+		Vector2i(18, 5): FactorySystem.ON_ROAD, Vector2i(25, 3): FactorySystem.OUTSIDE_SITE, Vector2i(5, 5): FactorySystem.VALID,
+	}
+	for cell: Vector2i in expected:
+		check_equal(_factory.check_placement(&"conveyor", cell), expected[cell], "tapis en %s" % cell)
+	check_equal(_factory.check_placement(&"relay", Vector2i(25, 3)), FactorySystem.VALID, "le réseau va partout")
+	check_equal(_factory.check_placement(TransportSystem.DOCK, Vector2i(5, 5)), FactorySystem.NO_ROAD, "un quai veut une route")
+
+
+func test_docks_only_exist_where_there_are_roads() -> void:
+	var game: Game = Game.new(_config, 3)
+	check(not game.factory.catalog.types.has(TransportSystem.DOCK), "l'histoire ne change pas")
+
+
+func test_a_line_needs_two_free_docks_and_a_road() -> void:
+	_start()
+	check_equal(_transport.check_line(_from, _from), TransportSystem.NOT_A_DOCK, "deux quais différents")
+	var near: Building = _factory.place(TransportSystem.DOCK, Vector2i(17, 9), 0)
+	check_equal(_transport.check_line(_to, near), TransportSystem.TOO_CLOSE, "trop près")
+	var before: int = _factory.credits
+	var line: TransportLine = _transport.add_line(_from, _to)
+	check_equal(before - _factory.credits, _transport.truck_cost, "un camion payé")
+	check_equal(line.road.front(), QUARRY_CELL + Vector2i.LEFT, "départ")
+	check_equal(line.road.back(), FACTORY_CELL + Vector2i.RIGHT, "arrivée")
+	for i: int in line.road.size() - 1:
+		check_equal((line.road[i + 1] - line.road[i]).length_squared(), 1, "route continue")
+	check_equal(_transport.check_line(near, _to), TransportSystem.DOCK_BUSY, "quai déjà pris")
+	_factory.remove(_to.id)
+	check(_transport.lines.is_empty() and _factory.drivers == 0, "retirer un quai ferme la ligne")
+	check_equal(_factory.credits, before + _to.type.cost, "camion et quai remboursés")
+
+
+func test_a_truck_carries_everything_once() -> void:
+	_start()
+	_cable()
+	_transport.add_line(_from, _to)
+	_from.stock_in[&"metal"] = 40
+	_run(3.0)
+	var truck: Truck = _transport.lines[0].trucks[0]
+	check_equal([truck.state, truck.count_cargo()], [Truck.LOADING, 20], "chargement")
+	var seconds: float = 3.0
+	while _to.stock_out.get(&"metal", 0) == 0 and seconds < 60.0:
+		_run(0.5)
+		seconds += 0.5
+	var expected: float = 2.0 * 4.0 + _transport.lines[0].get_length() / 2.5
+	check(absf(seconds - expected) < 1.5, "déchargé après %.1f s, attendu %.1f" % [seconds, expected])
+	check_equal(_to.stock_out[&"metal"] + _from.stock_in[&"metal"] + truck.count_cargo(), 40, "rien de perdu")
+	_run(60.0)
+	check_equal(_to.stock_out[&"metal"], 40, "deuxième voyage")
+	check_equal(truck.count_cargo(), 0, "camion vide")
+
+
+func test_a_half_empty_truck_leaves_after_a_while() -> void:
+	_start()
+	_cable()
+	_transport.add_line(_from, _to)
+	_from.stock_in[&"metal"] = 3
+	_run(25.0)
+	var truck: Truck = _transport.lines[0].trucks[0]
+	check_equal(truck.state, Truck.LOADING, "il attend")
+	_run(8.0)
+	check_equal([truck.state, truck.count_cargo()], [Truck.LOADED, 3], "il part quand même")
+
+
+func test_docks_need_the_network() -> void:
+	_start()
+	_transport.add_line(_from, _to)
+	_from.stock_in[&"metal"] = 40
+	_run(60.0)
+	check_equal(_transport.lines[0].trucks[0].count_cargo(), 0, "sans câble, rien n'est chargé")
+
+
+func test_trucks_queue_and_never_overlap() -> void:
+	_start()
+	_cable()
+	var line: TransportLine = _transport.add_line(_from, _to)
+	for i: int in _transport.max_trucks:
+		_transport.add_truck(line)
+	check_equal(line.trucks.size(), _transport.max_trucks, "pas un de plus")
+	var lap: float = 2.0 * line.get_length()
+	var closest: float = lap
+	for i: int in 3000:
+		_from.stock_in[&"metal"] = 20
+		_to.stock_out.clear()
+		_run(TICK)
+		var places: Array = line.trucks.filter(func(truck: Truck) -> bool: return truck.state != Truck.WAITING) \
+				.map(func(truck: Truck) -> float: return fposmod(truck.position, lap))
+		places.sort()
+		for j: int in places.size():
+			if places.size() > 1:
+				closest = minf(closest, fposmod(places[(j + 1) % places.size()] - places[j], lap))
+	check(closest > 1.79, "écart le plus court : %.2f" % closest)
+	check(line.trucks.all(func(truck: Truck) -> bool: return truck.state != Truck.WAITING), "tous sur la route")
+
+
+# De bout en bout : extracteur, tapis, quai, camion, quai, tapis, fonderie, livraison.
+func test_the_whole_chain_delivers() -> void:
+	_start()
+	_cable()
+	_factory.place(&"relay", Vector2i(50, 9), 0)
+	_factory.place(&"generator", Vector2i(12, 0), 0)
+	_factory.place(&"extractor", Vector2i(52, 12), 2)
+	for x: int in range(45, 52):
+		_factory.place(&"conveyor", Vector2i(x, 12), 2)
+	_factory.remove(_from.id)
+	_from = _factory.place(TransportSystem.DOCK, Vector2i(44, 12), 0)
+	_factory.place(&"smelter", Vector2i(10, 8), 2)
+	for x: int in range(3, 17):
+		_factory.place(&"conveyor", Vector2i(x, 8), 2)
+	for link: Array in [[Vector2i(44, 7), _from.cell], [Vector2i(50, 9), Vector2i(52, 12)], [Vector2i(14, 4), Vector2i(10, 8)], [Vector2i(44, 7), Vector2i(50, 9)]]:
+		var ends: Array[Building] = [_factory.get_building_at(link[0]), _factory.get_building_at(link[1])]
+		if _game.network.find_link(ends[0], ends[1]) == null:
+			check(_game.network.add_link(ends[0], ends[1]) != null, "câble %s" % [link])
+	check(_transport.add_line(_from, _to) != null, "ligne")
+	_run(420.0)
+	check(_factory.delivered.get(&"plate", 0) >= 60, "plaques livrées : %s" % _factory.delivered)
+
+
+func test_drivers_are_paid() -> void:
+	_start()
+	var line: TransportLine = _transport.add_line(_from, _to)
+	for i: int in 3:
+		_transport.add_truck(line)
+	var before: int = _factory.credits
+	_run(60.0)
+	check(absi(before - _factory.credits - 40) <= 1, "quatre conducteurs : %d" % (before - _factory.credits))
+
+
+func test_a_saved_line_goes_on_identically() -> void:
+	_start()
+	_cable()
+	_transport.add_truck(_transport.add_line(_from, _to))
+	_from.stock_in[&"metal"] = 40
+	_run(17.3)
+	SaveFile.write(_game.save_state(), PATH)
+	var original: Game = _game
 	var errors: Array[String] = []
-	var free: Game = Game.new(_config, 3, false, {}, FreeMap.load_all(errors)[0])
-	var story: Game = Game.new(_config, 3)
-	for game: Game in [free, story]:
-		check(game.transport == null and game.factory.zone.roads == null, "aucun camion ailleurs")
-		check(not game.factory.catalog.types.has(&"dock"), "aucun quai ailleurs")
+	var saved: Dictionary = SaveFile.read(PATH, Game.FREE_SAVE_SCHEMA, errors)
+	SaveFile.remove(PATH)
+	check_equal(errors, [] as Array[String], "lecture")
+	_use(Game.new(_config, 3, false, saved, FreeMap.find(&"transport", errors)))
+	_run(40.0)
+	var copy: Game = _game
+	_game = original
+	_run(40.0)
+	check_equal(JSON.stringify(copy.save_state(), "", true, true), JSON.stringify(original.save_state(), "", true, true), "suite identique")
 
 
-func test_ground_rules() -> void:
-	var factory: FactorySystem = _start().factory
-	check_equal(factory.check_placement(&"conveyor", Vector2i(5, 5)), FactorySystem.VALID, "tapis dans l'usine")
-	check_equal(factory.check_placement(&"conveyor", Vector2i(35, 20)), RoadMap.OFF_SLAB, "tapis en pleine nature")
-	check_equal(factory.check_placement(&"relay", Vector2i(35, 20)), FactorySystem.VALID, "relais en pleine nature")
-	check_equal(factory.check_placement(&"relay", Vector2i(36, 7)), RoadMap.ON_ROAD, "relais sur la route")
-	check_equal(factory.check_placement(&"dock", Vector2i(5, 5)), RoadMap.NEEDS_BAY, "quai loin de la route")
-	check_equal(factory.check_placement(&"dock", FACTORY_BAY), FactorySystem.VALID, "quai à sa place")
-	var dock: Building = factory.place(&"dock", FACTORY_BAY, NORTH)
-	check_equal(dock.rotation_steps, WEST, "arrière contre la route")
-	factory.rotate_building(dock.id, NORTH)
-	check_equal(dock.rotation_steps, WEST, "un quai ne se tourne pas")
+func test_an_older_free_save_opens_without_trucks() -> void:
+	var errors: Array[String] = []
+	var values: Dictionary = Game.new(_config, 3, false, {}, FreeMap.find(&"factory", errors)).save_state()
+	values.erase("transport")
+	values["version"] = 14
+	var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_string(JSON.stringify(values, "", false, true))
+	file.close()
+	var saved: Dictionary = SaveFile.read(PATH, Game.FREE_SAVE_SCHEMA, errors)
+	SaveFile.remove(PATH)
+	check_equal(errors, [] as Array[String], "lecture")
+	check_equal(saved["transport"]["lines"], [], "aucune ligne")
 
 
-func test_quarry_is_wired_from_the_start() -> void:
-	var game: Game = _start()
-	game.simulation.advance(TICK)
-	for building: Building in game.factory.buildings.values():
-		if building.type.id in [&"mast", &"relay"]:
-			check(game.network.is_online(building), "%s relié au noyau" % building.cell)
-	check(game.network.energy_produced - game.network.energy_used >= SPARE_ENERGY, "énergie pour démarrer")
-
-
-func test_cables_let_trucks_through() -> void:
-	var game: Game = _start()
-	var routes: CableRoutes = CableRoutes.new(game.factory)
-	var crossings: int = 0
-	for link: NetworkLink in game.network.links.values():
-		var path: CablePath = routes.get_path(link)
-		for i: int in 101:
-			var point: Vector3 = path.get_point(i / 100.0)
-			for lane: PackedVector2Array in game.transport.roads.lanes:
-				for k: int in lane.size() - 1:
-					var place: Vector2 = Vector2(point.x, point.z)
-					if Geometry2D.get_closest_point_to_segment(place, lane[k], lane[k + 1]).distance_to(place) < RoadMap.HALF_WIDTH:
-						crossings += 1
-						check(point.y > CableRoutes.TRUCK_TOP, "câble à %.2f m au-dessus de la route en %s" % [point.y, place])
-	check(crossings > 0, "des câbles passent au-dessus de la route")
-
-
-func test_line_needs_two_places() -> void:
-	var game: Game = _start()
-	var first: Building = game.factory.place(&"dock", QUARRY_BAY, 0)
-	var second: Building = game.factory.place(&"dock", QUARRY_BAY + Vector2i(0, 4), 0)
-	check_equal(game.transport.open_line(first, second), TransportSystem.SAME_SLAB, "deux quais du même site")
-	check_equal(game.transport.open_line(first, null), TransportSystem.NOT_A_DOCK, "aucun quai visé")
-	check(not game.transport.buy_truck(), "pas de camion sans ligne")
-
-
-func test_belts_fill_and_empty_docks() -> void:
-	var game: Game = _start()
-	_open_line(game)
-	var quarry: Building = game.transport.source
-	var belt: Building = game.factory.place(&"conveyor", QUARRY_BAY + Vector2i.RIGHT, WEST)
-	game.factory.update_layout()
-	check_equal(belt.exits.get(Building.FRONT), quarry, "le tapis remplit le quai")
-	for i: int in 200:
-		if belt.segment.has_room():
-			belt.segment.push_back(&"metal", 0)
-		game.simulation.advance(TICK)
-	check(game.factory.count_items(quarry) > 10, "le quai se remplit")
-	var target: Building = game.transport.target
-	var out: Building = game.factory.place(&"conveyor", FACTORY_BAY + Vector2i.LEFT, WEST)
-	game.factory.update_layout()
-	check_equal(target.exits.get(Building.FRONT), out, "le quai alimente le tapis")
-	target.stock_out[&"metal"] = 5
-	_run(game, 1.0)
-	check(target.stock_out[&"metal"] < 5, "le quai se vide")
-
-
-func test_truck_makes_round_trips() -> void:
-	var game: Game = _start()
-	_open_line(game)
-	var transport: TransportSystem = game.transport
-	check(transport.buy_truck(), "camion acheté")
-	check(not transport.buy_truck(), "un seul camion")
-	var stops: Array[StringName] = []
-	transport.truck_changed.connect(func() -> void: stops.append(transport.truck.state))
-	for i: int in 2000:
-		transport.source.stock_in[&"metal"] = 64
-		transport.target.stock_out.clear()
-		var before: int = transport.truck.cargo.size()
-		var was_moving: bool = transport.truck.is_moving()
-		game.simulation.advance(TICK)
-		check(not was_moving or transport.truck.cargo.size() == before, "rien ne bouge à bord en roulant")
-	check_equal(stops.slice(0, 5), [Truck.LOADING, Truck.HAULING, Truck.UNLOADING, Truck.RETURNING, Truck.LOADING] as Array[StringName], "ordre des étapes")
-	check(transport.trips >= 3, "voyages : %d" % transport.trips)
-	check(transport.items_per_minute > 20.0 and transport.items_per_minute < 60.0, "débit : %.1f" % transport.items_per_minute)
-	print("    débit mesuré : %.1f items/min, %d voyages en 200 s" % [transport.items_per_minute, transport.trips])
-
-
-func test_truck_moves_smoothly_and_never_hits_a_dock() -> void:
-	var game: Game = _start()
-	_open_line(game)
-	var transport: TransportSystem = game.transport
-	transport.buy_truck()
-	var last_speed: float = 0.0
-	var worst_jolt: float = 0.0
-	var is_clear: bool = true
-	for i: int in 1500:
-		transport.source.stock_in[&"metal"] = 64
-		transport.target.stock_out.clear()
-		game.simulation.advance(TICK)
-		var truck: Truck = transport.truck
-		worst_jolt = maxf(worst_jolt, absf(truck.speed - last_speed))
-		last_speed = truck.speed
-		if truck.path == null:
-			continue
-		var front: Vector2 = truck.path.get_point(truck.distance + WHEELBASE / 2.0)
-		var back: Vector2 = truck.path.get_point(truck.distance - WHEELBASE / 2.0)
-		for bay: RoadMap.Bay in transport.roads.bays:
-			var near: Vector2 = Geometry2D.get_closest_point_to_segment(Vector2(bay.dock), front, back)
-			if near.distance_to(Vector2(bay.dock)) < 1.0:
-				is_clear = false
-	check(worst_jolt <= MAX_JOLT, "aucun à-coup : %.2f" % worst_jolt)
-	check(is_clear, "le camion reste sur sa voie")
-
-
-func test_truck_leaves_with_a_partial_load() -> void:
-	var game: Game = _start()
-	_open_line(game)
-	game.transport.source.stock_in[&"plate"] = 5
-	game.transport.buy_truck()
-	_run(game, 90.0)
-	check_equal(game.transport.delivered, 5, "départ après l'attente, chargé en partie")
-
-
-func test_removing_a_dock_parks_the_truck_with_its_load() -> void:
-	var game: Game = _start()
-	_open_line(game)
-	var transport: TransportSystem = game.transport
-	transport.source.stock_in[&"metal"] = 64
-	transport.buy_truck()
-	while transport.truck.state != Truck.HAULING:
-		game.simulation.advance(TICK)
-	game.factory.remove(transport.target.id)
-	check(not transport.has_line(), "ligne fermée")
-	_run(game, 40.0)
-	check_equal(transport.truck.state, Truck.PARKED, "il attend")
-	check_equal(transport.truck.cargo.size(), transport.settings.capacity, "cargaison gardée")
-	var other: Building = game.factory.place(&"dock", FACTORY_BAY + Vector2i(0, 4), 0)
-	transport.open_line(game.factory.get_building_at(QUARRY_BAY), other)
-	_run(game, 60.0)
-	check(transport.delivered >= transport.settings.capacity, "cargaison livrée au nouveau quai")
-
-
-func test_sold_truck_is_paid_back() -> void:
-	var game: Game = _start()
-	_open_line(game)
-	var transport: TransportSystem = game.transport
-	var credits: int = game.factory.credits
-	transport.buy_truck()
-	check_equal(game.factory.credits, credits - transport.settings.truck_cost, "prix payé")
-	_run(game, 5.0)
-	transport.sell_truck()
-	_run(game, 90.0)
-	check(transport.truck == null, "il a quitté la carte")
-	check_equal(game.factory.credits, credits, "prix rendu")
+# À l'écran : jamais de saut, même au demi-tour et au passage d'un tour au suivant, et toujours sur la route.
+func test_trucks_move_smoothly_on_the_road() -> void:
+	_start()
+	var road: Array[Vector2i] = _transport.find_road(_from, _to)
+	var lap: float = 2.0 * (road.size() - 1)
+	const STEP: float = 0.05
+	var last: Transform3D = TruckPath.get_transform(road, -STEP)
+	var position: float = 0.0
+	while position < lap + 1.0:
+		var place: Transform3D = TruckPath.get_transform(road, position)
+		check(place.origin.distance_to(last.origin) < 0.12, "saut en %.2f : %.2f m" % [position, place.origin.distance_to(last.origin)])
+		check(place.basis.x.angle_to(last.basis.x) < 0.25, "virage trop sec en %.2f" % position)
+		check(_factory.zone.roads.has(Vector2i(roundi(place.origin.x), roundi(place.origin.z))), "hors de la route en %.2f" % position)
+		last = place
+		position += STEP

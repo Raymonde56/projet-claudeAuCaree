@@ -30,12 +30,11 @@ var inspection: InspectionSystem
 var militia: MilitiaSystem
 var offensive: OffensiveSystem
 var orders: OrderSystem
+var transport: TransportSystem
 var upgrades: UpgradeSystem
 var stats: ProductionStats
 var story: StorySystem
 var challenges: ChallengeSystem
-## Null sur une carte sans routes.
-var transport: TransportSystem
 
 var _game: Game
 var _autosave_left: float = AUTOSAVE_SECONDS
@@ -138,16 +137,6 @@ func start_free(map_id: StringName) -> void:
 	_use(Game.new(config, randi(), false, {}, map))
 
 
-## Carte d'essai des camions, sans sauvegarde.
-func start_trial() -> void:
-	var found: Array[String] = []
-	var map: FreeMap = FreeMap.load_trial(found)
-	if map == null:
-		errors = found
-		return
-	_use(Game.new(config, randi(), false, {}, map))
-
-
 func has_free_save() -> bool:
 	return SaveFile.exists(free_save_path)
 
@@ -156,9 +145,9 @@ func is_free() -> bool:
 	return _game != null and _game.free_map != null
 
 
-## La salle d'essai et la carte d'essai des camions sont les seules parties sans sauvegarde.
+## La salle d'essai est la seule partie sans sauvegarde.
 func can_save() -> bool:
-	return story != null or (is_free() and not _game.free_map.is_trial)
+	return story != null or is_free()
 
 
 ## Reprend la dernière partie, ou la précédente si le fichier est abîmé. Renvoie false si aucune des
@@ -218,9 +207,9 @@ func _use(game: Game) -> void:
 	militia = game.militia
 	offensive = game.offensive
 	orders = game.orders
+	transport = game.transport
 	upgrades = game.upgrades
 	stats = game.stats
 	story = game.story
 	challenges = game.challenges
-	transport = game.transport
 	_autosave_left = AUTOSAVE_SECONDS

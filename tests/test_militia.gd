@@ -167,12 +167,11 @@ func play_fifth_chapter() -> TestCase:
 	play._finish(&"city_orders")
 	play._finish(&"fourth_shift")
 	for cell: Vector2i in [Vector2i(61, 9), Vector2i(67, 8), Vector2i(72, 6), Vector2i(72, 11)]:
-		play._wait_credits(25)
 		play._place(&"relay", cell)
 	play._finish(&"whole_city")
 	play._buy_upgrades(5)
 	play._finish(&"city_upgrades")
-	play._finish(&"city_modules")
+	play._finish_rate(&"city_modules")
 	check(_game.story.is_finished(), "chapitre terminé")
 	check(_factory.locked.is_empty(), "tout est débloqué")
 	check_equal(play.failures, PackedStringArray(), "partie")
@@ -181,7 +180,6 @@ func play_fifth_chapter() -> TestCase:
 
 # Sur la ligne de moteurs du barrage : un assembleur prend une part des plaques et un silicium venu de l'ouest.
 func _build_arm_line(play: TestCase) -> void:
-	play._wait_credits(1200)
 	play._repair_everything()
 	play._place(&"relay", Vector2i(28, 15))
 	play._place(&"generator", Vector2i(30, 17))
