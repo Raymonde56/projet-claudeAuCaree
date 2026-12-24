@@ -146,6 +146,16 @@
 			"cost": 0,
 			"buildable": false
 		},
+		"refuge": {
+			"kind": "site",
+			"cost": 0,
+			"buildable": false
+		},
+		"hospital": {
+			"kind": "site",
+			"cost": 0,
+			"buildable": false
+		},
 		"turbine_hall": {
 			"kind": "site",
 			"cost": 0,

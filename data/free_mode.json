@@ -37,7 +37,7 @@
 			"challenge_rank": 1
 		}
 	],
-	"removed_buildings": ["hall", "barracks", "dam", "office", "water_tower", "school", "turbine_hall"],
+	"removed_buildings": ["hall", "barracks", "dam", "office", "water_tower", "school", "turbine_hall", "hospital"],
 	"locked_buildings": ["floodlight", "pylon"],
 	"removed_upgrades": ["spare_parts"]
 }
