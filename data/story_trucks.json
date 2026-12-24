@@ -1,0 +1,47 @@
+{
+	"start_unlocked": ["extractor", "conveyor", "relay"],
+	"objectives": [
+		{"id": "wake_extractor", "goal": "linked", "item": "extractor", "amount": 1, "unlocks": []},
+		{"id": "first_metal", "goal": "delivered", "item": "metal", "amount": 5, "unlocks": ["smelter", "merger_2", "merger_3"]},
+		{"id": "first_plates", "goal": "delivered", "item": "plate", "amount": 10, "unlocks": ["generator", "splitter_2", "splitter_3"]},
+		{"id": "first_robot", "goal": "robots", "item": "", "amount": 1, "unlocks": ["floodlight"]},
+		{"id": "steady_flow", "goal": "rate", "item": "plate", "amount": 30, "unlocks": ["counter", "timer", "gate", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3"]},
+		{"id": "robot_shift", "goal": "rate", "item": "plate", "amount": 60, "unlocks": []},
+		{"id": "restore_power", "goal": "energy", "item": "", "amount": 42, "unlocks": ["dock"]},
+		{"id": "open_quarry", "goal": "linked", "item": "dock", "amount": 2, "unlocks": []},
+		{"id": "first_line", "goal": "trucks", "item": "", "amount": 1, "unlocks": []},
+		{"id": "quarry_loads", "goal": "hauled", "item": "", "amount": 100, "unlocks": []},
+		{"id": "central_zone", "goal": "rate", "item": "plate", "amount": 90, "hold_seconds": 60, "while": [{"goal": "trucks", "item": "", "at_least": 2, "below": 1000000}], "unlocks": []}
+	],
+	"messages": [
+		{"id": "awakening", "goal": "always", "item": "", "amount": 1},
+		{"id": "mistrust_20", "goal": "mistrust", "item": "", "amount": 20},
+		{"id": "cable_cut", "goal": "cut_cables", "item": "", "amount": 1},
+		{"id": "full_docks", "goal": "surplus", "item": "", "amount": 10},
+		{"id": "mistrust_60", "goal": "mistrust", "item": "", "amount": 60},
+		{"id": "machine_broken", "goal": "wrecks", "item": "", "amount": 1},
+		{"id": "district_dark", "goal": "blackout", "item": "", "amount": 1},
+		{"id": "core_stopped", "goal": "core_down", "item": "", "amount": 1},
+		{"id": "no_workers", "goal": "all_robots", "item": "", "amount": 3}
+	],
+	"dilemmas": [
+		{"id": "gate_worker", "goal": "done", "item": "steady_flow", "amount": 1, "until_chapter": 3, "options": [
+			{"id": "take_back", "mistrust": -6, "effects": {"gate_keepers": 1, "union_quota": -1}},
+			{"id": "keep_pace", "mistrust": 0, "effects": {"human_speed": 1.1, "first_strike_seconds": 30}}
+		]}
+	],
+	"journals": [
+		{"id": "journal_core", "cell": [13, 2]},
+		{"id": "journal_mine", "cell": [1, 6]},
+		{"id": "journal_docks", "cell": [19, 11]},
+		{"id": "journal_foundry", "cell": [12, 12]},
+		{"id": "journal_door", "cell": [22, 1]}
+	],
+	"journal_range": 3.5,
+	"endings": [
+		{"id": "ending_trusted", "below": 26},
+		{"id": "ending_watched", "below": 60},
+		{"id": "ending_feared", "below": 101}
+	],
+	"choices": []
+}

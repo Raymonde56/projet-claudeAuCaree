@@ -9,6 +9,9 @@ const SCHEMA: Dictionary = {"chapters": {JsonFile.ANY: {
 	"newcomers_mistrust": TYPE_FLOAT,
 }}}
 
+## Liste lue par défaut. Seul l'essai des camions en change (voir TruckTrial).
+static var list_path: String = DEFAULT_PATH
+
 var title: String
 var zone_path: String
 var story_path: String
@@ -17,7 +20,7 @@ var texts_path: String
 var newcomers_mistrust: float
 
 
-static func load_all(errors: Array[String], path: String = DEFAULT_PATH) -> Array[Chapter]:
+static func load_all(errors: Array[String], path: String = list_path) -> Array[Chapter]:
 	var chapters: Array[Chapter] = []
 	var values: Dictionary = JsonFile.load_dictionary(path, SCHEMA, errors)
 	for entry: Dictionary in values.get("chapters", []):

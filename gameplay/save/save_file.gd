@@ -9,6 +9,8 @@ const VERSION: int = 21
 const DEFAULT_PATH: String = "user://partie.json"
 const FREE_PATH: String = "user://partie_libre.json"
 const DEMO_PATH: String = "user://partie_demo.json"
+## Essai du chapitre 1 avec les camions.
+const TRUCKS_PATH: String = "user://partie_camions.json"
 const BACKUP_SUFFIX: String = ".ancienne"
 const TEMP_SUFFIX: String = ".tmp"
 # Objectifs ajoutés par la version 6 : chapitre -> leur rang dans la nouvelle liste, du premier au dernier.

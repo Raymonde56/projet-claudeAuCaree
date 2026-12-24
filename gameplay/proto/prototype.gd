@@ -230,7 +230,7 @@ func _ready() -> void:
 func _add_transport_panel() -> void:
 	_transport_panel = ProtoTransportView.new()
 	add_child(_transport_panel)
-	_transport_panel.setup(_factory, _network, _transport)
+	_transport_panel.setup(_factory, _network, _transport, _story != null)
 	_transport_panel.message_sent.connect(_hud.show_message)
 	_transport_panel.place_asked.connect(_camera.look_at_place.bind(SITE_DISTANCE))
 	_camera.look_at_place(_transport_panel.get_site_center(ProtoTransportView.FACTORY_SITE), SITE_DISTANCE)

@@ -50,7 +50,7 @@ func _ready() -> void:
 	_add_gap(column)
 	_buttons = ProtoUi.add_box(column)
 	_notice = ProtoUi.add_label(column, "", ProtoUi.TEXT_SIZE, ProtoUi.SODIUM)
-	var version: Label = ProtoUi.add_label(column, ("Démo %s, premier chapitre" if SimulationRunner.is_demo else "Version %s, visuels provisoires") % ProjectSettings.get_setting("application/config/version"))
+	var version: Label = ProtoUi.add_label(column, _get_version_text() % ProjectSettings.get_setting("application/config/version"))
 	version.modulate.a = 0.6
 	_show_home()
 	SceneTransition.open()
@@ -64,6 +64,12 @@ func _process(delta: float) -> void:
 		_wake.visible_characters = mini(int(_shown_letters), WAKE_TEXT.length())
 
 
+func _get_version_text() -> String:
+	if SimulationRunner.is_truck_trial:
+		return "Essai %s : le chapitre 1 avec des camions"
+	return "Démo %s, premier chapitre" if SimulationRunner.is_demo else "Version %s, visuels provisoires"
+
+
 func _show_home() -> void:
 	_clear()
 	var has_save: bool = SimulationRunner.has_save()
@@ -72,7 +78,7 @@ func _show_home() -> void:
 	_new_button = ProtoUi.add_button(_buttons, "Nouvelle partie", _start_new)
 	if not has_save:
 		_new_button.grab_focus()
-	if not SimulationRunner.is_demo:
+	if not SimulationRunner.is_demo and not SimulationRunner.is_truck_trial:
 		ProtoUi.add_button(_buttons, "Mode libre (construire sans menace)", _show_free_maps)
 		ProtoUi.add_button(_buttons, "Salle d'essai (tout est débloqué, sans sauvegarde)", _start_sandbox)
 	ProtoUi.add_button(_buttons, "Quitter", _quit)

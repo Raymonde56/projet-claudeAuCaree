@@ -115,6 +115,8 @@ func _show_finished() -> void:
 	var can_continue: bool = SimulationRunner.has_next_chapter()
 	if can_continue:
 		_objective_hint.text = "La grille peut s'ouvrir. Menu (Échap) : passer au chapitre suivant."
+	elif SimulationRunner.is_truck_trial:
+		_objective_hint.text = "C'était la fin de l'essai. Le bilan est dans le menu (Échap)."
 	elif SimulationRunner.is_demo:
 		_objective_hint.text = "C'était la fin de la démo. Le bilan est dans le menu (Échap)."
 	else:

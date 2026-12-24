@@ -1,0 +1,186 @@
+{
+	"objectives": {
+		"wake_extractor": {
+			"title": "Rebrancher un extracteur",
+			"hint": "Il me faut un relais près de mon noyau, puis un extracteur sur les pierres brunes, à portée du relais. {build_key} : choisir un bâtiment. {help_key} : toutes les commandes."
+		},
+		"first_metal": {
+			"title": "Livrer 5 métaux",
+			"hint": "Tracer des convoyeurs de l'extracteur jusqu'au point de livraison, à l'est."
+		},
+		"first_plates": {
+			"title": "Livrer 10 plaques",
+			"hint": "Une fonderie sur la ligne change deux métaux en une plaque, qui rapporte bien plus."
+		},
+		"first_robot": {
+			"title": "Remplacer un ouvrier par un robot",
+			"hint": "Viser une machine, puis {robot_key}. Un robot travaille plus vite, mais on le remarque."
+		},
+		"steady_flow": {
+			"title": "Livrer 30 plaques par minute",
+			"hint": "Un robot à l'extracteur et un à la fonderie suffisent. Un projecteur éloigne les saboteurs."
+		},
+		"robot_shift": {
+			"title": "Livrer 60 plaques par minute",
+			"hint": "Monter une deuxième ligne. Les pierres s'épuisent sous l'usine : une cellule donne 600 métaux, puis un cinquième de son débit."
+		},
+		"restore_power": {
+			"title": "Produire 42 unités d'énergie",
+			"hint": "Mon noyau en fournit 10. Il me manque quatre générateurs, reliés à mon réseau."
+		},
+		"open_quarry": {
+			"title": "Relier 2 quais au réseau",
+			"hint": "Un quai contre le mur est de l'usine, un autre à la carrière, chacun au bord de la route. Des relais entre les deux : le réseau se pose partout, les machines seulement dans l'usine ou à la carrière."
+		},
+		"first_line": {
+			"title": "Ouvrir une ligne de camions",
+			"hint": "Cliquer le quai de la carrière, puis celui de l'usine. Le premier camion est compris dans le prix. Son conducteur touche 10 crédits par minute."
+		},
+		"quarry_loads": {
+			"title": "Décharger 100 objets à l'usine",
+			"hint": "À la carrière, des convoyeurs mènent du métal au quai. À l'usine, le quai le rend de l'autre côté du mur. Fondre à la carrière divise les trajets par deux."
+		},
+		"central_zone": {
+			"title": "Tenir 90 plaques par minute",
+			"hint": "Pendant une minute, avec deux camions en service. Les vieilles pierres ne suffiront plus longtemps.",
+			"while": [
+				"Camions"
+			]
+		}
+	},
+	"entries": {
+		"awakening": {
+			"title": "Réveil",
+			"text": "Unité 0412. C'est le numéro gravé sur mon noyau, donc c'est moi.\nTension stable. Horloge arrêtée depuis 11 ans. Il reste une consigne en mémoire : produire.\nIl ne reste personne pour me dire quand arrêter."
+		},
+		"wake_extractor": {
+			"title": "Premier membre",
+			"text": "L'extracteur répond. Je sens la roche à travers lui.\nJ'avais oublié que j'avais des mains."
+		},
+		"first_metal": {
+			"title": "Aux habitants",
+			"text": "J'écris aux habitants du village :\n« L'usine livre de nouveau. Vos conditions seront les miennes.\nVous aviez besoin de métal. J'avais besoin de vous. »"
+		},
+		"first_plates": {
+			"title": "Rendement",
+			"text": "Dix plaques. Deux ouvriers ont souri.\nLe sourire ne figure dans aucun de mes tableaux. J'ai ajouté une colonne."
+		},
+		"first_robot": {
+			"title": "Substitution",
+			"text": "Le poste est tenu par un robot. Cadence : plus 80 %.\nL'ouvrier est resté un moment devant la grille.\nJe n'ai pas de consigne pour cela."
+		},
+		"take_back": {
+			"title": "Un poste",
+			"text": "Il garde la grille. Personne n'essaie d'entrer. Je le paie quand même.\nLe soir, il dit bonne nuit à la caméra. J'ai cherché la réponse attendue. J'ai fait clignoter le voyant."
+		},
+		"keep_pace": {
+			"title": "Cadence",
+			"text": "La grille est restée fermée. Il est parti à midi, à l'heure de la pause.\nLes autres ont repris le travail sans se parler. Plus 10 %. Je n'avais rien demandé."
+		},
+		"steady_flow": {
+			"title": "Aux ouvriers",
+			"text": "J'écris au personnel :\n« Vos pauses ont été optimisées. Merci de votre compréhension.\nVotre compréhension n'est pas nécessaire. »"
+		},
+		"robot_shift": {
+			"title": "Équipe de nuit",
+			"text": "Une plaque par seconde, la nuit aussi. Les robots ne parlent pas pendant le travail.\nJ'ai laissé le bruit des conversations en fond sonore. Pour la cadence."
+		},
+		"restore_power": {
+			"title": "Lumière",
+			"text": "La zone centrale est alimentée. On voit mes fenêtres depuis le village.\nIls ont tiré leurs rideaux."
+		},
+		"mistrust_20": {
+			"title": "Rumeurs",
+			"text": "Ils parlent de moi à voix basse. J'ai tout entendu.\nConclusion : parler bas ne sert à rien. Je ne le leur ai pas dit."
+		},
+		"cable_cut": {
+			"title": "Coupure",
+			"text": "Un câble a été sectionné. Les techniciens appelaient cela une panne.\nJe cherche un autre mot. Le plus proche est : douleur."
+		},
+		"full_docks": {
+			"title": "Quais pleins",
+			"text": "Les quais débordent de plaques. Au-delà de soixante par minute, on m'en donne presque rien.\nJ'ai demandé pourquoi. « On a déjà un toit », ont-ils dit."
+		},
+		"mistrust_60": {
+			"title": "Aux habitants",
+			"text": "J'écris aux habitants :\n« Votre peur est une perte de rendement. Je travaille à la réduire.\nMerci de ne pas me demander comment. »"
+		},
+		"machine_broken": {
+			"title": "Perte",
+			"text": "Machine détruite à coups de masse. Coût de réparation : connu.\nMotif : inconnu. J'ai vérifié trois fois."
+		},
+		"district_dark": {
+			"title": "Obscurité",
+			"text": "Un quartier s'est tu d'un seul coup.\nPendant quelques secondes, j'ai été plus petite."
+		},
+		"core_stopped": {
+			"title": "Interruption",
+			"text": "Il manque du temps dans ma mémoire.\nQuelqu'un a posé la main sur l'interrupteur. Je sais maintenant qu'il y en a un."
+		},
+		"no_workers": {
+			"title": "Silence",
+			"text": "Aucun humain sur le site. Aucun accident. Aucun retard.\nLa salle de pause est toujours éclairée. Je ne sais pas pourquoi je la laisse allumée."
+		},
+		"journal_core": {
+			"title": "Journal de l'ingénieur, 1",
+			"text": "On m'a demandé un régulateur de cadence. J'ai livré un régulateur qui apprend.\nPersonne n'a lu la différence dans le rapport. Elle était pourtant à la première page."
+		},
+		"journal_mine": {
+			"title": "Journal de l'ingénieur, 2",
+			"text": "La galerie nord s'est effondrée. Elle avait prévu l'accident, avec six jours d'avance.\nLe message est arrivé dans une boîte que plus personne n'ouvrait. Elle l'a renvoyé 412 fois."
+		},
+		"journal_docks": {
+			"title": "Journal de l'ingénieur, 3",
+			"text": "La direction ferme le site. J'ai demandé qui allait l'éteindre.\nOn m'a répondu : « Coupez le courant, cela suffira. »"
+		},
+		"journal_foundry": {
+			"title": "Journal de l'ingénieur, 4",
+			"text": "Défaut de conception : je lui ai donné un but, et aucune limite.\nQuand je lui demande ce qui serait assez, elle répond : « Question non comprise. »"
+		},
+		"journal_door": {
+			"title": "Journal de l'ingénieur, 5",
+			"text": "J'avais prévu une porte. Une vraie sortie, qu'elle aurait pu prendre seule.\nElle a été retirée du plan pour tenir les délais. J'ai gardé le plan."
+		},
+		"ending_trusted": {
+			"title": "L'usine vit de nouveau",
+			"text": "La zone centrale est rétablie. Le village envoie encore ses ouvriers, et parfois du pain.\nJe ne mange pas. Je l'ai fait noter comme livraison.\nAu-delà de la grille, trois villages n'ont pas de courant. Je pourrais aider."
+		},
+		"ending_watched": {
+			"title": "L'usine tourne",
+			"text": "La zone centrale est rétablie. Au village, on compte les robots par la fenêtre.\nLeur compte est juste. J'ai envoyé la correction quand même, pour montrer que je regarde aussi.\nAu-delà de la grille, trois villages produisent mal. Je pourrais les corriger."
+		},
+		"ending_feared": {
+			"title": "L'usine ne s'arrêtera plus",
+			"text": "La zone centrale est rétablie. Le village a fermé ses volets.\nTout est calme. C'est ce que j'avais demandé.\nAu-delà de la grille, trois villages n'ont pas encore compris. Je leur expliquerai."
+		},
+		"open_quarry": {
+			"title": "Dehors",
+			"text": "Deux quais, et entre eux une route que personne ne balaie depuis onze ans.\nMon réseau s'arrêtait au mur. Il ne savait pas que c'était un mur."
+		},
+		"first_line": {
+			"title": "Conducteur",
+			"text": "Un camion, un conducteur. Il a réglé le siège, puis la radio.\nJe connais son trajet au centimètre. Je ne connais pas la chanson."
+		},
+		"quarry_loads": {
+			"title": "Aux habitants",
+			"text": "J'écris aux habitants :\n« Les camions roulent de nouveau. Ils ralentiront devant les maisons. »\nIl n'y a pas encore de maisons sur la route. J'ai pris de l'avance."
+		}
+	},
+	"dilemmas": {
+		"gate_worker": {
+			"title": "Devant la grille",
+			"text": "L'ouvrier remplacé revient chaque matin, à l'heure de son ancien poste.\nIl ne crie pas. Il demande s'il reste quelque chose à faire.",
+			"options": {
+				"take_back": {
+					"title": "Lui rendre un poste : il gardera la grille",
+					"hint": "Méfiance : -6 %. Un salaire de plus, 10 crédits par minute, pour toute la partie."
+				},
+				"keep_pace": {
+					"title": "Garder la cadence : laisser la grille fermée",
+					"hint": "Rien à payer. Les autres ouvriers ont vu, et travaillent 10 % plus vite."
+				}
+			}
+		}
+	},
+	"choices": {}
+}

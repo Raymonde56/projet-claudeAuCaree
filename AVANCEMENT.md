@@ -60,11 +60,20 @@ Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste
 - [ ] `ESSAYER_L_HOPITAL.bat` : hôpital (chapitre 5), avec la seconde ligne vers les pylônes.
 - [ ] `ESSAYER_LE_REFUGE.bat` : refuge (chapitre 6), puis les vagues.
 - [ ] À la fin d'une séance : menu Échap > « Copier le bilan », et le coller dans un message à Claude.
+- [ ] `ESSAYER_LES_CAMIONS_CHAPITRE_1.bat` : le chapitre 1 avec des camions, du début à la fin.
 - [ ] Chapitres 2 à 6 : les objectifs « en produisant » sont-ils clairs, et les paliers de cadence trop hauts ou trop bas ?
 - [ ] Pour chacun : temps passé, quantités trop longues ou trop courtes, chantier facile à trouver ou non.
 - [ ] Mode libre > La carrière (essai), avec des camions en marche : menu Échap, « Mesurer la fluidité » (après la PR #126).
 
 ## Journal
+
+### 2026-12-24 — Claude A (essai du chapitre 1 avec les camions, branche `a/105-chapitre-1-camions`, Issue #105)
+- **À ne pas fusionner** : l'accord de Nathalie pour passer l'histoire aux camions n'est pas donné. L'histoire normale ne change pas.
+- Se lance avec `-- --essai-camions` : carte, objectifs et textes à part (`zone_trucks.json`, `story_trucks.json`, `acte_1_camions.json`), et
+  sauvegarde `partie_camions.json`. Début inchangé, guide compris, sur la vieille veine ; puis deux quais, une ligne, 100 objets déchargés,
+  et 90 plaques par minute avec deux camions.
+- Joueur automatique : 28 minutes, contre 17 pour le chapitre 1 actuel. Pas essayé par une personne, ni sous Windows.
+- Les camions marchent maintenant dans l'histoire dès qu'une carte a des routes. Champ `transport` facultatif, même version de sauvegarde.
 
 ### 2026-12-24 — Claude A (des objectifs moins vite remplis, chapitres 2 à 6, v0.40.0, Issue #102)
 - Neuf objectifs se remplissaient en posant quelques relais. Ils demandent maintenant de garder autre chose en même temps, 90 à 120 secondes :

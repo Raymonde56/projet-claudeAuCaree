@@ -9,10 +9,12 @@ const AUTOSAVE_SECONDS: float = 60.0
 var config: SimulationConfig
 ## Version démo : le premier chapitre seul.
 var is_demo: bool = Demo.is_requested()
+## Essai du chapitre 1 avec les camions.
+var is_truck_trial: bool = TruckTrial.is_requested()
 ## Le temps ne passe que pendant qu'une scène de jeu est affichée.
 var running: bool = false
 var errors: Array[String] = []
-var save_path: String = SaveFile.DEMO_PATH if is_demo else SaveFile.DEFAULT_PATH
+var save_path: String = _get_story_path()
 ## Le mode libre a son propre fichier : il ne touche jamais à la partie de l'histoire.
 var free_save_path: String = SaveFile.FREE_PATH
 
@@ -43,6 +45,8 @@ var _autosave_left: float = AUTOSAVE_SECONDS
 
 func _ready() -> void:
 	config = SimulationConfig.load_from_file()
+	if is_truck_trial:
+		Chapter.list_path = TruckTrial.CHAPTERS_PATH
 	for error: String in config.errors:
 		push_error("Réglages de la simulation : %s" % error)
 	start_sandbox()
@@ -187,6 +191,12 @@ func _start_from(saved_path: String, schema: Dictionary, create: Callable) -> bo
 func save_game() -> bool:
 	_autosave_left = AUTOSAVE_SECONDS
 	return can_save() and SaveFile.write(_game.save_state(), free_save_path if is_free() else save_path)
+
+
+func _get_story_path() -> String:
+	if is_truck_trial:
+		return SaveFile.TRUCKS_PATH
+	return SaveFile.DEMO_PATH if is_demo else SaveFile.DEFAULT_PATH
 
 
 func _use(game: Game) -> void:
