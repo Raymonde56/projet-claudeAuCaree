@@ -36,7 +36,7 @@ func setup(factory: FactorySystem, network: NetworkSystem, sabotage: SabotageSys
 	dust = ParticleLayer.new(_make_quad(DUST), DUST_CAPACITY, LONGEST_LIFE, area, {&"gravity": -0.12, &"drag": 3.2, &"bounce": 0.0})
 	flashes = FlashLights.new(feel)
 	machines = MachineEffects.new(feel, factory, sabotage, sparks, debris, dust, flashes)
-	cables = CableEffects.new(feel, network, sparks, area)
+	cables = CableEffects.new(feel, factory, network, sparks, area)
 	districts = BlackoutEffects.new(feel, factory, blackout)
 	districts.lamp_level_changed.connect(lamp_level_changed.emit)
 	for child: Node in [districts, debris, dust, cables, sparks, flashes]:

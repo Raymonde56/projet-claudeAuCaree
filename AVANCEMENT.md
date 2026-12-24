@@ -41,6 +41,13 @@
 
 ## Journal
 
+### 2026-12-24 — Claude A (roue et câbles de Delixima réunis avec le chapitre du barrage, v0.17.0)
+- À la demande de Nathalie : les PR #73 (roue) et #75 (câbles sur bornes) réglées avec `main`, leurs branches d'origine non modifiées. La #76, en brouillon, reste à part.
+- Le mât haute tension s'ouvre dans un second anneau sous le relais : la roue garde ses 14 cases régulières. L'explication s'écarte quand cet anneau s'ouvre vers le bas.
+- `CableRoutes` connaît `mast`, `dam` et `office` ; `dam` est plus bas pour que les câbles passent au-dessus de son mur.
+- `CableRoutes.BODIES` : emprise de `smelter` précisée, une usine au hasard montrait un câble qui la frôlait.
+- Reste : avec d'autres tirages, de rares câbles touchent encore l'atelier ou le noyau (2 sur 338 au pire).
+
 ### 2026-12-24 — Claude A (chapitre « Les ingénieurs du barrage », Issue #77, v0.16.0)
 - Nouveau chapitre 4, entre le syndicat et la ville : troisième village et faction des ingénieurs, promis par `docs/CONCEPTION.md`. La ville devient le chapitre 5, la fin le chapitre 6.
 - `InspectionSystem` : un contrôle annoncé une minute avant, sur un critère parmi cinq. Réussi, il monte la confiance (0 à 3) : la centrale donne
@@ -48,6 +55,23 @@
 - Mât haute tension (touche `.`) : 14 cellules entre deux mâts, la portée d'un relais avec le reste.
 - 3 modèles (`dam`, `office`, `mast`), 4 journaux (25 en tout), 3 fins, 1 amélioration, 1 défi. Les maisons de la ville passent de 24 à 30.
 - Sauvegarde version 10 : une partie déjà en ville y reste, avec le barrage ajouté au sud de sa carte.
+
+### 2026-12-24 — Claude B (câbles accrochés à de vraies bornes, Issue #74)
+- Demande de Delixima : les câbles finissaient dans le vide ou dans les machines, et traversaient les voisines.
+- Chaque bâtiment câblé reçoit une borne à isolateur au coin de son socle. Le relais garde ses bras, le projecteur en gagne quatre.
+- Le câble choisit la paire de prises la plus dégagée. S'il ne peut pas éviter une machine, il l'enjambe sur deux poteaux.
+- `CableRoutes` et `CablePath` donnent le seul vrai tracé : vue réseau, étincelles, opérateurs et saboteurs le lisent.
+- `tests/test_cable_routes.gd` : 12 usines au hasard, 369 câbles comparés aux vrais maillages, 0 traversée, 0 bout non attaché.
+- Fichier du rôle A touché : `prototype.gd` (branchement, visée du câble au rayon de la souris au lieu d'un plan à 0,75 m).
+- Reste : un câble surélevé se rompt hors de portée d'un saboteur au sol. Les fils de signal des portes vont encore d'un centre à l'autre.
+- Deux `.pyc` commités par erreur retirés, `__pycache__/` ignoré.
+
+### 2026-12-24 — Claude B (roue régulière, une seule case « Convoyeur »)
+- Demandes de Delixima. Le vide entre deux plaques est le même partout (6 pixels) : secteurs, rangs du second anneau, moyeu. La plaque visée
+  s'éclaire sans bouger. Icônes, noms et prix gardent au moins 7 pixels avec le bord de leur case ; un test le mesure.
+- La case « Aiguillage » disparaît. La case « Convoyeur » prend le convoyeur, et ses 8 variantes et la porte s'ouvrent vers l'extérieur.
+  Les quatre triples sont centrées face aux cinq premières cases. La foreuse passe à côté de l'extracteur.
+- La barre d'un outil au nom long glisse à droite au lieu de passer sous le rappel des touches.
 
 ### 2026-12-24 — Claude A (roue à second anneau et personnages réunis, Issue #71, v0.15.0)
 - À la demande de Nathalie : deux travaux de Delixima restés hors de `main` (branche `claude/project-thread-pwca52` et PR #55) entrent dans le jeu.

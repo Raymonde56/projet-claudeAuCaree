@@ -3,6 +3,8 @@ render_mode unshaded, skip_vertex_transform, depth_test_disabled, cull_disabled,
 // Croix posée sur une coupure, face à la caméra. Elle se voit aussi hors de la vue réseau.
 // INSTANCE_CUSTOM.z : ouverture de la coupure.
 
+#include "res://visuels/reseau/cable_curve.gdshaderinc"
+
 uniform vec3 cross_color : source_color = vec3(0.816, 0.286, 0.184);
 uniform vec3 outline_color : source_color = vec3(0.133, 0.149, 0.165);
 uniform float size = 0.3;
@@ -12,7 +14,10 @@ uniform float min_size = 0.013;
 varying vec2 place;
 
 void vertex() {
-	vec3 center = (VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz + MODEL_MATRIX[0].xyz * 0.5, 1.0)).xyz;
+	vec3 shape = MODEL_MATRIX[1].xyz;
+	vec3 middle = MODEL_MATRIX[3].xyz + MODEL_MATRIX[0].xyz * get_cable_progress(shape, 0.5);
+	middle.y = max(middle.y, shape.z);
+	vec3 center = (VIEW_MATRIX * vec4(middle, 1.0)).xyz;
 	// La croix s'abat sur le câble au moment de la coupure.
 	float scale = max(size, -center.z * min_size) * smoothstep(0.0, 0.5, INSTANCE_CUSTOM.z) * (2.0 - INSTANCE_CUSTOM.z);
 	place = VERTEX.xy;

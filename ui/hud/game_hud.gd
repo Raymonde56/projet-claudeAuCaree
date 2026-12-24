@@ -69,9 +69,10 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	_help.setup(is_sandbox)
 	_help.hide()
 	corner.add_child(_help)
-	_add_reminder(corner)
+	var reminder: PanelContainer = _add_reminder(corner)
 	corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, int(EDGE))
+	_tools.keep_clear_of(reminder)
 
 	_menu = RadialMenu.new()
 	root.add_child(_menu)
@@ -240,7 +241,7 @@ func _describe_blackout(blackout: BlackoutSystem) -> String:
 	return "%s : coupure en cours, le générateur tient (%d s)" % [place, seconds]
 
 
-func _add_reminder(parent: Node) -> void:
+func _add_reminder(parent: Node) -> PanelContainer:
 	var panel: PanelContainer = UiPalette.make_panel(UiPalette.make_plate())
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	parent.add_child(panel)
@@ -251,6 +252,7 @@ func _add_reminder(parent: Node) -> void:
 	KeyHint.add_to(row, &"toggle_network_view", "réseau")
 	KeyHint.add_to(row, &"toggle_production", "production")
 	KeyHint.add_to(row, &"toggle_help", "commandes")
+	return panel
 
 
 # Les seuils viennent du fichier d'équilibrage : la jauge suit s'ils changent.

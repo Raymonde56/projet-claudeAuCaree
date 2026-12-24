@@ -62,7 +62,8 @@ Pour dessiner les items, B **lit** l'usine à chaque image, sans jamais la modif
   Côtés d'un type : `type.input_sides`, `type.output_sides`, `type.sorted_sides`. Exemple : `visuels/convoyeurs/junctions_view.gd`.
 - Tri : `building.sort_rules` (côté -> ressource, `sort_rest` ou `sort_closed`), à changer avec `factory.set_sort_rule(id, côté, règle)`.
   `building.jammed_side` : côté qui coince depuis 2 s, sinon -1.
-- Roue de construction : `RadialMenu.GROUPS` range des pièces dans un second anneau (une colonne par pièce, une ligne par taille). Une
+- Roue de construction : `RadialMenu.GROUPS` range les variantes d'une case dans un second anneau (une colonne par pièce, une ligne par
+  taille) ; la case elle-même reste un choix (`conveyor`). Une
   nouvelle pièce d'aiguillage s'ajoute là et dans `RadialMenu.SWITCHES`.
 - Fenêtre de tri : `SortPanel` (`ui/tri/`) ne modifie rien, elle émet `rule_chosen(côté, règle)` ; `gameplay/proto/proto_sort_view.gd` l'applique.
 - Outil « Démonter » (`RadialMenu.DEMOLISH`) : `gameplay/proto/demolisher.gd`, clic tenu.
@@ -83,6 +84,11 @@ Pour la vue réseau : `SimulationRunner.network.links` (câbles : `from`, `to`, 
 `get_distance_to_core(bâtiment)` : du plus petit au plus grand en s'éloignant du noyau (-1 : non relié).
 `get_energy(bâtiment)` : énergie produite (positive) ou consommée (négative), pour la charge des câbles.
 Appeler `network.update_network()` avant de lire. Exemple : `visuels/reseau/network_view.gd`.
+
+Pour s'accrocher à un câble (étincelles, pince) : `CableRoutes.new(usine).get_path(câble)` rend un `CablePath`. `get_point(u)` va de `from` (0)
+à `to` (1), `get_cut_ends()` donne les deux bouts d'un câble rompu, `is_raised()` dit s'il enjambe une machine. Même calcul que
+`cable_curve.gdshaderinc` : changer les deux ensemble. Un nouveau bâtiment câblable ajoute la place de sa borne (`CORNERS`) et sa hauteur (`TOPS`)
+dans `cable_routes.gd`.
 
 Pour les saboteurs : `SimulationRunner.sabotage.saboteurs` (`id`, `state`, `work_left`, `link` ou `building` visé) et
 `saboteur.get_position(interpolation)`, en cellules. Projecteurs : bâtiments `floodlight`, allumés si
