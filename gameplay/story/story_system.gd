@@ -34,6 +34,7 @@ const SAVE_SCHEMA: Dictionary = {
 	"delivered_before": {JsonFile.ANY: TYPE_FLOAT},
 	"shared_before": {JsonFile.ANY: TYPE_FLOAT},
 	"decision": TYPE_STRING,
+	"completed_ticks": {JsonFile.ANY: TYPE_FLOAT},
 }
 ## Mesures qui font commencer l'offensive et attendre un choix, quand un objectif les demande.
 const WAVES: StringName = &"waves"
@@ -54,6 +55,8 @@ var journal_range: float
 var choices: Array[StoryChoice] = []
 ## Fin choisie, ou vide.
 var decision: StringName = &""
+## Objectif atteint -> tick où il l'a été, chapitres précédents compris.
+var completed_ticks: Dictionary[StringName, int] = {}
 var errors: Array[String] = []
 
 var _factory: FactorySystem
@@ -159,7 +162,7 @@ func step(tick: int, _tick_duration: float) -> void:
 	_find_journals()
 	var objective: Objective = get_objective()
 	if objective != null and _measure(objective) >= objective.amount:
-		_complete(objective)
+		_complete(objective, tick)
 
 
 ## Objectif en cours, ou null une fois l'acte terminé.
@@ -223,7 +226,8 @@ func reconsider() -> bool:
 
 # --- Déroulement ---
 
-func _complete(objective: Objective) -> void:
+func _complete(objective: Objective, tick: int) -> void:
+	completed_ticks[objective.id] = tick
 	for type_id: StringName in objective.unlocks:
 		_factory.locked.erase(type_id)
 	_index += 1
@@ -291,6 +295,7 @@ func save_state() -> Dictionary:
 		"delivered_before": _delivered_before,
 		"shared_before": _shared_before,
 		"decision": decision,
+		"completed_ticks": completed_ticks,
 	}
 
 
@@ -299,6 +304,8 @@ func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 	_delivered_before = values["delivered_before"]
 	_shared_before = values["shared_before"]
 	decision = StringName(values["decision"])
+	for id: String in values["completed_ticks"]:
+		completed_ticks[StringName(id)] = int(values["completed_ticks"][id])
 	if _index < 0 or _index > objectives.size():
 		load_errors.append("objectif inconnu")
 		return

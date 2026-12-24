@@ -5,9 +5,10 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 10
+const VERSION: int = 11
 const DEFAULT_PATH: String = "user://partie.json"
 const FREE_PATH: String = "user://partie_libre.json"
+const DEMO_PATH: String = "user://partie_demo.json"
 const BACKUP_SUFFIX: String = ".ancienne"
 const TEMP_SUFFIX: String = ".tmp"
 # Objectifs ajoutés par la version 6 : chapitre -> leur rang dans la nouvelle liste, du premier au dernier.
@@ -106,6 +107,9 @@ static func _upgrade(values: Dictionary) -> void:
 		values["inspection"] = InspectionSystem.EMPTY_SAVE.duplicate()
 		if values.get("chapter") is float and values["chapter"] >= ENGINEERS_CHAPTER:
 			values["chapter"] += 1.0
+	# Version 11 : moment où chaque objectif a été atteint. Inconnu pour ceux d'avant.
+	if int(values["version"]) < 11 and values.get("story") is Dictionary:
+		values["story"]["completed_ticks"] = {}
 
 
 static func remove(path: String = DEFAULT_PATH) -> void:
