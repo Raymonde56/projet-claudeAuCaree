@@ -70,6 +70,23 @@ func test_quarry_is_wired_from_the_start() -> void:
 	check(game.network.energy_produced - game.network.energy_used >= SPARE_ENERGY, "énergie pour démarrer")
 
 
+func test_cables_let_trucks_through() -> void:
+	var game: Game = _start()
+	var routes: CableRoutes = CableRoutes.new(game.factory)
+	var crossings: int = 0
+	for link: NetworkLink in game.network.links.values():
+		var path: CablePath = routes.get_path(link)
+		for i: int in 101:
+			var point: Vector3 = path.get_point(i / 100.0)
+			for lane: PackedVector2Array in game.transport.roads.lanes:
+				for k: int in lane.size() - 1:
+					var place: Vector2 = Vector2(point.x, point.z)
+					if Geometry2D.get_closest_point_to_segment(place, lane[k], lane[k + 1]).distance_to(place) < RoadMap.HALF_WIDTH:
+						crossings += 1
+						check(point.y > CableRoutes.TRUCK_TOP, "câble à %.2f m au-dessus de la route en %s" % [point.y, place])
+	check(crossings > 0, "des câbles passent au-dessus de la route")
+
+
 func test_line_needs_two_places() -> void:
 	var game: Game = _start()
 	var first: Building = game.factory.place(&"dock", QUARRY_BAY, 0)

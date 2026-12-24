@@ -53,6 +53,9 @@ const TOPS: Dictionary[StringName, float] = {
 const DEFAULT_TOP: float = 1.2
 ## Entre le bord d'un volume et ses bornes.
 const BODY_INSET: float = 0.04
+## Hauteur et demi-largeur du passage laissé aux camions au-dessus d'une route.
+const TRUCK_TOP: float = 0.66
+const ROAD_HALF_WIDTH: float = 0.6
 ## Vide gardé entre un câble et le toit qu'il enjambe.
 const CLEARANCE: float = 0.08
 const SIDES: int = 4
@@ -116,7 +119,7 @@ func find_path_between(type_id: StringName, cell: Vector2i, rotation_steps: int,
 			if cost < best_cost:
 				best_cost = cost
 				best = CablePath.new(Vector3(start.x, HEIGHT, start.y), Vector3(end.x, HEIGHT, end.y))
-	_raise(best, obstacles)
+	_raise(best, obstacles, _factory.zone.roads)
 	return best
 
 
@@ -197,8 +200,8 @@ static func _crosses(start: Vector2, end: Vector2, body: PackedVector2Array) -> 
 	return not Geometry2D.intersect_polyline_with_polygon([start, end], body).is_empty()
 
 
-# Pose deux appuis de part et d'autre des bâtiments que le câble ne peut pas éviter.
-static func _raise(path: CablePath, obstacles: Array[Building]) -> void:
+# Pose deux appuis de part et d'autre des bâtiments et des routes que le câble ne peut pas éviter.
+static func _raise(path: CablePath, obstacles: Array[Building], roads: RoadMap) -> void:
 	var start: Vector2 = Vector2(path.start.x, path.start.z)
 	var end: Vector2 = start + Vector2(path.span.x, path.span.z)
 	var length: float = start.distance_to(end)
@@ -214,6 +217,27 @@ static func _raise(path: CablePath, obstacles: Array[Building]) -> void:
 				first = minf(first, start.distance_to(point) / length)
 				last = maxf(last, start.distance_to(point) / length)
 			top = maxf(top, height)
+	for body: PackedVector2Array in _get_road_bodies(roads):
+		for piece: PackedVector2Array in Geometry2D.intersect_polyline_with_polygon([start, end], body):
+			for point: Vector2 in piece:
+				first = minf(first, start.distance_to(point) / length)
+				last = maxf(last, start.distance_to(point) / length)
+			top = maxf(top, TRUCK_TOP)
 	if top > 0.0:
 		var sag: float = minf(CablePath.SAG_RATIO * length * (last - first), CablePath.SAG_MAX)
 		path.shape = Vector3(first, last, top + CLEARANCE + sag)
+
+
+# Tronçons de route où roule un camion, vus du dessus. Aucun sur une carte sans routes.
+static func _get_road_bodies(roads: RoadMap) -> Array[PackedVector2Array]:
+	var bodies: Array[PackedVector2Array] = []
+	if roads == null:
+		return bodies
+	var axes: Array[PackedVector2Array] = roads.lanes.duplicate()
+	for bay: RoadMap.Bay in roads.bays:
+		axes.append(bay.points)
+	for axis: PackedVector2Array in axes:
+		for i: int in axis.size() - 1:
+			var side: Vector2 = (axis[i + 1] - axis[i]).normalized().orthogonal() * ROAD_HALF_WIDTH
+			bodies.append(PackedVector2Array([axis[i] - side, axis[i] + side, axis[i + 1] + side, axis[i + 1] - side]))
+	return bodies

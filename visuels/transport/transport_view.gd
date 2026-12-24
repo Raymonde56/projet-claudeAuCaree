@@ -12,7 +12,7 @@ const ROCK_SEED: int = 7
 const ROCK_SIZES: Vector2 = Vector2(1.1, 2.3)
 const ROCK_STEP: float = 1.15
 const ROCK_OFFSET: Vector2 = Vector2(0.9, 2.2)
-const WALL_OFFSET: float = 0.58
+const WALL_OFFSET: float = 0.555
 ## Quai : premier item, écarts, colonnes. Un item montré pour plusieurs en stock.
 const DOCK_CORNER: Vector3 = Vector3(-0.22, 0.202, -0.27)
 const DOCK_GAP: Vector3 = Vector3(0.17, 0.085, 0.18)

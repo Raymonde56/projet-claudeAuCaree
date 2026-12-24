@@ -34,7 +34,9 @@ var _panel: LinePanel = LinePanel.new()
 func setup(factory: FactorySystem, transport: TransportSystem) -> void:
 	_factory = factory
 	_transport = transport
-	var root: Control = Control.new()
+	var root: MarginContainer = MarginContainer.new()
+	for side: String in ["left", "top", "right", "bottom"]:
+		root.add_theme_constant_override("margin_" + side, int(EDGE))
 	root.theme = preload("res://ui/theme/theme.tres")
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -44,8 +46,8 @@ func setup(factory: FactorySystem, transport: TransportSystem) -> void:
 		names.append(slab.title)
 	_panel.setup(names, transport.settings.truck_cost)
 	root.add_child(_panel)
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(EDGE))
+	_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_panel.buy_pressed.connect(_buy)
 	_panel.sell_pressed.connect(transport.sell_truck)
 	_panel.close_pressed.connect(transport.close_line)
@@ -73,11 +75,9 @@ func refresh() -> void:
 		else:
 			_panel.show_truck(_describe_state(truck), truck.cargo.size(), _transport.settings.capacity, _list_cargo(truck),
 					_transport.items_per_minute, not _transport.is_leaving())
-	# La plaque rétrécit quand une ligne se ferme.
-	_panel.size.y = 0.0
 
 
-## Clic sur un quai : le premier charge, le second reçoit. Renvoie true si le clic a servi à cela.
+## Deux clics ouvrent la ligne, dans n'importe quel ordre : le camion livre toujours l'usine. Renvoie true si le clic a servi à cela.
 func click(building: Building) -> bool:
 	if building == null or not building.is_dock():
 		selected = null
@@ -85,7 +85,8 @@ func click(building: Building) -> bool:
 	if selected == null or selected == building:
 		selected = null if selected == building else building
 		return true
-	var state: StringName = _transport.open_line(selected, building)
+	var starts_in_factory: bool = _is_in_factory(selected) and not _is_in_factory(building)
+	var state: StringName = _transport.open_line(building, selected) if starts_in_factory else _transport.open_line(selected, building)
 	if state == TransportSystem.VALID:
 		message_sent.emit("Ligne ouverte : %s vers %s." % [_get_place(_transport.source), _get_place(_transport.target)])
 	else:
@@ -101,17 +102,20 @@ func cancel() -> bool:
 	return was_choosing
 
 
-func describe(dock: Building) -> String:
+## `can_click` : aucun outil en main.
+func describe(dock: Building, can_click: bool) -> String:
 	var text: String = "%s, %s   %d / %d items" % [UiTexts.NAMES[dock.type.id], _get_place(dock).to_lower(), dock.count_stock(), _factory.catalog.dock_capacity]
 	if dock == _transport.source:
 		text += "   le camion charge ici"
 	elif dock == _transport.target:
 		text += "   le camion décharge ici, vers l'avant"
+	if not can_click:
+		return text
 	if selected == null:
-		return text + "   Clic : le camion chargera ici"
+		return text + "   Clic : choisir ce quai pour la ligne"
 	if selected == dock:
-		return text + "   Clique sur le quai d'arrivée   Clic ici : annuler"
-	return text + "   Clic : ouvrir la ligne, livraison ici"
+		return text + "   Clique sur l'autre quai   Clic ici : annuler"
+	return text + "   Clic : ouvrir la ligne"
 
 
 func _buy() -> void:
@@ -146,10 +150,14 @@ func _get_advice() -> String:
 		return "Pose un quai dans la carrière, sur un emplacement marqué au bord de la route.   %s : construire" % menu_key
 	if source.feeders.is_empty():
 		return "Extrais du métal dans la carrière et amène-le au quai par un tapis."
+	if _transport.trips == 0 and source.count_stock() == 0 and (_transport.truck == null or _transport.truck.cargo.is_empty()):
+		return "Le quai de la carrière attend son premier item. S'il reste vide, vise un extracteur et tourne sa sortie vers le tapis.   %s : tourner" % UiTexts.get_key(&"build_rotate")
 	if target == null:
 		return "Pose un quai dans l'usine, au bord de la route."
 	if not _transport.has_line():
-		return "Clique sur le quai d'arrivée, dans l'usine." if selected != null else "Clique sur le quai de la carrière, puis sur celui de l'usine."
+		if selected == null:
+			return "Clique sur le quai de la carrière, puis sur celui de l'usine."
+		return "Clique maintenant sur le quai de la carrière." if _is_in_factory(selected) else "Clique maintenant sur le quai de l'usine."
 	if _transport.truck == null:
 		return "La ligne est ouverte. Achète le camion."
 	if target.exits.is_empty():
@@ -162,9 +170,13 @@ func _get_advice() -> String:
 func _find_dock(in_factory: bool) -> Building:
 	for bay: RoadMap.Bay in _transport.roads.bays:
 		var dock: Building = _factory.get_building_at(bay.dock)
-		if dock != null and dock.is_dock() and _transport.roads.slabs[FACTORY_SLAB].area.has_point(bay.dock) == in_factory:
+		if dock != null and dock.is_dock() and _is_in_factory(dock) == in_factory:
 			return dock
 	return null
+
+
+func _is_in_factory(dock: Building) -> bool:
+	return _transport.roads.slabs[FACTORY_SLAB].area.has_point(dock.cell)
 
 
 func _get_place(dock: Building) -> String:

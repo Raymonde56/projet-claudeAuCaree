@@ -36,7 +36,7 @@ static func build(roads: RoadMap, corner_radius: float, material: Material) -> A
 		_add_quad(road, yard.position, Vector2(yard.position.x, yard.end.y), yard.end, Vector2(yard.end.x, yard.position.y), ROAD_HEIGHT)
 	var paint: SurfaceTool = ConveyorMesh.begin(material, FactoryMaterials.Id.ENAMEL)
 	for index: int in axes.size():
-		_add_side_lines(paint, axes, index, roads.yards)
+		_add_side_lines(paint, axes, index, roads.lanes.size(), roads.yards)
 	for yard: Rect2 in roads.yards:
 		_add_yard_border(paint, yard, axes)
 	for bay: RoadMap.Bay in roads.bays:
@@ -121,8 +121,9 @@ static func _get_side(axis: PackedVector2Array, index: int) -> Vector2:
 	return Vector2(-way.y, way.x)
 
 
+# Les `lane_count` premiers axes sont les voies, les suivants leurs virages aux croisements.
 # Ligne pleine au bord de la chaussée, tirets entre deux voies voisines, rien au milieu d'un croisement.
-static func _add_side_lines(builder: SurfaceTool, axes: Array[PackedVector2Array], index: int, yards: Array[Rect2]) -> void:
+static func _add_side_lines(builder: SurfaceTool, axes: Array[PackedVector2Array], index: int, lane_count: int, yards: Array[Rect2]) -> void:
 	var line: PackedVector2Array = _sample(axes[index])
 	for side: float in [-1.0, 1.0]:
 		var run: PackedVector2Array = []
@@ -138,7 +139,7 @@ static func _add_side_lines(builder: SurfaceTool, axes: Array[PackedVector2Array
 			if not is_edge or has_neighbour or i == line.size() - 1:
 				_add_run(builder, run)
 				run.clear()
-			if has_neighbour and fposmod(edge.x + edge.y, DASH_PERIOD) < DASH_LENGTH and i > 0:
+			if has_neighbour and index < lane_count and fposmod(edge.x + edge.y, DASH_PERIOD) < DASH_LENGTH and i > 0:
 				_add_line(builder, edge, edge + line[i - 1] - line[i])
 
 

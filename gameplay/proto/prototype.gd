@@ -517,7 +517,7 @@ func _guide_demolition(cell: Vector2i) -> String:
 func _describe(building: Building) -> String:
 	var text: String = UiTexts.NAMES[building.type.id]
 	if building.is_dock():
-		return _transport_panel.describe(building)
+		return _transport_panel.describe(building, _tool == &"")
 	if building.type.id == VillageSystem.HOUSE:
 		return "%s   %s" % [text, HOUSE_STATE_NAMES[_village.get_house_state(building)]]
 	if building.type.id == VillageSystem.MARKET:
