@@ -8,9 +8,11 @@ extends RefCounted
 const MAX_COLUMNS: int = 8
 const MAX_ROWS: int = 2
 ## Largeur d'une colonne, en radians.
-const STEP: float = 0.33
-const INNER: float = 316.0
-const ROW_DEPTH: float = 126.0
+const STEP: float = 0.36
+const INNER: float = 338.0
+## Profondeur d'une plaque ; un rang commence un écart après la fin du précédent.
+const ROW_DEPTH: float = 138.0
+const ROW_PITCH: float = ROW_DEPTH + RadialCell.GAP
 const NONE: Vector2i = Vector2i(-1, -1)
 
 ## Nombre de rangs de chaque colonne.
@@ -40,7 +42,7 @@ func _init(direction: Vector2, column_rows: Array[int]) -> void:
 func get_slot(offset: Vector2) -> Vector2i:
 	var steps: float = angle_difference(center, offset.angle() + PI / 2.0) / STEP * way
 	# À côté d'un rang court, un grand geste prend la case du rang précédent.
-	for row: int in range(clampi(floori((offset.length() - INNER) / ROW_DEPTH), 0, MAX_ROWS - 1), -1, -1):
+	for row: int in range(clampi(floori((offset.length() - INNER) / ROW_PITCH), 0, MAX_ROWS - 1), -1, -1):
 		var place: int = roundi(steps + (_columns[row].size() - 1) / 2.0)
 		if place >= 0 and place < _columns[row].size():
 			return Vector2i(_columns[row][place], row)
@@ -49,14 +51,19 @@ func get_slot(offset: Vector2) -> Vector2i:
 
 ## Milieu d'une case, depuis le centre du menu.
 func get_point(slot: Vector2i) -> Vector2:
-	return _get_direction(_get_steps(slot)) * (INNER + ROW_DEPTH * (slot.y + 0.5))
+	return _get_direction(_get_steps(slot)) * (INNER + ROW_PITCH * slot.y + ROW_DEPTH / 2.0)
+
+
+func get_cell(slot: Vector2i) -> RadialCell:
+	var inner: float = INNER + ROW_PITCH * slot.y
+	return RadialCell.new(_get_direction(_get_steps(slot)), STEP, inner, inner + ROW_DEPTH)
 
 
 ## Points du bord extérieur, d'un bout à l'autre de l'arc.
 func get_outline() -> PackedVector2Array:
 	var points: PackedVector2Array = []
 	for i: int in rows.size() * 2 + 1:
-		points.append(_get_direction((i - rows.size()) / 2.0) * (INNER + ROW_DEPTH * rows.max()))
+		points.append(_get_direction((i - rows.size()) / 2.0) * (INNER + ROW_PITCH * rows.max()))
 	return points
 
 

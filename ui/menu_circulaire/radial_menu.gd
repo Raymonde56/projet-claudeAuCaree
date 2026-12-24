@@ -8,17 +8,17 @@ signal tool_chosen(type_id: StringName)
 const OPEN_ACTION: StringName = &"build_menu"
 ## Ordre fixe, dans le sens horaire depuis le haut : production, réseau, logique.
 const FAMILIES: Dictionary[String, Array] = {
-	"production": [&"extractor", &"smelter", &"conveyor", &"drill", &"assembler", &"workshop"],
+	"production": [&"extractor", &"drill", &"smelter", &"conveyor", &"assembler", &"workshop"],
 	"réseau": [&"cable", &"relay", &"generator", &"floodlight", &"pylon"],
-	"logique": [&"gate", &"counter", &"timer"],
+	"logique": [&"counter", &"timer"],
 }
 ## Case de l'outil qui démonte, ajoutée si le jeu lui donne une commande.
 const DEMOLISH: StringName = &"demolish"
 const DEMOLISH_FAMILY: String = "outils"
-## Case qui ouvre un second anneau : une colonne par pièce, ses tailles l'une derrière l'autre. Une pièce absente
-## du catalogue n'est pas proposée ; s'il n'en reste qu'une, la case redevient une case ordinaire.
+## Case qui ouvre un second anneau : une colonne par variante, ses tailles l'une derrière l'autre. La case elle-même
+## se choisit comme les autres. Une pièce absente du catalogue n'est pas proposée.
 const GROUPS: Dictionary[StringName, Array] = {
-	&"gate": [
+	&"conveyor": [
 		[&"merger_2", &"merger_3"], [&"splitter_2", &"splitter_3"], [&"sort_merger_2", &"sort_merger_3"],
 		[&"sort_splitter_2", &"sort_splitter_3"], [&"gate"],
 	],
@@ -28,36 +28,37 @@ const SWITCHES: Array[StringName] = [
 	&"merger_2", &"merger_3", &"splitter_2", &"splitter_3",
 	&"sort_merger_2", &"sort_merger_3", &"sort_splitter_2", &"sort_splitter_3",
 ]
-const GROUP_NAMES: Dictionary[StringName, String] = {&"gate": "Aiguillage"}
-const GROUP_ICONS: Dictionary[StringName, StringName] = {&"gate": &"splitter_3"}
-const GROUP_DETAIL: String = "Avance vers l'extérieur pour choisir la pièce."
-const SIDE: float = 1220.0
-const INNER_RADIUS: float = 124.0
-const OUTER_RADIUS: float = 302.0
-const HUB_RADIUS: float = 114.0
-const SLIDE: float = 9.0
-const ICON_SIDE: float = 62.0
-const ICON_RADIUS: float = 226.0
-## L'icône monte et le prix descend d'autant autour du milieu de la case.
-const ICON_LIFT: float = 13.0
-const CAPTION_DROP: float = 37.0
-const CAPTION_SIZE: int = 21
-const RING_ICON_SIDE: float = 54.0
-const RING_ICON_LIFT: float = 24.0
-## Sous l'icône : le nom, la taille, le prix. Ligne de base de chacun, depuis le milieu de la case.
-const RING_NAME_DROP: float = 16.0
-const RING_SIZE_DROP: float = 32.0
-const RING_PRICE_DROP: float = 52.0
+const GROUP_HINT: String = "Vers l'extérieur : ses variantes."
+const SIDE: float = 1320.0
+const HUB_RADIUS: float = 118.0
+const INNER_RADIUS: float = HUB_RADIUS + RadialCell.GAP
+const OUTER_RADIUS: float = RadialRing.INNER - RadialCell.GAP
+const ICON_SIDE: float = 64.0
+## Milieu de l'icône et de ses textes, depuis le centre de la roue.
+const CONTENT_RADIUS: float = 274.0
+const CAPTION_SIZE: int = 19
+const RING_ICON_SIDE: float = 52.0
+## Milieu du contenu d'une case du second anneau, depuis le bord intérieur de la case.
+const RING_CONTENT_DEPTH: float = 69.0
 const RING_NAME_SIZE: int = 17
 const RING_SIZE_SIZE: int = 16
 const RING_PRICE_SIZE: int = 20
+## Entre la taille et le prix, sur la même ligne.
+const RING_WORD_GAP: float = 8.0
+## Hauteur d'une majuscule, en part de la taille de police.
+const CAPITAL_RATIO: float = 0.7
+## Flèche au bord d'une case qui ouvre un second anneau.
+const ARROW_DEPTH: float = 7.0
+const ARROW_HALF_WIDTH: float = 9.0
+const ARROW_MARGIN: float = 8.0
 ## Le second anneau reste ouvert un instant quand la souris coupe par une case voisine.
 const RING_LINGER_SECONDS: float = 0.3
 const RING_SPEED: float = 16.0
 const HUB_TITLE_SIZE: int = 31
 const HUB_TITLE_WIDTH: float = 184.0
-const DETAIL_WIDTH: float = 460.0
-const DETAIL_HEIGHT: float = 44.0
+const DETAIL_WIDTH: float = 500.0
+## Deux lignes au plus.
+const DETAIL_HEIGHT: float = 70.0
 const SCREEN_MARGIN: float = 14.0
 ## En dessous, l'appui est bref : le menu reste ouvert.
 const HOLD_SECONDS: float = 0.22
@@ -103,13 +104,11 @@ var _opening: float = 0.0
 
 func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, StringName]) -> void:
 	_catalog = catalog
-	var starts: PackedFloat32Array = []
 	var families: Dictionary[String, Array] = FAMILIES.duplicate()
 	if build_actions.has(DEMOLISH):
 		families[DEMOLISH_FAMILY] = [DEMOLISH]
 	for family: String in families:
 		for type_id: StringName in families[family]:
-			starts.append(1.0 if type_id == families[family][0] else 0.0)
 			_tools.append(type_id)
 			_families.append(family)
 			_keys.append(UiTexts.get_key(build_actions[type_id]))
@@ -117,14 +116,14 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 			for column: Array in columns:
 				for variant: StringName in column:
 					_variant_icons[variant] = UiPalette.get_icon(variant)
-			if columns.size() > 1:
+			if not columns.is_empty():
 				_variants[_tools.size() - 1] = columns
-			_icons.append(UiPalette.get_icon(GROUP_ICONS[type_id] if columns.size() > 1 else type_id))
+			_icons.append(UiPalette.get_icon(type_id))
 	_layout = RadialLayout.new(_tools.size())
 	_lift.resize(_tools.size())
 	_ring_lift.resize(RadialRing.MAX_COLUMNS * RadialRing.MAX_ROWS)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_build_wheel(starts)
+	_build_wheel()
 	hide()
 
 
@@ -167,25 +166,25 @@ func show_state(credits: int, locked: Dictionary[StringName, bool]) -> void:
 func get_hovered_tool() -> StringName:
 	if _variant != RadialRing.NONE:
 		return _variants[_open_group][_variant.x][_variant.y]
-	return &"" if _hovered == RadialLayout.NONE or _is_group(_hovered) else _tools[_hovered]
+	return &"" if _hovered == RadialLayout.NONE else _tools[_hovered]
 
 
 ## Vise la case sous ce décalage depuis le centre, ou la pièce du second anneau s'il est ouvert.
 func aim(offset: Vector2) -> void:
 	_variant = RadialRing.NONE
 	_hovered = _layout.get_sector(offset)
-	if _open_group == RadialLayout.NONE and _is_group(_hovered):
+	if _open_group == RadialLayout.NONE and _can_open(_hovered):
 		_open_ring(_hovered)
-	if _open_group != RadialLayout.NONE and offset.length() > OUTER_RADIUS + SLIDE:
+	if _open_group != RadialLayout.NONE and offset.length() > OUTER_RADIUS + RadialCell.GAP / 2.0:
 		_variant = _ring.get_slot(offset)
 		if _variant != RadialRing.NONE:
 			_hovered = _open_group
 
 
-## Prend la case visée et ferme. Une case verrouillée ou à second anneau laisse le menu ouvert.
+## Prend la case visée et ferme. Une case verrouillée laisse le menu ouvert.
 func confirm() -> void:
 	var type_id: StringName = get_hovered_tool()
-	if _locked.has(type_id) or (type_id == &"" and _is_group(_hovered)):
+	if _locked.has(type_id):
 		return
 	close()
 	# Choisir l'outil déjà en main le rangerait.
@@ -243,24 +242,15 @@ func _process(delta: float) -> void:
 	_away_seconds = 0.0 if _hovered == _open_group else _away_seconds + delta
 	if _open_group != RadialLayout.NONE and _away_seconds > RING_LINGER_SECONDS:
 		_close_ring()
-		if _is_group(_hovered):
+		if _can_open(_hovered):
 			_open_ring(_hovered)
 	_animate(delta)
 
 
-func _is_group(sector: int) -> bool:
-	return _variants.has(sector)
-
-
-# Une case à second anneau s'ouvre dès qu'une de ses pièces est débloquée.
-func _is_sector_locked(sector: int) -> bool:
-	if not _is_group(sector):
-		return _locked.has(_tools[sector])
-	return _get_variants(sector).all(func(type_id: StringName) -> bool: return _locked.has(type_id))
-
-
-func _get_variants(sector: int) -> Array:
-	return _variants[sector].reduce(func(all: Array, column: Array) -> Array: return all + column, [])
+# Le second anneau ne s'ouvre que si une de ses pièces est débloquée.
+func _can_open(sector: int) -> bool:
+	return _variants.has(sector) and _variants[sector].any(
+			func(column: Array) -> bool: return column.any(func(type_id: StringName) -> bool: return not _locked.has(type_id)))
 
 
 # Colonnes du second anneau, sans les pièces que le jeu n'a pas.
@@ -298,7 +288,7 @@ func _make_ring(sector: int) -> RadialRing:
 
 # Place prise autour du centre, seconds anneaux et explication compris.
 func _get_reach() -> Rect2:
-	var radius: float = OUTER_RADIUS + SLIDE
+	var radius: float = OUTER_RADIUS
 	var reach: Rect2 = Rect2(-radius, -radius, radius * 2.0, radius * 2.0 + SCREEN_MARGIN + DETAIL_HEIGHT)
 	for sector: int in _variants:
 		for corner: Vector2 in _make_ring(sector).get_outline():
@@ -313,7 +303,7 @@ func _animate(delta: float) -> void:
 	var locked: PackedFloat32Array = []
 	for i: int in _tools.size():
 		_lift[i] = lerpf(1.0 if i == _hovered else 0.0, _lift[i], exp(-LIFT_SPEED * delta))
-		locked.append(1.0 if _is_sector_locked(i) else 0.0)
+		locked.append(1.0 if _locked.has(_tools[i]) else 0.0)
 	_ring_opening = lerpf(0.0 if _open_group == RadialLayout.NONE else 1.0, _ring_opening, exp(-RING_SPEED * delta))
 	var aimed: int = _ring.get_index(_variant) if _ring != null else -1
 	for i: int in _ring_lift.size():
@@ -329,23 +319,23 @@ func _animate(delta: float) -> void:
 
 
 func _get_detail(type_id: StringName) -> String:
-	if _locked.has(type_id) or (type_id == &"" and _is_sector_locked(_hovered)):
+	if _locked.has(type_id):
 		return "Un prochain objectif le débloquera."
-	return GROUP_DETAIL if type_id == &"" else UiTexts.DESCRIPTIONS[type_id]
+	var text: String = UiTexts.DESCRIPTIONS[type_id]
+	return text + " " + GROUP_HINT if _variant == RadialRing.NONE and _can_open(_hovered) else text
 
 
-func _build_wheel(starts: PackedFloat32Array) -> void:
+func _build_wheel() -> void:
 	_material.shader = preload("res://ui/menu_circulaire/radial_menu.gdshader")
 	_material.set_shader_parameter("sector_count", _tools.size())
 	_material.set_shader_parameter("side", SIDE)
 	_material.set_shader_parameter("inner_radius", INNER_RADIUS)
 	_material.set_shader_parameter("outer_radius", OUTER_RADIUS)
 	_material.set_shader_parameter("hub_radius", HUB_RADIUS)
-	_material.set_shader_parameter("slide", SLIDE)
+	_material.set_shader_parameter("gap", RadialCell.GAP)
 	_material.set_shader_parameter("ring_inner", RadialRing.INNER)
 	_material.set_shader_parameter("ring_depth", RadialRing.ROW_DEPTH)
 	_material.set_shader_parameter("ring_step", RadialRing.STEP)
-	_material.set_shader_parameter("family_starts", starts)
 	_material.set_shader_parameter("plate_color", PLATE)
 	_material.set_shader_parameter("raised_color", RAISED)
 	_material.set_shader_parameter("shadow_color", UiPalette.SHADOW)
@@ -363,56 +353,86 @@ func _build_wheel(starts: PackedFloat32Array) -> void:
 	add_child(_face)
 	_detail_panel = UiPalette.make_panel(UiPalette.make_plate())
 	_detail_panel.size = Vector2(DETAIL_WIDTH, DETAIL_HEIGHT)
-	_detail_panel.position = Vector2(-DETAIL_WIDTH / 2.0, OUTER_RADIUS + SLIDE + SCREEN_MARGIN)
+	_detail_panel.position = Vector2(-DETAIL_WIDTH / 2.0, OUTER_RADIUS + SCREEN_MARGIN)
 	add_child(_detail_panel)
 	_detail = UiPalette.add_label(_detail_panel, "", 18, UiPalette.AI_SIGNAL)
 	_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 func _draw_face() -> void:
 	for i: int in _tools.size():
-		var center: Vector2 = _layout.get_direction(i) * (ICON_RADIUS + _lift[i] * SLIDE)
-		if _is_sector_locked(i):
-			_draw_padlock(center)
+		var type_id: StringName = _tools[i]
+		if _locked.has(type_id):
+			_draw_padlock(_layout.get_direction(i) * CONTENT_RADIUS)
 			continue
-		if _is_group(i):
-			_draw_icon(_icons[i], center + Vector2.UP * ICON_LIFT, ICON_SIDE, true)
-			_draw_centered(UiPalette.TITLE_FONT, GROUP_NAMES[_tools[i]], center + Vector2.DOWN * CAPTION_DROP, CAPTION_SIZE, UiPalette.AI_SIGNAL)
-			_draw_mark(center + Vector2.DOWN * CAPTION_DROP, _variants[i].any(func(column: Array) -> bool: return current_tool in column))
-			continue
-		var can_pay: bool = _get_cost(_tools[i]) <= _credits
-		_draw_icon(_icons[i], center + Vector2.UP * ICON_LIFT, ICON_SIDE, can_pay)
-		_draw_caption(_tools[i], center + Vector2.DOWN * CAPTION_DROP, can_pay)
+		var places: Array[Rect2] = place_sector(i)
+		var can_pay: bool = _get_cost(type_id) <= _credits
+		_draw_icon(_icons[i], places[0], can_pay)
+		if type_id == DEMOLISH:
+			_draw_line(UiPalette.TITLE_FONT, UiTexts.NAMES[type_id], places[1], CAPTION_SIZE, UiPalette.AI_SIGNAL)
+		else:
+			_draw_price(type_id, places[1], CAPTION_SIZE, can_pay)
+		_draw_mark(places[1], type_id == current_tool)
+		if _can_open(i):
+			_draw_arrow(_layout.get_direction(i), _variants[i].any(func(column: Array) -> bool: return current_tool in column))
 	if _open_group != RadialLayout.NONE:
 		_draw_ring()
 	_draw_hub()
 
 
-func _draw_icon(icon: Texture2D, center: Vector2, side: float, can_pay: bool) -> void:
-	_face.draw_texture_rect(icon, Rect2(center - Vector2.ONE * side / 2.0, Vector2.ONE * side), false,
-			Color(1, 1, 1, 1.0 if can_pay else POOR_ALPHA))
+func get_cell(sector: int) -> RadialCell:
+	return RadialCell.new(_layout.get_direction(sector), _layout.get_step(), INNER_RADIUS, OUTER_RADIUS)
+
+
+## Place de l'icône puis du prix d'une case.
+func place_sector(sector: int) -> Array[Rect2]:
+	var type_id: StringName = _tools[sector]
+	var text: String = UiTexts.NAMES[type_id] if type_id == DEMOLISH else _get_price(type_id)
+	return get_cell(sector).stack(CONTENT_RADIUS, ICON_SIDE, [_measure(UiPalette.TITLE_FONT, text, CAPTION_SIZE)] as Array[Vector2])
+
+
+## Place de l'icône, du nom, puis de la ligne « taille, prix » d'une case du second anneau.
+func place_variant(type_id: StringName, cell: RadialCell) -> Array[Rect2]:
+	var last: Vector2 = _measure(UiPalette.TITLE_FONT, _get_price(type_id), RING_PRICE_SIZE)
+	if _get_size_name(type_id) != "":
+		last.x += RING_WORD_GAP + _measure(get_theme_default_font(), _get_size_name(type_id), RING_SIZE_SIZE).x
+	var lines: Array[Vector2] = [_measure(UiPalette.TITLE_FONT, _get_short_name(type_id), RING_NAME_SIZE), last]
+	return cell.stack(cell.inner + RING_CONTENT_DEPTH, RING_ICON_SIDE, lines)
+
+
+func _measure(font: Font, text: String, font_size: int) -> Vector2:
+	return Vector2(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x, font_size * CAPITAL_RATIO)
+
+
+func _draw_icon(icon: Texture2D, place: Rect2, can_pay: bool) -> void:
+	_face.draw_texture_rect(icon, place, false, Color(1, 1, 1, 1.0 if can_pay else POOR_ALPHA))
 
 
 func _draw_ring() -> void:
 	var slide: float = lerpf(-RadialRing.ROW_DEPTH / 2.0, 0.0, _ring_opening)
 	for column: int in _ring.rows.size():
 		for row: int in _ring.rows[column]:
-			var slot: Vector2i = Vector2i(column, row)
-			var point: Vector2 = _ring.get_point(slot)
-			_draw_variant(_variants[_open_group][column][row], point + point.normalized() * slide)
+			var cell: RadialCell = _ring.get_cell(Vector2i(column, row))
+			_draw_variant(_variants[_open_group][column][row], cell, cell.direction * slide)
 
 
-func _draw_variant(type_id: StringName, center: Vector2) -> void:
+func _draw_variant(type_id: StringName, cell: RadialCell, shift: Vector2) -> void:
 	if _locked.has(type_id):
-		_draw_padlock(center)
+		_draw_padlock(cell.direction * (cell.inner + RING_CONTENT_DEPTH) + shift)
 		return
+	var places: Array[Rect2] = place_variant(type_id, cell)
+	for i: int in places.size():
+		places[i].position += shift
 	var can_pay: bool = _get_cost(type_id) <= _credits
-	_draw_icon(_variant_icons[type_id], center + Vector2.UP * RING_ICON_LIFT, RING_ICON_SIDE, can_pay)
-	_draw_centered(UiPalette.TITLE_FONT, _get_short_name(type_id), center + Vector2.DOWN * RING_NAME_DROP, RING_NAME_SIZE, UiPalette.AI_SIGNAL)
-	var size_name: String = _get_size_name(type_id)
-	_draw_centered(get_theme_default_font(), size_name, center + Vector2.DOWN * RING_SIZE_DROP, RING_SIZE_SIZE, UiPalette.AI_SIGNAL)
-	var price_drop: float = RING_PRICE_DROP if size_name != "" else RING_SIZE_DROP + RING_PRICE_SIZE / 4.0
-	_draw_caption(type_id, center + Vector2.DOWN * price_drop, can_pay, RING_PRICE_SIZE)
+	_draw_icon(_variant_icons[type_id], places[0], can_pay)
+	_draw_line(UiPalette.TITLE_FONT, _get_short_name(type_id), places[1], RING_NAME_SIZE, UiPalette.AI_SIGNAL)
+	_draw_line(get_theme_default_font(), _get_size_name(type_id), places[2], RING_SIZE_SIZE, UiPalette.FOG)
+	var price_width: float = _measure(UiPalette.TITLE_FONT, _get_price(type_id), RING_PRICE_SIZE).x
+	var price: Rect2 = Rect2(places[2].end.x - price_width, places[2].position.y, price_width, places[2].size.y)
+	_draw_price(type_id, price, RING_PRICE_SIZE, can_pay)
+	_draw_mark(places[2], type_id == current_tool)
 
 
 # « Fusionneur double » : la pièce d'un côté, sa taille de l'autre.
@@ -429,29 +449,37 @@ func _get_size_text(type_id: StringName) -> String:
 	return size_name + ", " if size_name != "" else ""
 
 
-func _get_lowest_cost(sector: int) -> int:
-	var offered: Array = _get_variants(sector).filter(func(type_id: StringName) -> bool: return not _locked.has(type_id))
-	return offered.map(_get_cost).min()
+func _get_price(type_id: StringName) -> String:
+	var cost: int = _get_cost(type_id)
+	return str(cost) if cost > 0 else "gratuit"
 
 
 # Trait sous la pièce déjà en main.
-func _draw_mark(place: Vector2, is_current: bool) -> void:
+func _draw_mark(line: Rect2, is_current: bool) -> void:
 	if is_current:
-		_face.draw_rect(Rect2(place.x - 14.0, place.y + 5.0, 28.0, 3.0), UiPalette.AI_SIGNAL)
+		_face.draw_rect(Rect2(line.get_center().x - 14.0, line.end.y + 3.0, 28.0, 3.0), UiPalette.AI_SIGNAL)
 
 
-# Prix au centre, touche directe en petit devant lui.
-func _draw_caption(type_id: StringName, place: Vector2, can_pay: bool, font_size: int = CAPTION_SIZE) -> void:
-	var cost: int = _get_cost(type_id)
-	var price: String = str(cost) if cost > 0 else "gratuit"
-	if type_id == DEMOLISH:
-		price = UiTexts.NAMES[type_id]
+# Pointe vers le second anneau, blanche si l'outil en main s'y trouve.
+func _draw_arrow(toward: Vector2, is_current: bool) -> void:
+	var tip: Vector2 = toward * (OUTER_RADIUS - ARROW_MARGIN)
+	var base: Vector2 = tip - toward * ARROW_DEPTH
+	var across: Vector2 = toward.orthogonal() * ARROW_HALF_WIDTH
+	_face.draw_colored_polygon(PackedVector2Array([tip, base + across, base - across]), UiPalette.AI_SIGNAL if is_current else UiPalette.FOG)
+
+
+# Un prix trop cher est barré, pour se voir même sans la couleur.
+func _draw_price(type_id: StringName, place: Rect2, font_size: int, can_pay: bool) -> void:
 	var color: Color = UiPalette.AI_SIGNAL if can_pay else UiPalette.SODIUM
-	var width: float = _draw_centered(UiPalette.TITLE_FONT, price, place, font_size, color)
-	# Barré : trop cher, même sans voir la couleur.
+	_draw_line(UiPalette.TITLE_FONT, _get_price(type_id), place, font_size, color)
 	if not can_pay:
-		_face.draw_line(place + Vector2(-width / 2.0 - 3.0, -7.0), place + Vector2(width / 2.0 + 3.0, -7.0), color, 2.0, true)
-	_draw_mark(place, type_id == current_tool)
+		var middle: float = place.get_center().y
+		_face.draw_line(Vector2(place.position.x - 3.0, middle), Vector2(place.end.x + 3.0, middle), color, 2.0, true)
+
+
+# `place` va du haut des majuscules à la ligne de base.
+func _draw_line(font: Font, text: String, place: Rect2, font_size: int, color: Color) -> void:
+	_face.draw_string(font, Vector2(place.position.x, place.end.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
 func _draw_hub() -> void:
@@ -460,15 +488,8 @@ func _draw_hub() -> void:
 		_draw_centered(UiPalette.TITLE_FONT, "CONSTRUIRE", Vector2(0, 2), 27, UiPalette.AI_SIGNAL)
 		_draw_centered(font, "%s crédits" % UiTexts.format_number(_credits), Vector2(0, 26), 16, UiPalette.FOG)
 		return
-	_draw_centered(font, _families[_hovered], Vector2(0, -28), 16, UiPalette.FOG)
+	_draw_centered(font, _families[_hovered] if _variant == RadialRing.NONE else UiTexts.NAMES[_tools[_hovered]].to_lower(), Vector2(0, -28), 16, UiPalette.FOG)
 	var type_id: StringName = get_hovered_tool()
-	if type_id == &"":
-		_draw_title(GROUP_NAMES[_tools[_hovered]])
-		if _is_sector_locked(_hovered):
-			_draw_centered(font, "verrouillé", Vector2(0, 28), 16, UiPalette.FOG)
-			return
-		_draw_centered(font, "dès %d crédits" % _get_lowest_cost(_hovered), Vector2(0, 28), 16, UiPalette.FOG)
-		return
 	if _locked.has(type_id):
 		_draw_centered(UiPalette.TITLE_FONT, "VERROUILLÉ", Vector2(0, 4), 27, UiPalette.FOG)
 		return

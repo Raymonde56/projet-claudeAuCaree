@@ -40,8 +40,12 @@
 
 ## Journal
 
-### 2026-12-24 — Claude B (second anneau centré)
-- Demande de Delixima : dans la case « Aiguillage », les quatre pièces triples sont centrées face aux cinq premières cases, au lieu d'être calées en haut.
+### 2026-12-24 — Claude B (roue régulière, une seule case « Convoyeur »)
+- Demandes de Delixima. Le vide entre deux plaques est le même partout (6 pixels) : secteurs, rangs du second anneau, moyeu. La plaque visée
+  s'éclaire sans bouger. Icônes, noms et prix gardent au moins 7 pixels avec le bord de leur case ; un test le mesure.
+- La case « Aiguillage » disparaît. La case « Convoyeur » prend le convoyeur, et ses 8 variantes et la porte s'ouvrent vers l'extérieur.
+  Les quatre triples sont centrées face aux cinq premières cases. La foreuse passe à côté de l'extracteur.
+- La barre d'un outil au nom long glisse à droite au lieu de passer sous le rappel des touches.
 
 ### 2026-12-24 — Claude A (roue à second anneau et personnages réunis, Issue #71, v0.15.0)
 - À la demande de Nathalie : deux travaux de Delixima restés hors de `main` (branche `claude/project-thread-pwca52` et PR #55) entrent dans le jeu.

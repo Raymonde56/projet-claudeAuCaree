@@ -1,5 +1,6 @@
 shader_type canvas_item;
-// Couronne de plaques d'acier, une par bâtiment. La plaque visée s'avance et prend un liseré blanc.
+// Couronne de plaques d'acier, une par bâtiment. La plaque visée s'éclaircit et prend un liseré blanc,
+// sans bouger : les écarts restent égaux.
 
 const int MAX_SECTORS = 16;
 const int MAX_RING_COLUMNS = 8;
@@ -11,10 +12,8 @@ uniform float side = 560.0;
 uniform float inner_radius = 96.0;
 uniform float outer_radius = 218.0;
 uniform float hub_radius = 86.0;
-uniform float gap = 5.0;
-uniform float slide = 9.0;
-// Première case de chaque famille : l'espace y est plus large.
-uniform float family_starts[MAX_SECTORS];
+// Vide entre deux plaques, le même partout.
+uniform float gap = 6.0;
 uniform float lift[MAX_SECTORS];
 uniform float locked[MAX_SECTORS];
 // Second anneau, à l'extérieur : un arc de colonnes autour de ring_center (radians depuis le haut).
@@ -59,19 +58,17 @@ void fragment() {
 	float pixel = max(fwidth(radius), 0.0001);
 	float sector_step = TAU / float(sector_count);
 	float turn = atan(point.y, point.x) + PI * 0.5;
-	float place = turn / sector_step;
+	// La case 0 est juste à droite du haut.
+	float place = turn / sector_step - 0.5;
 	int id = int(mod(round(place), float(sector_count)));
 	float across = (place - round(place)) * sector_step;
-	int next = (id + 1) % sector_count;
 
 	// Distance aux deux bords droits de la case, d'épaisseur constante.
 	float half_step = sector_step * 0.5;
-	float side_gap = gap * 0.5 + (across > 0.0 ? family_starts[next] : family_starts[id]) * gap * 1.1;
-	float to_side = radius * sin(half_step - abs(across)) - side_gap;
+	float to_side = radius * sin(half_step - abs(across)) - gap * 0.5;
 	float raised = lift[id];
-	float shift = raised * slide;
-	float to_rim = outer_radius + shift - radius;
-	float inside = min(min(radius - inner_radius - shift * 0.4, to_rim), to_side);
+	float to_rim = outer_radius - radius;
+	float inside = min(min(radius - inner_radius, to_rim), to_side);
 	float cover = smoothstep(-pixel, pixel, inside);
 
 	vec3 color = paint_plate(point, turn, radius, pixel, float(id), raised, locked[id], inside, to_rim);
@@ -89,7 +86,7 @@ void fragment() {
 	if (ring_counts[0] > 0) {
 		// L'anneau sort de derrière la couronne.
 		float ring_base = ring_inner - (1.0 - ring_opening) * (ring_inner - outer_radius + 40.0);
-		int row = clamp(int(floor((radius - ring_base) / ring_depth)), 0, ring_counts[1] > 0 ? 1 : 0);
+		int row = clamp(int(floor((radius - ring_base) / (ring_depth + gap))), 0, ring_counts[1] > 0 ? 1 : 0);
 		// Chaque rang est centré sur l'arc, quel que soit son nombre de cases.
 		float middle = float(ring_counts[row] - 1) * 0.5;
 		float from_center = mod(turn - ring_center + PI, TAU) - PI;
@@ -98,8 +95,8 @@ void fragment() {
 		float ring_across = (ring_place - float(slot)) * ring_step;
 		float ring_raised = ring_lift[row * MAX_RING_COLUMNS + slot];
 		float ring_side = radius * sin(max(ring_step * 0.5 - abs(ring_across), -PI * 0.5)) - gap * 0.5;
-		float ring_start = ring_base + float(row) * ring_depth;
-		float ring_rim = ring_start + ring_depth - gap - radius;
+		float ring_start = ring_base + float(row) * (ring_depth + gap);
+		float ring_rim = ring_start + ring_depth - radius;
 		float ring_inside = min(min(radius - ring_start, ring_rim), ring_side);
 		float ring_cover = smoothstep(-pixel, pixel, ring_inside) * ring_opening * (1.0 - solid);
 		vec3 ring_color = paint_plate(point, turn, radius, pixel, float(row * MAX_RING_COLUMNS + slot) + 20.0, ring_raised, 0.0, ring_inside, ring_rim);

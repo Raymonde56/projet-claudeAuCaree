@@ -60,7 +60,8 @@ Pour dessiner les items, B **lit** l'usine à chaque image, sans jamais la modif
   Côtés d'un type : `type.input_sides`, `type.output_sides`, `type.sorted_sides`. Exemple : `visuels/convoyeurs/junctions_view.gd`.
 - Tri : `building.sort_rules` (côté -> ressource, `sort_rest` ou `sort_closed`), à changer avec `factory.set_sort_rule(id, côté, règle)`.
   `building.jammed_side` : côté qui coince depuis 2 s, sinon -1.
-- Roue de construction : `RadialMenu.GROUPS` range des pièces dans un second anneau (une colonne par pièce, une ligne par taille). Une
+- Roue de construction : `RadialMenu.GROUPS` range les variantes d'une case dans un second anneau (une colonne par pièce, une ligne par
+  taille) ; la case elle-même reste un choix (`conveyor`). Une
   nouvelle pièce d'aiguillage s'ajoute là et dans `RadialMenu.SWITCHES`.
 - Fenêtre de tri : `SortPanel` (`ui/tri/`) ne modifie rien, elle émet `rule_chosen(côté, règle)` ; `gameplay/proto/proto_sort_view.gd` l'applique.
 - Outil « Démonter » (`RadialMenu.DEMOLISH`) : `gameplay/proto/demolisher.gd`, clic tenu.
