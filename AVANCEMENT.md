@@ -58,6 +58,16 @@
 - Rôle B touché : modèle `water_tower` (`chantiers.py`), `works_view.gd` (il monte morceau par morceau), `cable_routes.gd`, `ui_texts.gd`.
 - **Pas mesuré** : le temps que le chantier ajoute au chapitre. Les quantités sont à régler après essai.
 
+### 2026-12-24 — Claude B (un seul robot sert enfin, Issue #102)
+- Relecture de la PR #109, déjà dans `main` : salaires, prix, demande, méfiance et cadences suivent l'Issue. Il manquait un réglage de `data/factory.json`.
+- L'extracteur passe de 1,5 à 1,0 s. À 1,5 s il avait le débit exact de la fonderie : un robot sur une seule des deux ne changeait rien.
+  Maintenant, un robot sur la fonderie seule donne 30 plaques par minute au lieu de 20, et deux extracteurs nourrissent trois fonderies.
+- Mesuré avec le robot joueur, cinq parties : chapitre 1 en 17 à 24 min s'il répare toutes les 10 s, comme avant ce réglage.
+- S'il ne répare que toutes les 60 s et ne se défend pas, l'usine s'effondre dans une partie sur deux environ, avec ou sans la PR #111.
+  Démonter les épaves a rendu 1 220 crédits dans la partie essayée : la partie n'est donc pas perdue, et le jeu le dit maintenant.
+- Alerte tant qu'aucune épave n'est réparable (`ui/hud/wreck_advice.gd`), et crédits rendus affichés au survol. `gameplay/proto/prototype.gd` touché.
+- **Pas mesuré** : les chapitres 2 à 6, et une partie jouée par une personne.
+
 ### 2026-12-24 — Claude A (essai d'une ligne de camions, Issue #105 étape 1, v0.29.0)
 - Nouvelle carte du mode libre, « La carrière (essai) » : le métal est à 33 cases de l'usine. L'histoire et les autres cartes ne changent pas.
 - Machines et tapis se posent sur les sites, le réseau partout, rien sur la route. Un quai se tourne seul vers la route et doit être câblé.

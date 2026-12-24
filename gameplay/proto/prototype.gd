@@ -110,6 +110,7 @@ var _cable_start: Building = null
 var _line_start: Building = null
 var _demolisher: Demolisher = Demolisher.new()
 var _advice: MachineAdvice
+var _wrecks: WreckAdvice
 # Cinématique en cours, ou null.
 var _intro: ChapterIntro = null
 
@@ -174,6 +175,7 @@ func _ready() -> void:
 	add_child(_demolisher)
 	_demolisher.setup(_factory, _hud)
 	_advice = MachineAdvice.new(_factory, SimulationRunner.stats)
+	_wrecks = WreckAdvice.new(_factory, _network)
 	_effects.lamp_level_changed.connect(_view.set_lamp_level)
 	_effects.setup(_factory, _network, _sabotage, _blackout)
 	_effects.machines.find_hit_point = _figures.visitors.get_hit_point
@@ -235,6 +237,7 @@ func _process(delta: float) -> void:
 		_journals_view.refresh(delta)
 	_effects.refresh(delta, shown_speed)
 	_hud.show_energy(_network)
+	_hud.show_wrecks(_wrecks.describe_crisis())
 	_hud.show_village(_village)
 	_hud.show_blackout(_blackout)
 	_hud.show_union(_union)
@@ -454,7 +457,7 @@ func _update_cursor() -> void:
 		return
 	if building != null and building.is_broken() and _cable_start == null:
 		_hide_preview()
-		_hud.show_hint("%s : épave   Clic : réparer (%d crédits)" % [UiTexts.NAMES[building.type.id], _factory.get_repair_cost(building)])
+		_hud.show_hint(_wrecks.describe_wreck(building))
 		return
 	if _tool == CABLE:
 		_hide_preview()
@@ -506,7 +509,9 @@ func _hide_preview() -> void:
 func _guide_demolition(cell: Vector2i) -> String:
 	if not _demolisher.can_demolish(cell):
 		return UiTexts.DESCRIPTIONS[RadialMenu.DEMOLISH]
-	return "Clic maintenu : démonter   %s" % UiTexts.NAMES[_factory.get_building_at(cell).type.id]
+	var building: Building = _factory.get_building_at(cell)
+	var gain: String = "   +%d crédits" % _wrecks.get_salvage(building) if building.is_broken() else ""
+	return "Clic maintenu : démonter   %s%s" % [UiTexts.NAMES[building.type.id], gain]
 
 
 func _describe(building: Building) -> String:
@@ -627,7 +632,7 @@ func _repair(cell: Vector2i) -> bool:
 	if _factory.repair_building(building.id):
 		_hud.show_message("%s : de nouveau en état." % UiTexts.NAMES[building.type.id])
 	else:
-		_hud.show_message("Réparer coûte %d crédits." % _factory.get_repair_cost(building))
+		_hud.show_message("Réparer coûte %d crédits, démonter en rend %d." % [_factory.get_repair_cost(building), _wrecks.get_salvage(building)])
 	return true
 
 

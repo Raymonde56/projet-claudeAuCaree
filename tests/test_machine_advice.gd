@@ -2,6 +2,8 @@ extends TestCase
 ## Conseil au survol : le goulot est nommé, et un robot inutile est annoncé avant l'achat.
 
 const TICK: float = 0.1
+## Durée d'extraction qui donne à l'extracteur exactement le débit de la fonderie.
+const BALANCED_SECONDS: float = 1.5
 
 var _game: Game
 var _factory: FactorySystem
@@ -21,10 +23,12 @@ func _line(from: Vector2i, count: int, rotation_steps: int) -> void:
 		_factory.place(&"conveyor", from + Building.DIRECTIONS[rotation_steps] * i, rotation_steps)
 
 
-# Un extracteur et une fonderie de même débit, jusqu'à la livraison.
-func _start() -> void:
+# Un extracteur et une fonderie, jusqu'à la livraison.
+func _start(is_balanced: bool = false) -> void:
 	_game = Game.new(SimulationConfig.load_from_file(), 3)
 	_factory = _game.factory
+	if is_balanced:
+		_factory.catalog.types[&"extractor"].recipe_seconds = BALANCED_SECONDS
 	_factory.locked.clear()
 	_factory.credits = 5000
 	_factory.place(&"relay", Vector2i(7, 2), 0)
@@ -50,8 +54,20 @@ func test_new_machine_is_not_judged() -> void:
 	check_equal(_advice.read(_extractor), "", "trop tôt")
 
 
-func test_a_robot_alone_is_useless_on_a_balanced_line() -> void:
+# La raison de poser un premier robot : la fonderie est la machine lente, et la remplacer suffit.
+func test_one_robot_on_the_slowest_machine_pays_off() -> void:
 	_start()
+	_run(180.0)
+	check(_advice.read(_extractor).ends_with(MachineAdvice.USELESS_TEXT), "extracteur : %s" % _advice.read(_extractor))
+	check_equal(_advice.read(_smelter), "", "rien contre un robot à la fonderie")
+	var before: int = _count_plates(120.0)
+	_factory.set_operator(_smelter.id, Building.ROBOT)
+	_run(120.0)
+	check(_count_plates(120.0) >= before * 1.4, "un seul robot accélère toute la ligne")
+
+
+func test_a_robot_alone_is_useless_on_a_balanced_line() -> void:
+	_start(true)
 	_run(180.0)
 	check_equal(_advice.read(_extractor), MachineAdvice.OUTPACED_TEXT % "fonderie", "extracteur")
 	check_equal(_advice.read(_smelter), MachineAdvice.STARVED_TEXT % "métal", "fonderie")
@@ -75,7 +91,7 @@ func test_the_second_robot_is_welcome() -> void:
 
 
 func test_missing_input_is_named() -> void:
-	_start()
+	_start(true)
 	_factory.set_operator(_smelter.id, Building.ROBOT)
 	_run(180.0)
 	check(_advice.read(_smelter).contains("il manque du métal"), _advice.read(_smelter))

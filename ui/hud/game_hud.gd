@@ -116,6 +116,11 @@ func show_village(village: VillageSystem) -> void:
 	_village_text.text = "Maisons éclairées : %d / %d" % [village.count_served(), total]
 
 
+## Alerte de WreckAdvice : reste affichée tant qu'aucune épave n'est réparable.
+func show_wrecks(text: String) -> void:
+	_alerts.show_lasting(&"wrecks", text)
+
+
 func show_blackout(blackout: BlackoutSystem) -> void:
 	_alerts.show_lasting(&"blackout", _describe_blackout(blackout))
 
