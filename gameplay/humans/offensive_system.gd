@@ -37,6 +37,10 @@ var warning_left: float = 0.0
 var repelled: int = 0
 ## Vagues qui ont arrêté le noyau depuis la dernière repoussée.
 var failures: int = 0
+## Assaillants en moins à chaque vague (refuge des familles).
+var absent: int = 0
+## Part du délai entre deux vagues (1 : en entier).
+var warning_share: float = 1.0
 var errors: Array[String] = []
 
 var _mistrust: MistrustSystem
@@ -90,7 +94,7 @@ func get_wave_size() -> int:
 	for entry: Dictionary in _values["sizes"]:
 		if _mistrust.value >= entry["mistrust"]:
 			size = maxi(size, int(entry["size"]))
-	size += int(_values["growth_per_wave"]) * repelled - int(_values["relief_per_failure"]) * failures
+	size += int(_values["growth_per_wave"]) * repelled - int(_values["relief_per_failure"]) * failures - absent
 	return maxi(size, int(_values["smallest_wave"]))
 
 
@@ -114,7 +118,7 @@ func _end_wave() -> void:
 		repelled += 1
 		failures = 0
 	Events.offensive_wave_ended.emit(not _breached)
-	_warn(_values["warning_seconds"])
+	_warn(warning_share * _values["warning_seconds"])
 
 
 func _on_core_reached() -> void:

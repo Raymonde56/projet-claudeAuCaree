@@ -40,6 +40,8 @@ const NAMES: Dictionary[StringName, String] = {
 	&"water_tower": "Château d'eau",
 	&"school": "École d'apprentissage",
 	&"turbine_hall": "Halle des turbines",
+	&"hospital": "Hôpital de la ville",
+	&"refuge": "Refuge des familles",
 	&"barracks": "Caserne de la milice",
 	&"dam": "Centrale du barrage",
 	&"office": "Bureau d'études",
@@ -158,6 +160,8 @@ const WORK_EFFECTS: Dictionary[StringName, String] = {
 	&"water_tower": "les maisons éclairées sont plus calmes, mais une panne coupe aussi l'eau.",
 	&"school": "les ouvriers travaillent 25 % plus vite, mais leurs grèves durent deux fois plus.",
 	&"turbine_hall": "la centrale donne moitié plus d'énergie, mais un contrôle raté coûte deux degrés de confiance.",
+	&"hospital": "une décharge de pylône inquiète deux fois moins, mais un milicien soigné en encaisse une de plus.",
+	&"refuge": "deux assaillants de moins à chaque vague, mais les vagues se suivent de plus près.",
 }
 
 

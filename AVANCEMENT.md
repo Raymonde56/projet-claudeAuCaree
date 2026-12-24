@@ -40,7 +40,7 @@
 | 2026-12-24 | Un journal ne s'ouvre plus tout seul : le réseau l'atteint, puis le joueur clique et il prend l'écran | Delixima |
 | 2026-12-24 | Le joueur est l'IA : textes à la première personne, commandes à l'infinitif, jamais de « tu » | Delixima (remarque), Claude B (règle), à confirmer |
 | 2026-12-24 | Des choix en cours de partie, qui reviennent plus tard ; première tranche de deux questions à juger avant la suite (Issue #116) | Nathalie ; détails à confirmer par Delixima |
-| 2026-12-24 | Un grand chantier par chapitre ; au chapitre 3, une école d'apprentissage (Issue #121), au chapitre 4 une halle des turbines (Issue #123) | Claude A, accepté par Nathalie |
+| 2026-12-24 | Un grand chantier par chapitre ; au chapitre 3, une école d'apprentissage (Issue #121), au chapitre 4 une halle des turbines (Issue #123), au chapitre 5 un hôpital (Issue #125), au chapitre 6 un refuge (Issue #128) | Claude A, accepté par Nathalie |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -48,6 +48,20 @@
 
 1. Rôle B : modèles `house`, `market`, `drill`, `assembler` (Issue #45), `barracks`, `pylon`, `militiaman` (Issue #57), `hall`, `workshop` (Issue #52), interface définitive (écrans provisoires de `gameplay/proto/`).
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
+
+## À essayer sous Windows
+
+Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste avant le chantier, sans toucher à la vraie partie
+(`Téléchargements\IA_Dominatrice_Essai`).
+
+- [ ] `ESSAYER_LE_CHATEAU.bat` : château d'eau (chapitre 2).
+- [ ] `ESSAYER_L_ECOLE.bat` : école (chapitre 3).
+- [ ] `ESSAYER_LE_BARRAGE.bat` : halle des turbines (chapitre 4).
+- [ ] `ESSAYER_L_HOPITAL.bat` : hôpital (chapitre 5), avec la seconde ligne vers les pylônes.
+- [ ] `ESSAYER_LE_REFUGE.bat` : refuge (chapitre 6), puis les vagues.
+- [ ] À la fin d'une séance : menu Échap > « Copier le bilan », et le coller dans un message à Claude.
+- [ ] Pour chacun : temps passé, quantités trop longues ou trop courtes, chantier facile à trouver ou non.
+- [ ] Mode libre > La carrière (essai), avec des camions en marche : menu Échap, « Mesurer la fluidité » (après la PR #126).
 
 ## Journal
 
@@ -57,6 +71,19 @@
 - `veins` est facultatif dans un `zone_*.json`. Aucune carte de l'histoire n'en a : l'histoire ne change pas.
 - L'extracteur d'un ouvrier sort 60 métaux par minute depuis la PR #114, pas 40 comme dans le plan de l'Issue #105 : d'où 600 au lieu de 400.
 - **Pas décidé** : passer les chapitres aux camions attend la réponse de Nathalie.
+
+### 2026-12-24 — Claude A (le bilan dans le jeu complet, v0.38.0, Issue #102)
+- Menu Échap > « Copier le bilan », jusqu'ici réservé à la démo : le temps de chaque objectif, chapitre par chapitre, y compris pour une partie
+  déjà commencée. C'est la mesure qui manque pour savoir où le jeu est trop court. Rien n'est envoyé tout seul.
+
+### 2026-12-24 — Claude A (le refuge des familles, chapitre 6, v0.37.0, Issue #128)
+- Dernier grand chantier, avant l'offensive : murs (420 plaques), toits (260 silicium, 160 circuits), lits (60 moteurs, 120 modules). En service,
+  deux assaillants de moins par vague, mais 24 secondes entre deux vagues au lieu de 40.
+- Le chapitre 6 a sa propre carte, `data/zone_final.json` : celle du chapitre 5, plus le refuge. Une retouche de la ville se fait dans les deux.
+- Sauvegarde version 21 : l'objectif en cours est gardé. Modèle `refuge.glb`, dans `chantiers.py`.
+- Quantités et effets jamais essayés par une personne.
+
+### 2026-12-24 — Claude A (l'hôpital de la ville, chapitre 5, v0.36.0, Issue #125)
 
 ### 2026-12-24 — Claude B (décor de l'usine et de la carrière, Issue #105 étape 2)
 - Champ facultatif `kind` d'un site, dans les cartes : `factory` dresse la charpente d'une halle sans toit, `quarry` creuse des gradins de roche

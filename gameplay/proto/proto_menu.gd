@@ -24,6 +24,8 @@ const UPGRADES_SIZE: Vector2 = Vector2(860, 480)
 const END_WIDTH: float = 780.0
 const DEMO_END_TEXT: String = "La démo s'arrête ici. Dans le jeu complet, la grille s'ouvre : un village à éclairer, un syndicat, un barrage, puis la ville."
 const REPORT_BUTTON: String = "Copier mon bilan"
+const FULL_REPORT_BUTTON: String = "Copier le bilan"
+const FULL_REPORT_HINT: String = "Le temps de chaque objectif et l'état de l'usine, pour régler le jeu. À coller dans un message : rien n'est envoyé tout seul."
 const REPORT_HINT: String = "Le bilan donne tes temps et l'état de ton usine. Colle-le dans un message à la personne qui t'a donné la démo : rien n'est envoyé tout seul."
 
 # Écran ouvert, ou null.
@@ -63,7 +65,7 @@ func open_pause() -> void:
 		var save_button: Button = ProtoUi.add_button(box, "Enregistrer", Callable())
 		save_button.pressed.connect(func() -> void:
 			save_button.text = "Partie enregistrée" if SimulationRunner.save_game() else "Échec : le disque refuse l'écriture")
-	if SimulationRunner.is_demo and SimulationRunner.story != null:
+	if SimulationRunner.story != null:
 		_add_report_button(box)
 	ProtoUi.add_button(box, "Menu principal", _leave.bind(false))
 	ProtoUi.add_button(box, "Quitter le jeu", _leave.bind(true))
@@ -120,6 +122,7 @@ func open_ending(ending: StoryEntry) -> void:
 	_add_next_chapter_button(box)
 	if SimulationRunner.is_demo:
 		ProtoUi.add_label(box, DEMO_END_TEXT, ProtoUi.TEXT_SIZE, ProtoUi.AI_SIGNAL)
+	if not SimulationRunner.has_next_chapter():
 		_add_report_button(box)
 	if SimulationRunner.story.decision != &"":
 		ProtoUi.add_button(box, "Revenir au choix, pour voir une autre fin", _reconsider)
@@ -306,11 +309,12 @@ func _get_guide_label() -> String:
 
 
 func _add_report_button(box: Control) -> void:
-	var button: Button = ProtoUi.add_button(box, REPORT_BUTTON, Callable())
+	var is_demo: bool = SimulationRunner.is_demo
+	var button: Button = ProtoUi.add_button(box, REPORT_BUTTON if is_demo else FULL_REPORT_BUTTON, Callable())
 	button.pressed.connect(func() -> void:
 		DisplayServer.clipboard_set(SimulationRunner.write_report())
-		button.text = "Bilan copié : colle-le dans un message (Ctrl + V)")
-	ProtoUi.add_label(box, REPORT_HINT).modulate.a = 0.7
+		button.text = "Bilan copié : colle-le dans un message (Ctrl + V)" if is_demo else "Bilan copié (Ctrl + V pour le coller)")
+	ProtoUi.add_label(box, REPORT_HINT if is_demo else FULL_REPORT_HINT).modulate.a = 0.7
 
 
 func _open_next_chapter() -> void:
