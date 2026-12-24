@@ -6,7 +6,8 @@ extends RefCounted
 ## GATE : convoyeur d'une cellule qui peut se fermer ou dévier les items.
 ## JUNCTION : fusionneur, répartiteur ou trieur, d'une cellule aussi.
 ## DOCK : quai de camions, l'avant tourné vers la route.
-enum Kind { MACHINE, CONVEYOR, DELIVERY, NETWORK, GATE, JUNCTION, DOCK }
+## SITE : grand chantier, qui garde ce qu'on lui livre sans le payer (WorksSystem).
+enum Kind { MACHINE, CONVEYOR, DELIVERY, NETWORK, GATE, JUNCTION, DOCK, SITE }
 
 const KINDS: Dictionary[String, Kind] = {
 	"machine": Kind.MACHINE,
@@ -16,6 +17,7 @@ const KINDS: Dictionary[String, Kind] = {
 	"gate": Kind.GATE,
 	"junction": Kind.JUNCTION,
 	"dock": Kind.DOCK,
+	"site": Kind.SITE,
 }
 const SORT_INPUTS: String = "inputs"
 const SORT_OUTPUTS: String = "outputs"

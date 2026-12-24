@@ -37,6 +37,8 @@ var working: bool = false
 var network_speed: float = 1.0
 var stock_in: Dictionary[StringName, int] = {}
 var stock_out: Dictionary[StringName, int] = {}
+## Chantier : ressource -> quantité encore attendue. Tenu par WorksSystem, qui l'enregistre aussi.
+var needs: Dictionary[StringName, int] = {}
 ## Avancement de la recette en cours, en ticks de travail d'un humain.
 var progress: float = 0.0
 ## Bâtiments dont la sortie donne sur celui-ci.
@@ -123,6 +125,11 @@ func is_gate() -> bool:
 ## Quai de camions.
 func is_dock() -> bool:
 	return type.kind == BuildingType.Kind.DOCK
+
+
+## Grand chantier.
+func is_site() -> bool:
+	return type.kind == BuildingType.Kind.SITE
 
 
 func wants_side_exit() -> bool:

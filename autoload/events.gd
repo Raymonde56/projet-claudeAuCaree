@@ -58,6 +58,8 @@ signal offensive_phase_changed(phase: StringName)
 signal offensive_wave_ended(was_repelled: bool)
 signal order_phase_changed(phase: StringName)
 signal order_finished(order_id: StringName, was_kept: bool)
+## Une étape d'un grand chantier est finie. `stage` : nombre d'étapes finies.
+signal work_stage_finished(building_id: int, stage: int, is_done: bool)
 signal upgrade_bought(upgrade_id: StringName)
 signal challenge_completed(challenge_id: StringName)
 signal objective_completed(id: StringName)

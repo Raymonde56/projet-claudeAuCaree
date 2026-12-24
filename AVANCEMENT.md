@@ -36,6 +36,7 @@
 | 2026-12-24 | Un ouvrier touche 10 crédits par minute, un robot se paie une fois (Issue #102) | Raymonde56, sur proposition de Delixima |
 | 2026-12-24 | Un câble coupé arrête ses machines ; quartier éteint et noyau arrêté restent au ralenti, 40 % (Issue #103) | Delixima et Raymonde56 |
 | 2026-12-24 | Camions : l'essai de l'étape 1 se fait sur une carte à part du mode libre, la suite se décide après (Issue #105) | Raymonde56, sur proposition de Delixima |
+| 2026-12-24 | Premier grand chantier, payé en marchandises : le château d'eau du chapitre 2 ; les autres chapitres après essai (Issue #113) | Claude A, sur proposition de l'Issue #102, à confirmer |
 | 2026-12-24 | Un journal ne s'ouvre plus tout seul : le réseau l'atteint, puis le joueur clique et il prend l'écran | Delixima |
 | 2026-12-24 | Le joueur est l'IA : textes à la première personne, commandes à l'infinitif, jamais de « tu » | Delixima (remarque), Claude B (règle), à confirmer |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
@@ -47,6 +48,15 @@
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-24 — Claude A (un grand chantier au chapitre 2, Issue #113, v0.30.0)
+- Le village construit un château d'eau au sud de son marché : fondations, cuve, pompes. Le chantier se nourrit par tapis et n'accepte que ce
+  que son étape demande encore. Rien n'est payé. Quantités et effets : `data/works.json`, règles : `works_system.gd`.
+- Chaque étape rassure. En service, les maisons éclairées calment 1,5 fois plus, mais une panne est reprochée 2 fois plus.
+- Trois objectifs de plus dans le chapitre 2, glissés entre les autres. Pas de chantier en mode libre.
+- Sauvegarde version 16. Une partie déjà commencée garde son objectif ; si la case est prise, le chantier s'ouvre à côté.
+- Rôle B touché : modèle `water_tower` (`chantiers.py`), `works_view.gd` (il monte morceau par morceau), `cable_routes.gd`, `ui_texts.gd`.
+- **Pas mesuré** : le temps que le chantier ajoute au chapitre. Les quantités sont à régler après essai.
 
 ### 2026-12-24 — Claude B (un seul robot sert enfin, Issue #102)
 - Relecture de la PR #109, déjà dans `main` : salaires, prix, demande, méfiance et cadences suivent l'Issue. Il manquait un réglage de `data/factory.json`.
