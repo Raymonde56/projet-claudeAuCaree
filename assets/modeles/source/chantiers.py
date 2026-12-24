@@ -1,4 +1,4 @@
-"""Fabrique les grands chantiers dans assets/modeles/ : le château d'eau du village et l'école de la cité, la halle du barrage, l'hôpital de la ville.
+"""Fabrique les grands chantiers dans assets/modeles/ : le château d'eau du village et l'école de la cité, la halle du barrage, l'hôpital de la ville, le refuge.
 
     pip install bpy==5.3.1
     python assets/modeles/source/chantiers.py [nom ...]
@@ -485,7 +485,101 @@ def hospital():
     return [body, scaffold, base, walls, wing, floors, panes, roof, theatre, pipes, porch, arms, stretcher, lights]
 
 
-MODELS = [water_tower, school, turbine_hall, hospital]
+LONGHOUSES = (-0.27, 0.13)  # axe de chaque dortoir, le long de X
+SPAN = 0.3  # largeur d'un dortoir
+EAVES = 0.36
+RIDGE = 0.58
+HOUSE_LEFT, HOUSE_RIGHT = -0.46, 0.3
+
+
+def refuge():
+    """Refuge : deux dortoirs aux toits à lucarnes, un passage entre eux, une cour avec une balançoire."""
+    body = Shape("Body")
+    slab(body, (1.04, 0.98), 0.05, 0.05)
+    middle, long = (HOUSE_LEFT + HOUSE_RIGHT) / 2, HOUSE_RIGHT - HOUSE_LEFT
+    for axis in LONGHOUSES:
+        body.box(SHADOW, (middle, 0.067, axis), (long + 0.03, 0.008, SPAN + 0.03), 0.0)
+
+    scaffold = Shape("Scaffold")
+    x, z = 0.5, 0.46
+    for a, b in CORNERS:
+        scaffold.rod(STEEL, (a * x, 0.05, b * z), (a * x, 0.84, b * z), 0.01, sides=5, caps=False)
+    for height in (0.42, 0.8):
+        for i in range(4):
+            (a, b), (c, d) = CORNERS[i], CORNERS[(i + 1) % 4]
+            scaffold.rod(STEEL, (a * x, height, b * z), (c * x, height, d * z), 0.007, sides=4, caps=False)
+    for side in (-1, 1):
+        scaffold.box(ORE, (0, 0.812, side * z), (0.98, 0.016, 0.07), 0.0)
+
+    # Murs : soubassements, longs murs percés, pignons, passage couvert.
+    base, walls, gables = Shape("S1_0"), Shape("S1_1"), Shape("S1_2")
+    openings = [HOUSE_LEFT + 0.1 + k * (long - 0.2) / 4 for k in range(5)]
+    for axis in LONGHOUSES:
+        base.box(CONCRETE, (middle, 0.1, axis), (long, 0.08, SPAN), 0.006)
+        walls.box(ORE, (middle, 0.25, axis), (long - 0.02, EAVES - 0.14, SPAN - 0.02), 0.0)
+        for side in (-1, 1):
+            for at in openings:
+                walls.box(SHADOW, (at, 0.255, axis + side * (SPAN / 2 - 0.008)), (0.08, 0.1, 0.01), 0.0)
+        for at in (HOUSE_LEFT + 0.005, HOUSE_RIGHT - 0.03):
+            extrude(gables, CONCRETE, [(axis - SPAN / 2, 0.14), (axis + SPAN / 2, 0.14), (axis + SPAN / 2, EAVES), (axis, RIDGE), (axis - SPAN / 2, EAVES)],
+                    at, at + 0.025, "x")
+    passage = Shape("S1_3")
+    passage.box(ORE, (middle, 0.22, sum(LONGHOUSES) / 2), (0.16, 0.24, 0.1), 0.0)
+    passage.box(CONCRETE, (middle, 0.35, sum(LONGHOUSES) / 2), (0.18, 0.024, 0.11), 0.0)
+
+    # Toits : charpente, tôle, lucarnes, vitres.
+    frame, roof, skylights, panes = Shape("S2_0"), Shape("S2_1"), Shape("S2_2"), Shape("S2_3")
+    half = SPAN / 2 + 0.03
+    drop = (RIDGE - EAVES) / (SPAN / 2)
+    for axis in LONGHOUSES:
+        frame.rod(STEEL, (HOUSE_LEFT, RIDGE + 0.012, axis), (HOUSE_RIGHT, RIDGE + 0.012, axis), 0.014, sides=5)
+        for side in (-1, 1):
+            low = RIDGE - drop * half
+            extrude(roof, PAINT, [(axis, RIDGE), (axis, RIDGE + 0.016), (axis + side * half, low + 0.016), (axis + side * half, low)],
+                    HOUSE_LEFT - 0.02, HOUSE_RIGHT + 0.02, "x")
+            for at in openings[1:4]:
+                near, far = axis + side * 0.045, axis + side * 0.115
+                extrude(skylights, STEEL, [(near, RIDGE - drop * 0.045 + 0.014), (near, RIDGE - drop * 0.045 + 0.026),
+                                           (far, RIDGE - drop * 0.115 + 0.026), (far, RIDGE - drop * 0.115 + 0.014)], at - 0.05, at + 0.05, "x")
+                near, far = axis + side * 0.052, axis + side * 0.108
+                extrude(skylights, GLASS, [(near, RIDGE - drop * 0.052 + 0.024), (near, RIDGE - drop * 0.052 + 0.031),
+                                           (far, RIDGE - drop * 0.108 + 0.031), (far, RIDGE - drop * 0.108 + 0.024)], at - 0.042, at + 0.042, "x")
+            for at in openings:
+                panes.box(GLASS, (at, 0.255, axis + side * (SPAN / 2)), (0.07, 0.09, 0.008), 0.0)
+        frame.rod(STEEL, (HOUSE_LEFT + 0.07, RIDGE - 0.06, axis + 0.05), (HOUSE_LEFT + 0.07, RIDGE + 0.17, axis + 0.05), 0.022, sides=8)
+        frame.rod(PAINT, (HOUSE_LEFT + 0.07, RIDGE + 0.17, axis + 0.05), (HOUSE_LEFT + 0.07, RIDGE + 0.195, axis + 0.05), 0.034, sides=8)
+
+    # Lits : portes, balançoire, banc et citerne, lampes.
+    doors = Shape("S3_0")
+    for axis in LONGHOUSES:
+        doors.box(STEEL, (HOUSE_RIGHT, 0.23, axis), (0.014, 0.2, 0.12), 0.0)
+        doors.box(PAINT, (HOUSE_RIGHT + 0.05, 0.345, axis), (0.1, 0.014, 0.16), 0.0)
+    swing = Shape("S3_1")
+    for at in (0.12, 0.44):
+        for side in (-1, 1):
+            swing.rod(STEEL, (at, 0.06, 0.4 + side * 0.055), (at, 0.3, 0.4), 0.009, sides=5)
+    swing.rod(STEEL, (0.1, 0.3, 0.4), (0.46, 0.3, 0.4), 0.011, sides=6)
+    for at in (0.21, 0.35):
+        swing.box(PAINT, (at, 0.13, 0.4), (0.07, 0.01, 0.035), 0.0)
+        for side in (-1, 1):
+            swing.rod(COPPER, (at + side * 0.03, 0.13, 0.4), (at + side * 0.03, 0.3, 0.4), 0.003, sides=4)
+    yard = Shape("S3_2")
+    yard.rod(PAINT, (0.42, 0.06, -0.34), (0.42, 0.24, -0.34), 0.075, sides=12)
+    yard.rod(COPPER, (0.42, 0.1, -0.265), (0.42, 0.1, -0.24), 0.01, sides=6)
+    yard.box(ORE, (0.43, 0.11, -0.07), (0.05, 0.012, 0.22), 0.0)
+    for side in (-1, 1):
+        yard.box(CONCRETE, (0.43, 0.082, -0.07 + side * 0.08), (0.04, 0.045, 0.02), 0.0)
+    lights = Shape("S3_3")
+    for axis in LONGHOUSES:
+        lights.box(SIGNAL, (HOUSE_RIGHT + 0.095, 0.335, axis), (0.012, 0.012, 0.12), 0.0)
+        for at in openings:
+            lights.box(SIGNAL, (at, 0.318, axis + SPAN / 2 + 0.004), (0.06, 0.01, 0.01), 0.0)
+    lights.rod(STEEL, (0.45, 0.06, 0.12), (0.45, 0.42, 0.12), 0.01, sides=6)
+    lights.ball(SIGNAL, (0.45, 0.44, 0.12), 0.026)
+    return [body, scaffold, base, walls, gables, passage, frame, roof, skylights, panes, doors, swing, yard, lights]
+
+
+MODELS = [water_tower, school, turbine_hall, hospital, refuge]
 
 
 def export(build):

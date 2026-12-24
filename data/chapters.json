@@ -37,7 +37,7 @@
 		},
 		{
 			"title": "La cité consciente",
-			"zone": "res://data/zone_city.json",
+			"zone": "res://data/zone_final.json",
 			"story": "res://data/story_final.json",
 			"texts": "res://narration/acte_3_final.json",
 			"newcomers_mistrust": 10.0

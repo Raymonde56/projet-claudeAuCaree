@@ -219,7 +219,7 @@ func _create_systems(random_seed: int, with_story: bool) -> void:
 	militia = MilitiaSystem.new(factory, network, mistrust, sabotage.paths)
 	offensive = OffensiveSystem.new(mistrust, militia, infiltration, random_seed + 3)
 	orders = OrderSystem.new(factory, mistrust, random_seed + 4)
-	works = WorksSystem.new(factory, mistrust, village, union, inspection, militia)
+	works = WorksSystem.new(factory, mistrust, village, union, inspection, militia, offensive)
 	upgrades = UpgradeSystem.new(factory, network, mistrust, chapter)
 	errors = network.errors + transport.errors + sabotage.errors + blackout.errors + infiltration.errors + logic.errors + village.errors + union.errors + inspection.errors + militia.errors + offensive.errors + orders.errors + works.errors + upgrades.errors
 	if with_story and errors.is_empty():
