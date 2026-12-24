@@ -43,6 +43,13 @@
 
 ## Journal
 
+### 2026-12-24 — Claude A (mains, cinématique et écran titre de Delixima réunis, Issue #93, v0.23.0)
+- PR #76, #85 et #88 réunies avec `main`, leurs branches non modifiées. Seul `AVANCEMENT.md` était en conflit.
+- Modèles comparés un par un avec ceux validés par Nathalie : tous en place dans l'usine, les cinématiques et le couloir. Seules différences,
+  voulues par la #76 : les mains des personnages et les trappes à vis du noyau.
+- Le vieux convoyeur du couloir avait son propre dessin : il reprend les détails de `conveyor_mesh.gd` (tapis nervuré, flancs peints, paliers).
+- Fichiers du rôle B touchés : `couloir.py`, `couloir.glb`.
+
 ### 2026-12-24 — Claude B (couloir 3D de l'écran titre)
 - À la demande de Delixima, l'image de l'écran titre laisse place au même couloir en 3D, où la caméra avance sans fin (`visuels/menu/`).
 - Six états, un par chapitre, dans `corridor_looks.tres` : ruine et lampes qui hésitent au 1, lumières stables au 2, modules d'émail à partir du 3, tout blanc au 6.
