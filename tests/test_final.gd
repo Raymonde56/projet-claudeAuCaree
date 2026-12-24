@@ -148,7 +148,7 @@ func test_offensive_is_saved() -> void:
 func test_whole_game_leads_to_the_door() -> void:
 	var play: TestCase = _open_final()
 	_factory.credits += 3000
-	play._finish(&"last_harvest")
+	play._finish_rate(&"last_harvest")
 	play._finish(&"final_orders")
 	# Le noyau n'a plus de branchement libre : un relais de plus porte les pylônes et leur énergie.
 	play._place(&"relay", Vector2i(13, 3))

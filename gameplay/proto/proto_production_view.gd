@@ -17,6 +17,8 @@ const CAUSES: Dictionary[StringName, String] = {
 }
 
 var _stats: ProductionStats
+var _factory: FactorySystem
+var _wages: Label
 var _catalog: FactoryCatalog
 ## Null dans la salle d'essai.
 var _challenges: ChallengeSystem
@@ -26,9 +28,10 @@ var _challenge_box: VBoxContainer
 var _wait: float = 0.0
 
 
-func setup(stats: ProductionStats, catalog: FactoryCatalog, challenges: ChallengeSystem) -> void:
+func setup(stats: ProductionStats, factory: FactorySystem, challenges: ChallengeSystem) -> void:
 	_stats = stats
-	_catalog = catalog
+	_factory = factory
+	_catalog = factory.catalog
 	_challenges = challenges
 	var edge: MarginContainer = MarginContainer.new()
 	edge.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -44,6 +47,8 @@ func setup(stats: ProductionStats, catalog: FactoryCatalog, challenges: Challeng
 	var box: VBoxContainer = ProtoUi.add_box(panel, 8)
 	ProtoUi.add_label(box, "Production, dernière minute", ProtoUi.TITLE_SIZE - 4, ProtoUi.AI_SIGNAL)
 	_rates = _add_grid(box)
+	_rates.columns = 4
+	_wages = ProtoUi.add_label(box, "")
 	_machines = _add_grid(box)
 	_challenge_box = ProtoUi.add_box(box, 4)
 	hide()
@@ -60,13 +65,14 @@ func _process(delta: float) -> void:
 		return
 	_wait = REFRESH_SECONDS
 	_fill_rates()
+	_fill_wages()
 	_fill_machines()
 	_fill_challenges()
 
 
 func _fill_rates() -> void:
 	_clear(_rates)
-	for text: String in ["", "produit", "livré"]:
+	for text: String in ["", "produit", "livré", "payé plein tarif"]:
 		_add_cell(_rates, text, ProtoUi.FOG)
 	for item: StringName in _catalog.prices:
 		var produced: int = _stats.get_produced(item)
@@ -75,6 +81,13 @@ func _fill_rates() -> void:
 			_add_cell(_rates, UiTexts.NAMES[item].capitalize(), ProtoUi.AI_SIGNAL)
 			_add_cell(_rates, str(produced), ProtoUi.FOG)
 			_add_cell(_rates, str(delivered), ProtoUi.FOG)
+			_add_cell(_rates, "%d par quai" % roundi(_catalog.demands[item]), ProtoUi.FOG)
+
+
+func _fill_wages() -> void:
+	var workers: int = _factory.count_operators(Building.HUMAN)
+	_wages.text = "Salaires : %d par minute pour %d %s" % [roundi(workers * _catalog.wage_per_minute), workers, "ouvriers" if workers > 1 else "ouvrier"]
+	_wages.visible = workers > 0
 
 
 func _fill_machines() -> void:

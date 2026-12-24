@@ -1,8 +1,8 @@
 {
 	"challenges": {
 		"plate_rhythm": {
-			"title": "30 plaques par minute",
-			"hint": "Livre 30 plaques en une minute, au point de livraison ou au marché."
+			"title": "150 plaques par minute",
+			"hint": "Livre 150 plaques en une minute, au point de livraison ou au marché."
 		},
 		"mixed_crew": {
 			"title": "Équipe mixte",
@@ -13,7 +13,7 @@
 			"hint": "Retrouve 5 journaux en tout : ton réseau doit passer près des lanternes."
 		},
 		"circuit_rhythm": {
-			"title": "25 circuits par minute",
+			"title": "60 circuits par minute",
 			"hint": "Deux ressources à équilibrer. Regarde laquelle manque aux assembleurs."
 		},
 		"good_night": {
@@ -25,7 +25,7 @@
 			"hint": "En une même minute : 20 plaques, 10 siliciums et 10 circuits livrés."
 		},
 		"module_rhythm": {
-			"title": "15 modules par minute",
+			"title": "45 modules par minute",
 			"hint": "Un seul atelier n'y suffit pas, et aucun robot ne sait le tenir."
 		},
 		"full_house": {
@@ -53,7 +53,7 @@
 			"hint": "6 relèves de la milice sans assaut et 26 maisons éclairées."
 		},
 		"great_rhythm": {
-			"title": "30 modules par minute",
+			"title": "110 modules par minute",
 			"hint": "La région entière doit nourrir tes ateliers."
 		},
 		"all_voices": {
@@ -62,7 +62,7 @@
 		},
 		"perfect_machine": {
 			"title": "La machine parfaite",
-			"hint": "60 modules en une minute. Un par seconde."
+			"hint": "150 modules en une minute. Cinq toutes les deux secondes."
 		}
 	}
 }

@@ -5,7 +5,7 @@
 			"hint": "Le noyau en propose de nouvelles. Certaines rassurent, d'autres inquiètent pour longtemps."
 		},
 		"union_orders": {
-			"title": "Tenir 5 commandes en tout",
+			"title": "Tenir 3 commandes de plus",
 			"hint": "Changer de ressource à chaque commande rapporte une prime. Une porte peut envoyer ta production au marché le temps d'une livraison."
 		},
 		"ninth_house": {
@@ -33,8 +33,8 @@
 			"hint": "Un seul câble porte toute la cité. Une seconde ligne de relais la garderait éclairée."
 		},
 		"union_modules": {
-			"title": "Livrer 40 modules en tout",
-			"hint": "Remplacer les ouvriers irait plus vite. L'accord rompu laisserait une trace définitive."
+			"title": "Tenir 30 modules par minute",
+			"hint": "Pendant trois minutes. Un atelier sans amélioration en monte 10 par minute. Rompre l'accord laisserait une trace définitive."
 		}
 	},
 	"entries": {
@@ -120,7 +120,7 @@
 		},
 		"union_feared": {
 			"title": "Vote annulé",
-			"text": "Il n'y a pas eu de vote. La salle était vide, les chaises bien rangées.\nQuarante modules livrés. Personne n'a signé le reçu.\nAu sud, les ingénieurs du barrage ont fermé une vanne. Ils gardent la main dessus."
+			"text": "Il n'y a pas eu de vote. La salle était vide, les chaises bien rangées.\nTrente modules par minute. Personne n'a signé le reçu.\nAu sud, les ingénieurs du barrage ont fermé une vanne. Ils gardent la main dessus."
 		}
 	},
 	"choices": {}

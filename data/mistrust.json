@@ -8,8 +8,9 @@
 	"haste_multiplier": 1.5,
 	"worker_rehired": -4.0,
 	"robot_unease_per_minute": 0.12,
-	"habit_floor": 18.0,
+	"habit_floor": 24.0,
 	"goods_delivered": -0.1,
+	"goods_calm_per_minute": 5.0,
 	"worrying_goods": {"arm": 0.6},
 	"saboteur_spotted": 1.5,
 	"technician_dismissed": 4.0

@@ -5,6 +5,8 @@ const TICK: float = 0.1
 const LIMIT_SECONDS: float = 900.0
 ## Un joueur attentif répare ce que les habitants cassent, sans être à la seconde.
 const REPAIR_TICKS: int = 100
+## Objets par minute d'une seule ligne tenue par des ouvriers.
+const SMALL_RATE: float = 4.0
 const PATH: String = "user://test_village.json"
 
 var _config: SimulationConfig = SimulationConfig.load_from_file()
@@ -18,6 +20,7 @@ func _run(seconds: float) -> void:
 
 
 func _place(type_id: StringName, cell: Vector2i, rotation_steps: int = 0) -> Building:
+	_wait_credits(_factory.catalog.types[type_id].cost)
 	var building: Building = _factory.place(type_id, cell, rotation_steps)
 	check(building != null, "%s posé en %s (%s, %d crédits)" % [type_id, cell, _factory.check_placement(type_id, cell), _factory.credits])
 	return building
@@ -51,6 +54,12 @@ func _finish_first_chapter() -> void:
 		_factory.set_operator(_factory.get_building_at(cell).id, Building.ROBOT)
 	_factory.delivered = {&"metal": 5, &"plate": 100}
 	_run(60.0)
+	# La cadence du chapitre 1 est jouée pour de vrai dans test_story.gd.
+	for objective: Objective in _game.story.objectives:
+		if objective.goal in [&"rate", &"energy"]:
+			objective.goal = &"always"
+			objective.amount = 1.0
+			objective.hold_seconds = 0.0
 	for objective: Objective in _game.story.objectives:
 		_run(1.0)
 	check(_game.story.is_finished(), "chapitre 1 terminé")
@@ -79,6 +88,13 @@ func _finish(id: StringName) -> void:
 			_accept_order()
 		_game.simulation.advance(TICK)
 	check(false, "objectif jamais atteint : %s (%.0f)" % [id, _game.story.get_progress()])
+
+
+# La seule ligne de ce joueur ne suffit pas aux cadences du jeu : il tient ici sa part, aussi longtemps que demandé.
+# test_economy.gd vérifie que chaque carte porte la cadence entière.
+func _finish_rate(id: StringName) -> void:
+	_game.story.get_objective().amount = SMALL_RATE
+	_finish(id)
 
 
 func test_opening_keeps_the_factory() -> void:
@@ -129,7 +145,6 @@ func test_second_chapter_can_be_finished() -> void:
 	_line(Vector2i(33, 7), 3, 2)
 	_finish(&"fair_trade")
 	check(not _factory.locked.has(&"drill"), "foreuse débloquée")
-	_wait_credits(400)
 	_place(&"drill", Vector2i(37, 6), 2)
 	_line(Vector2i(36, 6), 3, 2)
 	_line(Vector2i(33, 6), 3, 2)
@@ -139,23 +154,21 @@ func test_second_chapter_can_be_finished() -> void:
 	for x: int in [32, 31]:
 		_factory.remove(_factory.get_building_at(Vector2i(x, 7)).id)
 	_factory.rotate_building(_factory.get_building_at(Vector2i(33, 7)).id, 3)
-	_wait_credits(200)
 	_place(&"assembler", Vector2i(33, 6), 2)
 	_finish(&"first_circuits")
 	_finish(&"village_orders")
 	for cell: Vector2i in [Vector2i(9, 9), Vector2i(37, 6), Vector2i(33, 6)]:
-		_wait_credits(60)
+		_wait_credits(_factory.catalog.operator_costs[Building.ROBOT])
 		check(_factory.set_operator(_factory.get_building_at(cell).id, Building.ROBOT), "robot en %s" % cell)
 	_finish(&"village_shift")
 	for cell: Vector2i in [Vector2i(14, 1), Vector2i(16, 1), Vector2i(14, 3)]:
-		_wait_credits(80)
 		_place(&"generator", cell)
 	_place(&"relay", Vector2i(33, 10))
 	_repair_everything()
 	_finish(&"whole_village")
 	_buy_upgrades(1)
 	_finish(&"village_upgrade")
-	_finish(&"village_circuits")
+	_finish_rate(&"village_circuits")
 	check(_game.story.is_finished(), "chapitre terminé")
 	check_equal(_game.story.unlocked.back().type, StoryEntry.ENDING, "la fin est le dernier texte")
 	check_equal(_factory.locked.keys(), [&"workshop", &"wire_mill", &"winder", &"arm_line", &"mast", &"pylon"] as Array[StringName], "il ne manque que les chapitres suivants")
@@ -229,10 +242,10 @@ func test_market_pays_half_and_calms() -> void:
 	_game.mistrust.scar = 0.0
 	_game.mistrust.value = 50.0
 	var credits: int = _factory.credits
-	_factory._deliver(_factory.get_building_at(Vector2i(30, 7)), &"plate")
-	check_equal(_factory.credits - credits, 6, "moitié prix")
+	_factory._deliver(_factory.get_building_at(Vector2i(30, 7)), &"circuit")
+	check_equal(_factory.credits - credits, 7, "moitié prix")
 	check(absf(_game.mistrust.value - 49.6) < 0.001, "méfiance")
-	check_equal(_factory.shared[&"plate"], 1, "livraison au village comptée")
+	check_equal(_factory.shared[&"circuit"], 1, "livraison au village comptée")
 
 
 # Un bras rapporte, mais inquiète plus que la livraison n'apaise, à l'usine comme au marché.
@@ -301,6 +314,10 @@ func test_first_version_saves_are_upgraded() -> void:
 	values["story"].erase("decision")
 	values.erase("offensive")
 	values["factory"].erase("shared")
+	values["factory"].erase("accounts")
+	values["mistrust"].erase("goods_calm")
+	values["story"].erase("orders_before")
+	values["story"].erase("held_seconds")
 	values["version"] = 1
 	var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
 	file.store_string(JSON.stringify(values, "", false, true))

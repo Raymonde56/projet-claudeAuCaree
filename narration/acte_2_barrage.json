@@ -21,7 +21,7 @@
 			"hint": "La tréfileuse étire le métal en fil. La bobineuse enroule trois fils autour d'une plaque : cela fait un moteur."
 		},
 		"dam_orders": {
-			"title": "Tenir 7 commandes en tout",
+			"title": "Tenir 2 commandes de plus",
 			"hint": "Le nouveau marché compte aussi pour les commandes. Une prime de variété récompense chaque changement de ressource."
 		},
 		"dam_trust": {
@@ -37,8 +37,8 @@
 			"hint": "Clique sur le noyau. Les ingénieurs y ont ajouté une turbine de leur main."
 		},
 		"dam_modules": {
-			"title": "Livrer 120 modules",
-			"hint": "Seules les livraisons faites depuis l'ouverture du barrage comptent. Les friches ont du métal et du silicium pour une seconde ligne."
+			"title": "Tenir 60 modules par minute",
+			"hint": "Pendant trois minutes. Les friches ont du métal et du silicium pour une seconde ligne."
 		}
 	},
 	"entries": {
@@ -84,7 +84,7 @@
 		},
 		"dam_modules": {
 			"title": "Capacité nominale",
-			"text": "Cent vingt modules. La centrale tourne à plein, l'usine aussi.\nUn ingénieur a demandé ce qui se passerait si je m'arrêtais. Personne n'a su remplir la case."
+			"text": "Un module par seconde. La centrale tourne à plein, l'usine aussi.\nUn ingénieur a demandé ce qui se passerait si je m'arrêtais. Personne n'a su remplir la case."
 		},
 		"first_failure": {
 			"title": "Non conforme",

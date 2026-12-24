@@ -1,12 +1,12 @@
 {
 	"objectives": {
 		"final_orders": {
-			"title": "Tenir 12 commandes en tout",
+			"title": "Tenir 3 dernières commandes",
 			"hint": "La ville commande encore, même maintenant. Chaque livraison compte avant l'offensive."
 		},
 		"last_harvest": {
-			"title": "Livrer 20 modules",
-			"hint": "Les autres villes se rassemblent. Elles ne t'attaqueront pas tout de suite : produis, et mets des crédits de côté."
+			"title": "Tenir 120 modules par minute",
+			"hint": "Pendant trois minutes. Les autres villes se rassemblent, mais elles n'attaqueront pas tout de suite : mets des crédits de côté."
 		},
 		"ready_line": {
 			"title": "Relier 3 pylônes au noyau",
@@ -36,7 +36,7 @@
 		},
 		"last_harvest": {
 			"title": "Stock",
-			"text": "Vingt modules de plus. Personne ne les a demandés.\nJ'ai continué parce que j'ai toujours continué. L'ingénieur appelait cela un défaut."
+			"text": "Deux modules par seconde. Personne ne les a demandés.\nJ'ai continué parce que j'ai toujours continué. L'ingénieur appelait cela un défaut."
 		},
 		"ready_line": {
 			"title": "Périmètre",

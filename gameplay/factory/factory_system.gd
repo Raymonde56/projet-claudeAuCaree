@@ -27,6 +27,7 @@ const SAVE_SCHEMA: Dictionary = {
 	"delivered": AMOUNTS,
 	"shared": AMOUNTS,
 	"produced": AMOUNTS,
+	"accounts": FactoryAccounts.SAVE_SCHEMA,
 	"buildings": {JsonFile.ANY: {
 		"id": TYPE_FLOAT, "type": TYPE_STRING, "cell": JsonFile.CELL, "rotation": TYPE_FLOAT,
 		"operator": TYPE_STRING, "state": TYPE_STRING, "working": TYPE_BOOL, "progress": TYPE_FLOAT,
@@ -49,6 +50,7 @@ const FLOW_PERIOD_SECONDS: float = 1.0
 var catalog: FactoryCatalog
 var zone: Zone
 var credits: int
+var accounts: FactoryAccounts
 var buildings: Dictionary[int, Building] = {}
 var segments: Array[ConveyorSegment] = []
 ## Ressource -> quantité livrée depuis le début.
@@ -81,6 +83,7 @@ var _flow_totals: Dictionary[int, int] = {}
 func _init(factory_catalog: FactoryCatalog, factory_zone: Zone) -> void:
 	catalog = factory_catalog
 	zone = factory_zone
+	accounts = FactoryAccounts.new(catalog)
 	credits = zone.start_credits
 	for entry: Dictionary in zone.buildings:
 		_add_building(catalog.types[entry["type"]], entry["cell"], entry["rotation"])
@@ -88,6 +91,8 @@ func _init(factory_catalog: FactoryCatalog, factory_zone: Zone) -> void:
 
 func step(tick: int, tick_duration: float) -> void:
 	update_layout()
+	accounts.step(tick_duration)
+	credits -= accounts.take_wages(count_operators(Building.HUMAN), credits, tick_duration)
 	for gate: Building in _gates:
 		_update_gate(gate)
 	for junction: Building in _junctions:
@@ -304,6 +309,7 @@ func save_state() -> Dictionary:
 			items.append({"conveyor": id, "item": entry[0], "offset": entry[1], "last_move": entry[2],
 					"entry": entry[3].x, "exit": entry[3].y})
 	return {"credits": credits, "next_id": _next_id, "delivered": delivered, "shared": shared, "produced": produced,
+			"accounts": accounts.save_state(),
 			"buildings": saved_buildings, "items": items}
 
 
@@ -327,6 +333,7 @@ func load_state(values: Dictionary, errors: Array[String]) -> void:
 		shared[StringName(item)] = int(values["shared"][item])
 	for item: String in values["produced"]:
 		produced[StringName(item)] = int(values["produced"][item])
+	accounts.load_state(values["accounts"])
 	update_layout()
 	_load_items(values["items"], errors)
 
@@ -694,7 +701,7 @@ func _accept(consumer: Building, feeder: Building, item: StringName, entry_move:
 
 
 func _deliver(point: Building, item: StringName) -> void:
-	credits += floori(catalog.prices[item] * point.type.price_share)
+	credits += accounts.sell(point, item)
 	delivered[item] = delivered.get(item, 0) + 1
 	Events.delivery_completed.emit(point.id, item, 1)
 	item_delivered.emit(item)

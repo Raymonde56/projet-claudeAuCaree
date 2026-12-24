@@ -3,7 +3,7 @@
 	"offer_seconds": 45.0,
 	"growth": 0.15,
 	"growth_maximum": 3.0,
-	"reward_share": 1.0,
+	"reward_share": 0.5,
 	"variety_share": 0.5,
 	"kept_mistrust": -3.0,
 	"missed_mistrust": 2.0,
