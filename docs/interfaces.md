@@ -33,6 +33,8 @@
 | `house_outage_blamed` | A | B (alerte, son) | id de la maison restée trop longtemps en panne | émis une fois par panne |
 | `union_phase_changed` | A | B (drapeau, banderoles, son) | `calm`, `notice` (préavis), `strike` (grève) | émis ; en grève, les machines tenues par des ouvriers passent à `idle` |
 | `union_agreement_changed` | A | B (signature, alerte) | accord signé ou rompu | émis |
+| `inspection_phase_changed` | A | B (son, arrivée des ingénieurs) | `rest`, `notice` (contrôle annoncé) | émis ; critère dans `InspectionSystem.criterion` |
+| `inspection_ended` | A | B (tampon, son) | critère, résultat : `passed`, `failed`, `forged` (faux rapport accepté), `exposed` (découvert) | émis |
 | `militia_phase_changed` | A | B (tocsin, lumière) | `watch` (relève en cours), `warning` (assaut annoncé), `assault` | émis |
 | `militia_shift_ended` | A | B (alerte, son) | vrai si la relève finit par un assaut | émis |
 | `pylon_fired` | A | B (arc électrique, son) | id du pylône, id du milicien touché | émis |
@@ -60,7 +62,8 @@ Pour dessiner les items, B **lit** l'usine à chaque image, sans jamais la modif
   Côtés d'un type : `type.input_sides`, `type.output_sides`, `type.sorted_sides`. Exemple : `visuels/convoyeurs/junctions_view.gd`.
 - Tri : `building.sort_rules` (côté -> ressource, `sort_rest` ou `sort_closed`), à changer avec `factory.set_sort_rule(id, côté, règle)`.
   `building.jammed_side` : côté qui coince depuis 2 s, sinon -1.
-- Roue de construction : `RadialMenu.GROUPS` range des pièces dans un second anneau (une colonne par pièce, une ligne par taille). Une
+- Roue de construction : `RadialMenu.GROUPS` range les variantes d'une case dans un second anneau (une colonne par pièce, une ligne par
+  taille) ; la case elle-même reste un choix (`conveyor`). Une
   nouvelle pièce d'aiguillage s'ajoute là et dans `RadialMenu.SWITCHES`.
 - Fenêtre de tri : `SortPanel` (`ui/tri/`) ne modifie rien, elle émet `rule_chosen(côté, règle)` ; `gameplay/proto/proto_sort_view.gd` l'applique.
 - Outil « Démonter » (`RadialMenu.DEMOLISH`) : `gameplay/proto/demolisher.gd`, clic tenu.
@@ -129,6 +132,10 @@ sa place dans `RadialMenu.FAMILIES` et son icône (`ui/outils/render_icons.tscn`
 `data/mistrust.json` et attend trois seuils, un par maison à éveiller. Polices et styles de texte : `ui/theme/theme.tres`, appliqué partout.
 
 Pour le syndicat : `SimulationRunner.union` donne `is_present()`, `phase`, `time_left`, `is_signed`, `quota` et `check_agreement()`.
+
+Pour les ingénieurs du barrage : `SimulationRunner.inspection` donne `is_active()` (centrale reliée), `phase`, `time_left`, `criterion`,
+`trust`, `trust_maximum`, `is_met()`, `get_measure()`, `get_text()`, `get_dam_energy()` et `check_forgery()`. Bâtiments : `dam`, `office`.
+Un câble entre deux `mast` va jusqu'à `NetworkSystem.mast_span` cellules ; tout autre câble garde la portée ordinaire.
 
 Pour les commandes : `SimulationRunner.orders` donne `phase`, `time_left`, `offer_id`, `item`, `amount`, `get_progress()`, `get_reward()`,
 `get_text()`. Pour les améliorations du noyau : `SimulationRunner.upgrades` donne `get_offered()`, `owned` et `check_purchase()`.

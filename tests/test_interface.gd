@@ -1,6 +1,9 @@
 extends TestCase
 ## HUD, jauge de méfiance et menu circulaire (rôle B).
 
+## Marge gardée entre le contenu d'une case et son bord, en pixels.
+const CASE_MARGIN: float = 7.0
+const TAIL: float = 4.0
 const THRESHOLDS: Array[float] = [20.0, 60.0, 85.0]
 
 
@@ -39,9 +42,9 @@ func test_missing_threshold_is_refused() -> void:
 func test_sectors_follow_the_mouse() -> void:
 	var layout: RadialLayout = RadialLayout.new(10)
 	check_equal(layout.get_sector(Vector2(0, -10)), RadialLayout.NONE, "moyeu")
-	check_equal(layout.get_sector(Vector2(0, -150)), 0, "en haut")
-	check_equal(layout.get_sector(Vector2(-20, -150)), 0, "juste à gauche du haut")
-	check_equal(layout.get_sector(Vector2(0, 900)), 5, "en bas, loin")
+	check_equal(layout.get_sector(Vector2(20, -150)), 0, "juste à droite du haut")
+	check_equal(layout.get_sector(Vector2(-20, -150)), 9, "juste à gauche du haut")
+	check_equal(layout.get_sector(Vector2(-20, 900)), 5, "en bas, loin")
 	for i: int in layout.count:
 		check_equal(layout.get_sector(layout.get_direction(i) * 150.0), i, "case %d" % i)
 
@@ -50,7 +53,11 @@ func test_menu_offers_every_building() -> void:
 	var offered: Array = []
 	for family: String in RadialMenu.FAMILIES:
 		offered.append_array(RadialMenu.FAMILIES[family])
-	offered.append_array(RadialMenu.SWITCHES)
+	for group: StringName in RadialMenu.GROUPS:
+		for column: Array in RadialMenu.GROUPS[group]:
+			offered.append_array(column)
+	for type_id: StringName in RadialMenu.SWITCHES:
+		check(offered.has(type_id), "%s dans le second anneau" % type_id)
 	var catalog: FactoryCatalog = FactoryCatalog.load_from_file()
 	for type_id: StringName in catalog.types:
 		check_equal(offered.has(type_id), catalog.types[type_id].buildable, "%s dans le menu" % type_id)
@@ -63,7 +70,7 @@ func test_confirm_chooses_the_aimed_tool() -> void:
 	var menu: RadialMenu = _make_menu()
 	var chosen: Array[StringName] = []
 	menu.tool_chosen.connect(func(type_id: StringName) -> void: chosen.append(type_id))
-	menu.aim(Vector2(0, -150))
+	menu.aim(Vector2(20, -150))
 	menu.confirm()
 	check_equal(chosen, [&"extractor"] as Array[StringName], "outil choisi")
 	# Un second choix du même outil ne doit pas le ranger.
@@ -80,7 +87,7 @@ func test_confirm_chooses_the_aimed_tool() -> void:
 	menu.free()
 
 
-func test_second_ring_offers_the_pieces_of_a_group() -> void:
+func test_conveyor_case_opens_its_variants() -> void:
 	var catalog: FactoryCatalog = FactoryCatalog.load_from_file()
 	for id: StringName in RadialMenu.SWITCHES:
 		if not id in [&"merger_2", &"merger_3", &"splitter_2"]:
@@ -88,43 +95,115 @@ func test_second_ring_offers_the_pieces_of_a_group() -> void:
 	var menu: RadialMenu = _make_menu(catalog)
 	var chosen: Array[StringName] = []
 	menu.tool_chosen.connect(func(type_id: StringName) -> void: chosen.append(type_id))
-	var slots: Array = []
-	for family: String in RadialMenu.FAMILIES:
-		slots.append_array(RadialMenu.FAMILIES[family])
-	var group: Vector2 = RadialLayout.new(slots.size()).get_direction(slots.find(&"gate"))
-	menu.aim(group * RadialMenu.ICON_RADIUS)
+	var direction: Vector2 = menu.get_cell(menu._tools.find(&"conveyor")).direction
+	check(direction.is_equal_approx(Vector2.RIGHT), "le second anneau s'ouvre bien à l'horizontale")
+	menu.aim(direction * RadialMenu.CONTENT_RADIUS)
 	menu.confirm()
-	check_equal(chosen.size(), 0, "la case du groupe ne choisit rien")
-	var ring: RadialRing = RadialRing.new(group, [2, 1, 1] as Array[int])
+	check_equal(chosen, [&"conveyor"] as Array[StringName], "le convoyeur se prend sans étape de plus")
+	var ring: RadialRing = RadialRing.new(direction, [2, 1, 1] as Array[int])
 	for slot: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0), Vector2i(2, 0)]:
 		check_equal(ring.get_slot(ring.get_point(slot)), slot, "pièce %s" % slot)
 	menu.aim(ring.get_point(Vector2i(0, 1)))
 	menu.confirm()
-	check_equal(chosen, [&"merger_3"] as Array[StringName], "taille triple")
-	menu.free()
-	# Sans ces pièces dans le catalogue, la porte garde sa case.
-	for id: StringName in RadialMenu.SWITCHES:
-		catalog.types.erase(id)
-	menu = _make_menu(catalog)
-	menu.aim(group * RadialMenu.ICON_RADIUS)
-	check_equal(menu.get_hovered_tool(), &"gate", "case ordinaire")
+	check_equal(chosen, [&"conveyor", &"merger_3"] as Array[StringName], "taille triple")
 	menu.free()
 
 
-## Au début, la porte est verrouillée mais les fusionneurs non : la case doit déjà s'ouvrir.
-func test_group_opens_with_its_first_unlocked_piece() -> void:
+## Au début, le convoyeur est là mais pas ses variantes : le second anneau attend la première.
+func test_ring_waits_for_its_first_unlocked_piece() -> void:
 	var menu: RadialMenu = _make_menu()
-	var sector: int = menu._tools.find(&"gate")
+	var sector: int = menu._tools.find(&"conveyor")
 	var locked: Dictionary[StringName, bool] = {&"gate": true}
 	for id: StringName in RadialMenu.SWITCHES:
 		locked[id] = true
 	menu.show_state(500, locked)
-	check(menu._is_sector_locked(sector), "tout est verrouillé")
+	check(not menu._can_open(sector), "tout est verrouillé")
+	menu.aim(menu.get_cell(sector).direction * RadialMenu.CONTENT_RADIUS)
+	check_equal(menu.get_hovered_tool(), &"conveyor", "le convoyeur reste offert")
 	locked.erase(&"merger_3")
 	menu.show_state(500, locked)
-	check(not menu._is_sector_locked(sector), "une pièce suffit")
-	check_equal(menu._get_lowest_cost(sector), 6, "prix de la seule pièce offerte")
+	check(menu._can_open(sector), "une pièce suffit")
 	menu.free()
+
+
+## Icônes au pixel près, noms et prix : tout garde sa marge avec le bord de sa case.
+func test_everything_fits_in_its_case() -> void:
+	var menu: RadialMenu = _make_menu()
+	for sector: int in menu._tools.size():
+		_check_fits(menu._tools[sector], menu.get_cell(sector), menu.place_sector(sector))
+	for group: StringName in RadialMenu.GROUPS:
+		var sector: int = menu._tools.find(group)
+		var ring: RadialRing = menu._make_ring(sector)
+		for column: int in ring.rows.size():
+			for row: int in ring.rows[column]:
+				var type_id: StringName = menu._variants[sector][column][row]
+				var cell: RadialCell = ring.get_cell(Vector2i(column, row))
+				_check_fits(type_id, cell, menu.place_variant(type_id, cell))
+	menu.free()
+
+
+## Le mât s'ouvre sous le relais : l'explication s'écarte au lieu de le cacher.
+func test_detail_does_not_cover_the_second_ring() -> void:
+	var menu: RadialMenu = _make_menu()
+	for group: StringName in RadialMenu.GROUPS:
+		var sector: int = menu._tools.find(group)
+		menu._open_ring(sector)
+		var ring: RadialRing = menu._make_ring(sector)
+		var panel: Rect2 = Rect2(menu.get_detail_left(), RadialMenu.OUTER_RADIUS + RadialMenu.SCREEN_MARGIN, RadialMenu.DETAIL_WIDTH, RadialMenu.DETAIL_HEIGHT)
+		for column: int in ring.rows.size():
+			for row: int in ring.rows[column]:
+				var type_id: StringName = menu._variants[sector][column][row]
+				for place: Rect2 in menu.place_variant(type_id, ring.get_cell(Vector2i(column, row))):
+					check(not panel.intersects(place), "%s caché par l'explication" % type_id)
+	menu.free()
+
+
+## Entre deux plaques voisines, le vide mesuré est partout RadialCell.GAP.
+func test_gaps_are_equal() -> void:
+	var menu: RadialMenu = _make_menu()
+	var ring: RadialRing = menu._make_ring(menu._tools.find(&"conveyor"))
+	var pairs: Array[Array] = []
+	for sector: int in menu._tools.size():
+		pairs.append([menu.get_cell(sector), menu.get_cell((sector + 1) % menu._tools.size())])
+	for slot: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)]:
+		pairs.append([ring.get_cell(slot), ring.get_cell(slot + Vector2i(1, 0))])
+	for pair: Array in pairs:
+		var between: Vector2 = (pair[0].direction + pair[1].direction).normalized()
+		for radius: float in [pair[0].inner + 20.0, pair[0].outer - 20.0]:
+			var gap: float = -pair[0].get_margin(between * radius) - pair[1].get_margin(between * radius)
+			check(absf(gap - RadialCell.GAP) < 0.01, "vide de %.2f" % gap)
+	check_equal(RadialMenu.INNER_RADIUS - RadialMenu.HUB_RADIUS, RadialCell.GAP, "autour du moyeu")
+	check_equal(RadialRing.INNER - RadialMenu.OUTER_RADIUS, RadialCell.GAP, "entre les deux anneaux")
+	check_equal(ring.get_cell(Vector2i(0, 1)).inner - ring.get_cell(Vector2i(0, 0)).outer, RadialCell.GAP, "entre les deux rangs")
+	menu.free()
+
+
+func test_short_row_is_centered_on_the_ring() -> void:
+	var ring: RadialRing = RadialRing.new(Vector2.LEFT, [2, 2, 2, 2, 1] as Array[int])
+	var first: Vector2 = ring.get_point(Vector2i(0, 1))
+	var last: Vector2 = ring.get_point(Vector2i(3, 1))
+	check(is_equal_approx(first.y, -last.y), "autant de vide en haut qu'en bas")
+	for column: int in ring.rows.size():
+		for row: int in ring.rows[column]:
+			var slot: Vector2i = Vector2i(column, row)
+			check_equal(ring.get_slot(ring.get_point(slot)), slot, "case %s" % slot)
+	check_equal(ring.get_slot(ring.get_point(Vector2i(4, 0)) * 1.4), Vector2i(4, 0), "grand geste vers la porte")
+
+
+## Le plus long nom d'outil ne passe jamais sous le rappel des touches, à gauche.
+func test_long_tool_slides_beside_the_reminder() -> void:
+	var tools: ToolBar = ToolBar.new()
+	Engine.get_main_loop().root.add_child(tools)
+	tools.show_tool(&"sort_splitter_3", 20)
+	var width: float = tools._tool_panel.get_combined_minimum_size().x
+	var left: float = (1920.0 - width) / 2.0 + tools.get_shift(1920.0, 580.0)
+	check(left < 580.0 + ToolBar.NEIGHBOR_GAP + 0.5 and left > 580.0 + ToolBar.NEIGHBOR_GAP - 0.5, "écart avec le rappel des touches")
+	tools.free()
+	tools = ToolBar.new()
+	Engine.get_main_loop().root.add_child(tools)
+	tools.show_tool(&"cable", 0)
+	check_equal(tools.get_shift(1920.0, 580.0), 0.0, "un outil court reste au centre")
+	tools.free()
 
 
 func test_key_names_follow_the_input_map() -> void:
@@ -160,6 +239,23 @@ func test_repeated_message_is_shown_once() -> void:
 	alerts.free()
 
 
+func _check_fits(type_id: StringName, cell: RadialCell, places: Array[Rect2]) -> void:
+	var margin: float = INF
+	for place: Rect2 in places.slice(1):
+		# Sous la ligne de base, la queue des « p ».
+		for corner: Vector2 in [place.position, place.end + Vector2(0, TAIL), Vector2(place.end.x, place.position.y), Vector2(place.position.x, place.end.y + TAIL)]:
+			margin = minf(margin, cell.get_margin(corner))
+	check(margin >= CASE_MARGIN, "texte de %s : marge de %.1f" % [type_id, margin])
+	margin = INF
+	var path: String = UiPalette.get_icon(type_id).resource_path
+	var image: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
+	for y: int in range(0, image.get_height(), 2):
+		for x: int in range(0, image.get_width(), 2):
+			if image.get_pixel(x, y).a > 0.15:
+				margin = minf(margin, cell.get_margin(places[0].position + Vector2(x, y) / Vector2(image.get_size()) * places[0].size))
+	check(margin >= CASE_MARGIN, "icône de %s : marge de %.1f" % [type_id, margin])
+
+
 func _count_lit(village: MistrustVillage, mistrust: float) -> int:
 	var count: int = 0
 	for house: int in MistrustVillage.HOUSES.size():
@@ -174,5 +270,6 @@ func _make_menu(catalog: FactoryCatalog = FactoryCatalog.load_from_file()) -> Ra
 	for family: String in RadialMenu.FAMILIES:
 		for type_id: StringName in RadialMenu.FAMILIES[family]:
 			actions[type_id] = StringName("build_%s" % type_id)
+	actions[RadialMenu.DEMOLISH] = RadialMenu.DEMOLISH
 	menu.setup(catalog, actions)
 	return menu

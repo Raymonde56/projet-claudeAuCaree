@@ -90,6 +90,14 @@ func get_usage(type_id: StringName) -> Usage:
 	return total
 
 
+## Occupation moyenne de toutes les machines, de 0 à 1. Nulle s'il n'y en a pas.
+func get_busy_share() -> float:
+	var total: float = 0.0
+	for usage: Usage in _usages.values():
+		total += usage.busy
+	return total / maxi(_usages.size(), 1)
+
+
 ## Principale raison d'attente des machines d'un type : [raison, ressource manquante ou vide].
 func find_cause(type_id: StringName) -> Array[StringName]:
 	var usage: Usage = get_usage(type_id)

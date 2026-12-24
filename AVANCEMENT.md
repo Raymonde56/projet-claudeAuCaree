@@ -30,6 +30,7 @@
 | 2026-12-23 | Chapitre 3 : un syndicat qui négocie (grèves, accord, atelier réservé aux ouvriers) | Nathalie |
 | 2026-12-23 | Convoyeurs : fusionneurs, répartiteurs et trieurs à construire (double, triple) ; virages simples automatiques (Issue #62) | Delixima |
 | 2026-12-23 | Un fusionneur est obligatoire pour réunir deux tapis ; les anciennes parties sont converties sans frais | Nathalie |
+| 2026-12-24 | Chapitre 4 : les ingénieurs du barrage, qui contrôlent l'usine ; la ville passe au chapitre 5 | Claude A, à confirmer |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -50,6 +51,28 @@
 - Milicien : bord du gilet net dans le dos, étincelles sur ses coups (`find_militia_hit_point`).
 - Fichiers du rôle A touchés : `prototype.gd` et `proto_militia_view.gd` (branchement des étincelles), `tests/`.
 
+### 2026-12-24 — Claude A (deuxième série de modèles, v0.18.0)
+- Validés par Nathalie : extracteur, fonderie, relais, projecteur, compteur, minuterie, gisement de fer, minerai, plaque et convoyeurs. Bornes, goulottes, hauteurs et pièces mobiles n'ont pas bougé.
+- Ces modèles se fabriquent maintenant avec `assets/modeles/source/machines.py` ; `construire.py` garde les personnages, la porte et les bornes de câble.
+- Nouvelle matière `NEW_STEEL` (acier neuf, jamais rouillé), pour la plaque.
+- Icônes de la roue refaites pour ces modèles.
+- Reste à refaire dans le même style : fusionneurs, répartiteurs, trieurs et porte.
+
+### 2026-12-24 — Claude A (roue et câbles de Delixima réunis avec le chapitre du barrage, v0.17.0)
+- À la demande de Nathalie : les PR #73 (roue) et #75 (câbles sur bornes) réglées avec `main`, leurs branches d'origine non modifiées. La #76, en brouillon, reste à part.
+- Le mât haute tension s'ouvre dans un second anneau sous le relais : la roue garde ses 14 cases régulières. L'explication s'écarte quand cet anneau s'ouvre vers le bas.
+- `CableRoutes` connaît `mast`, `dam` et `office` ; `dam` est plus bas pour que les câbles passent au-dessus de son mur.
+- `CableRoutes.BODIES` : emprise de `smelter` précisée, une usine au hasard montrait un câble qui la frôlait.
+- Reste : avec d'autres tirages, de rares câbles touchent encore l'atelier ou le noyau (2 sur 338 au pire).
+
+### 2026-12-24 — Claude A (chapitre « Les ingénieurs du barrage », Issue #77, v0.16.0)
+- Nouveau chapitre 4, entre le syndicat et la ville : troisième village et faction des ingénieurs, promis par `docs/CONCEPTION.md`. La ville devient le chapitre 5, la fin le chapitre 6.
+- `InspectionSystem` : un contrôle annoncé une minute avant, sur un critère parmi cinq. Réussi, il monte la confiance (0 à 3) : la centrale donne
+  12 d'énergie et les machines gagnent 6 % par degré. Un rapport falsifié passe, laisse une trace définitive, et se découvre si le contrôle suivant échoue.
+- Mât haute tension (touche `.`) : 14 cellules entre deux mâts, la portée d'un relais avec le reste.
+- 3 modèles (`dam`, `office`, `mast`), 4 journaux (25 en tout), 3 fins, 1 amélioration, 1 défi. Les maisons de la ville passent de 24 à 30.
+- Sauvegarde version 10 : une partie déjà en ville y reste, avec le barrage ajouté au sud de sa carte.
+
 ### 2026-12-24 — Claude B (câbles accrochés à de vraies bornes, Issue #74)
 - Demande de Delixima : les câbles finissaient dans le vide ou dans les machines, et traversaient les voisines.
 - Chaque bâtiment câblé reçoit une borne à isolateur au coin de son socle. Le relais garde ses bras, le projecteur en gagne quatre.
@@ -59,6 +82,13 @@
 - Fichier du rôle A touché : `prototype.gd` (branchement, visée du câble au rayon de la souris au lieu d'un plan à 0,75 m).
 - Reste : un câble surélevé se rompt hors de portée d'un saboteur au sol. Les fils de signal des portes vont encore d'un centre à l'autre.
 - Deux `.pyc` commités par erreur retirés, `__pycache__/` ignoré.
+
+### 2026-12-24 — Claude B (roue régulière, une seule case « Convoyeur »)
+- Demandes de Delixima. Le vide entre deux plaques est le même partout (6 pixels) : secteurs, rangs du second anneau, moyeu. La plaque visée
+  s'éclaire sans bouger. Icônes, noms et prix gardent au moins 7 pixels avec le bord de leur case ; un test le mesure.
+- La case « Aiguillage » disparaît. La case « Convoyeur » prend le convoyeur, et ses 8 variantes et la porte s'ouvrent vers l'extérieur.
+  Les quatre triples sont centrées face aux cinq premières cases. La foreuse passe à côté de l'extracteur.
+- La barre d'un outil au nom long glisse à droite au lieu de passer sous le rappel des touches.
 
 ### 2026-12-24 — Claude A (roue à second anneau et personnages réunis, Issue #71, v0.15.0)
 - À la demande de Nathalie : deux travaux de Delixima restés hors de `main` (branche `claude/project-thread-pwca52` et PR #55) entrent dans le jeu.

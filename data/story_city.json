@@ -1,13 +1,13 @@
 {
-	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler", "workshop"],
+	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler", "workshop", "mast"],
 	"objectives": [
-		{"id": "city_window", "goal": "houses", "item": "", "amount": 15, "unlocks": ["pylon"]},
+		{"id": "city_window", "goal": "houses", "item": "", "amount": 21, "unlocks": ["pylon"]},
 		{"id": "first_shift", "goal": "shifts", "item": "", "amount": 1, "unlocks": []},
 		{"id": "city_gifts", "goal": "shared_here", "item": "module", "amount": 10, "unlocks": []},
-		{"id": "city_street", "goal": "houses", "item": "", "amount": 19, "unlocks": []},
+		{"id": "city_street", "goal": "houses", "item": "", "amount": 25, "unlocks": []},
 		{"id": "city_orders", "goal": "orders", "item": "", "amount": 9, "unlocks": []},
 		{"id": "fourth_shift", "goal": "shifts", "item": "", "amount": 4, "unlocks": []},
-		{"id": "whole_city", "goal": "houses", "item": "", "amount": 24, "unlocks": []},
+		{"id": "whole_city", "goal": "houses", "item": "", "amount": 30, "unlocks": []},
 		{"id": "city_upgrades", "goal": "upgrades", "item": "", "amount": 5, "unlocks": []},
 		{"id": "city_modules", "goal": "delivered_here", "item": "module", "amount": 60, "unlocks": []}
 	],

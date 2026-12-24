@@ -11,6 +11,7 @@ const BUILD_ACTIONS: Dictionary[StringName, StringName] = {
 	&"smelter": &"build_smelter",
 	&"conveyor": &"build_conveyor",
 	&"relay": &"build_relay",
+	&"mast": &"build_mast",
 	&"generator": &"build_generator",
 	CABLE: &"build_cable",
 	&"floodlight": &"build_floodlight",
@@ -51,6 +52,16 @@ const AGREEMENT_HINTS: Dictionary[StringName, String] = {
 	UnionSystem.TOO_FEW_WORKERS: "Il veut au moins %d machines tenues par des ouvriers",
 	UnionSystem.DISTRUST: "L'accord de %d ouvriers a été rompu : le syndicat refuse de parler pour le moment",
 }
+const OFFICE_HINTS: Dictionary[StringName, String] = {
+	InspectionSystem.VALID: "Clic : falsifier le rapport (la trace restera)",
+	InspectionSystem.NOT_NOW: "aucun contrôle annoncé pour le moment",
+	InspectionSystem.NOTHING_TO_HIDE: "l'usine est en règle, il n'y a rien à falsifier",
+	InspectionSystem.ALREADY_FORGED: "rapport falsifié : tiendra-t-il jusqu'au prochain contrôle ?",
+}
+const INSPECTION_MESSAGES: Dictionary[StringName, String] = {
+	InspectionSystem.PASSED: "Contrôle réussi. Prime de %d crédits, confiance %d / %d.",
+	InspectionSystem.FORGED: "Le faux rapport est passé. Prime de %d crédits, confiance %d / %d. Le prochain contrôle devra être bon.",
+}
 const GATE_STATE_NAMES: Dictionary[StringName, String] = {
 	&"open": "ouverte",
 	&"closed": "fermée",
@@ -78,6 +89,7 @@ const NO_CELL: Vector2i = Vector2i(-1, -1)
 @onready var _logic: LogicSystem = SimulationRunner.logic
 @onready var _village: VillageSystem = SimulationRunner.village
 @onready var _union: UnionSystem = SimulationRunner.union
+@onready var _inspection: InspectionSystem = SimulationRunner.inspection
 @onready var _orders: OrderSystem = SimulationRunner.orders
 @onready var _upgrades: UpgradeSystem = SimulationRunner.upgrades
 @onready var _militia: MilitiaSystem = SimulationRunner.militia
@@ -123,7 +135,7 @@ func _ready() -> void:
 	_network_view.setup(_factory, _network, _view.control_map)
 	_logic_view.setup(_logic, _factory)
 	_district_view.setup(_blackout)
-	_village_view.setup(_factory, _view, _village, _union, _militia)
+	_village_view.setup(_factory, _view, _village, _union, _militia, _inspection)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS, _story == null, _mistrust)
 	if _story != null:
 		_story_view.setup(_story, _menu, self, UiTexts.get_key(&"toggle_operator"))
@@ -150,6 +162,8 @@ func _ready() -> void:
 	Events.core_state_changed.connect(_on_core_state_changed)
 	Events.house_outage_blamed.connect(func(_id: int) -> void: _hud.show_message("Une maison est restée dans le noir : le village t'en veut."))
 	Events.union_agreement_changed.connect(_on_agreement_changed)
+	Events.inspection_phase_changed.connect(_on_inspection_phase_changed)
+	Events.inspection_ended.connect(_on_inspection_ended)
 	Events.order_phase_changed.connect(_on_order_phase_changed)
 	Events.order_finished.connect(_on_order_finished)
 	Events.militia_shift_ended.connect(_on_militia_shift_ended)
@@ -183,6 +197,7 @@ func _process(delta: float) -> void:
 	_hud.show_village(_village)
 	_hud.show_blackout(_blackout)
 	_hud.show_union(_union)
+	_hud.show_inspection(_inspection)
 	_hud.show_orders(_orders)
 	_hud.show_militia(_militia)
 	_hud.show_offensive(_offensive, _militia)
@@ -208,7 +223,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _tool == RadialMenu.DEMOLISH:
 			_demolisher.press(cell)
 		elif not _dismiss_technician() and not _open_decision(cell) and not _repair(cell) and not _sign_agreement(cell) \
-				and not _accept_order_at(cell) and not _open_upgrades(cell) and not _open_sorter(cell):
+				and not _forge_report(cell) and not _accept_order_at(cell) and not _open_upgrades(cell) and not _open_sorter(cell):
 			_build(cell)
 	elif event.is_action_released("build_place"):
 		_demolisher.release()
@@ -386,7 +401,9 @@ func _update_cursor() -> void:
 func _get_reach(type_id: StringName) -> float:
 	if type_id == SabotageSystem.FLOODLIGHT:
 		return _sabotage.light_range
-	return _militia.pylon_range if type_id == MilitiaSystem.PYLON else _network.get_range(type_id)
+	if type_id == MilitiaSystem.PYLON:
+		return _militia.pylon_range
+	return _network.mast_span if type_id == NetworkSystem.MAST else _network.get_range(type_id)
 
 
 func _show_preview(cell: Vector2i, is_valid: bool) -> void:
@@ -413,6 +430,10 @@ func _describe(building: Building) -> String:
 		return "%s   paie moitié prix, mais chaque livraison rassure les habitants" % text
 	if building.type.id == UnionSystem.HALL:
 		return "%s   %s" % [text, AGREEMENT_HINTS[_union.check_agreement()] % _union.quota]
+	if building.type.id == InspectionSystem.OFFICE:
+		return "%s   %s" % [text, OFFICE_HINTS[_inspection.check_forgery()]]
+	if building.type.id == InspectionSystem.DAM:
+		return "%s   %s" % [text, _describe_dam()]
 	if building.type.id == NetworkSystem.CORE and _story != null and _story.is_choosing():
 		return DECISION_HINT
 	if building.type.id == NetworkSystem.CORE and _tool == &"" and _network.is_core_enabled() and not _upgrades.get_offered().is_empty():
@@ -440,6 +461,13 @@ func _describe(building: Building) -> String:
 	elif not robot:
 		text += "   (robot : %d crédits)" % _factory.catalog.operator_costs[Building.ROBOT]
 	return text
+
+
+func _describe_dam() -> String:
+	if not _inspection.is_active():
+		return "à l'arrêt : relie-la au noyau, un mât porte jusqu'ici"
+	return "confiance des ingénieurs %d / %d   énergie +%d   machines +%d %%" % [
+			_inspection.trust, _inspection.trust_maximum, _inspection.get_dam_energy(), roundi((_factory.tuning - 1.0) * 100.0)]
 
 
 func _describe_link(building: Building) -> String:
@@ -517,6 +545,18 @@ func _sign_agreement(cell: Vector2i) -> bool:
 		return false
 	if not _union.sign_agreement():
 		_hud.show_message(AGREEMENT_HINTS[_union.check_agreement()] % _union.quota)
+	return true
+
+
+# Un clic sur le bureau d'études falsifie le rapport en cours. Renvoie true si le clic a servi à cela.
+func _forge_report(cell: Vector2i) -> bool:
+	var building: Building = _factory.get_building_at(cell)
+	if building == null or building.type.id != InspectionSystem.OFFICE or _tool == CABLE:
+		return false
+	if _inspection.forge_report():
+		_hud.show_message("Rapport falsifié. Si le contrôle suivant échoue, les ingénieurs comprendront.", true)
+	else:
+		_hud.show_message("%s : %s." % [UiTexts.NAMES[InspectionSystem.OFFICE], OFFICE_HINTS[_inspection.check_forgery()]])
 	return true
 
 
@@ -662,7 +702,7 @@ func _guide_cable(building: Building) -> String:
 			return "Clic : tirer le câble"
 		return UiTexts.REASONS[state]
 	if _cable_start != null:
-		_network_view.show_guide(_cable_start.type.id, _cable_start.cell, _cable_start.rotation_steps, null, _network.get_range(_cable_start.type.id))
+		_network_view.show_guide(_cable_start.type.id, _cable_start.cell, _cable_start.rotation_steps, null, _get_reach(_cable_start.type.id))
 		return "Choisis le deuxième bâtiment"
 	if building != null and _network.is_node(building.type.id):
 		return "Clic : tirer un câble depuis ce bâtiment"
@@ -770,6 +810,20 @@ func _on_agreement_changed(is_signed: bool) -> void:
 		_hud.show_message("Accord signé : garde au moins %d ouvriers." % _union.quota)
 	else:
 		_hud.show_message("Accord rompu : la méfiance augmente, en partie pour toujours.", true)
+
+
+func _on_inspection_phase_changed(phase: StringName) -> void:
+	if phase == InspectionSystem.NOTICE:
+		_hud.show_message("Les ingénieurs annoncent un contrôle. %s" % _inspection.get_text(_inspection.criterion, "request"))
+
+
+func _on_inspection_ended(_criterion: StringName, result: StringName) -> void:
+	if result == InspectionSystem.EXPOSED:
+		_hud.show_message("Le faux rapport est découvert : les ingénieurs ne te croient plus.", true)
+	elif result == InspectionSystem.FAILED:
+		_hud.show_message("Contrôle manqué. Confiance %d / %d." % [_inspection.trust, _inspection.trust_maximum], true)
+	else:
+		_hud.show_message(INSPECTION_MESSAGES[result] % [_inspection.get_reward(), _inspection.trust, _inspection.trust_maximum])
 
 
 func _on_order_phase_changed(phase: StringName) -> void:

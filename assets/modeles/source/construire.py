@@ -1,4 +1,5 @@
-"""Fabrique les premiers modèles du jeu (assets/modeles/*.glb). Les autres viennent de batiments.py et de jonctions.py.
+"""Fabrique les personnages, la porte et les bornes de câble (assets/modeles/*.glb). Les autres modèles viennent de machines.py,
+de batiments.py et de jonctions.py.
 
     pip install bpy==5.3.1
     python assets/modeles/source/construire.py [nom ...]
@@ -13,177 +14,13 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
-from forme import (CLOTH, CONCRETE, COPPER, COVERALL, EMBER, ENAMEL, GLASS, HOOD, ORE, PAINT, RUBBER, SCARF, SHADOW,
-                   SIGNAL, SKIN, SMOOTH_ANGLE, SODIUM, STEEL, Shape)
+from forme import (CLOTH, CONCRETE, COPPER, COVERALL, ENAMEL, GLASS, HOOD, PAINT, RUBBER, SCARF, SHADOW, SIGNAL,
+                   SKIN, SMOOTH_ANGLE, SODIUM, STEEL, Shape)
 from humain import Human, shade, swing
 
 OUT = Path(__file__).parent.parent
 BUDGET = 2500  # triangles par bâtiment
 FIGURE_BUDGET = 12500  # une silhouette humaine
-
-
-def signal_strip(s, center, length, axis="x"):
-    """Liseré de l'IA dans son cadre d'acier : le même sur toutes les machines."""
-    along = (length, 0.03, 0.045) if axis == "x" else (0.045, 0.03, length)
-    frame = (along[0] + 0.03, 0.06, along[2] + 0.03)
-    s.box(STEEL, center, frame, 0.006)
-    raised = (center[0], center[1] + 0.024, center[2])
-    s.box(SIGNAL, raised, along, 0.004)
-
-
-def chute(s, height=0.27):
-    """Goulotte de sortie : montre de loin par où sortent les items."""
-    s.box(STEEL, (0.42, height - 0.02, 0), (0.18, 0.025, 0.34), 0.005, tilt=-14)
-    for z in (-0.17, 0.17):
-        s.box(STEEL, (0.42, height + 0.015, z), (0.18, 0.09, 0.025), 0.005, tilt=-14)
-
-
-def extractor():
-    s = Shape("Body")
-    s.box(CONCRETE, (0, 0.04, 0), (0.88, 0.08, 0.86), 0.02)
-    # Quatre jambes inclinées et leurs traverses : la silhouette du derrick.
-    top = 1.02
-    for x in (-1, 1):
-        for z in (-1, 1):
-            s.rod(STEEL, (-0.1 + x * 0.29, 0.08, z * 0.31), (-0.1 + x * 0.12, top, z * 0.12), 0.03, sides=6)
-    for h, k in ((0.42, 0.24), (0.72, 0.18)):
-        for z in (-1, 1):
-            s.box(STEEL, (-0.1, h, z * k), (2 * k, 0.035, 0.03), 0.005)
-        for x in (-1, 1):
-            s.box(STEEL, (-0.1 + x * k * 0.96, h, 0), (0.03, 0.035, 2 * k), 0.005)
-    s.box(PAINT, (-0.1, top + 0.05, 0), (0.36, 0.13, 0.34), 0.03)
-    s.rod(STEEL, (-0.1, top + 0.1, 0), (-0.1, top + 0.17, 0), 0.09, sides=12)
-    # Bac de tri peint, d'où part la goulotte.
-    s.box(PAINT, (0.27, 0.22, 0), (0.26, 0.28, 0.5), 0.025)
-    s.box(SHADOW, (0.27, 0.365, 0), (0.18, 0.012, 0.36), 0.0)
-    s.ball(ORE, (0.24, 0.37, -0.06), 0.09, (1, 0.5, 1), rough=0.12)
-    s.ball(ORE, (0.29, 0.37, 0.09), 0.08, (1, 0.5, 1), rough=0.12, seed=3)
-    chute(s)
-    s.ring(CONCRETE, (-0.1, 0.09, 0), 0.17, 0.035, sides=14)
-    s.rod(SHADOW, (-0.1, 0.081, 0), (-0.1, 0.09, 0), 0.15, sides=14)
-    s.pipe(COPPER, [(0.2, 0.3, -0.27), (0.02, 0.3, -0.27), (0.02, 1.05, -0.16)], 0.016, sides=6)
-    signal_strip(s, (-0.1, top + 0.115, 0.14), 0.24)
-    m = Shape("Moving")  # foret : tourne et plonge
-    m.rod(STEEL, (0, 0.12, 0), (0, 0.98, 0), 0.045, sides=8)
-    for i in range(7):
-        a = i * 1.1
-        m.box(STEEL, (math.cos(a) * 0.05, 0.2 + i * 0.075, math.sin(a) * 0.05), (0.14, 0.022, 0.07), 0.004,
-              turn=-math.degrees(a), roll=18)
-    m.box(PAINT, (0, 0.8, 0), (0.17, 0.14, 0.17), 0.02)
-    return [(s, None), (m, (-0.1, 0, 0))]
-
-
-def smelter():
-    s = Shape("Body")
-    s.box(CONCRETE, (0, 0.04, 0), (0.88, 0.08, 0.86), 0.02)
-    s.box(PAINT, (-0.03, 0.34, 0), (0.68, 0.52, 0.66), 0.045)
-    s.box(STEEL, (-0.03, 0.62, 0), (0.74, 0.07, 0.72), 0.02)
-    s.box(PAINT, (-0.03, 0.72, 0), (0.6, 0.15, 0.58), 0.03, top=(0.66, 0.66))
-    for z in (-1, 1):  # cerclages
-        s.box(STEEL, (-0.03, 0.34, z * 0.335), (0.72, 0.05, 0.03), 0.008)
-        for x in (-0.3, 0.24):
-            s.box(STEEL, (x, 0.34, z * 0.335), (0.05, 0.54, 0.035), 0.008)
-        # Regards sur la braise : le four se lit de tous les côtés.
-        s.box(STEEL, (-0.03, 0.27, z * 0.34), (0.3, 0.2, 0.05), 0.012)
-        s.box(EMBER, (-0.03, 0.27, z * 0.362), (0.21, 0.11, 0.012), 0.0)
-        for x in (-0.09, -0.03, 0.03):
-            s.box(STEEL, (x, 0.27, z * 0.37), (0.014, 0.12, 0.014), 0.0)
-    # Bouche de coulée vers la sortie.
-    s.box(STEEL, (0.32, 0.31, 0), (0.07, 0.28, 0.42), 0.015)
-    s.box(EMBER, (0.352, 0.31, 0), (0.012, 0.14, 0.3), 0.0)
-    chute(s)
-    # Cheminée, colliers et chapeau.
-    s.rod(STEEL, (-0.2, 0.7, -0.14), (-0.2, 1.3, -0.14), 0.095, 0.08, sides=14)
-    for h in (0.84, 1.08):
-        s.ring(STEEL, (-0.2, h, -0.14), 0.092, 0.016, sides=14, tube_sides=5)
-    s.rod(STEEL, (-0.2, 1.28, -0.14), (-0.2, 1.34, -0.14), 0.115, sides=14)
-    s.rod(SHADOW, (-0.2, 1.335, -0.14), (-0.2, 1.342, -0.14), 0.08, sides=14)
-    s.pipe(COPPER, [(0.12, 0.72, -0.2), (0.12, 0.92, -0.2), (-0.14, 0.92, -0.16)], 0.022, sides=6)
-    signal_strip(s, (0.29, 0.655, 0), 0.42, "z")
-    m = Shape("Moving")  # soufflet : monte et descend
-    m.rod(STEEL, (0, -0.1, 0), (0, 0.12, 0), 0.03, sides=8)
-    m.rod(PAINT, (0, 0.08, 0), (0, 0.15, 0), 0.11, 0.095, sides=14)
-    m.rod(STEEL, (0, 0.145, 0), (0, 0.17, 0), 0.05, sides=8)
-    return [(s, None), (m, (0.0, 0.78, 0.12))]
-
-
-def cable_arms(s):
-    """Quatre bras à isolateurs, un par côté, à la hauteur des câbles (CableRoutes.HEIGHT et ARMS)."""
-    for x, z in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        s.rod(STEEL, (0, 0.75, 0), (x * 0.2, 0.75, z * 0.2), 0.014, sides=6)
-        for k in (0.11, 0.15, 0.19):
-            s.rod(COPPER, (x * k, 0.75, z * k), (x * (k + 0.022), 0.75, z * (k + 0.022)), 0.045, sides=8)
-
-
-def relay():
-    s = Shape("Body")
-    s.box(CONCRETE, (0, 0.06, 0), (0.46, 0.12, 0.46), 0.03, top=(0.86, 0.86))
-    for x in (-1, 1):
-        for z in (-1, 1):
-            s.rod(STEEL, (x * 0.13, 0.1, z * 0.13), (x * 0.045, 0.86, z * 0.045), 0.018, sides=5)
-    for h, k in ((0.32, 0.105), (0.55, 0.08)):
-        for side in (-1, 1):
-            s.box(STEEL, (0, h, side * k), (2 * k, 0.022, 0.018), 0.0)
-            s.box(STEEL, (side * k, h, 0), (0.018, 0.022, 2 * k), 0.0)
-    cable_arms(s)
-    s.box(PAINT, (0, 0.89, 0), (0.17, 0.08, 0.17), 0.015)
-    s.rod(SIGNAL, (0, 0.93, 0), (0, 0.985, 0), 0.05, 0.04, sides=10)
-    s.rod(STEEL, (0, 0.985, 0), (0, 1.0, 0), 0.065, sides=10)
-    s.box(PAINT, (0.0, 0.24, 0.14), (0.16, 0.2, 0.09), 0.012)
-    return [(s, None)]
-
-
-def floodlight():
-    s = Shape("Body")
-    s.box(CONCRETE, (0, 0.06, 0), (0.42, 0.12, 0.42), 0.03, top=(0.86, 0.86))
-    s.rod(STEEL, (0, 0.1, 0), (0, 1.36, 0), 0.05, 0.035, sides=10)
-    s.box(PAINT, (0, 0.3, 0.06), (0.15, 0.24, 0.1), 0.012)
-    s.box(STEEL, (0, 1.33, 0), (0.08, 0.06, 0.62), 0.012)
-    for side in (-1, 1):
-        s.box(PAINT, (0, 1.36, side * 0.24), (0.34, 0.16, 0.2), 0.03, roll=side * 32)
-        s.box(SIGNAL, (0, 1.29, side * 0.283), (0.27, 0.02, 0.13), 0.0, roll=side * 32)
-        s.box(SIGNAL, (0, 1.452, side * 0.19), (0.2, 0.012, 0.03), 0.0, roll=side * 32)
-    s.pipe(COPPER, [(0.05, 0.4, 0.05), (0.06, 1.28, 0.03)], 0.012, sides=5)
-    s.rod(STEEL, (0, 0.72, 0), (0, 0.78, 0), 0.062, sides=10)  # collier des bras
-    cable_arms(s)
-    return [(s, None)]
-
-
-def cabinet(s):
-    """Armoire commune au compteur et à la minuterie."""
-    s.box(CONCRETE, (0, 0.03, 0), (0.62, 0.06, 0.62), 0.015)
-    s.box(PAINT, (0, 0.23, 0), (0.5, 0.36, 0.5), 0.03)
-    s.box(STEEL, (0, 0.42, 0), (0.54, 0.04, 0.54), 0.012)
-
-
-def counter():
-    s = Shape("Body")
-    cabinet(s)
-    # Œil tourné vers le convoyeur surveillé.
-    s.rod(STEEL, (0.22, 0.27, 0), (0.36, 0.27, 0), 0.12, 0.14, sides=14)
-    s.rod(GLASS, (0.355, 0.27, 0), (0.368, 0.27, 0), 0.115, sides=14)
-    s.rod(SIGNAL, (0.366, 0.27, 0), (0.374, 0.27, 0), 0.045, sides=10)
-    s.box(STEEL, (-0.03, 0.47, 0), (0.24, 0.08, 0.4), 0.015)
-    for z in (-0.12, 0.0, 0.12):  # rouleaux de chiffres
-        s.rod(ENAMEL, (-0.03, 0.49, z - 0.045), (-0.03, 0.49, z + 0.045), 0.05, sides=10)
-    signal_strip(s, (0.16, 0.44, 0), 0.36, "z")
-    return [(s, None)]
-
-
-def timer():
-    s = Shape("Body")
-    cabinet(s)
-    s.rod(STEEL, (0, 0.43, 0), (0, 0.48, 0), 0.23, 0.215, sides=20)
-    s.rod(ENAMEL, (0, 0.475, 0), (0, 0.486, 0), 0.19, sides=20)
-    for i in range(12):
-        a = math.pi * i / 6
-        s.box(SHADOW, (math.cos(a) * 0.155, 0.488, math.sin(a) * 0.155), (0.05 if i % 3 == 0 else 0.028, 0.006, 0.014),
-              0.0, turn=-math.degrees(a))
-    signal_strip(s, (0.0, 0.3, 0.255), 0.3)
-    m = Shape("Moving")  # aiguille
-    m.box(SHADOW, (0.06, 0, 0), (0.18, 0.012, 0.022), 0.0)
-    m.rod(COPPER, (0, -0.01, 0), (0, 0.014, 0), 0.03, sides=10)
-    return [(s, None), (m, (0, 0.5, 0))]
 
 
 def gate():
@@ -539,32 +376,8 @@ def robot():
     return [(s, None)]
 
 
-def deposit():
-    s = Shape("Body")
-    for i, (x, z, r) in enumerate(((-0.24, -0.2, 0.2), (0.2, -0.27, 0.16), (0.28, 0.16, 0.19), (-0.12, 0.27, 0.17),
-                                   (-0.38, 0.12, 0.1), (0.04, 0.02, 0.13), (0.4, -0.08, 0.08), (0.12, 0.4, 0.07))):
-        s.ball(ORE, (x, 0.0, z), r, (1.15, 0.5, 1.0), detail=2 if r > 0.12 else 1, rough=0.09, seed=i)
-    return [(s, None)]
-
-
-def metal():
-    s = Shape("Body")
-    s.ball(ORE, (0, 0.085, 0), 0.115, (1.15, 0.8, 0.95), detail=1, rough=0.1)
-    s.ball(ORE, (0.06, 0.05, 0.05), 0.07, (1, 0.8, 1), detail=1, rough=0.12, seed=2)
-    return [(s, None)]
-
-
-def plate():
-    s = Shape("Body")
-    s.box(STEEL, (0, 0.025, 0), (0.3, 0.05, 0.24), 0.012)
-    s.box(STEEL, (0, 0.054, 0), (0.2, 0.012, 0.14), 0.005)
-    return [(s, None)]
-
-
 FIGURES = {"worker", "technician", "saboteur", "militiaman"}
-FACETED = {"deposit", "metal"}
-MODELS = [extractor, smelter, relay, floodlight, counter, timer, gate, cable_terminal, cable_post, worker, technician, saboteur, militiaman, robot, console,
-          deposit, metal, plate]
+MODELS = [gate, cable_terminal, cable_post, worker, technician, saboteur, militiaman, robot, console]
 
 
 def export(build):
@@ -573,7 +386,7 @@ def export(build):
     for shape, pivot in build():
         if build.__name__ in FIGURES:
             shade(shape)
-        obj = shape.to_object(build.__name__ in FACETED, SKIN_ANGLE if build.__name__ in FIGURES else SMOOTH_ANGLE)
+        obj = shape.to_object(False, SKIN_ANGLE if build.__name__ in FIGURES else SMOOTH_ANGLE)
         if pivot:
             obj.location = (pivot[0], -pivot[2], pivot[1])
         triangles += len(obj.data.polygons)

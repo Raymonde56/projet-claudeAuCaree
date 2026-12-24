@@ -6,7 +6,10 @@ extends VBoxContainer
 const DOUBLE: String = "_2"
 const TRIPLE: String = "_3"
 const ICON_SIDE: float = 52.0
+## Écart gardé avec le rappel des touches, à gauche.
+const NEIGHBOR_GAP: float = 16.0
 
+var _neighbor: Control
 var _hint_panel: PanelContainer
 var _hint: Label
 var _tool_panel: PanelContainer
@@ -39,6 +42,23 @@ func _init() -> void:
 	show_tool(&"", 0)
 
 
+## Au centre, sauf si l'outil est si long qu'il couvrirait `neighbor` : il glisse alors vers la droite.
+func keep_clear_of(neighbor: Control) -> void:
+	_neighbor = neighbor
+	_tool_panel.minimum_size_changed.connect(_place)
+	_tool_panel.visibility_changed.connect(_place)
+	neighbor.resized.connect(_place)
+	get_parent_control().resized.connect(_place)
+	_place()
+
+
+## Glissement vers la droite pour laisser libre ce qui finit à `taken`, dans une fenêtre large de `width`.
+func get_shift(width: float, taken: float) -> float:
+	if not _tool_panel.visible:
+		return 0.0
+	return maxf(0.0, taken + NEIGHBOR_GAP - (width - _tool_panel.get_combined_minimum_size().x) / 2.0)
+
+
 func show_hint(text: String) -> void:
 	_hint.text = text
 	_hint_panel.visible = text != ""
@@ -54,6 +74,12 @@ func show_tool(id: StringName, cost: int) -> void:
 		_cost.text = "%d crédits" % cost if cost > 0 else "gratuit"
 		_cost.visible = id != RadialMenu.DEMOLISH
 		_rotate.visible = id != RadialMenu.DEMOLISH
+
+
+func _place() -> void:
+	var shift: float = get_shift(get_parent_area_size().x, _neighbor.get_global_rect().end.x)
+	offset_left = shift
+	offset_right = shift
 
 
 func _add_plate() -> PanelContainer:

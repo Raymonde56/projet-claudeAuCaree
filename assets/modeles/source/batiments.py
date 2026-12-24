@@ -1,4 +1,4 @@
-"""Fabrique les bâtiments du village, les machines des chapitres 2 à 4, le noyau, le générateur, la livraison,
+"""Fabrique les bâtiments du village, les machines des chapitres 2 à 5, le noyau, le générateur, la livraison,
 et le gisement de silicium dans assets/modeles/ :
 
     pip install bpy==5.3.1
@@ -420,6 +420,135 @@ def pylon():
     return [(s, None)]
 
 
+def mast():
+    """Mât haute tension : treillis d'acier effilé, deux traverses et leurs isolateurs. Il dépasse tout le reste."""
+    s = Shape("Body")
+    slab(s, (0.72, 0.72), 0.08, 0.12)
+    top, wide, thin = 1.72, 0.25, 0.05
+
+    def side(y):
+        return wide + (thin - wide) * (y - 0.08) / (top - 0.08)
+
+    corners = ((1, 1), (-1, 1), (-1, -1), (1, -1))
+    for a, b in corners:
+        s.box(CONCRETE, (a * wide, 0.11, b * wide), (0.12, 0.09, 0.12), 0.01)
+        s.rod(STEEL, (a * wide, 0.1, b * wide), (a * thin, top, b * thin), 0.02, 0.015, sides=5)
+    levels = (0.16, 0.52, 0.84, 1.1, 1.32)
+    for low, high in zip(levels, levels[1:]):
+        for i in range(4):
+            (a, b), (c, d) = corners[i], corners[(i + 1) % 4]
+            p, q = side(low), side(high)
+            s.rod(STEEL, (a * p, low, b * p), (c * q, high, d * q), 0.009, sides=4)
+            s.rod(STEEL, (c * p, low, d * p), (a * q, high, b * q), 0.009, sides=4)
+            s.rod(STEEL, (a * q, high, b * q), (c * q, high, d * q), 0.01, sides=4)
+    # Traverses : une longue, une courte, haubanées par le haut.
+    for y, reach in ((1.32, 0.47), (1.56, 0.32)):
+        s.box(PAINT, (0, y, 0), (0.06, 0.05, 2 * reach), 0.006)
+        for z in (-1, 1):
+            s.rod(STEEL, (0, y + 0.02, z * reach * 0.92), (0, y + 0.17, z * 0.03), 0.009, sides=4)
+            for i in range(3):  # chapelet d'isolateurs
+                s.rod(ENAMEL, (0, y - 0.05 - i * 0.042, z * reach * 0.9), (0, y - 0.03 - i * 0.042, z * reach * 0.9), 0.042, 0.02, sides=8)
+            s.ball(COPPER, (0, y - 0.18, z * reach * 0.9), 0.024)
+    s.rod(STEEL, (0, top - 0.02, 0), (0, top + 0.03, 0), 0.07, 0.06, sides=8)
+    s.ball(SIGNAL, (0, top + 0.07, 0), 0.05, detail=2)
+    # Coffret et descente de câble.
+    s.box(PAINT, (0.27, 0.27, 0), (0.1, 0.24, 0.17), 0.012)
+    s.box(SIGNAL, (0.323, 0.33, 0), (0.006, 0.02, 0.1), 0.0)
+    s.pipe(COPPER, [(0.24, 0.39, 0), (0.17, 0.62, 0.02), (0.1, 1.1, 0.03), (0.05, 1.32, 0.03)], 0.012, sides=5)
+    return [(s, None)]
+
+
+def dam():
+    """Centrale du barrage : mur-poids à contreforts, deux vannes, conduites forcées et une turbine à ciel ouvert."""
+    s = Shape("Body")
+    slab(s, (1.04, 1.04), 0.06, 0.04)
+    # Mur : profil de barrage-poids, vertical côté retenue, en pente côté usine.
+    extrude(s, CONCRETE, [(-0.49, 0.06), (0.02, 0.06), (-0.26, 0.56), (-0.49, 0.56)], -0.5, 0.5, "z")
+    for z in (-0.47, -0.16, 0.16, 0.47):
+        extrude(s, CONCRETE, [(-0.3, 0.06), (0.12, 0.06), (-0.2, 0.6), (-0.3, 0.6)], z - 0.03, z + 0.03, "z")
+    # Chemin de ronde, garde-corps, et la retenue qui affleure derrière.
+    s.box(CONCRETE, (-0.37, 0.585, 0), (0.28, 0.05, 1.02), 0.008)
+    s.box(GLASS, (-0.505, 0.45, 0), (0.02, 0.06, 0.96), 0.0)
+    for z in (-0.48, -0.24, 0.0, 0.24, 0.48):
+        s.rod(STEEL, (-0.25, 0.6, z), (-0.25, 0.68, z), 0.009, sides=4)
+    s.rod(STEEL, (-0.25, 0.68, -0.48), (-0.25, 0.68, 0.48), 0.01, sides=5)
+    # Treuils de vanne, coiffés d'une lampe.
+    for z in (-0.31, 0.31):
+        s.box(PAINT, (-0.38, 0.645, z), (0.15, 0.08, 0.17), 0.014)
+        s.box(SIGNAL, (-0.303, 0.65, z), (0.008, 0.035, 0.1), 0.0)
+        s.ring(SODIUM, (-0.38, 0.688, z), 0.05, 0.008, sides=10, tube_sides=4)
+        # Conduite forcée : descend le parement jusqu'à la salle des machines.
+        s.pipe(STEEL, [(-0.21, 0.5, z), (-0.1, 0.44, z), (0.1, 0.22, z), (0.2, 0.17, z * 0.75)], 0.062, sides=10)
+        for x, y in ((-0.06, 0.4), (0.055, 0.27)):
+            s.ring(COPPER, (x, y, z), 0.066, 0.012, sides=10, tube_sides=4)
+    # Salle des machines, basse, avec ses fenêtres.
+    s.box(CONCRETE, (0.33, 0.16, -0.32), (0.3, 0.2, 0.32), 0.01)
+    s.box(PAINT, (0.33, 0.275, -0.32), (0.34, 0.03, 0.36), 0.006)
+    window(s, (0.48, 0.17, -0.32), (0.22, 0.1), "x", 2)
+    # Transformateur à l'autre bout, trois isolateurs.
+    s.box(PAINT, (0.36, 0.17, 0.34), (0.2, 0.2, 0.24), 0.012)
+    for i in range(4):
+        s.box(STEEL, (0.468, 0.17, 0.25 + i * 0.06), (0.02, 0.17, 0.02), 0.0)
+    for z in (0.27, 0.34, 0.41):
+        for k in range(2):
+            s.rod(ENAMEL, (0.36, 0.28 + k * 0.04, z), (0.36, 0.305 + k * 0.04, z), 0.027, 0.014, sides=8)
+        s.ball(COPPER, (0.36, 0.375, z), 0.016)
+    # Socle de la turbine.
+    s.rod(STEEL, (0.34, 0.06, 0.02), (0.34, 0.16, 0.02), 0.155, 0.14, sides=16)
+    s.ring(COPPER, (0.34, 0.165, 0.02), 0.14, 0.014, sides=18, tube_sides=5)
+    m = Shape("Moving")  # rotor : tourne quand l'eau passe
+    m.rod(PAINT, (0, 0, 0), (0, 0.05, 0), 0.12, 0.11, sides=16)
+    for i in range(6):
+        a = 2 * math.pi * i / 6
+        m.box(STEEL, (math.cos(a) * 0.075, 0.07, math.sin(a) * 0.075), (0.1, 0.05, 0.016), 0.0, turn=-math.degrees(a))
+    m.rod(STEEL, (0, 0.05, 0), (0, 0.16, 0), 0.028, sides=8)
+    m.ball(SIGNAL, (0, 0.17, 0), 0.026)
+    return [(s, None), (m, (0.34, 0.17, 0.02))]
+
+
+def office():
+    """Bureau d'études : long volume vitré sur pilotis, table à dessin sur le toit et mât de mesure."""
+    s = Shape("Body")
+    slab(s, (1.0, 0.96), 0.06, 0.05)
+    # Rez-de-chaussée en retrait, étage vitré en surplomb.
+    s.box(CONCRETE, (-0.06, 0.19, -0.04), (0.68, 0.26, 0.6), 0.01)
+    s.box(ORE, (-0.06, 0.095, -0.04), (0.7, 0.07, 0.62), 0.004)
+    s.box(CONCRETE, (0, 0.335, 0), (0.94, 0.04, 0.86), 0.006)
+    s.box(CONCRETE, (0, 0.47, 0), (0.88, 0.24, 0.78), 0.006)
+    s.box(STEEL, (0, 0.61, 0), (0.98, 0.045, 0.9), 0.008)
+    for x in (-0.42, 0.42):
+        s.rod(STEEL, (x, 0.06, 0.38), (x, 0.32, 0.38), 0.02, sides=6)
+    # Bandeau de fenêtres continu : on y travaille tard.
+    for x in (-0.29, 0.0, 0.29):
+        window(s, (x, 0.475, 0.392), (0.25, 0.15), "z", 2)
+        window(s, (x, 0.475, -0.392), (0.25, 0.15), "-z", 1)
+    for z in (-0.18, 0.18):
+        window(s, (0.442, 0.475, z), (0.28, 0.15), "x", 2)
+        window(s, (-0.442, 0.475, z), (0.28, 0.15), "-x", 2)
+    # Porte, marches et panneau d'affichage.
+    s.box(PAINT, (0.08, 0.185, 0.268), (0.16, 0.24, 0.016), 0.0)
+    s.box(SIGNAL, (0.08, 0.255, 0.278), (0.1, 0.045, 0.006), 0.0)
+    s.box(CONCRETE, (0.08, 0.075, 0.33), (0.24, 0.03, 0.12), 0.006)
+    s.box(ORE, (-0.2, 0.2, 0.268), (0.22, 0.15, 0.014), 0.0)
+    for x, y, t in ((-0.255, 0.21, 3), (-0.19, 0.19, -4), (-0.14, 0.215, 2)):
+        s.box(ENAMEL, (x, y, 0.279), (0.045, 0.065, 0.004), 0.0, roll=t)
+    # Toit : verrière à redans, lunette de mesure, girouette.
+    for x in (-0.28, -0.08, 0.12):
+        extrude(s, STEEL, [(x - 0.08, 0.63), (x + 0.08, 0.63), (x - 0.07, 0.76)], -0.24, 0.24, "z")
+        s.box(GLASS, (x + 0.012, 0.703, 0), (0.17, 0.008, 0.42), 0.0, tilt=-41)
+    s.rod(STEEL, (0.36, 0.63, -0.26), (0.36, 1.12, -0.26), 0.013, 0.008, sides=6)
+    for i in range(3):  # anémomètre
+        a = 2 * math.pi * i / 3
+        c, d = math.cos(a) * 0.075, math.sin(a) * 0.075
+        s.rod(STEEL, (0.36, 1.1, -0.26), (0.36 + c, 1.1, -0.26 + d), 0.006, sides=4)
+        s.ball(COPPER, (0.36 + c, 1.1, -0.26 + d), 0.024)
+    for i in range(3):  # trépied et lunette
+        a = 2 * math.pi * i / 3 + 0.4
+        s.rod(COPPER, (0.35, 0.78, 0.22), (0.35 + math.cos(a) * 0.075, 0.63, 0.22 + math.sin(a) * 0.075), 0.008, sides=4)
+    s.rod(PAINT, (0.27, 0.79, 0.22), (0.43, 0.82, 0.22), 0.024, 0.032, sides=8)
+    return [(s, None)]
+
+
 # --- Machines ---
 
 def drill():
@@ -736,7 +865,7 @@ def silicon_deposit():
 
 
 FACETED = {"silicon_deposit"}
-MODELS = [house, market, hall, barracks, pylon, drill, assembler, workshop, generator, delivery, core, silicon_deposit]
+MODELS = [house, market, hall, barracks, pylon, mast, dam, office, drill, assembler, workshop, generator, delivery, core, silicon_deposit]
 
 
 def export(build):
@@ -756,6 +885,7 @@ def export(build):
     print(f"{name:16} {triangles:5} triangles")
 
 
-for model in MODELS:
-    if len(sys.argv) < 2 or model.__name__ in sys.argv[1:]:
-        export(model)
+if __name__ == "__main__":
+    for model in MODELS:
+        if len(sys.argv) < 2 or model.__name__ in sys.argv[1:]:
+            export(model)

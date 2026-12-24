@@ -1,7 +1,7 @@
 extends TestCase
-## Chapitre 4 : relèves de la milice, assauts et pylônes, puis le chapitre joué du début à la fin.
+## Chapitre 5 : relèves de la milice, assauts et pylônes, puis le chapitre joué du début à la fin.
 
-const UnionTest: GDScript = preload("res://tests/test_union.gd")
+const DamTest: GDScript = preload("res://tests/test_dam.gd")
 const TICK: float = 0.1
 const PATH: String = "user://test_militia.json"
 const BARRACKS_CELL: Vector2i = Vector2i(71, 15)
@@ -140,19 +140,18 @@ func test_robots_unsettle_people() -> void:
 	check(absf(_game.mistrust.value - 20.72) < 0.001, "0,12 %% par robot et par minute (%.3f)" % _game.mistrust.value)
 
 
-func test_fourth_chapter_can_be_finished() -> void:
-	play_fourth_chapter()
+func test_fifth_chapter_can_be_finished() -> void:
+	play_fifth_chapter()
 
 
-## Joue tout le jeu jusqu'à la fin du chapitre 4. Sert aussi au test du dernier chapitre.
-func play_fourth_chapter() -> TestCase:
+## Joue tout le jeu jusqu'à la fin du chapitre 5. Sert aussi au test du dernier chapitre.
+func play_fifth_chapter() -> TestCase:
 	var play: TestCase = _open_city()
-	check_equal(_game.village.get_houses().size(), 24, "maisons")
+	check_equal(_game.village.get_houses().size(), 30, "maisons")
 	check(_factory.locked.has(&"pylon"), "pylône à débloquer")
 	_factory.credits = 4000
-	for cell: Vector2i in [Vector2i(20, 14), Vector2i(12, 14), Vector2i(10, 14), Vector2i(14, 14), Vector2i(22, 14), Vector2i(18, 15)]:
+	for cell: Vector2i in [Vector2i(10, 14), Vector2i(14, 14), Vector2i(22, 14), Vector2i(18, 15)]:
 		play._place(&"generator", cell)
-	play._place(&"relay", Vector2i(16, 11))
 	for cell: Vector2i in [Vector2i(56, 4), Vector2i(61, 4)]:
 		play._place(&"relay", cell)
 	play._repair_everything()
@@ -178,23 +177,22 @@ func play_fourth_chapter() -> TestCase:
 	return play
 
 
-# Partie arrivée au bout du chapitre 3, puis carte de la ville.
+# Partie arrivée au bout du chapitre 4, puis carte de la ville.
 func _open_city() -> TestCase:
-	var union: TestCase = UnionTest.new()
-	union.test_third_chapter_can_be_finished()
-	check_equal(union.failures, PackedStringArray(), "chapitre 3")
-	var next: Game = Game.new(_config, 9, true, union._game.save_for_next_chapter())
-	check_equal(next.errors, [] as Array[String], "ouverture")
-	union._play._game = next
-	union._play._factory = next.factory
-	_use(next)
-	return union._play
+	var dam: TestCase = DamTest.new()
+	var play: TestCase = dam.play_dam_chapter()
+	check_equal(dam.failures, PackedStringArray(), "chapitre 4")
+	_use(Game.new(_config, 10, true, dam._game.save_for_next_chapter()))
+	check_equal(_game.errors, [] as Array[String], "ouverture")
+	play._game = _game
+	play._factory = _factory
+	return play
 
 
 func test_assault_is_saved() -> void:
 	_use(Game.new(_config, 3))
 	var values: Dictionary = _game.save_for_next_chapter()
-	values["chapter"] = 4
+	values["chapter"] = 5
 	values["mistrust"]["value"] = 70.0
 	_use(Game.new(_config, 5, true, values))
 	check_equal(_game.errors, [] as Array[String], "ouverture")

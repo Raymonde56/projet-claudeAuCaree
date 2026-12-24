@@ -69,9 +69,10 @@ func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, String
 	_help.setup(is_sandbox)
 	_help.hide()
 	corner.add_child(_help)
-	_add_reminder(corner)
+	var reminder: PanelContainer = _add_reminder(corner)
 	corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, int(EDGE))
+	_tools.keep_clear_of(reminder)
 
 	_menu = RadialMenu.new()
 	root.add_child(_menu)
@@ -122,6 +123,20 @@ func show_union(union: UnionSystem) -> void:
 	elif union.phase == UnionSystem.STRIKE:
 		text = "Grève : les ouvriers reprennent dans %d s" % ceili(union.time_left)
 	_alerts.show_lasting(&"union", text)
+
+
+## Contrôle annoncé par les ingénieurs du barrage : ce qu'ils mesurent, et où en est l'usine.
+func show_inspection(inspection: InspectionSystem) -> void:
+	var text: String = ""
+	if inspection.phase == InspectionSystem.NOTICE:
+		var state: String = "en règle" if inspection.is_met() else "pas en règle"
+		if inspection.is_forged:
+			state = "rapport falsifié"
+		elif not inspection.is_active():
+			state = "suspendu, la centrale est coupée du noyau"
+		text = "Contrôle dans %d s. %s   %s, %s" % [ceili(inspection.time_left), inspection.get_text(inspection.criterion, "request"),
+				inspection.get_text(inspection.criterion, "unit") % roundi(inspection.get_measure()), state]
+	_alerts.show_lasting(&"inspection", text)
 
 
 ## Commande des habitants : demande proposée, ou livraison en cours avec son temps restant.
@@ -226,7 +241,7 @@ func _describe_blackout(blackout: BlackoutSystem) -> String:
 	return "%s : coupure en cours, le générateur tient (%d s)" % [place, seconds]
 
 
-func _add_reminder(parent: Node) -> void:
+func _add_reminder(parent: Node) -> PanelContainer:
 	var panel: PanelContainer = UiPalette.make_panel(UiPalette.make_plate())
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	parent.add_child(panel)
@@ -237,6 +252,7 @@ func _add_reminder(parent: Node) -> void:
 	KeyHint.add_to(row, &"toggle_network_view", "réseau")
 	KeyHint.add_to(row, &"toggle_production", "production")
 	KeyHint.add_to(row, &"toggle_help", "commandes")
+	return panel
 
 
 # Les seuils viennent du fichier d'équilibrage : la jauge suit s'ils changent.

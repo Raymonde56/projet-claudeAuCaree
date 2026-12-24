@@ -158,7 +158,7 @@ func test_second_chapter_can_be_finished() -> void:
 	_finish(&"village_circuits")
 	check(_game.story.is_finished(), "chapitre terminé")
 	check_equal(_game.story.unlocked.back().type, StoryEntry.ENDING, "la fin est le dernier texte")
-	check_equal(_factory.locked.keys(), [&"workshop", &"pylon"] as Array[StringName], "il ne manque que les chapitres suivants")
+	check_equal(_factory.locked.keys(), [&"workshop", &"mast", &"pylon"] as Array[StringName], "il ne manque que les chapitres suivants")
 
 
 func _wait_credits(amount: int) -> void:
@@ -282,6 +282,7 @@ func test_first_version_saves_are_upgraded() -> void:
 	values.erase("village")
 	values.erase("union")
 	values.erase("militia")
+	values.erase("inspection")
 	values["story"].erase("delivered_before")
 	values["story"].erase("shared_before")
 	values["story"].erase("decision")

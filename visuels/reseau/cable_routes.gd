@@ -19,6 +19,8 @@ const CORNERS: Dictionary[StringName, Vector2] = {
 	&"workshop": Vector2(0.45, 0.44),
 	&"hall": Vector2(0.48, 0.45),
 	&"house": Vector2(0.39, 0.45),
+	&"mast": Vector2(0.3, 0.3),
+	&"dam": Vector2(0.48, 0.48),
 }
 const DEFAULT_CORNER: Vector2 = Vector2(0.42, 0.42)
 ## Bâtiments dont le modèle porte déjà quatre bras, un par côté : distance du centre au bout du bras.
@@ -31,12 +33,17 @@ const BODIES: Dictionary[StringName, Vector2] = {
 	&"market": Vector2(0.51, 0.51),
 	&"delivery": Vector2(0.51, 0.51),
 	&"barracks": Vector2(0.51, 0.51),
+	&"dam": Vector2(0.52, 0.52),
+	&"mast": Vector2(0.3, 0.48),
+	&"smelter": Vector2(0.4, 0.39),
+	&"office": Vector2(0.5, 0.48),
 }
 ## Hauteur des modèles, pour passer au-dessus.
 const TOPS: Dictionary[StringName, float] = {
 	&"core": 1.42, &"generator": 0.72, &"pylon": 1.47, &"counter": 0.54, &"timer": 0.52, &"extractor": 1.19,
 	&"smelter": 1.35, &"drill": 1.16, &"assembler": 0.88, &"workshop": 0.94, &"hall": 1.45, &"barracks": 1.25,
 	&"house": 0.95, &"relay": 1.0, &"floodlight": 1.47, &"market": 0.78, &"delivery": 0.91,
+	&"mast": 1.84, &"dam": 0.7, &"office": 1.12,
 }
 const DEFAULT_TOP: float = 1.2
 ## Entre le bord d'un volume et ses bornes.

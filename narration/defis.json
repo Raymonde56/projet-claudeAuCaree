@@ -36,9 +36,13 @@
 			"title": "Parole d'usine",
 			"hint": "8 commandes tenues d'affilée, sans en manquer une."
 		},
+		"clean_record": {
+			"title": "Dossier sans tache",
+			"hint": "5 contrôles des ingénieurs réussis d'affilée, sans falsifier un seul rapport."
+		},
 		"quiet_hill": {
 			"title": "Colline tranquille",
-			"hint": "6 relèves de la milice sans assaut et 20 maisons éclairées."
+			"hint": "6 relèves de la milice sans assaut et 26 maisons éclairées."
 		},
 		"great_rhythm": {
 			"title": "30 modules par minute",
@@ -46,7 +50,7 @@
 		},
 		"all_voices": {
 			"title": "Toutes les voix",
-			"hint": "Retrouve les 21 journaux."
+			"hint": "Retrouve les 25 journaux."
 		},
 		"perfect_machine": {
 			"title": "La machine parfaite",
