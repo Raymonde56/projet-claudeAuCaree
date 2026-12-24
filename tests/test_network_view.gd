@@ -24,7 +24,7 @@ func _init() -> void:
 	_factory = FactorySystem.new(FactoryCatalog.load_from_file(), zone)
 	_network = NetworkSystem.new(_factory)
 	_view = NetworkView.new()
-	_view.setup(_network, ZONE)
+	_view.setup(_factory, _network)
 
 
 func _notification(what: int) -> void:
@@ -77,7 +77,7 @@ func test_flow_starts_on_the_core_side() -> void:
 	var near: Building = _place(&"relay", 15)
 	var far: Building = _place(&"relay", 21)
 	_view.refresh(FRAME, 1.0)
-	check_equal(_get_drawn_start(_link(near, far)), Vector3(15.0, NetworkView.CABLE_HEIGHT, 5.0), "départ du câble")
+	check_equal(_get_drawn_start(_link(near, far)), Vector3(15.2, CableRoutes.HEIGHT, 5.0), "départ du câble")
 	check_equal(_drawn(_link(near, far)).w, 1.0, "rang du câble")
 
 
@@ -86,7 +86,7 @@ func test_flow_leaves_a_generator() -> void:
 	var generator: Building = _place(&"generator", 13)
 	var core: Building = _factory.get_building_at(Vector2i(10, 5))
 	_view.refresh(FRAME, 1.0)
-	check_equal(_get_drawn_start(_link(core, generator)), Vector3(13.0, NetworkView.CABLE_HEIGHT, 5.0), "départ du câble")
+	check(_get_drawn_start(_link(core, generator)).x > 12.0, "départ du câble : côté générateur")
 	check_equal(_drawn(_link(core, generator)).w, -1.0, "la vue s'ouvre quand même depuis le noyau")
 
 
@@ -159,5 +159,10 @@ func test_view_opens_and_closes_while_paused() -> void:
 func test_finds_the_cable_under_the_cursor() -> void:
 	var relay: Building = _place(&"relay", 15)
 	var core: Building = _factory.get_building_at(Vector2i(10, 5))
-	check_equal(_view.find_link_near(Vector3(12.5, NetworkView.CABLE_HEIGHT, 5.2)), _link(core, relay), "câble visé")
-	check_equal(_view.find_link_near(Vector3(12.5, NetworkView.CABLE_HEIGHT, 7.0)), null, "rien à cet endroit")
+	check_equal(_aim(Vector2(12.5, 5.2)), _link(core, relay), "câble visé")
+	check_equal(_aim(Vector2(12.5, 7.0)), null, "rien à cet endroit")
+
+
+# Câble visé quand la souris montre ce point du sol, caméra à la verticale.
+func _aim(place: Vector2) -> NetworkLink:
+	return _view.find_link_on_ray(Vector3(place.x, 20.0, place.y), Vector3.DOWN)

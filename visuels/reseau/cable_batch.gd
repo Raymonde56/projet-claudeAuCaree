@@ -1,7 +1,8 @@
 class_name CableBatch
 extends MultiMeshInstance3D
 ## Copies d'un même modèle, une par câble, dessinées en un seul appel. Le shader fait la forme :
-## une copie ne contient que le départ (origine), le vecteur jusqu'à l'arrivée (axe X) et quatre valeurs libres.
+## une copie ne contient que le départ (origine), le vecteur jusqu'à l'arrivée (axe X), les appuis (axe Y) et quatre
+## valeurs libres.
 
 ## 12 valeurs de position (3 lignes de 4), puis 4 valeurs libres pour le shader.
 const STRIDE: int = 16
@@ -26,11 +27,11 @@ func clear() -> void:
 	buffer.clear()
 
 
-func add(start: Vector3, span: Vector3, custom: Vector4) -> void:
+func add(start: Vector3, span: Vector3, shape: Vector3, custom: Vector4) -> void:
 	buffer.append_array([
-		span.x, 0.0, 0.0, start.x,
-		span.y, 1.0, 0.0, start.y,
-		span.z, 0.0, 1.0, start.z,
+		span.x, shape.x, 0.0, start.x,
+		span.y, shape.y, 0.0, start.y,
+		span.z, shape.z, 1.0, start.z,
 		custom.x, custom.y, custom.z, custom.w,
 	])
 	count += 1

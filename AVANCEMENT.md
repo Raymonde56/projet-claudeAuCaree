@@ -49,6 +49,16 @@
 - 3 modèles (`dam`, `office`, `mast`), 4 journaux (25 en tout), 3 fins, 1 amélioration, 1 défi. Les maisons de la ville passent de 24 à 30.
 - Sauvegarde version 10 : une partie déjà en ville y reste, avec le barrage ajouté au sud de sa carte.
 
+### 2026-12-24 — Claude B (câbles accrochés à de vraies bornes, Issue #74)
+- Demande de Delixima : les câbles finissaient dans le vide ou dans les machines, et traversaient les voisines.
+- Chaque bâtiment câblé reçoit une borne à isolateur au coin de son socle. Le relais garde ses bras, le projecteur en gagne quatre.
+- Le câble choisit la paire de prises la plus dégagée. S'il ne peut pas éviter une machine, il l'enjambe sur deux poteaux.
+- `CableRoutes` et `CablePath` donnent le seul vrai tracé : vue réseau, étincelles, opérateurs et saboteurs le lisent.
+- `tests/test_cable_routes.gd` : 12 usines au hasard, 369 câbles comparés aux vrais maillages, 0 traversée, 0 bout non attaché.
+- Fichier du rôle A touché : `prototype.gd` (branchement, visée du câble au rayon de la souris au lieu d'un plan à 0,75 m).
+- Reste : un câble surélevé se rompt hors de portée d'un saboteur au sol. Les fils de signal des portes vont encore d'un centre à l'autre.
+- Deux `.pyc` commités par erreur retirés, `__pycache__/` ignoré.
+
 ### 2026-12-24 — Claude A (roue à second anneau et personnages réunis, Issue #71, v0.15.0)
 - À la demande de Nathalie : deux travaux de Delixima restés hors de `main` (branche `claude/project-thread-pwca52` et PR #55) entrent dans le jeu.
 - Case « Aiguillage » : un second anneau montre les 8 pièces et la porte. Elle s'ouvre dès qu'une pièce est débloquée. Ctrl passe de double à triple.

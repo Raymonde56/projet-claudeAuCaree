@@ -10,15 +10,16 @@ const BELT_HALF: float = ConveyorMesh.WIDTH / 2.0 + ConveyorMesh.RAIL_WIDTH
 const DEPOSIT_HALF: float = 0.4
 ## Distance sur laquelle on monte sur un tapis, avant son bord.
 const CLIMB: float = 0.2
-const CABLE_HEIGHT: float = 0.75
-## Mêmes valeurs que cable_curve.gdshaderinc.
-const SAG_RATIO: float = 0.045
-const SAG_MAX: float = 0.22
+## Repères le long d'un câble, pour savoir s'il passe au-dessus de quelqu'un.
+const CABLE_STEPS: int = 20
 
 ## Emprise de chaque opérateur à son poste : machine -> rectangle.
 var posts: Dictionary[int, Rect2] = {}
 ## Pupitre de chaque machine tenue. Il reste là quand l'opérateur fuit.
 var desks: Dictionary[int, Vector2] = {}
+
+## Vrai tracé des câbles.
+var routes: CableRoutes
 
 var _factory: FactorySystem
 var _network: NetworkSystem
@@ -27,6 +28,7 @@ var _network: NetworkSystem
 func _init(factory: FactorySystem, network: NetworkSystem) -> void:
 	_factory = factory
 	_network = network
+	routes = CableRoutes.new(factory)
 
 
 ## Surface de `area` déjà prise, en cellules carrées. `ignored` : machine dont on ne compte pas le poste.
@@ -91,22 +93,23 @@ func push_away(point: Vector2, room: float, ignored: int = 0) -> Vector2:
 	return point
 
 
-## Point d'un câble intact, au-dessus du sol. `t` : 0 = départ du courant, 1 = arrivée.
-static func get_cable_point(link: NetworkLink, t: float) -> Vector3:
-	var from: Vector2 = Vector2(link.from.cell)
-	var to: Vector2 = Vector2(link.to.cell)
-	var point: Vector2 = from.lerp(to, t)
-	return Vector3(point.x, CABLE_HEIGHT - minf(SAG_RATIO * from.distance_to(to), SAG_MAX) * 4.0 * t * (1.0 - t), point.y)
+## Point d'un câble intact, au-dessus du sol. `t` : 0 = `link.from`, 1 = `link.to`.
+func get_cable_point(link: NetworkLink, t: float) -> Vector3:
+	return routes.get_path(link).get_point(t)
 
 
 ## Vrai si un câble passe à moins de `room` de ce point, plus bas que `height`.
 func is_under_cable(point: Vector2, room: float, height: float) -> bool:
 	for link: NetworkLink in _network.links.values():
-		var from: Vector2 = Vector2(link.from.cell)
-		var span: Vector2 = Vector2(link.to.cell) - from
-		var t: float = clampf((point - from).dot(span) / maxf(span.length_squared(), 0.01), 0.0, 1.0)
-		if point.distance_to(from + span * t) < room and get_cable_point(link, t).y < height:
-			return true
+		var path: CablePath = routes.get_path(link)
+		var from: Vector2 = Vector2(path.start.x, path.start.z)
+		var to: Vector2 = from + Vector2(path.span.x, path.span.z)
+		if point.distance_to(Geometry2D.get_closest_point_to_segment(point, from, to)) >= room:
+			continue
+		for i: int in CABLE_STEPS + 1:
+			var place: Vector3 = path.get_point(float(i) / CABLE_STEPS)
+			if place.y < height and point.distance_to(Vector2(place.x, place.z)) < room:
+				return true
 	return false
 
 

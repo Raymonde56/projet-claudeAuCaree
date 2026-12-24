@@ -107,6 +107,14 @@ def smelter():
     return [(s, None), (m, (0.0, 0.78, 0.12))]
 
 
+def cable_arms(s):
+    """Quatre bras à isolateurs, un par côté, à la hauteur des câbles (CableRoutes.HEIGHT et ARMS)."""
+    for x, z in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        s.rod(STEEL, (0, 0.75, 0), (x * 0.2, 0.75, z * 0.2), 0.014, sides=6)
+        for k in (0.11, 0.15, 0.19):
+            s.rod(COPPER, (x * k, 0.75, z * k), (x * (k + 0.022), 0.75, z * (k + 0.022)), 0.045, sides=8)
+
+
 def relay():
     s = Shape("Body")
     s.box(CONCRETE, (0, 0.06, 0), (0.46, 0.12, 0.46), 0.03, top=(0.86, 0.86))
@@ -117,11 +125,7 @@ def relay():
         for side in (-1, 1):
             s.box(STEEL, (0, h, side * k), (2 * k, 0.022, 0.018), 0.0)
             s.box(STEEL, (side * k, h, 0), (0.018, 0.022, 2 * k), 0.0)
-    # Isolateurs à la hauteur des câbles (0,75 m).
-    for x, z in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        s.rod(STEEL, (0, 0.75, 0), (x * 0.2, 0.75, z * 0.2), 0.014, sides=6)
-        for k in (0.11, 0.15, 0.19):
-            s.rod(COPPER, (x * k, 0.75, z * k), (x * (k + 0.022), 0.75, z * (k + 0.022)), 0.045, sides=8)
+    cable_arms(s)
     s.box(PAINT, (0, 0.89, 0), (0.17, 0.08, 0.17), 0.015)
     s.rod(SIGNAL, (0, 0.93, 0), (0, 0.985, 0), 0.05, 0.04, sides=10)
     s.rod(STEEL, (0, 0.985, 0), (0, 1.0, 0), 0.065, sides=10)
@@ -140,6 +144,8 @@ def floodlight():
         s.box(SIGNAL, (0, 1.29, side * 0.283), (0.27, 0.02, 0.13), 0.0, roll=side * 32)
         s.box(SIGNAL, (0, 1.452, side * 0.19), (0.2, 0.012, 0.03), 0.0, roll=side * 32)
     s.pipe(COPPER, [(0.05, 0.4, 0.05), (0.06, 1.28, 0.03)], 0.012, sides=5)
+    s.rod(STEEL, (0, 0.72, 0), (0, 0.78, 0), 0.062, sides=10)  # collier des bras
+    cable_arms(s)
     return [(s, None)]
 
 
@@ -191,6 +197,25 @@ def gate():
     for z in (-1, 1):
         s.box(PAINT, (0, 0.44, z * 0.45), (0.96, 0.07, 0.08), 0.012)
         s.box(SIGNAL, (0, 0.478, z * 0.45), (0.4, 0.014, 0.03), 0.0)
+    return [(s, None)]
+
+
+def cable_terminal():
+    """Borne où s'accroche un câble ; l'origine est au centre du câble. Le poteau est à part : sa hauteur varie."""
+    s = Shape("Body")
+    s.rod(STEEL, (0, -0.115, 0), (0, -0.095, 0), 0.034, sides=10)
+    s.rod(ENAMEL, (0, -0.097, 0), (0, -0.068, 0), 0.058, 0.034, sides=12)
+    s.rod(ENAMEL, (0, -0.07, 0), (0, -0.036, 0), 0.05, 0.03, sides=12)
+    s.rod(COPPER, (0, -0.04, 0), (0, 0.036, 0), 0.046, 0.043, sides=12)
+    s.rod(STEEL, (0, 0.034, 0), (0, 0.05, 0), 0.026, sides=6)
+    return [(s, None)]
+
+
+def cable_post():
+    """Poteau d'un mètre, étiré par visuels/reseau/cable_terminals.gd du sol, à travers le socle, à la borne."""
+    s = Shape("Body")
+    s.rod(STEEL, (0, 0, 0), (0, 0.175, 0), 0.044, 0.034, sides=8)
+    s.rod(STEEL, (0, 0.08, 0), (0, 1.0, 0), 0.02, sides=8)
     return [(s, None)]
 
 
@@ -537,7 +562,7 @@ def plate():
 
 FIGURES = {"worker", "technician", "saboteur", "militiaman"}
 FACETED = {"deposit", "metal"}
-MODELS = [extractor, smelter, relay, floodlight, counter, timer, gate, worker, technician, saboteur, militiaman, robot, console,
+MODELS = [extractor, smelter, relay, floodlight, counter, timer, gate, cable_terminal, cable_post, worker, technician, saboteur, militiaman, robot, console,
           deposit, metal, plate]
 
 
