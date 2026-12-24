@@ -54,7 +54,8 @@
   Maintenant, un robot sur la fonderie seule donne 30 plaques par minute au lieu de 20, et deux extracteurs nourrissent trois fonderies.
 - Mesuré avec le robot joueur, cinq parties : chapitre 1 en 17 à 24 min s'il répare toutes les 10 s, comme avant ce réglage.
 - S'il ne répare que toutes les 60 s et ne se défend pas, l'usine s'effondre dans une partie sur deux environ, avec ou sans la PR #111.
-  Démonter les épaves a rendu 1 220 crédits dans la partie essayée : la partie n'est pas perdue, mais le jeu ne le dit nulle part.
+  Démonter les épaves a rendu 1 220 crédits dans la partie essayée : la partie n'est donc pas perdue, et le jeu le dit maintenant.
+- Alerte tant qu'aucune épave n'est réparable (`ui/hud/wreck_advice.gd`), et crédits rendus affichés au survol. `gameplay/proto/prototype.gd` touché.
 - **Pas mesuré** : les chapitres 2 à 6, et une partie jouée par une personne.
 
 ### 2026-12-24 — Claude A (essai d'une ligne de camions, Issue #105 étape 1, v0.29.0)
