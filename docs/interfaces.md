@@ -118,6 +118,9 @@ débloqués, refusés par `check_placement()` avec l'état `locked`. Textes dans
 
 Pour les chapitres : `SimulationRunner.get_chapter()`, `get_chapter_title()`, `has_next_chapter()` et `open_next_chapter()`. La carte
 suivante s'ouvre dans une scène intermédiaire (`gameplay/proto/proto_chapter.tscn`), jamais pendant qu'une vue existe.
+Le jeu reprend ensuite par la cinématique (`visuels/cinematique/`) : `ChapterPlan` la déduit de `SimulationRunner.get_previous_zone()` et de la
+nouvelle zone, sans réglage par chapitre. Un nouveau quartier se range à droite ou en dessous de l'ancienne carte ; son bâtiment vedette est le
+premier de `ChapterPlan.HEROES` qu'il contient. Pendant ce temps, `Simulation.hold(systèmes)` suspend les habitants et l'usine continue.
 
 Pour le village : `SimulationRunner.village` donne `get_houses()`, `get_house_state(maison)` et `count_served()`. Le marché est un
 bâtiment `market`. Gisements : `zone.deposits` (métal) et `zone.silicon_deposits`. `visuels/machines/village_view.gd`

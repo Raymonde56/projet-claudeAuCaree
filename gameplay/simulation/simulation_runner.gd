@@ -87,6 +87,11 @@ func get_chapter_title() -> String:
 	return _game.chapters[_game.chapter - 1].title
 
 
+## Carte du chapitre d'avant, pour montrer ce que le nouveau ajoute. Celle du premier chapitre est la sienne.
+func get_previous_zone() -> Zone:
+	return Zone.load_from_file(_game.chapters[maxi(_game.chapter - 2, 0)].zone_path)
+
+
 ## Ouvre la carte du chapitre suivant autour de l'usine actuelle. Renvoie false si c'est impossible.
 func open_next_chapter() -> bool:
 	if not has_next_chapter():

@@ -72,3 +72,17 @@ func test_systems_run_in_order() -> void:
 	simulation.add_system(RecordingSystem.new("b", journal))
 	simulation.advance(0.2)
 	check_equal(journal, ["a1", "b1", "a2", "b2"] as Array[String], "ordre des systèmes")
+
+
+func test_held_systems_wait_while_others_run() -> void:
+	var journal: Array[String] = []
+	var simulation: Simulation = _make()
+	var factory: RecordingSystem = RecordingSystem.new("usine", journal)
+	var residents: RecordingSystem = RecordingSystem.new("habitants", journal)
+	simulation.add_system(factory)
+	simulation.add_system(residents)
+	simulation.hold([residents])
+	simulation.advance(0.1)
+	simulation.hold([])
+	simulation.advance(0.1)
+	check_equal(journal, ["usine1", "usine2", "habitants2"] as Array[String], "systèmes exécutés")

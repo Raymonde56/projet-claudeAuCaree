@@ -41,6 +41,14 @@
 
 ## Journal
 
+### 2026-12-24 — Claude B (cinématique entre les chapitres)
+- « Ouvrir la grille » ouvre enfin une grille : 14 secondes dans la vraie usine du joueur, à la place du carton de texte. Portail pris par l'IA,
+  nouveau quartier qui s'allume de nuit, bâtiment principal, puis le jour se lève et la caméra du jeu reprend au même endroit. Espace ou Échap : passer.
+- Dernier chapitre, même carte : la lumière part du noyau et gagne la région, puis un feu par ville s'allume au loin.
+- Tout est déduit des deux cartes (`ChapterPlan`) : un nouveau chapitre a sa cinématique sans rien régler.
+- Pendant ce temps l'usine produit, mais les habitants attendent (`Simulation.hold()`) : aucune attaque sans pouvoir répondre.
+- Fichiers du rôle A touchés : `simulation.gd`, `simulation_runner.gd` (`get_previous_zone()`), `prototype.gd`, `proto_chapter.gd`, `proto_story_view.gd`.
+
 ### 2026-12-24 — Claude A (deuxième série de modèles, v0.18.0)
 - Validés par Nathalie : extracteur, fonderie, relais, projecteur, compteur, minuterie, gisement de fer, minerai, plaque et convoyeurs. Bornes, goulottes, hauteurs et pièces mobiles n'ont pas bougé.
 - Ces modèles se fabriquent maintenant avec `assets/modeles/source/machines.py` ; `construire.py` garde les personnages, la porte et les bornes de câble.
