@@ -56,7 +56,8 @@
   autour d'un sol en gravier, avec une vieille grue. Essayé sur `zone_transport.json` ; les cartes de l'histoire ne changent pas.
 - Le relief et les pans de mur ne se dressent qu'au bord de la carte : aucune cellule constructible n'est prise. Un poteau s'efface devant un quai.
 - Modèles : `assets/modeles/source/sites.py`. Code : `hall_frame.gd`, `pit_mesh.gd`, `site_borders.gd`. Fichier du rôle A touché : `zone.gd`.
-- **Limites** : un câble peut encore croiser un poteau de la halle. Fluidité pas mesurée sur une vraie carte graphique.
+- Les câbles choisissent leurs prises pour passer entre les poteaux (`HallFrame.find_posts`, `cable_routes.gd`).
+- **Pas mesuré** : la fluidité sur une vraie carte graphique.
 
 ### 2026-12-24 — Claude B (visuels et fenêtre de l'essai des camions, Issue #105 étape 1, v0.35.0)
 - Deux essais avaient été faits en parallèle. La simulation de la PR 112 est gardée telle quelle ; celle de la branche B est retirée.

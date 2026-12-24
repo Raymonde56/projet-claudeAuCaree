@@ -271,9 +271,37 @@ func test_the_hall_leaves_docks_clear() -> void:
 		check(columns.get_instance_transform(i).origin.distance_to(dock) > 1.0, "poteau %d contre le quai" % i)
 	for side: int in 4:
 		for step: int in (area.size.y if side % 2 == 0 else area.size.x):
-			check(area.has_point(hall.get_cell(side, step)), "cellule %d du côté %d" % [step, side])
-			check(not area.has_point(hall.get_cell(side, step) + Building.DIRECTIONS[side]), "bord %d du côté %d" % [step, side])
+			check(area.has_point(HallFrame.get_cell(area, side, step)), "cellule %d du côté %d" % [step, side])
+			check(not area.has_point(HallFrame.get_cell(area, side, step) + Building.DIRECTIONS[side]), "bord %d du côté %d" % [step, side])
 	hall.free()
+
+
+# Un relais dans l'usine, un autre dehors : le câble passe entre les poteaux, à toutes les hauteurs du mur.
+func test_cables_pass_between_the_posts_of_the_hall() -> void:
+	_start()
+	var routes: CableRoutes = CableRoutes.new(_factory)
+	var posts: PackedVector2Array = HallFrame.find_posts(_factory.zone.sites[0])
+	var hits: PackedStringArray = []
+	var count: int = 0
+	for y: int in _factory.zone.size.y:
+		var outside: Vector2i = Vector2i(21, y)
+		if _factory.zone.roads.has(outside):
+			continue
+		var relay: Building = _factory.place(&"relay", outside, 0)
+		for x: int in range(14, 18):
+			for inside: int in range(maxi(y - 3, 0), mini(y + 4, _factory.zone.size.y)):
+				var path: CablePath = routes.find_path_between(&"relay", Vector2i(x, inside), 0, relay)
+				var start: Vector2 = Vector2(path.start.x, path.start.z)
+				var end: Vector2 = start + Vector2(path.span.x, path.span.z)
+				count += 1
+				for post: Vector2 in posts:
+					# Le poteau fait 0,11 m de large, le câble 0,06.
+					var body: PackedVector2Array = Transform2D(0.0, post) * PackedVector2Array([Vector2(-0.087, -0.087), Vector2(0.087, -0.087), Vector2(0.087, 0.087), Vector2(-0.087, 0.087)])
+					if not Geometry2D.intersect_polyline_with_polygon([start, end], body).is_empty():
+						hits.append("%s > %s" % [Vector2i(x, inside), outside])
+		_factory.remove(relay.id)
+	check(count > 200, "assez de câbles essayés : %d" % count)
+	check_equal(hits.size(), 0, "poteaux traversés : %s" % ", ".join(hits.slice(0, 8)))
 
 
 # Un camion fait un tour en gardant son allure : il ralentit avant le quai, et deux camions gardent leur écart.

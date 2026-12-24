@@ -46,8 +46,8 @@ def hall_column():
     s.box(STEEL, (0, COLUMN_HEIGHT, 0), (0.17, 0.02, 0.17), 0.0)
     for x in (-0.09, 0.09):
         s.box(STEEL, (x, COLUMN_HEIGHT - 0.42, 0), (0.09, 0.012, 0.1), 0.0)
-    # Descente d'eau rouillée, le long du poteau.
-    s.pipe(PAINT, [(0.085, COLUMN_HEIGHT - 0.03, -0.05), (0.085, 0.46, -0.05), (0.13, 0.42, -0.05)], 0.018, sides=6)
+    # Descente d'eau rouillée, logée dans le creux du profilé.
+    s.pipe(PAINT, [(0, COLUMN_HEIGHT - 0.03, -0.034), (0, 0.46, -0.034), (0, 0.41, -0.1)], 0.018, sides=6)
     return s
 
 
