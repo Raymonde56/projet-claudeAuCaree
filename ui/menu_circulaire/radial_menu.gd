@@ -18,6 +18,7 @@ const DEMOLISH_FAMILY: String = "outils"
 ## Case qui ouvre un second anneau : une colonne par variante, ses tailles l'une derrière l'autre. La case elle-même
 ## se choisit comme les autres. Une pièce absente du catalogue n'est pas proposée.
 const GROUPS: Dictionary[StringName, Array] = {
+	&"extractor": [[&"dock"]],
 	&"relay": [[&"mast"]],
 	&"smelter": [[&"wire_mill"]],
 	&"assembler": [[&"winder"], [&"arm_line"]],

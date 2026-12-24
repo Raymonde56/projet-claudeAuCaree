@@ -27,6 +27,14 @@
 			"hint": "La plus grande carte : 30 maisons et 4 marchés.",
 			"zone": "res://data/zone_city.json",
 			"start_credits": 8000
+		},
+		{
+			"id": "transport",
+			"title": "La carrière (essai)",
+			"hint": "Le métal est loin de l'usine : une route, deux quais, des camions.",
+			"zone": "res://data/zone_transport.json",
+			"start_credits": 3000,
+			"challenge_rank": 1
 		}
 	],
 	"removed_buildings": ["hall", "barracks", "dam", "office"],

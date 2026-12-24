@@ -37,6 +37,12 @@ signal mistrust_threshold_crossed(threshold: float, rising: bool)
 signal human_action_started(type: StringName, cell: Vector2i)
 signal human_state_changed(id: int, state: StringName)
 
+# Transport (cartes qui ont des routes)
+## État : Truck.LOADING, LOADED, UNLOADING ou RETURNING.
+signal truck_state_changed(line_id: int, truck_id: int, state: StringName)
+## Ligne ouverte, fermée, ou nombre de camions changé.
+signal transport_line_changed(line_id: int)
+
 # Narration
 signal house_state_changed(id: int, state: StringName)
 signal house_outage_blamed(id: int)

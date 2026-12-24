@@ -15,6 +15,8 @@ const SCHEMA: Dictionary = {
 var id: StringName
 ## Rang dans la liste des cartes, à partir de 1 : les grandes cartes proposent aussi les défis des petites.
 var rank: int
+## Rang jusqu'auquel cette carte propose des défis. Le sien, sauf si free_mode.json en dit un autre.
+var challenge_rank: int
 var title: String
 var hint: String
 var zone_path: String
@@ -42,6 +44,7 @@ static func load_all(errors: Array[String], path: String = DEFAULT_PATH) -> Arra
 		map.removed_upgrades = _read_names(values["removed_upgrades"])
 		maps.append(map)
 		map.rank = maps.size()
+		map.challenge_rank = int(entry.get("challenge_rank", map.rank))
 	return maps
 
 

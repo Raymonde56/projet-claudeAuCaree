@@ -108,6 +108,11 @@
 			"kind": "network",
 			"cost": 30
 		},
+		"dock": {
+			"kind": "dock",
+			"cost": 40,
+			"capacity": 40
+		},
 		"gate": {
 			"kind": "gate",
 			"cost": 20

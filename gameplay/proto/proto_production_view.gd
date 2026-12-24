@@ -85,7 +85,7 @@ func _fill_rates() -> void:
 
 
 func _fill_wages() -> void:
-	var workers: int = _factory.count_operators(Building.HUMAN)
+	var workers: int = _factory.count_paid_workers()
 	_wages.text = "Salaires : %d par minute pour %d %s" % [roundi(workers * _catalog.wage_per_minute), workers, "ouvriers" if workers > 1 else "ouvrier"]
 	_wages.visible = workers > 0
 

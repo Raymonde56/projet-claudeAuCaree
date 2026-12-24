@@ -111,6 +111,8 @@ func _read_building(type_id: String, values: Dictionary) -> void:
 			return
 	if BuildingType.KINDS[values["kind"]] == BuildingType.Kind.JUNCTION and not _check_sides(values, label):
 		return
+	if BuildingType.KINDS[values["kind"]] == BuildingType.Kind.DOCK and int(values.get("capacity", 0)) < 1:
+		errors.append("%s > capacity doit valoir au moins 1" % label)
 	types[StringName(type_id)] = BuildingType.from_dictionary(type_id, values)
 
 

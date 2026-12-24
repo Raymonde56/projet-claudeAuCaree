@@ -75,6 +75,12 @@ Pour dessiner les items, B **lit** l'usine à chaque image, sans jamais la modif
 
 Exemple complet : `visuels/convoyeurs/conveyors_view.gd`.
 
+Pour le transport (cartes avec des routes, Issue #105) : `SimulationRunner.transport.lines` ; une `TransportLine` a `from` et `to` (quais), `road`
+(cellules de route) et `trucks`. `truck.position` fait le tour de la ligne : 0 au départ, `line.get_length()` à l'arrivée, le double au retour ;
+interpoler depuis `truck.last_position`. `truck.state` (`Truck.WAITING`, pas encore sur la route, puis `LOADING`, `LOADED`, `UNLOADING`, `RETURNING`) et
+`truck.count_cargo()`. Signaux : `truck_state_changed(ligne, camion, état)` et `transport_line_changed(ligne)`. Routes et terrains : `zone.roads`, `zone.sites`.
+Exemple complet : `visuels/transport/transport_view.gd`. Pas encore là : `road_blocked_changed` et `deposit_depleted`, prévus pour les étapes suivantes.
+
 Pour l'argent : `factory.accounts.get_full_items(id du point de livraison)` donne les ressources payées au prix réduit en ce moment ;
 `factory.catalog.demands` (unités par minute et par quai au prix fort), `surplus_share`, `wage_per_minute` et `wage_floor` sont les réglages.
 Pour un objectif à tenir : `objective.hold_seconds` (0 : l'atteindre suffit) et `story.get_hold_left()`. Un objectif `rate` compte par minute.

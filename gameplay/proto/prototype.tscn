@@ -22,6 +22,7 @@
 [ext_resource type="Script" path="res://visuels/machines/village_view.gd" id="village_view"]
 [ext_resource type="Script" path="res://gameplay/proto/proto_sort_view.gd" id="sort_view"]
 
+[ext_resource type="Script" path="res://visuels/transport/transport_view.gd" id="transport_view"]
 [ext_resource type="Script" path="res://visuels/journaux/journals_view.gd" id="journals_view"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
@@ -74,6 +75,9 @@ script = ExtResource("3")
 
 [node name="Conveyors" type="Node3D" parent="."]
 script = ExtResource("8")
+
+[node name="TransportView" type="Node3D" parent="."]
+script = ExtResource("transport_view")
 
 [node name="NetworkView" type="Node3D" parent="."]
 script = ExtResource("6")

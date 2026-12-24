@@ -5,7 +5,7 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 14
+const VERSION: int = 15
 const DEFAULT_PATH: String = "user://partie.json"
 const FREE_PATH: String = "user://partie_libre.json"
 const DEMO_PATH: String = "user://partie_demo.json"
@@ -121,6 +121,9 @@ static func _upgrade(values: Dictionary) -> void:
 	# Version 14 : demande limitée, salaires, débits à tenir et commandes comptées par chapitre.
 	if int(values["version"]) < 14:
 		_add_accounts(values)
+	# Version 15 : lignes de camions, en mode libre.
+	if int(values["version"]) < 15 and values.has("map"):
+		values["transport"] = TransportSystem.EMPTY_SAVE.duplicate(true)
 
 
 static func _add_accounts(values: Dictionary) -> void:

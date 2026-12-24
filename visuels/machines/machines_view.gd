@@ -180,6 +180,8 @@ func make_ghost(type_id: StringName, material: Material) -> Node3D:
 		root.add_child(belt)
 	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"drill", &"assembler", &"workshop", &"wire_mill", &"winder", &"arm_line", &"counter"]:
 		root.add_child(make_arrow())
+	if type_id == TransportSystem.DOCK:
+		root.add_child(make_arrow())
 	if _factory.catalog.types.has(type_id):
 		for side: int in _factory.catalog.types[type_id].output_sides:
 			var pivot: Node3D = Node3D.new()
