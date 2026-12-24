@@ -18,13 +18,16 @@ const SCHEMA: Dictionary = {
 	"robot_unease_per_minute": TYPE_FLOAT,
 	"habit_floor": TYPE_FLOAT,
 	"goods_delivered": TYPE_FLOAT,
+	"goods_calm_per_minute": TYPE_FLOAT,
 	"worrying_goods": {JsonFile.ANY: TYPE_FLOAT},
 	"saboteur_spotted": TYPE_FLOAT,
 	"technician_dismissed": TYPE_FLOAT,
 }
-const SAVE_SCHEMA: Dictionary = {"value": TYPE_FLOAT, "scar": TYPE_FLOAT, "haste_left": TYPE_FLOAT}
+const SAVE_SCHEMA: Dictionary = {"value": TYPE_FLOAT, "scar": TYPE_FLOAT, "haste_left": TYPE_FLOAT, "goods_calm": TYPE_FLOAT}
 const SCOPE: StringName = &"global"
 const MAXIMUM: float = 100.0
+## Réserve d'apaisement des livraisons : au-delà, seul le temps la remplit.
+const GOODS_CALM_RESERVE: float = 1.0
 const SECONDS_PER_MINUTE: float = 60.0
 
 var value: float
@@ -40,6 +43,9 @@ var _worker_rehired: float
 var _robot_unease: float
 var _habit_floor: float
 var _goods_delivered: float
+# Ce que les livraisons peuvent apaiser par seconde, quelle que soit la taille de l'usine, et ce qu'il en reste.
+var _goods_calm_rate: float
+var _goods_calm: float = GOODS_CALM_RESERVE
 ## Ressource -> méfiance ajoutée par unité livrée.
 var _worrying_goods: Dictionary[StringName, float] = {}
 var _saboteur_spotted: float
@@ -64,6 +70,7 @@ func _init(path: String = DEFAULT_PATH) -> void:
 	_robot_unease = values["robot_unease_per_minute"] / SECONDS_PER_MINUTE
 	_habit_floor = values["habit_floor"]
 	_goods_delivered = values["goods_delivered"]
+	_goods_calm_rate = values["goods_calm_per_minute"] / SECONDS_PER_MINUTE
 	for item: String in values["worrying_goods"]:
 		_worrying_goods[StringName(item)] = values["worrying_goods"][item]
 	_saboteur_spotted = values["saboteur_spotted"]
@@ -74,6 +81,7 @@ func _init(path: String = DEFAULT_PATH) -> void:
 
 func step(_tick: int, tick_duration: float) -> void:
 	_haste_left = maxf(_haste_left - tick_duration, 0.0)
+	_goods_calm = minf(_goods_calm + _goods_calm_rate * tick_duration, GOODS_CALM_RESERVE)
 	# Une usine presque vide met mal à l'aise, même quand rien n'arrive.
 	if _factory != null:
 		add(_robot_unease * _factory.count_operators(Building.ROBOT) * tick_duration)
@@ -108,7 +116,9 @@ func on_worker_rehired() -> void:
 
 
 func on_goods_delivered(amount: int) -> void:
-	calm(_goods_delivered * amount)
+	var relief: float = minf(-_goods_delivered * amount, _goods_calm)
+	_goods_calm -= relief
+	calm(-relief)
 
 
 func on_item_delivered(item: StringName) -> void:
@@ -124,13 +134,14 @@ func on_technician_dismissed() -> void:
 
 
 func save_state() -> Dictionary:
-	return {"value": value, "scar": scar, "haste_left": _haste_left}
+	return {"value": value, "scar": scar, "haste_left": _haste_left, "goods_calm": _goods_calm}
 
 
 func load_state(values: Dictionary) -> void:
 	scar = clampf(values["scar"], 0.0, MAXIMUM)
 	value = clampf(values["value"], scar, MAXIMUM)
 	_haste_left = maxf(values["haste_left"], 0.0)
+	_goods_calm = clampf(values["goods_calm"], 0.0, GOODS_CALM_RESERVE)
 
 
 ## Augmente la part définitive, sans dépasser le maximum de la jauge.

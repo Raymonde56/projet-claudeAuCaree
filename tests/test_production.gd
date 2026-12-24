@@ -92,7 +92,8 @@ func test_challenge_is_paid_once() -> void:
 	var credits: int = _factory.credits
 	_run(3.0)
 	check_equal(_game.challenges.done, [&"mixed_crew"] as Array[StringName], "réussi une seule fois")
-	check_equal(_factory.credits, credits + 250, "prime")
+	# Pendant ces trois secondes, trois ouvriers touchent aussi leur salaire.
+	check_equal(_factory.credits, credits + _game.challenges.find(&"mixed_crew").reward - 1, "prime")
 
 
 func test_only_known_chapters_are_offered() -> void:

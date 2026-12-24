@@ -65,9 +65,18 @@ func refresh(advice: String = "") -> void:
 				"build_key": UiTexts.get_key(&"build_menu"), "help_key": UiTexts.get_key(&"toggle_help")})
 		_progress.max_value = objective.amount
 		_progress.value = _story.get_progress()
-		_progress_text.text = "%d / %d" % [floori(_story.get_progress()), roundi(objective.amount)]
+		_progress_text.text = _describe_progress(objective)
 	else:
 		_show_finished()
+
+
+func _describe_progress(objective: Objective) -> String:
+	var text: String = "%d / %d" % [floori(_story.get_progress()), roundi(objective.amount)]
+	if objective.goal == &"rate":
+		text += " par minute"
+	if objective.hold_seconds > 0.0:
+		text += "   À tenir encore %d s" % ceili(_story.get_hold_left())
+	return text
 
 
 func set_shown(is_shown: bool) -> void:

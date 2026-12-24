@@ -162,7 +162,7 @@ func _ready() -> void:
 		_story_view.set_process(false)
 	if SimulationRunner.challenges != null:
 		Events.challenge_completed.connect(_on_challenge_completed)
-	_production_view.setup(SimulationRunner.stats, _factory.catalog, SimulationRunner.challenges)
+	_production_view.setup(SimulationRunner.stats, _factory, SimulationRunner.challenges)
 	_sort_view.setup(_factory, _camera)
 	add_child(_demolisher)
 	_demolisher.setup(_factory, _hud)
@@ -503,7 +503,9 @@ func _describe(building: Building) -> String:
 	if building.type.id == VillageSystem.MARKET:
 		if _orders.phase == OrderSystem.OFFERED:
 			return "%s   Clic : accepter la commande « %s »" % [text, _orders.get_text(_orders.offer_id, "title")]
-		return "%s   paie moitié prix, mais chaque livraison rassure les habitants" % text
+		return "%s   paie moitié prix, mais chaque livraison rassure les habitants%s" % [text, _describe_surplus(building)]
+	if building.type.kind == BuildingType.Kind.DELIVERY:
+		return text + _describe_surplus(building)
 	if building.type.id == UnionSystem.HALL:
 		return "%s   %s" % [text, AGREEMENT_HINTS[_union.check_agreement()] % _union.quota]
 	if building.type.id == InspectionSystem.OFFICE:
@@ -540,6 +542,12 @@ func _describe(building: Building) -> String:
 		text += "   (robot : %d crédits)" % _factory.catalog.operator_costs[Building.ROBOT]
 	var advice: String = _advice.describe(building)
 	return text if advice == "" else "%s\n%s" % [text, advice.left(1).to_upper() + advice.substr(1)]
+
+
+# Ressources livrées en trop en ce moment, donc payées bien moins cher.
+func _describe_surplus(point: Building) -> String:
+	var names: Array = _factory.accounts.get_full_items(point.id).map(func(item: StringName) -> String: return UiTexts.NAMES[item])
+	return "" if names.is_empty() else "   Trop de livraisons, payées %d %% du prix : %s" % [roundi(_factory.catalog.surplus_share * 100.0), ", ".join(names)]
 
 
 func _describe_dam() -> String:

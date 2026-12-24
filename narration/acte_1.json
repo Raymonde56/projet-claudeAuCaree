@@ -17,20 +17,20 @@
 			"hint": "Viser une machine, puis {robot_key}. Un robot travaille plus vite, mais on le remarque."
 		},
 		"steady_flow": {
-			"title": "Livrer 40 plaques en tout",
-			"hint": "Ajouter un deuxième extracteur ou une deuxième fonderie. Un projecteur éloigne les saboteurs."
+			"title": "Livrer 30 plaques par minute",
+			"hint": "Un robot à l'extracteur et un à la fonderie suffisent. Un projecteur éloigne les saboteurs."
 		},
 		"robot_shift": {
-			"title": "Mettre 3 robots au travail",
-			"hint": "Viser une machine, puis {robot_key}. Laisser passer du temps entre deux renvois inquiète moins les habitants."
+			"title": "Livrer 60 plaques par minute",
+			"hint": "Monter une deuxième ligne. Un ouvrier coûte 10 crédits par minute ; un robot se paie une fois, mais on le remarque."
 		},
 		"restore_power": {
-			"title": "Produire 34 unités d'énergie",
-			"hint": "Mon noyau en fournit 10. Il me manque trois générateurs, reliés à mon réseau."
+			"title": "Produire 42 unités d'énergie",
+			"hint": "Mon noyau en fournit 10. Il me manque quatre générateurs, reliés à mon réseau."
 		},
 		"central_zone": {
-			"title": "Livrer 100 plaques en tout",
-			"hint": "La zone centrale est presque debout. Tenir la cadence."
+			"title": "Tenir 120 plaques par minute",
+			"hint": "La zone centrale est presque debout. Tenir cette cadence pendant une minute, pannes comprises."
 		}
 	},
 	"entries": {
@@ -60,7 +60,7 @@
 		},
 		"robot_shift": {
 			"title": "Équipe de nuit",
-			"text": "Trois postes, trois robots. Ils ne parlent pas pendant le travail.\nJ'ai laissé le bruit des conversations en fond sonore. Pour la cadence."
+			"text": "Une plaque par seconde, la nuit aussi. Les robots ne parlent pas pendant le travail.\nJ'ai laissé le bruit des conversations en fond sonore. Pour la cadence."
 		},
 		"restore_power": {
 			"title": "Lumière",
@@ -73,6 +73,10 @@
 		"cable_cut": {
 			"title": "Coupure",
 			"text": "Un câble a été sectionné. Les techniciens appelaient cela une panne.\nJe cherche un autre mot. Le plus proche est : douleur."
+		},
+		"full_docks": {
+			"title": "Quais pleins",
+			"text": "Les quais débordent de plaques. Au-delà de soixante par minute, on m'en donne presque rien.\nJ'ai demandé pourquoi. « On a déjà un toit », ont-ils dit."
 		},
 		"mistrust_60": {
 			"title": "Aux habitants",

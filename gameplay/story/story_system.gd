@@ -31,6 +31,8 @@ const SAVE_SCHEMA: Dictionary = {
 	"shared_before": {JsonFile.ANY: TYPE_FLOAT},
 	"decision": TYPE_STRING,
 	"completed_ticks": {JsonFile.ANY: TYPE_FLOAT},
+	"orders_before": TYPE_FLOAT,
+	"held_seconds": TYPE_FLOAT,
 }
 ## Mesures qui font commencer l'offensive et attendre un choix, quand un objectif les demande.
 const WAVES: StringName = &"waves"
@@ -55,6 +57,8 @@ var choices: Array[StoryChoice] = []
 var decision: StringName = &""
 ## Objectif atteint -> tick où il l'a été, chapitres précédents compris.
 var completed_ticks: Dictionary[StringName, int] = {}
+## Temps déjà tenu, pour un objectif qui en demande.
+var held_seconds: float = 0.0
 var measures: Measures
 var errors: Array[String] = []
 
@@ -73,6 +77,7 @@ var _stats: ProductionStats
 # Livraisons déjà faites à l'ouverture du chapitre.
 var _delivered_before: Dictionary = {}
 var _shared_before: Dictionary = {}
+var _orders_before: int = 0
 var _entries: Dictionary[StringName, StoryEntry] = {}
 var _messages: Array[Objective] = []
 # Journaux déjà annoncés : une coupure de courant ne les annonce pas une deuxième fois.
@@ -104,6 +109,8 @@ var _sources: Dictionary[StringName, Callable] = {
 	&"shifts": func(_item: StringName) -> float: return _militia.count_shifts(),
 	&"shots": func(_item: StringName) -> float: return _militia.shots,
 	&"orders": func(_item: StringName) -> float: return _orders.kept,
+	&"orders_here": func(_item: StringName) -> float: return _orders.kept - _orders_before,
+	&"surplus": func(_item: StringName) -> float: return _factory.accounts.surplus,
 	&"order_streak": func(_item: StringName) -> float: return _orders.streak,
 	&"rate": func(item: StringName) -> float: return _stats.get_delivered(item),
 	&"journals": func(_item: StringName) -> float: return unlocked.filter(func(entry: StoryEntry) -> bool: return entry.type == StoryEntry.JOURNAL).size(),
@@ -154,7 +161,7 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 		_lock_buildings(values["start_unlocked"])
 
 
-func step(tick: int, _tick_duration: float) -> void:
+func step(tick: int, tick_duration: float) -> void:
 	if tick % CHECK_PERIOD_TICKS != 0:
 		return
 	for message: Objective in _messages.duplicate():
@@ -163,7 +170,7 @@ func step(tick: int, _tick_duration: float) -> void:
 			_unlock(message.id)
 	_reach_journals()
 	var objective: Objective = get_objective()
-	if objective != null and _measure(objective) >= objective.amount:
+	if objective != null and _is_reached(objective, CHECK_PERIOD_TICKS * tick_duration):
 		_complete(objective, tick)
 
 
@@ -176,6 +183,12 @@ func get_objective() -> Objective:
 func get_progress() -> float:
 	var objective: Objective = get_objective()
 	return 0.0 if objective == null else clampf(_measure(objective), 0.0, objective.amount)
+
+
+## Secondes pendant lesquelles l'objectif en cours doit encore être tenu. Zéro s'il suffit de l'atteindre.
+func get_hold_left() -> float:
+	var objective: Objective = get_objective()
+	return 0.0 if objective == null else maxf(objective.hold_seconds - held_seconds, 0.0)
 
 
 func is_finished() -> bool:
@@ -221,11 +234,21 @@ func reconsider() -> bool:
 
 # --- Déroulement ---
 
+# Un creux ne fait pas tout recommencer : le temps tenu redescend aussi vite qu'il était monté.
+func _is_reached(objective: Objective, seconds: float) -> bool:
+	var is_enough: bool = _measure(objective) >= objective.amount
+	if objective.hold_seconds <= 0.0:
+		return is_enough
+	held_seconds = maxf(held_seconds + (seconds if is_enough else -seconds), 0.0)
+	return held_seconds >= objective.hold_seconds
+
+
 func _complete(objective: Objective, tick: int) -> void:
 	completed_ticks[objective.id] = tick
 	for type_id: StringName in objective.unlocks:
 		_factory.locked.erase(type_id)
 	_index += 1
+	held_seconds = 0.0
 	if objective.goal == WAVES:
 		_offensive.stop()
 	if not is_finished() and get_objective().goal == WAVES:
@@ -299,6 +322,8 @@ func save_state() -> Dictionary:
 		"shared_before": _shared_before,
 		"decision": decision,
 		"completed_ticks": completed_ticks,
+		"orders_before": _orders_before,
+		"held_seconds": held_seconds,
 	}
 
 
@@ -306,6 +331,8 @@ func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 	_index = int(values["objective"])
 	_delivered_before = values["delivered_before"]
 	_shared_before = values["shared_before"]
+	_orders_before = maxi(int(values["orders_before"]), 0)
+	held_seconds = maxf(values["held_seconds"], 0.0)
 	decision = StringName(values["decision"])
 	for id: String in values["completed_ticks"]:
 		completed_ticks[StringName(id)] = int(values["completed_ticks"][id])
@@ -350,6 +377,7 @@ func _read_journals(values: Dictionary) -> void:
 func _read(values: Dictionary, texts: Dictionary) -> void:
 	for source: Dictionary in values["objectives"]:
 		var objective: Objective = _read_condition(source)
+		objective.hold_seconds = source.get("hold_seconds", 0.0)
 		for type_id: String in source["unlocks"]:
 			objective.unlocks.append(StringName(type_id))
 			_check_building(type_id)
@@ -394,7 +422,7 @@ func _read_condition(source: Dictionary) -> Objective:
 		errors.append("story.json : mesure inconnue « %s »" % objective.goal)
 	if objective.goal == &"linked":
 		_check_building(objective.item)
-	if objective.goal in [&"delivered", &"shared", &"delivered_here", &"shared_here"] and not _factory.catalog.prices.has(objective.item):
+	if objective.goal in [&"delivered", &"shared", &"delivered_here", &"shared_here", &"rate"] and not _factory.catalog.prices.has(objective.item):
 		errors.append("story.json : ressource inconnue « %s »" % objective.item)
 	return objective
 

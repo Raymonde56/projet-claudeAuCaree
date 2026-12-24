@@ -145,6 +145,8 @@ func save_for_next_chapter() -> Dictionary:
 	values["story"]["objective"] = 0
 	values["story"]["delivered_before"] = values["factory"]["delivered"].duplicate()
 	values["story"]["shared_before"] = values["factory"]["shared"].duplicate()
+	values["story"]["orders_before"] = values["orders"]["kept"]
+	values["story"]["held_seconds"] = 0.0
 	values["mistrust"]["value"] += chapters[chapter].newcomers_mistrust
 	return values
 

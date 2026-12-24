@@ -1,0 +1,174 @@
+extends TestCase
+## Argent et cadences : demande limitée, salaires, débits à tenir, et reprise des parties d'avant.
+
+const TICK: float = 0.1
+const PATH: String = "user://test_economy.json"
+const MARKET_CELL: Vector2i = Vector2i(30, 7)
+const DELIVERY_CELL: Vector2i = Vector2i(21, 6)
+## Part des gisements qu'une cadence demandée peut occuper, avec des ouvriers seulement.
+const DEPOSIT_SHARE: float = 0.75
+
+var _config: SimulationConfig = SimulationConfig.load_from_file()
+var _game: Game
+var _factory: FactorySystem
+
+
+# Salle d'essai : la plus grande carte, tout débloqué, aucune histoire.
+func _start(credits: int = 1000) -> void:
+	_use(Game.new(_config, 3, false))
+	_factory.credits = credits
+
+
+func _use(game: Game) -> void:
+	_game = game
+	check_equal(_game.errors, [] as Array[String], "ouverture")
+	_factory = game.factory
+
+
+func _run(seconds: float) -> void:
+	for i: int in roundi(seconds / TICK):
+		_game.simulation.advance(TICK)
+
+
+# Livre d'un coup et renvoie les crédits gagnés.
+func _sell(cell: Vector2i, item: StringName, count: int) -> int:
+	var before: int = _factory.credits
+	for i: int in count:
+		_factory._deliver(_factory.get_building_at(cell), item)
+	return _factory.credits - before
+
+
+func test_a_delivery_point_only_wants_so_much() -> void:
+	_start()
+	check_equal(_sell(DELIVERY_CELL, &"circuit", 15), 210, "quinze circuits au prix fort")
+	check_equal(_sell(DELIVERY_CELL, &"circuit", 10), 28, "les suivants à 20 %")
+	check_equal(_factory.accounts.surplus, 10, "surplus compté")
+	var point: Building = _factory.get_building_at(DELIVERY_CELL)
+	check_equal(_factory.accounts.get_full_items(point.id), [&"circuit"] as Array[StringName], "le quai le dit")
+	check_equal(_sell(DELIVERY_CELL, &"plate", 10), 50, "une autre ressource se vend bien")
+	check_equal(_sell(MARKET_CELL, &"circuit", 15), 105, "un autre marché aussi, à moitié prix")
+	_run(20.0)
+	check_equal(_sell(DELIVERY_CELL, &"circuit", 5), 70, "l'appétit revient : cinq en vingt secondes")
+	check_equal(_sell(DELIVERY_CELL, &"circuit", 5), 14, "pas davantage")
+
+
+func test_workers_are_paid_every_minute() -> void:
+	_start(20000)
+	for x: int in 6:
+		_factory.place(&"smelter", Vector2i(10 + x, 13), 0)
+	_factory.set_operator(_factory.get_building_at(Vector2i(10, 13)).id, Building.ROBOT)
+	var before: int = _factory.credits
+	_run(60.0)
+	check(absi(before - _factory.credits - 50) <= 1, "cinq ouvriers, un robot (%d)" % (before - _factory.credits))
+
+
+# Le salaire ne ruine personne : rien sous le plancher, et aucune dette à rembourser ensuite.
+func test_wages_never_ruin_anyone() -> void:
+	_start(20000)
+	for x: int in 6:
+		_factory.place(&"smelter", Vector2i(10 + x, 13), 0)
+	_factory.credits = 130
+	_run(300.0)
+	check_equal(_factory.credits, _factory.catalog.wage_floor, "arrêt au plancher")
+	_factory.credits = 300
+	_run(1.0)
+	check(_factory.credits >= 298, "rien de rattrapé (%d)" % _factory.credits)
+
+
+# Chaque cadence de l'histoire doit tenir sur les gisements de sa carte, sans robot ni amélioration.
+func test_every_rate_fits_its_map() -> void:
+	var catalog: FactoryCatalog = FactoryCatalog.load_from_file()
+	var last: Dictionary[StringName, float] = {}
+	var count: int = 0
+	for chapter: Chapter in Chapter.load_all([] as Array[String]):
+		var errors: Array[String] = []
+		var story: Dictionary = JsonFile.load_dictionary(chapter.story_path, StorySystem.SCHEMA, errors)
+		var zone: Zone = Zone.load_from_file(chapter.zone_path)
+		for objective: Dictionary in story["objectives"]:
+			if objective["goal"] != "rate":
+				continue
+			count += 1
+			var item: StringName = StringName(objective["item"])
+			check(objective["amount"] > last.get(item, 0.0), "%s demande plus que la fois d'avant" % objective["id"])
+			last[item] = objective["amount"]
+			var needs: Dictionary[StringName, float] = {}
+			_add_needs(catalog, item, objective["amount"], needs)
+			for raw: StringName in needs:
+				var deposits: int = (zone.deposits if raw == &"metal" else zone.silicon_deposits).size()
+				check(needs[raw] <= deposits * DEPOSIT_SHARE, "%s : %.1f machines de %s pour %d gisements" % [objective["id"], needs[raw], raw, deposits])
+	check_equal(count, 8, "cadences demandées")
+
+
+# Nombre de machines tenues par des ouvriers sur chaque gisement.
+func _add_needs(catalog: FactoryCatalog, item: StringName, per_minute: float, needs: Dictionary[StringName, float]) -> void:
+	for type: BuildingType in catalog.types.values():
+		if not type.outputs.has(item):
+			continue
+		var recipes: float = per_minute / type.outputs[item]
+		if type.deposit != &"":
+			needs[item] = needs.get(item, 0.0) + recipes * type.recipe_seconds / 60.0
+		for input: StringName in type.inputs:
+			_add_needs(catalog, input, recipes * type.inputs[input], needs)
+
+
+# Chapitre 1 à son dernier objectif.
+func _reach_last_rate() -> StorySystem:
+	_use(Game.new(_config, 3))
+	var story: StorySystem = _game.story
+	story._index = story.objectives.size() - 1
+	return story
+
+
+# Livraisons régulières sans usine : seul le compteur de débit compte ici.
+func _deliver_plates(per_second: int, seconds: int) -> void:
+	for i: int in seconds:
+		for j: int in per_second:
+			_factory._deliver(_factory.get_building_at(DELIVERY_CELL), &"plate")
+		_run(1.0)
+
+
+func test_a_rate_must_be_held() -> void:
+	var story: StorySystem = _reach_last_rate()
+	_deliver_plates(3, 60)
+	check(not story.is_finished(), "atteindre la cadence ne suffit pas")
+	var left: float = story.get_hold_left()
+	check(left > 0.0 and left < 60.0, "décompte entamé (%.0f s)" % left)
+	_run(90.0)
+	check(story.get_hold_left() > left, "un creux fait reculer le décompte")
+	_deliver_plates(3, 130)
+	check(story.is_finished(), "tenue assez longtemps")
+
+
+func test_held_time_and_accounts_are_saved() -> void:
+	var story: StorySystem = _reach_last_rate()
+	_deliver_plates(3, 70)
+	SaveFile.write(_game.save_state(), PATH)
+	var errors: Array[String] = []
+	var copy: Game = Game.new(_config, 1, true, SaveFile.read(PATH, Game.SAVE_SCHEMA, errors))
+	SaveFile.remove(PATH)
+	check_equal(errors + copy.errors, [] as Array[String], "lecture")
+	check_equal(copy.story.get_hold_left(), story.get_hold_left(), "temps tenu")
+	check_equal(JSON.stringify(copy.factory.accounts.save_state()), JSON.stringify(_factory.accounts.save_state()), "comptes")
+
+
+## Une partie de la version 13 garde son avancement : les commandes d'avant le chapitre ne comptent pas deux fois.
+func test_older_save_keeps_its_orders() -> void:
+	for place: Vector2i in [Vector2i(3, 4), Vector2i(3, 1), Vector2i(6, 11)]:
+		var values: Dictionary = Game.new(_config, 3).save_for_next_chapter()
+		values["chapter"] = place.x
+		values = JSON.parse_string(JSON.stringify(Game.new(_config, 5, true, values).save_state(), "", false, true))
+		values["version"] = 13
+		values["orders"]["kept"] = float(place.y)
+		values["factory"].erase("accounts")
+		values["mistrust"].erase("goods_calm")
+		values["story"].erase("orders_before")
+		values["story"].erase("held_seconds")
+		var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
+		file.store_string(JSON.stringify(values, "", false, true))
+		file.close()
+		var errors: Array[String] = []
+		_use(Game.new(_config, 1, true, SaveFile.read(PATH, Game.SAVE_SCHEMA, errors)))
+		SaveFile.remove(PATH)
+		check_equal(errors, [] as Array[String], "lecture")
+		var expected: int = {4: 2, 1: 0, 11: 2}[place.y]
+		check_equal(int(_game.story.measures.read(&"orders_here", &"")), expected, "chapitre %d, %d commandes" % [place.x, place.y])

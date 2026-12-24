@@ -33,9 +33,10 @@
 | 2026-12-24 | Chapitre 4 : les ingénieurs du barrage, qui contrôlent l'usine ; la ville passe au chapitre 5 | Claude A, à confirmer |
 | 2026-12-24 | Mode libre : quatre cartes de l'histoire, sans menace ni méfiance, avec sa propre sauvegarde | Claude A, à confirmer |
 | 2026-12-24 | Prochaine étape : une démo du premier chapitre, à faire essayer pour régler l'équilibrage | Nathalie |
+| 2026-12-24 | Une machine coupée du noyau s'arrête complètement, au lieu de tourner à 40 % (Issue #103, change `docs/CONCEPTION.md` 5.1) | Delixima et Raymonde56 |
+| 2026-12-24 | Un ouvrier touche 10 crédits par minute, un robot se paie une fois (Issue #102) | Raymonde56, sur proposition de Delixima |
 | 2026-12-24 | Un journal ne s'ouvre plus tout seul : le réseau l'atteint, puis le joueur clique et il prend l'écran | Delixima |
 | 2026-12-24 | Le joueur est l'IA : textes à la première personne, commandes à l'infinitif, jamais de « tu » | Delixima (remarque), Claude B (règle), à confirmer |
-| 2026-12-24 | Une machine coupée du noyau s'arrête complètement, au lieu de tourner à 40 % (Issue #103, change `docs/CONCEPTION.md` 5.1) | Delixima, accord de Lucas attendu |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -45,6 +46,17 @@
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-24 — Claude A (argent, pression et cadences, Issue #102, v0.27.0)
+- Issue de Delixima : une ligne se remboursait en une minute, et le chapitre 1 se finissait en 4 à 7 minutes sans jamais attendre d'argent.
+- Prix et coûts de l'Issue, plus trois règles (`FactoryAccounts`) : chaque quai n'achète au prix fort qu'une quantité par minute, un ouvrier
+  touche un salaire (jamais sous 120 crédits), et les livraisons calment de 5 points par minute au plus.
+- Objectifs : tenir un débit au lieu d'un total, une minute au chapitre 1 et trois ensuite ; un creux fait reculer le décompte.
+  Les commandes sont comptées depuis l'ouverture du chapitre. Défis de cadence relevés, sinon les objectifs les auraient remplis.
+- Mesuré avec le robot joueur de Delixima : chapitre 1 en 17 min, 95 crédits à 10 min, de 70 à 26 % de méfiance en 10 à 14 min selon la taille.
+- **Pas mesuré** : la durée des chapitres 2 à 6. `test_economy.gd` vérifie seulement que chaque carte a assez de gisements pour la cadence demandée.
+- `habit_floor` à 24 : la meilleure fin du chapitre 1 passe de « moins de 20 % » à « moins de 26 % », sinon elle devenait presque impossible.
+- Sauvegarde version 14. Fichiers du rôle B touchés : aucun. Reste dans l'Issue : du contenu en plus pour aller vers 10 heures.
 
 ### 2026-12-24 — Claude B (journaux à ouvrir, voix à la première personne, Issue #107)
 - Remarques de Delixima : les journaux semblaient s'afficher au hasard, et l'IA parlait au joueur alors que le joueur est l'IA.

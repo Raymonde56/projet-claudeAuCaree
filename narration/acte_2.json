@@ -37,8 +37,8 @@
 			"hint": "Un câble coupé suffit à éteindre une rue. Un projecteur ou un second relais la protège."
 		},
 		"village_circuits": {
-			"title": "Livrer 50 circuits en tout",
-			"hint": "Les vendre cher au point de livraison, ou rassurer le village en les livrant au marché."
+			"title": "Tenir 40 circuits par minute",
+			"hint": "Pendant trois minutes, au point de livraison ou au marché. Chacun ne paie que 15 circuits par minute au prix fort."
 		}
 	},
 	"entries": {
@@ -64,7 +64,7 @@
 		},
 		"fair_trade": {
 			"title": "Jour de marché",
-			"text": "Dix plaques vendues à moitié prix. Ils réparent leurs toits.\nJe note une perte de soixante crédits et un enfant qui dessine l'usine avec un soleil au-dessus."
+			"text": "Dix plaques vendues à moitié prix. Ils réparent leurs toits.\nJe note une perte de vingt-cinq crédits et un enfant qui dessine l'usine avec un soleil au-dessus."
 		},
 		"first_silicon": {
 			"title": "Pierres pâles",

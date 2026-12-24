@@ -38,11 +38,11 @@ func test_repair_cost() -> void:
 	var credits: int = _factory.credits
 	check(not _factory.repair_building(smelter.id), "rien à réparer")
 	_factory.break_building(smelter.id)
-	_factory.credits = 44
+	_factory.credits = 99
 	check(not _factory.repair_building(smelter.id), "pas assez de crédits")
 	_factory.credits = credits
 	check(_factory.repair_building(smelter.id), "réparée")
-	check_equal(_factory.credits, credits - 45, "la moitié du prix")
+	check_equal(_factory.credits, credits - 100, "la moitié du prix")
 
 
 func test_removing_a_wreck_is_not_a_free_repair() -> void:
@@ -50,7 +50,7 @@ func test_removing_a_wreck_is_not_a_free_repair() -> void:
 	var smelter: Building = _factory.place(&"smelter", Vector2i(4, 2), 0)
 	_factory.break_building(smelter.id)
 	_factory.remove(smelter.id)
-	check_equal(_factory.credits, credits - 45, "démonter coûte autant que réparer")
+	check_equal(_factory.credits, credits - 100, "démonter coûte autant que réparer")
 
 
 func test_operator_stays_but_cannot_change() -> void:

@@ -43,7 +43,7 @@ func test_project_data_is_valid() -> void:
 
 
 func test_placement_rules() -> void:
-	var factory: FactorySystem = _make(70)
+	var factory: FactorySystem = _make(130)
 	check_equal(factory.check_placement(&"conveyor", Vector2i(-1, 0)), FactorySystem.OUT_OF_ZONE, "hors zone")
 	check_equal(factory.check_placement(&"extractor", Vector2i(5, 5)), FactorySystem.NO_DEPOSIT, "sans gisement")
 	check_equal(factory.check_placement(&"smelter", Vector2i(5, 5)), FactorySystem.TOO_EXPENSIVE, "trop cher")
@@ -54,10 +54,10 @@ func test_placement_rules() -> void:
 
 
 func test_removal_refunds() -> void:
-	var factory: FactorySystem = _make(100)
+	var factory: FactorySystem = _make(200)
 	var id: int = factory.place(&"extractor", Vector2i(0, 0), EAST).id
 	check(factory.remove(id), "démontage")
-	check_equal(factory.credits, 100, "remboursement")
+	check_equal(factory.credits, 200, "remboursement")
 	check(not factory.remove(id), "déjà démonté")
 	check(factory.get_building_at(Vector2i(0, 0)) == null, "cellule libérée")
 
@@ -166,10 +166,10 @@ func test_facing_conveyors_do_not_exchange() -> void:
 
 
 func test_operator_needs_credits() -> void:
-	var factory: FactorySystem = _make(60)
+	var factory: FactorySystem = _make(120)
 	var id: int = factory.place(&"extractor", Vector2i(0, 0), EAST).id
 	check(not factory.set_operator(id, Building.ROBOT), "pas assez de crédits")
-	factory.credits = 60
+	factory.credits = 180
 	check(factory.set_operator(id, Building.ROBOT), "robot acheté")
 	check_equal(factory.credits, 0, "robot payé")
 	check(not factory.set_operator(id, Building.ROBOT), "déjà un robot")

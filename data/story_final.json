@@ -1,8 +1,8 @@
 {
 	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler", "workshop", "mast", "wire_mill", "winder", "arm_line", "pylon"],
 	"objectives": [
-		{"id": "last_harvest", "goal": "delivered_here", "item": "module", "amount": 20, "unlocks": []},
-		{"id": "final_orders", "goal": "orders", "item": "", "amount": 12, "unlocks": []},
+		{"id": "last_harvest", "goal": "rate", "item": "module", "amount": 120, "hold_seconds": 180, "unlocks": []},
+		{"id": "final_orders", "goal": "orders_here", "item": "", "amount": 3, "unlocks": []},
 		{"id": "ready_line", "goal": "linked", "item": "pylon", "amount": 3, "unlocks": []},
 		{"id": "three_waves", "goal": "waves", "item": "", "amount": 3, "unlocks": []},
 		{"id": "lit_region", "goal": "houses", "item": "", "amount": 30, "unlocks": []},
