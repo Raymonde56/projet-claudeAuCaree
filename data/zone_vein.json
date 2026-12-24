@@ -1,0 +1,34 @@
+{
+	"size": [62, 16],
+	"start_credits": 420,
+	"deposits": [
+		[2, 3], [3, 3], [2, 4], [3, 4], [2, 9], [3, 9], [2, 10], [3, 10],
+		[58, 2], [59, 2], [58, 3], [59, 3], [58, 12], [59, 12], [58, 13], [59, 13]
+	],
+	"silicon_deposits": [[54, 14], [55, 14]],
+	"veins": {
+		"amount": 600,
+		"left_share": 0.2,
+		"cells": [[2, 3], [3, 3], [2, 4], [3, 4], [2, 9], [3, 9], [2, 10], [3, 10]]
+	},
+	"districts": [
+		{"id": "factory", "name": "Usine", "cell": [0, 0], "size": [24, 16]},
+		{"id": "road", "name": "Route", "cell": [24, 0], "size": [26, 16]},
+		{"id": "quarry", "name": "Carrière", "cell": [50, 0], "size": [12, 16]}
+	],
+	"sites": [
+		{"name": "Usine", "cell": [0, 0], "size": [24, 16]},
+		{"name": "Carrière", "cell": [50, 0], "size": [12, 16]}
+	],
+	"roads": [
+		{"cell": [24, 0], "size": [3, 16]},
+		{"cell": [27, 6], "size": [11, 1]},
+		{"cell": [37, 6], "size": [1, 5]},
+		{"cell": [37, 10], "size": [10, 1]},
+		{"cell": [47, 0], "size": [3, 16]}
+	],
+	"buildings": [
+		{"type": "core", "cell": [10, 1], "rotation": 0},
+		{"type": "delivery", "cell": [21, 6], "rotation": 0}
+	]
+}

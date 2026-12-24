@@ -19,6 +19,10 @@ const TRANSPORT_SCHEMA: Dictionary = {
 	"sites": {JsonFile.ANY: {"name": TYPE_STRING, "cell": JsonFile.CELL, "size": JsonFile.CELL}},
 	"roads": {JsonFile.ANY: {"cell": JsonFile.CELL, "size": JsonFile.CELL}},
 }
+## Facultatif : gisements pauvres. Chaque cellule donne `amount` unités, puis seulement `left_share` de son débit.
+const VEIN_SCHEMA: Dictionary = {
+	"amount": TYPE_FLOAT, "left_share": TYPE_FLOAT, "cells": {JsonFile.ANY: JsonFile.CELL},
+}
 const NO_SIDE: int = -1
 
 const METAL: StringName = &"metal"
@@ -39,6 +43,10 @@ var sites: Array[Rect2i] = []
 var site_names: Array[String] = []
 ## Cellules de route (ensemble).
 var roads: Dictionary[Vector2i, bool] = {}
+## Cellules de gisement qui s'épuisent (ensemble).
+var veins: Dictionary[Vector2i, bool] = {}
+var vein_amount: int = 0
+var vein_left_share: float = 1.0
 var errors: Array[String] = []
 
 
@@ -63,6 +71,8 @@ static func load_from_file(path: String = CENTRAL_PATH) -> Zone:
 		zone._read_district(entry)
 	if values.has("roads"):
 		zone._read_transport(values, path.get_file())
+	if values.has("veins"):
+		zone._read_veins(values["veins"], path.get_file())
 	return zone
 
 
@@ -107,6 +117,25 @@ func _read_transport(values: Dictionary, label: String) -> void:
 	for cell: Vector2i in roads:
 		if not contains(cell) or get_deposit(cell) != &"":
 			errors.append("route impossible en %s" % cell)
+
+
+func _read_veins(values: Variant, label: String) -> void:
+	var count: int = errors.size()
+	if not values is Dictionary:
+		errors.append("%s > veins : un objet est attendu" % label)
+		return
+	JsonFile.check(values, VEIN_SCHEMA, label, errors)
+	if errors.size() > count:
+		return
+	vein_amount = int(values["amount"])
+	vein_left_share = values["left_share"]
+	if vein_amount < 1 or vein_left_share <= 0.0 or vein_left_share > 1.0:
+		errors.append("%s > veins : quantité ou part restante impossible" % label)
+	for entry: Array in values["cells"]:
+		var cell: Vector2i = JsonFile.to_cell(entry)
+		if get_deposit(cell) == &"":
+			errors.append("veine sans gisement en %s" % cell)
+		veins[cell] = true
 
 
 func _read_district(entry: Dictionary) -> void:

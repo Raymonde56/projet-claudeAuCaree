@@ -51,6 +51,13 @@
 
 ## Journal
 
+### 2026-12-24 — Claude A (la vieille veine, Issue #105, v0.39.0)
+- Nouvelle carte du mode libre, « La vieille veine (essai) » : l'usine du chapitre 1 avec son métal, une carrière au loin, 420 crédits. Chaque cellule de
+  la veine donne 600 métaux (dix minutes d'un ouvrier), puis 20 % de son débit : jamais d'impasse. La carrière ne s'épuise pas.
+- `veins` est facultatif dans un `zone_*.json`. Aucune carte de l'histoire n'en a : l'histoire ne change pas.
+- L'extracteur d'un ouvrier sort 60 métaux par minute depuis la PR #114, pas 40 comme dans le plan de l'Issue #105 : d'où 600 au lieu de 400.
+- **Pas décidé** : passer les chapitres aux camions attend la réponse de Nathalie.
+
 ### 2026-12-24 — Claude B (visuels et fenêtre de l'essai des camions, Issue #105 étape 1, v0.35.0)
 - Deux essais avaient été faits en parallèle. La simulation de la PR 112 est gardée telle quelle ; celle de la branche B est retirée.
 - Carte « La carrière (essai) » : les routes devant les deux sites deviennent des cours de trois cellules (`data/zone_transport.json`), où un camion tourne

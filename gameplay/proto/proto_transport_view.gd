@@ -133,6 +133,8 @@ func _get_problem(line: TransportLine) -> String:
 func _get_advice() -> String:
 	var source: Building = _line.from if _line != null else _find_dock(false)
 	var target: Building = _line.to if _line != null else _find_dock(true)
+	if source == null and target == null and _count_vein_left() > 0:
+		return "La vieille veine de l'usine tient encore %d métaux : de quoi payer une ligne vers la carrière, deux quais et un camion." % _count_vein_left()
 	if source == null:
 		return "Poser un quai à la carrière, au bord de la route.   %s : construire" % UiTexts.get_key(&"build_menu")
 	if source.feeders.is_empty():
@@ -148,6 +150,13 @@ func _get_advice() -> String:
 			return "Cliquer sur un quai, puis sur l'autre : la ligne s'ouvre avec son premier camion."
 		return "Cliquer sur l'autre quai, %s." % ("à la carrière" if _is_in_factory(selected) else "à l'usine")
 	return ""
+
+
+func _count_vein_left() -> int:
+	var total: int = 0
+	for cell: Vector2i in _factory.zone.veins:
+		total += _factory.get_vein_left(cell)
+	return total
 
 
 func _find_dock(in_factory: bool) -> Building:

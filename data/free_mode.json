@@ -35,6 +35,14 @@
 			"zone": "res://data/zone_transport.json",
 			"start_credits": 3000,
 			"challenge_rank": 1
+		},
+		{
+			"id": "vein",
+			"title": "La vieille veine (essai)",
+			"hint": "L'usine a son propre métal, mais il s'épuise : de quoi payer la première ligne de camions.",
+			"zone": "res://data/zone_vein.json",
+			"start_credits": 420,
+			"challenge_rank": 1
 		}
 	],
 	"removed_buildings": ["hall", "barracks", "dam", "office", "water_tower", "school", "turbine_hall"],
