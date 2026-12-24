@@ -32,6 +32,7 @@
 | 2026-12-23 | Un fusionneur est obligatoire pour réunir deux tapis ; les anciennes parties sont converties sans frais | Nathalie |
 | 2026-12-24 | Chapitre 4 : les ingénieurs du barrage, qui contrôlent l'usine ; la ville passe au chapitre 5 | Claude A, à confirmer |
 | 2026-12-24 | Mode libre : quatre cartes de l'histoire, sans menace ni méfiance, avec sa propre sauvegarde | Claude A, à confirmer |
+| 2026-12-24 | Prochaine étape : une démo du premier chapitre, à faire essayer pour régler l'équilibrage | Nathalie |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -41,6 +42,13 @@
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-24 — Claude A (démo du premier chapitre, Issue #89, v0.21.0)
+- Préréglage d'export `Demo` (drapeau `demo`), ou `-- --as-demo` depuis l'éditeur : chapitre 1 seul, sauvegarde `partie_demo.json`, pas de mode libre ni de salle d'essai. Tester `SimulationRunner.is_demo`.
+- « Copier mon bilan » (menu et fin de la démo) : heure de jeu de chaque objectif, méfiance, robots, et trois questions à compléter. Rien n'est envoyé. **Demander ce bilan à chaque personne qui essaie le jeu.**
+- Sauvegarde version 11 : `StorySystem.completed_ticks`. Les anciennes parties s'ouvrent, avec des temps inconnus.
+- La première consigne dit maintenant quelle touche ouvre la roue et laquelle montre les commandes.
+- Une nouvelle image de fin d'un autre chapitre est à ajouter dans `exclude_filter` du préréglage `Demo`.
 
 ### 2026-12-24 — Claude A (mode libre, Issue #86, v0.20.0)
 - « Mode libre » sur l'écran de départ : usine, village, vallée ou ville. Cartes, crédits de départ et éléments retirés se règlent dans `data/free_mode.json`.

@@ -11,6 +11,9 @@ const DECISION_TEXT: String = "La région est éclairée, l'offensive est termin
 const SECRET_HINT: String = "Au fond, une porte murée. Quelqu'un en a gardé le plan, et elle ne s'ouvre que pour une machine que presque personne ne craint."
 const UPGRADES_SIZE: Vector2 = Vector2(860, 480)
 const END_WIDTH: float = 780.0
+const DEMO_END_TEXT: String = "La démo s'arrête ici. Dans le jeu complet, la grille s'ouvre : un village à éclairer, un syndicat, un barrage, puis la ville."
+const REPORT_BUTTON: String = "Copier mon bilan"
+const REPORT_HINT: String = "Le bilan donne tes temps et l'état de ton usine. Colle-le dans un message à la personne qui t'a donné la démo : rien n'est envoyé tout seul."
 
 # Écran ouvert, ou null.
 var _screen: Control = null
@@ -39,6 +42,8 @@ func open_pause() -> void:
 		var save_button: Button = ProtoUi.add_button(box, "Enregistrer", Callable())
 		save_button.pressed.connect(func() -> void:
 			save_button.text = "Partie enregistrée" if SimulationRunner.save_game() else "Échec : le disque refuse l'écriture")
+	if SimulationRunner.is_demo and SimulationRunner.story != null:
+		_add_report_button(box)
 	ProtoUi.add_button(box, "Menu principal", _leave.bind(false))
 	ProtoUi.add_button(box, "Quitter le jeu", _leave.bind(true))
 	var note: String = "La partie est aussi enregistrée chaque minute et en quittant." if is_saved else "La salle d'essai n'est pas enregistrée."
@@ -72,13 +77,16 @@ func open_ending(ending: StoryEntry) -> void:
 	var factory: FactorySystem = SimulationRunner.factory
 	var minutes: int = floori(SimulationRunner.simulation.tick * SimulationRunner.simulation.tick_duration / 60.0)
 	var heading: String = "Fin du chapitre %d : %s" % [SimulationRunner.get_chapter(), SimulationRunner.get_chapter_title()]
-	ProtoUi.add_label(box, heading if SimulationRunner.has_next_chapter() else "Fin de l'histoire")
+	ProtoUi.add_label(box, heading if SimulationRunner.has_next_chapter() or SimulationRunner.is_demo else "Fin de l'histoire")
 	ProtoUi.add_label(box, ending.title, ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
 	ProtoUi.add_label(box, ending.text)
 	ProtoUi.add_label(box, "Temps de jeu : %d min     Robots : %d     Ouvriers : %d     Méfiance : %d %%" % [
 			minutes, factory.count_operators(Building.ROBOT), factory.count_operators(Building.HUMAN),
 			roundi(SimulationRunner.mistrust.value)], ProtoUi.TEXT_SIZE, ProtoUi.SODIUM)
 	_add_next_chapter_button(box)
+	if SimulationRunner.is_demo:
+		ProtoUi.add_label(box, DEMO_END_TEXT, ProtoUi.TEXT_SIZE, ProtoUi.AI_SIGNAL)
+		_add_report_button(box)
 	if SimulationRunner.story.decision != &"":
 		ProtoUi.add_button(box, "Revenir au choix, pour voir une autre fin", _reconsider)
 	ProtoUi.add_button(box, "Continuer à faire tourner l'usine", close)
@@ -157,6 +165,14 @@ func _open(accent: Color, width: float) -> VBoxContainer:
 func _add_next_chapter_button(box: Control) -> void:
 	if SimulationRunner.has_next_chapter() and SimulationRunner.story.is_finished():
 		ProtoUi.add_button(box, "Ouvrir la grille : chapitre suivant", _open_next_chapter)
+
+
+func _add_report_button(box: Control) -> void:
+	var button: Button = ProtoUi.add_button(box, REPORT_BUTTON, Callable())
+	button.pressed.connect(func() -> void:
+		DisplayServer.clipboard_set(SimulationRunner.write_report())
+		button.text = "Bilan copié : colle-le dans un message (Ctrl + V)")
+	ProtoUi.add_label(box, REPORT_HINT).modulate.a = 0.7
 
 
 func _open_next_chapter() -> void:

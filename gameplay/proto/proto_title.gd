@@ -36,7 +36,7 @@ func _ready() -> void:
 	_add_gap(column)
 	_buttons = ProtoUi.add_box(column)
 	_notice = ProtoUi.add_label(column, "", ProtoUi.TEXT_SIZE, ProtoUi.SODIUM)
-	var version: Label = ProtoUi.add_label(column, "Version %s, visuels provisoires" % ProjectSettings.get_setting("application/config/version"))
+	var version: Label = ProtoUi.add_label(column, ("Démo %s, premier chapitre" if SimulationRunner.is_demo else "Version %s, visuels provisoires") % ProjectSettings.get_setting("application/config/version"))
 	version.modulate.a = 0.6
 	_show_home()
 
@@ -55,8 +55,9 @@ func _show_home() -> void:
 	_new_button = ProtoUi.add_button(_buttons, "Nouvelle partie", _start_new)
 	if not has_save:
 		_new_button.grab_focus()
-	ProtoUi.add_button(_buttons, "Mode libre (construire sans menace)", _show_free_maps)
-	ProtoUi.add_button(_buttons, "Salle d'essai (tout est débloqué, sans sauvegarde)", _start_sandbox)
+	if not SimulationRunner.is_demo:
+		ProtoUi.add_button(_buttons, "Mode libre (construire sans menace)", _show_free_maps)
+		ProtoUi.add_button(_buttons, "Salle d'essai (tout est débloqué, sans sauvegarde)", _start_sandbox)
 	ProtoUi.add_button(_buttons, "Quitter", get_tree().quit)
 
 

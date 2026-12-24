@@ -7,10 +7,12 @@ extends Node
 const AUTOSAVE_SECONDS: float = 60.0
 
 var config: SimulationConfig
+## Version démo : le premier chapitre seul.
+var is_demo: bool = Demo.is_requested()
 ## Le temps ne passe que pendant qu'une scène de jeu est affichée.
 var running: bool = false
 var errors: Array[String] = []
-var save_path: String = SaveFile.DEFAULT_PATH
+var save_path: String = SaveFile.DEMO_PATH if is_demo else SaveFile.DEFAULT_PATH
 ## Le mode libre a son propre fichier : il ne touche jamais à la partie de l'histoire.
 var free_save_path: String = SaveFile.FREE_PATH
 
@@ -78,7 +80,12 @@ func start_sandbox() -> void:
 
 
 func has_next_chapter() -> bool:
-	return _game != null and _game.has_next_chapter()
+	return _game != null and not is_demo and _game.has_next_chapter()
+
+
+## Bilan de la partie en cours, en texte. Seulement avec l'histoire.
+func write_report() -> String:
+	return PlayReport.write(_game, ProjectSettings.get_setting("application/config/version"))
 
 
 func get_chapter() -> int:
