@@ -45,12 +45,16 @@ var links: Dictionary[int, NetworkLink] = {}
 ## Énergie produite et consommée par la partie du réseau reliée au noyau.
 var energy_produced: int = 0
 var energy_used: int = 0
+## Machines que des câbles coupés séparent du noyau, sans compter les épaves. Elles tournent au ralenti.
+var severed_machines: int = 0
 var repair_cost: int = 0
 ## Longueur maximale d'un câble entre deux mâts haute tension, en cellules.
 var mast_span: float
 var errors: Array[String] = []
 
 var _factory: FactorySystem
+# Consommation (x) et production (y) comme si aucun câble n'était coupé ni aucun quartier éteint.
+var _planned_energy: Vector2i = Vector2i.ZERO
 var _rules: Dictionary[StringName, NodeRules] = {}
 var _cut_speed: float
 var _robot_energy: int
@@ -141,6 +145,11 @@ func is_online(building: Building) -> bool:
 	return _online.has(building.id)
 
 
+## Vitesse laissée à une machine coupée du noyau (0 à 1).
+func get_cut_speed() -> float:
+	return minf(_cut_speed, get_energy_ratio())
+
+
 ## Nombre de câbles entre un bâtiment et le noyau, ou -1 s'il n'est pas relié. Le courant va du plus
 ## petit au plus grand.
 func get_distance_to_core(building: Building) -> int:
@@ -163,9 +172,17 @@ func get_energy(building: Building) -> int:
 	return energy
 
 
-## Vitesse permise par l'énergie disponible (0 à 1).
+## Vitesse permise par l'énergie disponible (0 à 1). Une coupure ne la fait jamais monter : sinon, dans un
+## réseau en surcharge, perdre des machines ferait produire davantage.
 func get_energy_ratio() -> float:
-	return 1.0 if energy_used <= energy_produced else float(energy_produced) / energy_used
+	return _to_ratio(get_energy_balance())
+
+
+## Énergie consommée (x) et produite (y) qui fixent la vitesse du réseau : celles du réseau relié, ou celles
+## du réseau sans ses coupures si elles sont plus tendues.
+func get_energy_balance() -> Vector2i:
+	var real: Vector2i = Vector2i(energy_used, energy_produced)
+	return _planned_energy if _to_ratio(_planned_energy) < _to_ratio(real) else real
 
 
 ## Bâtiment auquel un nouveau bâtiment se brancherait ici : d'abord sur le réseau actif, puis un noyau ou
@@ -415,16 +432,26 @@ func _explore(through_cuts: bool, through_dark: bool) -> Dictionary[int, int]:
 
 
 func _measure_energy() -> void:
-	var produced: int = 0
-	var used: int = 0
-	for id: int in _online:
+	var real: Vector2i = _sum_energy(_online.keys())
+	# Noyau arrêté : plus rien n'est alimenté, il n'y a pas de surcharge à signaler.
+	_planned_energy = _sum_energy(_planned.keys().filter(func(id: int) -> bool: return _was_online.has(id))) if _core_enabled else Vector2i.ZERO
+	if real != Vector2i(energy_used, energy_produced):
+		energy_used = real.x
+		energy_produced = real.y
+		Events.network_energy_changed.emit(energy_produced, energy_used)
+
+
+# Énergie consommée (x) et produite (y) par ces bâtiments.
+func _sum_energy(ids: Array) -> Vector2i:
+	var total: Vector2i = Vector2i.ZERO
+	for id: int in ids:
 		var energy: int = get_energy(_factory.buildings[id])
-		produced += maxi(energy, 0)
-		used += maxi(-energy, 0)
-	if produced != energy_produced or used != energy_used:
-		energy_produced = produced
-		energy_used = used
-		Events.network_energy_changed.emit(produced, used)
+		total += Vector2i(maxi(-energy, 0), maxi(energy, 0))
+	return total
+
+
+func _to_ratio(energy: Vector2i) -> float:
+	return 1.0 if energy.x <= energy.y else float(energy.y) / energy.x
 
 
 func _apply_states() -> void:
@@ -433,18 +460,23 @@ func _apply_states() -> void:
 		if link.state != NetworkLink.CUT:
 			var state: StringName = NetworkLink.ACTIVE if ratio >= 1.0 else NetworkLink.SLOWED
 			_set_link_state(link, state if is_online(link.from) and is_online(link.to) else NetworkLink.ISOLATED)
+	severed_machines = 0
 	for building: Building in _factory.buildings.values():
 		if is_node(building.type.id):
 			_factory.set_network_speed(building, _get_speed(building, ratio))
+			if building.is_machine() and not building.is_broken() and _is_held(building) and not is_cabled(building):
+				severed_machines += 1
 
 
 func _get_speed(building: Building, ratio: float) -> float:
 	if is_online(building):
 		return ratio
-	# Seule une coupure laisse la zone au ralenti : retirer soi-même un câble l'arrête.
-	if _was_online.has(building.id) and _planned.has(building.id):
-		return minf(_cut_speed, ratio)
-	return 0.0
+	return minf(_cut_speed, ratio) if _is_held(building) else 0.0
+
+
+# Seule une coupure laisse la zone au ralenti : retirer soi-même un câble l'arrête.
+func _is_held(building: Building) -> bool:
+	return not is_online(building) and _was_online.has(building.id) and _planned.has(building.id)
 
 
 func _set_link_state(link: NetworkLink, state: StringName) -> void:

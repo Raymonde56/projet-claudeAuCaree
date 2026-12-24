@@ -270,3 +270,36 @@ func test_energy_of_each_building() -> void:
 	_factory.break_building(smelter.id)
 	check_equal(_network.get_energy(smelter), 0, "une épave ne consomme rien")
 	check_equal(_network.get_energy(_place(&"conveyor", 20)), 0, "un convoyeur non plus")
+
+
+# Réseau en surcharge : les machines perdues ne laissent pas leur énergie aux autres.
+func test_a_cut_never_speeds_up_the_rest() -> void:
+	var near: Building = _place(&"smelter", 12, 4)
+	var relay: Building = _place(&"relay", 15)
+	var far: Array[Building] = []
+	for y: int in [3, 4, 6, 7]:
+		far.append(_place(&"smelter", 19, y))
+	_run()
+	var before: float = near.network_speed
+	check(before < 1.0, "surcharge de départ")
+	_network.cut_link(_network.find_link(_factory.get_building_at(CORE_CELL), relay).id)
+	_run()
+	check_equal(near.network_speed, before, "le reste ne va pas plus vite")
+	check_equal(_network.severed_machines, 4, "machines coupées")
+	check_equal([_network.get_energy_balance(), _network.energy_used], [Vector2i(11, 10), 2], "besoin et consommation")
+	check_equal(far[0].network_speed, _network.get_cut_speed(), "ralenti")
+	_network.discard_link(_network.find_link(_factory.get_building_at(CORE_CELL), relay).id)
+	_run()
+	check_equal(near.network_speed, 1.0, "renoncer à la zone libère son énergie")
+	check_equal(_network.severed_machines, 0, "plus rien à réparer")
+
+
+func test_a_stopped_core_reports_no_overload() -> void:
+	for y: int in [2, 3, 4, 6, 7, 8]:
+		_place(&"smelter", 12, y)
+	_run()
+	check(_network.get_energy_ratio() < 1.0, "surcharge")
+	_network.set_core_enabled(false)
+	_run()
+	check_equal(_network.get_energy_ratio(), 1.0, "rien n'est alimenté")
+	check_equal(_network.severed_machines, 0, "les câbles sont intacts")

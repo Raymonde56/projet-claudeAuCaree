@@ -43,6 +43,13 @@
 
 ## Journal
 
+### 2026-12-24 — Claude B (câbles coupés : effet réel et visible)
+- Retour de Delixima sur la v0.23.0 : couper ou perdre un câble ne changeait rien à la production.
+- Bug corrigé dans `network_system.gd` (rôle A) : en surcharge, les machines coupées laissaient leur énergie aux autres, et l'usine
+  produisait parfois plus qu'avant. Une coupure ne fait plus jamais monter la vitesse du réseau.
+- Alerte tant que des machines sont coupées du noyau (combien, à quelle vitesse), et vitesse réelle au survol d'une machine ralentie.
+- Reste : à 40 % de vitesse, une usine qui a deux extracteurs par fonderie ne sent presque pas la coupure (`cut_speed`, Issue séparée).
+
 ### 2026-12-24 — Claude A (guide du premier chapitre, Issue #95, v0.24.0)
 - Choix de Nathalie : un guide pas à pas au début. Il montre où poser chaque pièce, dans quel sens et avec quelle touche, jusqu'au premier robot.
 - `BuildGuide` lit l'usine réelle : si la personne construit autrement, il s'adapte ou se tait. Textes dans `narration/guide.json`.

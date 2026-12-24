@@ -513,6 +513,8 @@ func _describe(building: Building) -> String:
 		return text
 	var robot: bool = building.operator == Building.ROBOT
 	text += "   %s   %s" % ["Robot" if robot else "Ouvrier", STATE_NAMES[building.state]]
+	if building.state == Building.SLOWED:
+		text += " (%d %% de sa vitesse)" % roundi(building.network_speed * 100.0)
 	for item: StringName in building.type.inputs:
 		text += "   %s : %d / %d" % [UiTexts.NAMES[item], building.stock_in.get(item, 0), building.type.inputs[item]]
 	if building.type.human_only:
