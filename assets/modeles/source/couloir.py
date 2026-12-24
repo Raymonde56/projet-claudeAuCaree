@@ -330,42 +330,6 @@ def base():
     return s
 
 
-# --- Au bout du couloir ---
-
-# Le lieu du chapitre, en perspective forcée : (profondeur, hauteur) de chaque gradin. Bâtiments posés par corridor_horizon.gd.
-TIERS = ((0.0, 0.0), (-1.9, 0.85), (-3.7, 1.75), (-5.4, 2.75))
-
-
-def hill(name, tiers):
-    s = Shape(name)
-    for i in range(tiers):
-        z, y = TIERS[i]
-        back = -7.2
-        half = 3.25 - 0.18 * i
-        s.box(ORE, (0, y / 2 + 0.03, (z + 1.0 + back) / 2), (2 * half, y + 0.06, z + 1.0 - back), 0.03)
-        if i:
-            s.box(CONCRETE, (0, y / 2 + 0.05, z + 1.0), (2 * half + 0.06, y + 0.12, 0.08), 0.01)
-    return s
-
-
-# Mâts du jeu : bouts des traverses, comme dans batiments.mast(), et leur place au bout du couloir.
-MAST_X, MAST_Z, MAST_SCALE = 2.55, 0.35, 2.15
-MAST_TIPS = ((0.423, 1.14), (0.288, 1.38))
-
-
-def wires():
-    """Lignes haute tension entre les deux mâts du barrage."""
-    s = Shape("Wires")
-    for reach, height in MAST_TIPS:
-        for d in (-1, 1):
-            points = []
-            for i in range(13):
-                t = i / 12
-                points.append((MAST_X * (2 * t - 1), height * MAST_SCALE - 0.28 * 4 * t * (1 - t), MAST_Z + d * reach * MAST_SCALE))
-            s.tube(COPPER, points, [0.013] * 13, sides=5)
-    return s
-
-
 def banner():
     """Banderole du syndicat, pendue au garde-corps d'un pont : toile rouille, ourlet et cordes."""
     s = Shape("Banner")
@@ -546,7 +510,7 @@ def shuttle():
 def pieces():
     yield from (floor(), frame(), roof_bars(), panes(), side(), walkway("Walkway", 0.0), walkway("WalkwayOpen", 0.62), bridge())
     yield from (lamp(), base(), old_belt(), cables(), rubble())
-    yield from (hill("HillLow", 1), hill("HillVillage", 3), hill("HillCity", 4), wires(), banner())
+    yield banner()
     yield from (cabinet(), casing(), module(), cell(), floor_lines(), ribbons(), shuttle())
     yield from (arm_turret(), arm_half("ArmUpper", 0.17, 0.11), arm_half("ArmFore", 0.13, 0.08), arm_tool())
 
