@@ -49,6 +49,21 @@
 
 ## Journal
 
+### 2026-12-24 — Claude B (fluidité de l'écran titre, v0.31.0)
+- Le couloir suit maintenant `GraphicsQuality`. « Haute » et « moyenne » gardent tous ses effets ; « basse » et « minimale » perdent la brume autour des lampes, les reflets du sol et les ombres des lampes, avec un lissage plus léger.
+- Deux réglages de plus par palier, réservés au couloir : `lamp_effects` et `corridor_msaa` (`QualityLevel`).
+- Dans le cloud, sans carte graphique : 3,5 à 4,5 fois moins de temps par image en « basse » qu'en « haute ». Reste à mesurer sur un vrai PC.
+
+### 2026-12-24 — Claude B (transitions animées, v0.31.0)
+- Demande de Delixima : plus de coupure sèche. Du menu au jeu, la caméra s'élance dans le couloir, tout devient noir, puis elle arrive en vol
+  sur l'usine et l'interface apparaît. Retour au menu, chapitre suivant et fermeture : la caméra recule et le jour se resserre.
+- `SceneTransition` (autoload, `visuels/transitions/`) fait tous les changements de scène ; le chargement se fait dans le noir.
+  Un clic ou une touche accélère le passage. Mode d'emploi dans `docs/interfaces.md`.
+- Une partie reprise au chapitre 2 ou après s'ouvre au-dessus des machines du joueur, et non plus au milieu de la carte.
+- Pendant l'arrivée (moins de 2 s), les habitants sont suspendus, comme pendant la cinématique.
+- Les écrans du menu apparaissent et s'effacent en fondu ; celui d'une fin de chapitre, plus lentement.
+- Rôle A touché : `proto_title.gd`, `proto_menu.gd`, `proto_chapter.gd`, `prototype.gd`. **Pas mesuré** : images par seconde sur un vrai PC.
+
 ### 2026-12-24 — Claude A (un grand chantier au chapitre 2, Issue #113, v0.30.0)
 - Le village construit un château d'eau au sud de son marché : fondations, cuve, pompes. Le chantier se nourrit par tapis et n'accepte que ce
   que son étape demande encore. Rien n'est payé. Quantités et effets : `data/works.json`, règles : `works_system.gd`.

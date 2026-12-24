@@ -79,6 +79,9 @@ const JOURNAL_FAR_HINT: String = "Un vieux journal. Mon réseau ne va pas jusqu'
 ## Distance à laquelle un clic atteint le technicien, en cellules.
 const PERSON_REACH: float = 0.8
 const NO_CELL: Vector2i = Vector2i(-1, -1)
+## L'interface apparaît à la fin de l'arrivée, et en autant de secondes après une cinématique.
+const INTERFACE_LEVEL: float = 0.25
+const INTERFACE_SECONDS: float = 0.5
 
 ## Joue la cinématique d'ouverture du chapitre. À régler avant d'ajouter la scène (voir proto_chapter.gd).
 var plays_intro: bool = false
@@ -113,6 +116,8 @@ var _advice: MachineAdvice
 var _wrecks: WreckAdvice
 # Cinématique en cours, ou null.
 var _intro: ChapterIntro = null
+# Vol de caméra à l'arrivée ou au départ, ou null.
+var _flight: FactoryFlight = null
 
 @onready var _view: MachinesView = $View
 @onready var _conveyors: ConveyorsView = $Conveyors
@@ -202,8 +207,17 @@ func _ready() -> void:
 	_sabotage.saboteur_spotted.connect(_hud.show_message.bind("Un saboteur a fui la lumière. Il racontera ce qu'il a vu.", true))
 	if "--demo" in OS.get_cmdline_user_args():
 		_build_demo()
+	_menu.leaving.connect(_start_flight.bind(true))
 	if plays_intro:
+		# La cinématique a son propre voile, déjà noir.
+		SceneTransition.clear()
 		_start_intro()
+	elif SceneTransition.is_busy():
+		_set_player_control(false, true)
+		# Les cartes suivantes sont plus grandes que l'écran : on arrive au-dessus de l'usine, pas au milieu des quartiers.
+		if SimulationRunner.get_chapter() > 1:
+			_camera.setup(_get_factory_center(), Rect2(Vector2.ZERO, zone_end))
+		_start_flight(false)
 	SimulationRunner.running = true
 
 
@@ -247,7 +261,9 @@ func _process(delta: float) -> void:
 	_hud.show_offensive(_offensive, _militia)
 	_hud.show_infiltration(_infiltration)
 	_hud.show_status(_factory, _mistrust, _simulation.speed)
-	if _intro != null:
+	if _flight != null:
+		_follow_flight()
+	if _intro != null or _flight != null:
 		return
 	if _menu.is_open():
 		_hud.close_build_menu()
@@ -273,18 +289,67 @@ func _start_intro() -> void:
 func _on_intro_finished() -> void:
 	_intro = null
 	_set_player_control(true)
+	_show_interface(0.0)
+	create_tween().tween_method(_show_interface, 0.0, 1.0, INTERFACE_SECONDS)
 
 
-func _set_player_control(enabled: bool) -> void:
+# La caméra suit le voile de SceneTransition : elle vient du loin, ou y retourne.
+func _start_flight(is_leaving: bool) -> void:
+	if _flight != null:
+		_flight.finish()
+	_flight = FactoryFlight.new()
+	add_child(_flight)
+	_flight.setup(_camera.get_node("Camera"), is_leaving)
+	_camera.set_process(false)
+	_view.hide_preview()
+
+
+func _follow_flight() -> void:
+	_flight.show_at(SceneTransition.level)
+	var is_near: bool = SceneTransition.level < INTERFACE_LEVEL
+	if is_near and not _hud.visible:
+		_set_player_control(true)
+		# Une touche déjà tenue ne doit pas déplacer la caméra du jeu avant la fin du vol.
+		_camera.set_process(false)
+	_show_interface(1.0 - SceneTransition.level / INTERFACE_LEVEL)
+	if not SceneTransition.is_busy():
+		_flight.finish()
+		_flight = null
+		_camera.set_process(true)
+
+
+# Milieu des machines du joueur, ou du noyau tant qu'il n'en a aucune.
+func _get_factory_center() -> Vector3:
+	var cells: Array[Vector2i] = []
+	for building: Building in _factory.buildings.values():
+		if building.is_machine():
+			cells.append(building.cell)
+	if cells.is_empty():
+		cells.append(_network.get_core().cell)
+	var sum: Vector2 = Vector2.ZERO
+	for cell: Vector2i in cells:
+		sum += Vector2(cell)
+	return Vector3(sum.x, 0.0, sum.y) / cells.size()
+
+
+func _show_interface(opacity: float) -> void:
+	for layer: CanvasLayer in [_hud, _story_view]:
+		for child: Node in layer.get_children():
+			if child is Control:
+				(child as Control).modulate.a = clampf(opacity, 0.0, 1.0)
+
+
+# `shows_people` : repères et habitants visibles, même sans la main.
+func _set_player_control(enabled: bool, shows_people: bool = enabled) -> void:
 	_hud.visible = enabled
 	_story_view.set_shown(enabled)
 	# Repères de jeu posés dans le décor : portée des projecteurs, compteurs.
-	_humans_view.visible = enabled
-	_logic_view.visible = enabled
-	_guide_view.visible = enabled
-	_journals_view.visible = enabled
-	_figures.visitors.visible = enabled
-	_militia_view.visible = enabled
+	_humans_view.visible = shows_people
+	_logic_view.visible = shows_people
+	_guide_view.visible = shows_people
+	_journals_view.visible = shows_people
+	_figures.visitors.visible = shows_people
+	_militia_view.visible = shows_people
 	var residents: Array[SimulationSystem] = [_sabotage, _blackout, _infiltration, _militia, _offensive, _village, _union, _inspection, _orders]
 	if enabled:
 		residents.clear()
@@ -294,7 +359,7 @@ func _set_player_control(enabled: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _intro != null:
+	if _intro != null or _flight != null:
 		return
 	if _menu.is_open():
 		if event.is_action_pressed("cancel_tool"):
