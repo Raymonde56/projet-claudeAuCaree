@@ -40,7 +40,7 @@
 | 2026-12-24 | Un journal ne s'ouvre plus tout seul : le réseau l'atteint, puis le joueur clique et il prend l'écran | Delixima |
 | 2026-12-24 | Le joueur est l'IA : textes à la première personne, commandes à l'infinitif, jamais de « tu » | Delixima (remarque), Claude B (règle), à confirmer |
 | 2026-12-24 | Des choix en cours de partie, qui reviennent plus tard ; première tranche de deux questions à juger avant la suite (Issue #116) | Nathalie ; détails à confirmer par Delixima |
-| 2026-12-24 | Un grand chantier par chapitre ; au chapitre 3, une école d'apprentissage (Issue #121) | Claude A, à confirmer |
+| 2026-12-24 | Un grand chantier par chapitre ; au chapitre 3, une école d'apprentissage (Issue #121), au chapitre 4 une halle des turbines (Issue #123) | Claude A, accepté par Nathalie |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -51,7 +51,7 @@
 
 ## Journal
 
-### 2026-12-24 — Claude B (visuels et fenêtre de l'essai des camions, Issue #105 étape 1, v0.34.0)
+### 2026-12-24 — Claude B (visuels et fenêtre de l'essai des camions, Issue #105 étape 1, v0.35.0)
 - Deux essais avaient été faits en parallèle. La simulation de la PR 112 est gardée telle quelle ; celle de la branche B est retirée.
 - Carte « La carrière (essai) » : les routes devant les deux sites deviennent des cours de trois cellules (`data/zone_transport.json`), où un camion tourne
   sans pivoter sur place. Terre entre les sites, muret autour de l'usine ouvert devant les quais, rochers autour de la carrière, routes aux coins arrondis.
@@ -62,6 +62,13 @@
 - Les flèches de la route suivent le temps du jeu : elles s'arrêtent en pause, et leur boucle se referme sans saut devant le quai de départ.
 - Fichiers du rôle A touchés : `transport_system.gd` (`dock_seconds` lisible), `zone.gd` (`site_names`), `zone_transport.json`, `gameplay/proto/`, `test_transport.gd`.
 - **Pas mesuré** : la carte graphique, sur un vrai PC.
+
+### 2026-12-24 — Claude A (la halle des turbines, chapitre 4, v0.34.0, Issue #123)
+- Troisième grand chantier : radier (340 plaques), voûte (240 fils, 160 silicium), rotors (40 moteurs, 60 modules). En service, la centrale
+  donne 18 d'énergie par degré de confiance au lieu de 12 ; un contrôle raté fait perdre 2 degrés au lieu d'un.
+- Nouvel objectif `dam_shelter` : une seconde ligne jusqu'à la centrale (même mesure `sheltered` qu'au chapitre 3).
+- Sauvegarde version 19 : l'objectif en cours est gardé. Modèle `turbine_hall.glb`, dans `chantiers.py`.
+- Quantités et effets jamais essayés par une personne.
 
 ### 2026-12-24 — Claude A (l'école de la cité, chapitre 3, v0.33.0, Issue #121)
 - Deuxième grand chantier : murs (300 plaques), verrière (180 silicium, 140 plaques), établis (60 modules, 100 circuits). En service, les ouvriers
