@@ -22,6 +22,7 @@ const SAMPLE_COUNT: int = 12
 const USAGE_TICKS: int = 10
 ## Poids de la dernière seconde dans l'occupation : elle suit les changements en une dizaine de secondes.
 const USAGE_WEIGHT: float = 0.12
+const SETTLED_READINGS: int = 30
 ## Part du temps à partir de laquelle une attente mérite d'être signalée.
 const NOTABLE_SHARE: float = 0.15
 ## Occupation à partir de laquelle des machines n'ont plus de marge.
@@ -37,6 +38,12 @@ class Usage extends RefCounted:
 	var stopped: float = 0.0
 	## Ressource manquante -> part du temps.
 	var missing: Dictionary[StringName, float] = {}
+	## Relevés pris en compte, un par seconde.
+	var readings: int = 0
+
+	## Vrai quand les mesures ne dépendent presque plus de leur valeur de départ.
+	func is_settled() -> bool:
+		return readings >= SETTLED_READINGS
 
 
 var _factory: FactorySystem
@@ -72,6 +79,11 @@ func get_produced(item: StringName) -> int:
 
 func count_machines(type_id: StringName) -> int:
 	return _get_machines(type_id).size()
+
+
+## Occupation d'une machine, ou null si elle vient d'être posée.
+func get_machine_usage(machine: Building) -> Usage:
+	return _usages.get(machine.id)
 
 
 ## Occupation moyenne des machines d'un type.
@@ -135,6 +147,7 @@ func _watch(machine: Building) -> void:
 	var is_unlinked: bool = not is_stopped and machine.state == Building.UNLINKED
 	var is_busy: bool = not is_stopped and not is_unlinked and machine.working
 	var lacks: StringName = &"" if is_stopped or is_unlinked or is_busy else _find_missing(machine)
+	usage.readings += 1
 	usage.stopped = _blend(usage.stopped, is_stopped)
 	usage.unlinked = _blend(usage.unlinked, is_unlinked)
 	usage.busy = _blend(usage.busy, is_busy)
