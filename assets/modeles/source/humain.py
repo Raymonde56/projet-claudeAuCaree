@@ -23,13 +23,17 @@ SHOULDER = np.array((0.0, 0.475, 0.072))
 UPPER_ARM, FOREARM = 0.105, 0.095
 WAIST = 2.2
 # Épaisseurs, en mètres par décimètre d'origine. Un peu plus fort que nature : lisible depuis la caméra haute.
-GIRTH = {"torso": (0.0372, 0.0383), "pelvis": (0.0372, 0.0345), "head": 0.0445, "leg": 0.0375, "arm": 0.0435, "foot": 0.0400, "hand": 0.0450}
-KNUCKLE, FINGER = 0.034, 0.028
-FINGER_AT = {2: (0.0139, 0.0), 3: (0.0047, 0.001), 4: (-0.0045, 0.0), 5: (-0.0133, -0.003)}
+GIRTH = {"torso": (0.0372, 0.0383), "pelvis": (0.0372, 0.0345), "head": 0.0445, "leg": 0.0375, "arm": 0.0435, "foot": 0.0400, "hand": 0.0400}
+# La main garde les proportions du corps d'origine : une seule échelle pour la paume, les doigts et le pouce.
+# KNUCKLE : du poignet aux jointures. FINGER : première phalange du majeur. Mêmes valeurs que FigureRig.JOINTS.
+HAND = 0.0370
+KNUCKLE, FINGER = 0.042, 0.014
+# Par doigt : place en travers, avance de la jointure, avance de l'articulation du milieu. Un seul axe plie les quatre doigts.
+FINGER_AT = {2: (0.0136, 0.0, -0.001), 3: (0.0046, 0.0, 0.0), 4: (-0.0045, 0.0, -0.0005), 5: (-0.0132, -0.001, -0.003)}
 KNUCKLE_N = 0.002
 # Doigts au repos : la dernière phalange plie un peu, comme une vraie main.
 TIP_BEND = 0.45
-THUMB_AT, THUMB_WAY, THUMB = (0.013, 0.0078, 0.004), np.array((0.62, 0.75, 0.2)), 0.024
+THUMB_AT, THUMB_WAY, THUMB = (0.012, 0.014, 0.004), np.array((0.62, 0.75, 0.2)), 0.015
 OCCLUSION_RAYS, OCCLUSION_REACH = 40, 0.07
 
 
@@ -126,16 +130,15 @@ class Fit:
                   spot(0, 0, 0), goal, (KNUCKLE / np.linalg.norm(palm), wide, g))
         inward = np.array((0, 0, -side * 1.0))
         bent = lambda way, a: turn(_axes(way * math.cos(a) + inward * math.sin(a), front))
-        for k, (t, f) in FINGER_AT.items():
+        for k, (t, f, j) in FINGER_AT.items():
             a, b, c = (self.at(f"finger{k}-{i}{s}____head") for i in (1, 2, 3))
             end = self.at(f"finger{k}-3{s}____tail")
-            long = FINGER / np.linalg.norm(b - a)
-            long3 = long * 0.88
-            self._set([f"finger{k}-1{s}"], hand + 1, a, _axes(b - a, across), spot(t, KNUCKLE + f, KNUCKLE_N), goal, (long, g, g))
-            joint = KNUCKLE + f + FINGER
-            self._set([f"finger{k}-2{s}"], hand + 2, b, _axes(c - b, across), spot(t, joint, KNUCKLE_N), goal, (long3, g, g))
-            self._set([f"finger{k}-3{s}"], hand + 2, c, _axes(end - c, across), spot(t, joint + long3 * np.linalg.norm(c - b), KNUCKLE_N),
-                      bent(down, TIP_BEND), (long3, g, g))
+            joint = KNUCKLE + FINGER + j
+            self._set([f"finger{k}-1{s}"], hand + 1, a, _axes(b - a, across), spot(t, KNUCKLE + f, KNUCKLE_N), goal,
+                      ((joint - KNUCKLE - f) / np.linalg.norm(b - a), g, g))
+            self._set([f"finger{k}-2{s}"], hand + 2, b, _axes(c - b, across), spot(t, joint, KNUCKLE_N), goal, (HAND, g, g))
+            self._set([f"finger{k}-3{s}"], hand + 2, c, _axes(end - c, across), spot(t, joint + HAND * np.linalg.norm(c - b), KNUCKLE_N),
+                      bent(down, TIP_BEND), (HAND, g, g))
         way = _unit(THUMB_WAY)
         a, b, c = (self.at(f"finger1-{i}{s}____head") for i in (1, 2, 3))
         end = self.at(f"finger1-3{s}____tail")
@@ -144,9 +147,9 @@ class Fit:
         goal = turn(_axes(world, front))
         self._set([f"finger1-1{s}"], hand + 3, a, _axes(b - a, across_thumb), spot(*THUMB_AT), goal, (THUMB / np.linalg.norm(b - a), g, g))
         tip = np.array(THUMB_AT) + THUMB * way
-        long = 0.0125 / np.linalg.norm(c - b)
-        self._set([f"finger1-2{s}"], hand + 4, b, _axes(c - b, across_thumb), spot(*tip), goal, (long, g, g))
-        self._set([f"finger1-3{s}"], hand + 4, c, _axes(end - c, across_thumb), spot(*(tip + 0.0125 * way)), goal, (long, g, g))
+        long = HAND * np.linalg.norm(c - b)
+        self._set([f"finger1-2{s}"], hand + 4, b, _axes(c - b, across_thumb), spot(*tip), goal, (HAND, g, g))
+        self._set([f"finger1-3{s}"], hand + 4, c, _axes(end - c, across_thumb), spot(*(tip + long * way)), goal, (HAND, g, g))
 
     def move(self, points, weights):
         """`weights` : (points, os). Rend les points posés et leurs parts par membre."""

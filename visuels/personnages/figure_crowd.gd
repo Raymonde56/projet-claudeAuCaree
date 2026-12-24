@@ -4,7 +4,8 @@ extends MultiMeshInstance3D
 ## tant qu'aucun ne change de mouvement.
 
 const SHADER: Shader = preload("res://visuels/personnages/personnage.gdshader")
-const CLIP_BASE: int = 32
+## Comme dans personnage.gdshader. FigureClips.Clip et PoseAtlas.FITTED_CLIPS doivent y tenir ensemble.
+const CLIP_BASE: int = 64
 ## 12 valeurs de position, 4 de couleur, 4 libres : l'ordre de MultiMesh.buffer.
 const STRIDE: int = 20
 const COLOR_AT: int = 12

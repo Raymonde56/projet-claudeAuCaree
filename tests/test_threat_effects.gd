@@ -92,6 +92,32 @@ func test_hits_follow_the_saboteur() -> void:
 	_effects.free()
 
 
+# Un milicien frappe comme un saboteur : mêmes étincelles, au point que donne sa vue.
+func test_hits_follow_the_militia() -> void:
+	var smelter: Building = _factory.place(&"smelter", Vector2i(5, 2), 0)
+	_show()
+	var militia: MilitiaSystem = Game.new(SimulationConfig.load_from_file(), 3, false).militia
+	var man: Militiaman = Militiaman.new(9, Vector2i(4, 2))
+	man.state = Militiaman.BREAKING
+	man.building = smelter
+	man.work_left = 5.0
+	militia.squad.append(man)
+	var asked: Array[int] = []
+	_effects.machines.militia = militia
+	_effects.machines.find_militia_hit_point = func(id: int, fallback: Vector3) -> Vector3:
+		asked.append(id)
+		return fallback
+	var hits: int = 0
+	while man.work_left > 0.0:
+		var before: int = _effects.sparks.launched
+		_effects.refresh(FRAME, 1.0)
+		hits += 1 if _effects.sparks.launched > before else 0
+		man.work_left -= FRAME
+	check_equal(hits, 6, "un coup toutes les 0,8 s pendant 5 s")
+	check_equal(asked, [9, 9, 9, 9, 9, 9] as Array[int], "point demandé à la vue de la milice")
+	_effects.free()
+
+
 func test_cut_cable_crackles_until_repaired() -> void:
 	_factory.place(&"relay", Vector2i(5, 2), 0)
 	_network.update_network()

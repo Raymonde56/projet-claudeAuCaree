@@ -55,6 +55,14 @@ func refresh() -> void:
 		_show_finished()
 
 
+## Cache aussi les lanternes, qui ne sont pas dans ce calque.
+func set_shown(is_shown: bool) -> void:
+	visible = is_shown
+	set_process(is_shown and _story != null)
+	for lantern: Node3D in _lanterns.values():
+		lantern.visible = is_shown
+
+
 func _show_finished() -> void:
 	_objective_title.text = "Chapitre terminé"
 	var can_continue: bool = SimulationRunner.has_next_chapter()

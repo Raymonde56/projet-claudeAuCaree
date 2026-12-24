@@ -96,6 +96,11 @@ func get_chapter_title() -> String:
 	return _game.chapters[_game.chapter - 1].title
 
 
+## Carte du chapitre d'avant, pour montrer ce que le nouveau ajoute. Celle du premier chapitre est la sienne.
+func get_previous_zone() -> Zone:
+	return Zone.load_from_file(_game.chapters[maxi(_game.chapter - 2, 0)].zone_path)
+
+
 ## Ouvre la carte du chapitre suivant autour de l'usine actuelle. Renvoie false si c'est impossible.
 func open_next_chapter() -> bool:
 	if not has_next_chapter():
@@ -107,6 +112,18 @@ func open_next_chapter() -> bool:
 
 func has_save() -> bool:
 	return SaveFile.exists(save_path)
+
+
+## Chapitre de la partie enregistrée, sans l'ouvrir ; 1 s'il n'y a rien à reprendre.
+func get_saved_chapter() -> int:
+	for path: String in [save_path, save_path + SaveFile.BACKUP_SUFFIX]:
+		if not FileAccess.file_exists(path):
+			continue
+		var found: Array[String] = []
+		var values: Dictionary = SaveFile.read(path, Game.SAVE_SCHEMA, found)
+		if found.is_empty():
+			return int(values["chapter"])
+	return 1
 
 
 ## Nouvelle partie libre, sur la carte `map_id` de data/free_mode.json.
