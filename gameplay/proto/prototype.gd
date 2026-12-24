@@ -940,7 +940,7 @@ func _on_wave_ended(was_repelled: bool) -> void:
 
 func _on_link_changed(_id: int, state: StringName) -> void:
 	if state == NetworkLink.CUT:
-		_hud.show_message("Un câble a été coupé : le réparer avec l'outil câble (%d crédits)." % _network.repair_cost, true)
+		_hud.show_message("Un câble a été coupé, ce qui en dépend s'arrête : le réparer avec l'outil câble (%d crédits)." % _network.repair_cost, true)
 
 
 func _build_demo() -> void:

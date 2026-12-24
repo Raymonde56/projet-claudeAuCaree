@@ -1,5 +1,6 @@
 {
-	"cut_speed": 0.4,
+	"cut_speed": 0.0,
+	"dark_speed": 0.4,
 	"repair_cost": 20,
 	"robot_energy": 1,
 	"mast_span": 14.0,

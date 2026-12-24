@@ -33,8 +33,8 @@
 | 2026-12-24 | Chapitre 4 : les ingénieurs du barrage, qui contrôlent l'usine ; la ville passe au chapitre 5 | Claude A, à confirmer |
 | 2026-12-24 | Mode libre : quatre cartes de l'histoire, sans menace ni méfiance, avec sa propre sauvegarde | Claude A, à confirmer |
 | 2026-12-24 | Prochaine étape : une démo du premier chapitre, à faire essayer pour régler l'équilibrage | Nathalie |
-| 2026-12-24 | Une machine coupée du noyau s'arrête complètement, au lieu de tourner à 40 % (Issue #103, change `docs/CONCEPTION.md` 5.1) | Delixima et Raymonde56 |
 | 2026-12-24 | Un ouvrier touche 10 crédits par minute, un robot se paie une fois (Issue #102) | Raymonde56, sur proposition de Delixima |
+| 2026-12-24 | Un câble coupé arrête ses machines ; quartier éteint et noyau arrêté restent au ralenti, 40 % (Issue #103) | Delixima et Raymonde56 |
 | 2026-12-24 | Un journal ne s'ouvre plus tout seul : le réseau l'atteint, puis le joueur clique et il prend l'écran | Delixima |
 | 2026-12-24 | Le joueur est l'IA : textes à la première personne, commandes à l'infinitif, jamais de « tu » | Delixima (remarque), Claude B (règle), à confirmer |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
@@ -46,6 +46,13 @@
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-24 — Claude A (un câble coupé arrête ses machines, Issue #103, v0.28.0)
+- Choix de Delixima et de Raymonde56 : `cut_speed` passe à 0. Une machine séparée du noyau par un câble coupé ne produit plus rien jusqu'à la réparation.
+- Nouveau réglage `dark_speed` (0.4) : un quartier éteint ou un noyau arrêté laisse encore les machines câblées au ralenti.
+- Une caisse vide n'est pas une impasse : la ferraille du noyau paie une réparation en moins d'une minute (testé).
+- Le robot joueur finit toujours le chapitre 1, mais il répare toutes les 10 s : une personne plus lente perdra davantage.
+- `docs/CONCEPTION.md` 5.1 changé. La règle des épaves (elles libèrent leur énergie) n'a pas bougé.
 
 ### 2026-12-24 — Claude A (argent, pression et cadences, Issue #102, v0.27.0)
 - Issue de Delixima : une ligne se remboursait en une minute, et le chapitre 1 se finissait en 4 à 7 minutes sans jamais attendre d'argent.

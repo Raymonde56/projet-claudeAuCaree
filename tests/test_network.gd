@@ -75,7 +75,7 @@ func test_machines_cannot_link_together() -> void:
 	check_equal(_network.check_link(first, second), NetworkSystem.NO_RELAY, "refus")
 
 
-func test_cut_slows_without_stopping() -> void:
+func test_a_cut_stops_until_the_repair() -> void:
 	_place(&"relay", 15)
 	var machine: Building = _place(&"extractor", 20)
 	_run()
@@ -84,14 +84,29 @@ func test_cut_slows_without_stopping() -> void:
 	_run()
 	check_equal(trunk.state, NetworkLink.CUT, "câble coupé")
 	check_equal(_network.get_links(machine)[0].state, NetworkLink.ISOLATED, "câble en aval isolé")
-	check_equal(machine.state, Building.SLOWED, "machine ralentie")
-	check(machine.network_speed > 0.0 and machine.network_speed < 1.0, "vitesse réduite")
+	check_equal(machine.network_speed, 0.0, "machine à l'arrêt")
+	_network.set_core_enabled(false)
+	_run()
+	check_equal(machine.network_speed, 0.0, "un noyau arrêté ne la relance pas")
+	_network.set_core_enabled(true)
 	var credits: int = _factory.credits
 	check(_network.repair_link(trunk.id), "réparation")
 	check_equal(_factory.credits, credits - _network.repair_cost, "réparation payée")
 	check(not _network.repair_link(trunk.id), "déjà réparé")
 	_run()
 	check_equal(machine.state, Building.RUNNING, "retour à la pleine vitesse")
+
+
+# Tout est coupé et la caisse est vide : la ferraille du noyau finit par payer la réparation.
+func test_a_ruined_player_can_still_repair() -> void:
+	_place(&"extractor", 14)
+	_run()
+	var link: NetworkLink = _network.links.values()[0]
+	_network.cut_link(link.id)
+	_factory.credits = 0
+	check(not _network.repair_link(link.id), "pas encore les moyens")
+	_run(roundi(60.0 / TICK))
+	check(_network.repair_link(link.id), "réparé en moins d'une minute")
 
 
 func test_second_path_survives_a_cut() -> void:
@@ -287,7 +302,7 @@ func test_a_cut_never_speeds_up_the_rest() -> void:
 	check_equal(near.network_speed, before, "le reste ne va pas plus vite")
 	check_equal(_network.severed_machines, 4, "machines coupées")
 	check_equal([_network.get_energy_balance(), _network.energy_used], [Vector2i(11, 10), 2], "besoin et consommation")
-	check_equal(far[0].network_speed, _network.get_cut_speed(), "ralenti")
+	check_equal(far[0].network_speed, 0.0, "à l'arrêt")
 	_network.discard_link(_network.find_link(_factory.get_building_at(CORE_CELL), relay).id)
 	_run()
 	check_equal(near.network_speed, 1.0, "renoncer à la zone libère son énergie")
