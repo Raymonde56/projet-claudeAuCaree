@@ -1,4 +1,4 @@
-"""Fabrique les grands chantiers dans assets/modeles/ : le château d'eau du village.
+"""Fabrique les grands chantiers dans assets/modeles/ : le château d'eau du village et l'école de la cité.
 
     pip install bpy==5.3.1
     python assets/modeles/source/chantiers.py [nom ...]
@@ -11,10 +11,11 @@ import sys
 from pathlib import Path
 
 import bpy
+from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
-from batiments import BUDGET, OUT, REACH, slab
-from forme import CONCRETE, COPPER, ORE, PAINT, SHADOW, SIGNAL, STEEL, Shape
+from batiments import BUDGET, OUT, REACH, extrude, sheet, slab
+from forme import CONCRETE, COPPER, GLASS, ORE, PAINT, SHADOW, SIGNAL, STEEL, Shape
 
 CORNERS = [(1, 1), (-1, 1), (-1, -1), (1, -1)]
 FOOT, KNEE, HEAD = 0.36, 0.33, 0.3  # écart des pieds : au sol, à mi-hauteur, sous la cuve
@@ -151,7 +152,133 @@ def water_tower():
     return [body, scaffold, pads, anchors, lower, upper, floor, first, second, roof, riser, pump, taps, lights]
 
 
-MODELS = [water_tower]
+WALL_TOP = 0.56
+HALL_X, HALL_Z = 0.12, -0.06  # centre de l'atelier ; la tour occupe le coin avant gauche
+HALL = (0.74, 0.76)
+TEETH = 3
+TOWER = (-0.36, 0.3)
+
+
+def tooth(rank):
+    """Une dent du toit : bord bas, bord haut."""
+    wide = HALL[0] / TEETH
+    low = HALL_X - HALL[0] / 2 + rank * wide
+    return low, low + wide
+
+
+def school():
+    """École d'apprentissage : un atelier sous trois sheds vitrés, une tour d'horloge, des établis dans la cour."""
+    body = Shape("Body")
+    slab(body, (1.02, 0.98), 0.05, 0.05)
+    body.box(ORE, (HALL_X, 0.066, HALL_Z), (HALL[0] + 0.04, 0.008, HALL[1] + 0.04), 0.0)
+    body.box(SHADOW, (TOWER[0], 0.067, TOWER[1]), (0.24, 0.008, 0.24), 0.0)
+
+    scaffold = Shape("Scaffold")
+    x, z = 0.49, 0.47
+    for a, b in CORNERS:
+        scaffold.rod(STEEL, (a * x, 0.05, b * z), (a * x, 1.0, b * z), 0.01, sides=5, caps=False)
+    for height in (0.5, 0.94):
+        for i in range(4):
+            (a, b), (c, d) = CORNERS[i], CORNERS[(i + 1) % 4]
+            scaffold.rod(STEEL, (a * x, height, b * z), (c * x, height, d * z), 0.007, sides=4, caps=False)
+    for side in (-1, 1):
+        scaffold.box(ORE, (0, 0.512, side * z), (0.96, 0.016, 0.07), 0.0)
+    for a, b in ((-0.49, 0.16), (-0.49, 0.44), (-0.22, 0.44)):
+        scaffold.rod(STEEL, (a, 0.9, b), (a, 1.62, b), 0.009, sides=5, caps=False)
+
+    # Murs : soubassement, murs percés de fenêtres, piliers, tour.
+    base = Shape("S1_0")
+    front, back = HALL_Z + HALL[1] / 2, HALL_Z - HALL[1] / 2
+    left, right = HALL_X - HALL[0] / 2, HALL_X + HALL[0] / 2
+    base.box(CONCRETE, (HALL_X, 0.13, HALL_Z), (HALL[0], 0.14, HALL[1]), 0.006)
+    walls = Shape("S1_1")
+    walls.box(ORE, (HALL_X, 0.38, HALL_Z), (HALL[0] - 0.02, WALL_TOP - 0.2, HALL[1] - 0.02), 0.0)
+    for side, at in ((1, front), (-1, back)):
+        for rank in range(TEETH):
+            low, high = tooth(rank)
+            walls.box(SHADOW, ((low + high) / 2, 0.36, at - side * 0.008), (0.14, 0.22, 0.012), 0.0)
+    for at in (-0.26, 0.0, 0.2):
+        walls.box(SHADOW, (right - 0.008, 0.36, HALL_Z + at), (0.012, 0.22, 0.14), 0.0)
+    pillars = Shape("S1_2")
+    for rank in range(TEETH + 1):
+        at = left + rank * HALL[0] / TEETH
+        for edge in (front, back):
+            pillars.box(CONCRETE, (at, 0.33, edge), (0.05, 0.52, 0.05), 0.0)
+    pillars.box(CONCRETE, (HALL_X, WALL_TOP + 0.012, front), (HALL[0] + 0.04, 0.034, 0.05), 0.0)
+    pillars.box(CONCRETE, (HALL_X, WALL_TOP + 0.012, back), (HALL[0] + 0.04, 0.034, 0.05), 0.0)
+    tower = Shape("S1_3")
+    tower.box(CONCRETE, (TOWER[0], 0.16, TOWER[1]), (0.26, 0.2, 0.26), 0.008)
+    tower.box(ORE, (TOWER[0], 0.7, TOWER[1]), (0.22, 0.9, 0.22), 0.0)
+    for a, b in CORNERS:
+        tower.box(CONCRETE, (TOWER[0] + a * 0.1, 0.7, TOWER[1] + b * 0.1), (0.04, 0.9, 0.04), 0.0)
+    for h in (0.5, 0.78):
+        tower.box(SHADOW, (TOWER[0], h, TOWER[1] + 0.111), (0.045, 0.14, 0.006), 0.0)
+        tower.box(SHADOW, (TOWER[0] - 0.111, h, TOWER[1]), (0.006, 0.14, 0.045), 0.0)
+
+    # Verrière : pignons et charpente, pentes de tôle, vitres au nord, coiffe de la tour.
+    frame = Shape("S2_0")
+    peak = WALL_TOP + 0.24
+    for rank in range(TEETH):
+        low, high = tooth(rank)
+        for edge in (front - 0.02, back):
+            extrude(frame, ORE, [(low, WALL_TOP + 0.02), (high, WALL_TOP + 0.02), (low + 0.03, peak - 0.02)], edge, edge + 0.02)
+        frame.rod(STEEL, (low + 0.02, peak, back), (low + 0.02, peak, front), 0.012, sides=5)
+    slopes = Shape("S2_1")
+    for rank in range(TEETH):
+        low, high = tooth(rank)
+        sheet(slopes, PAINT, [(low + 0.01, peak + 0.012, back - 0.02), (low + 0.01, peak + 0.012, front + 0.02),
+                              (high, WALL_TOP + 0.04, front + 0.02), (high, WALL_TOP + 0.04, back - 0.02)], 6, 0.009)
+    panes = Shape("S2_2")
+    for rank in range(TEETH):
+        low, high = tooth(rank)
+        panes.box(GLASS, (low + 0.012, WALL_TOP + 0.13, HALL_Z), (0.01, 0.19, HALL[1] - 0.06), 0.0)
+        for k in range(5):
+            panes.box(STEEL, (low + 0.006, WALL_TOP + 0.13, back + 0.03 + k * (HALL[1] - 0.06) / 4), (0.014, 0.2, 0.012), 0.0)
+        for side, at in ((1, front), (-1, back)):
+            panes.box(GLASS, ((low + high) / 2, 0.36, at), (0.12, 0.2, 0.008), 0.0)
+            panes.box(STEEL, ((low + high) / 2, 0.36, at + side * 0.005), (0.01, 0.2, 0.008), 0.0)
+    for at in (-0.26, 0.0, 0.2):
+        panes.box(GLASS, (right, 0.36, HALL_Z + at), (0.008, 0.2, 0.12), 0.0)
+    cap = Shape("S2_3")
+    cap.box(CONCRETE, (TOWER[0], 1.17, TOWER[1]), (0.29, 0.04, 0.29), 0.0)
+    cap.box(PAINT, (TOWER[0], 1.31, TOWER[1]), (0.25, 0.24, 0.25), 0.006)
+    cap.box(STEEL, (TOWER[0], 1.44, TOWER[1]), (0.3, 0.024, 0.3), 0.0)
+    cap.box(STEEL, (TOWER[0], 1.53, TOWER[1]), (0.27, 0.16, 0.27), 0.0, top=(0.1, 0.1))
+    cap.rod(COPPER, (TOWER[0], 1.6, TOWER[1]), (TOWER[0], 1.7, TOWER[1]), 0.01, 0.004, sides=5)
+
+    # Établis : porte et auvent, tour d'établi, bobines de cuivre, horloge et lampes.
+    door = Shape("S3_0")
+    door.box(STEEL, (HALL_X, 0.27, front + 0.012), (0.24, 0.34, 0.02), 0.0)
+    for side in (-1, 1):
+        door.box(PAINT, (HALL_X + side * 0.053, 0.26, front + 0.024), (0.1, 0.31, 0.012), 0.0)
+    door.box(PAINT, (HALL_X, 0.47, front + 0.06), (0.32, 0.018, 0.13), 0.0, roll=12)
+    lathe = Shape("S3_1")
+    lathe.box(STEEL, (0.36, 0.13, 0.4), (0.22, 0.13, 0.09), 0.006)
+    lathe.box(PAINT, (0.29, 0.23, 0.4), (0.07, 0.09, 0.08), 0.0)
+    lathe.rod(STEEL, (0.32, 0.235, 0.4), (0.44, 0.235, 0.4), 0.016, sides=8)
+    lathe.box(PAINT, (0.445, 0.22, 0.4), (0.03, 0.06, 0.06), 0.0)
+    stock = Shape("S3_2")
+    for at in (-0.12, 0.0):
+        stock.rod(STEEL, (at - 0.12, 0.13, 0.42), (at - 0.05, 0.13, 0.42), 0.07, sides=10)
+        stock.rod(COPPER, (at - 0.112, 0.13, 0.42), (at - 0.058, 0.13, 0.42), 0.074, sides=10)
+    clock = Shape("S3_3")
+    faces = (((0, 0, 1), 0.126), ((0, 0, -1), 0.126), ((1, 0, 0), 0.126), ((-1, 0, 0), 0.126))
+    for (a, _, b), out in faces:
+        cx, cz = TOWER[0] + a * out, TOWER[1] + b * out
+        clock.rod(STEEL, (cx, 1.31, cz), (cx + a * 0.012, 1.31, cz + b * 0.012), 0.1, sides=12)
+        clock.rod(SIGNAL, (cx + a * 0.01, 1.31, cz + b * 0.01), (cx + a * 0.018, 1.31, cz + b * 0.018), 0.084, sides=12)
+        for turn, long in ((60, 0.045), (-20, 0.065)):  # dix heures dix, vue de loin
+            t = math.radians(turn)
+            dx, dy = math.sin(t) * long, math.cos(t) * long
+            start = Vector((cx + a * 0.021, 1.31, cz + b * 0.021))
+            clock.rod(SHADOW, start, start + Vector((dx * abs(b), dy, dx * abs(a))), 0.007, sides=4)
+    for rank in range(TEETH):
+        low, high = tooth(rank)
+        clock.box(SIGNAL, ((low + high) / 2, 0.5, front + 0.008), (0.09, 0.02, 0.016), 0.0)
+    return [body, scaffold, base, walls, pillars, tower, frame, slopes, panes, cap, door, lathe, stock, clock]
+
+
+MODELS = [water_tower, school]
 
 
 def export(build):

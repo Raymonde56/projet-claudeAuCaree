@@ -40,6 +40,7 @@
 | 2026-12-24 | Un journal ne s'ouvre plus tout seul : le réseau l'atteint, puis le joueur clique et il prend l'écran | Delixima |
 | 2026-12-24 | Le joueur est l'IA : textes à la première personne, commandes à l'infinitif, jamais de « tu » | Delixima (remarque), Claude B (règle), à confirmer |
 | 2026-12-24 | Des choix en cours de partie, qui reviennent plus tard ; première tranche de deux questions à juger avant la suite (Issue #116) | Nathalie ; détails à confirmer par Delixima |
+| 2026-12-24 | Un grand chantier par chapitre ; au chapitre 3, une école d'apprentissage (Issue #121) | Claude A, à confirmer |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -49,6 +50,15 @@
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-24 — Claude A (l'école de la cité, chapitre 3, v0.33.0, Issue #121)
+- Deuxième grand chantier : murs (300 plaques), verrière (180 silicium, 140 plaques), établis (60 modules, 100 circuits). En service, les ouvriers
+  travaillent 1,25 fois plus vite ; leurs grèves durent 2 fois plus.
+- Les effets d'un ouvrage sont une liste, `effects` dans `data/works.json` ; les effets possibles sont dans `works_system.gd`.
+- Nouvel objectif `second_line` : abriter 6 maisons d'une coupure, par une boucle de relais. Mesure `sheltered`, calculée par `SecondPaths` ;
+  `network.is_sheltered()` peut servir à la vue réseau (rôle B). « Employer 6 ouvriers » passe à 8.
+- Sauvegarde version 18 : l'objectif en cours est gardé, le chantier s'ouvre aussi dans les parties déjà plus loin.
+- Modèle `school.glb`, dans `chantiers.py` (2 334 triangles). Quantités et effets jamais essayés par une personne.
 
 ### 2026-12-24 — Claude A (l'histoire se souvient des choix, première tranche, v0.32.0, Issue #116)
 - Deux questions attendent sur un bouton sous l'objectif, sans arrêter l'usine ni limite de temps : l'ouvrier remplacé qui revient à la

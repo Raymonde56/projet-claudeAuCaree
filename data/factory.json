@@ -141,6 +141,11 @@
 			"buildable": false,
 			"price_share": 0.5
 		},
+		"school": {
+			"kind": "site",
+			"cost": 0,
+			"buildable": false
+		},
 		"water_tower": {
 			"kind": "site",
 			"cost": 0,

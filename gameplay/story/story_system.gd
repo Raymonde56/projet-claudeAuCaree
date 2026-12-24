@@ -112,6 +112,7 @@ var _sources: Dictionary[StringName, Callable] = {
 	&"delivered_here": func(item: StringName) -> float: return _factory.delivered.get(item, 0) - _delivered_before.get(String(item), 0.0),
 	&"shared_here": func(item: StringName) -> float: return _factory.shared.get(item, 0) - _shared_before.get(String(item), 0.0),
 	&"houses": func(_item: StringName) -> float: return _village.count_served(),
+	&"sheltered": func(item: StringName) -> float: return _network.count_sheltered(item),
 	&"outages": func(_item: StringName) -> float: return _village.outages,
 	&"agreement": func(_item: StringName) -> float: return float(_union.is_signed),
 	&"broken_agreements": func(_item: StringName) -> float: return _union.broken_agreements,

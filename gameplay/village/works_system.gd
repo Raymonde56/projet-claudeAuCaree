@@ -3,14 +3,14 @@ extends SimulationSystem
 ## Grands chantiers des habitants, payés en marchandises : ce qui y part n'est pas vendu.
 ##
 ## Un chantier n'accepte que ce que son étape demande encore. Chaque étape finie rassure. Une fois en service, l'ouvrage
-## change la vie des maisons : elles calment davantage, et leurs pannes sont reprochées plus fort.
+## change les règles pour le reste de la partie : un gain, et ce qu'il coûte.
 
 const DEFAULT_PATH: String = "res://data/works.json"
 const SCHEMA: Dictionary = {
 	"stage_mistrust": TYPE_FLOAT,
 	"works": {JsonFile.ANY: {
 		"id": TYPE_STRING, "stages": {JsonFile.ANY: {JsonFile.ANY: TYPE_FLOAT}},
-		"calm_share": TYPE_FLOAT, "outage_share": TYPE_FLOAT,
+		"effects": {JsonFile.ANY: TYPE_FLOAT},
 	}},
 }
 const SAVE_SCHEMA: Dictionary = {
@@ -26,8 +26,8 @@ class Work:
 	var stages: Array[Dictionary] = []
 	## Étapes finies.
 	var stage: int = 0
-	var calm_share: float
-	var outage_share: float
+	## Effets une fois en service : nom -> valeur.
+	var effects: Dictionary[StringName, float] = {}
 
 	func is_finished() -> bool:
 		return stage >= stages.size()
@@ -54,12 +54,23 @@ var errors: Array[String] = []
 
 var _mistrust: MistrustSystem
 var _village: VillageSystem
+var _union: UnionSystem
+var _catalog: FactoryCatalog
 var _stage_mistrust: float
+# Effet -> fonction(valeur).
+var _effects: Dictionary[StringName, Callable] = {
+	&"calm_share": func(value: float) -> void: _village.calm_share *= value,
+	&"outage_share": func(value: float) -> void: _village.outage_share *= value,
+	&"human_speed": func(value: float) -> void: _catalog.operator_speeds[Building.HUMAN] *= value,
+	&"strike_share": func(value: float) -> void: _union.strike_share *= value,
+}
 
 
-func _init(factory: FactorySystem, mistrust: MistrustSystem, village: VillageSystem, path: String = DEFAULT_PATH) -> void:
+func _init(factory: FactorySystem, mistrust: MistrustSystem, village: VillageSystem, union: UnionSystem, path: String = DEFAULT_PATH) -> void:
 	_mistrust = mistrust
 	_village = village
+	_union = union
+	_catalog = factory.catalog
 	var values: Dictionary = JsonFile.load_dictionary(path, SCHEMA, errors)
 	if not errors.is_empty():
 		return
@@ -85,8 +96,10 @@ func _read_work(entry: Dictionary, factory: FactorySystem) -> void:
 		if stage.is_empty():
 			errors.append("works.json > %s : une étape ne demande rien" % entry["id"])
 		work.stages.append(stage)
-	work.calm_share = entry["calm_share"]
-	work.outage_share = entry["outage_share"]
+	for effect: String in entry["effects"]:
+		if not _effects.has(StringName(effect)):
+			errors.append("works.json > %s : effet inconnu « %s »" % [entry["id"], effect])
+		work.effects[StringName(effect)] = entry["effects"][effect]
 	for building: Building in factory.buildings.values():
 		if building.type.id == StringName(entry["id"]):
 			work.site = building
@@ -106,17 +119,15 @@ func _on_item_used(site: Building, _item: StringName) -> void:
 	work.stage += 1
 	_open_stage(work)
 	_mistrust.add(_stage_mistrust)
-	_apply_effects()
+	if work.is_finished():
+		_put_in_service(work)
 	Events.work_stage_finished.emit(site.id, work.stage, work.is_finished())
 
 
-func _apply_effects() -> void:
-	_village.calm_share = 1.0
-	_village.outage_share = 1.0
-	for work: Work in works.values():
-		if work.is_finished():
-			_village.calm_share *= work.calm_share
-			_village.outage_share *= work.outage_share
+# Une seule fois par ouvrage et par partie ouverte.
+func _put_in_service(work: Work) -> void:
+	for effect: StringName in work.effects:
+		_effects[effect].call(work.effects[effect])
 
 
 # --- Sauvegarde ---
@@ -147,4 +158,5 @@ func load_state(values: Dictionary, load_errors: Array[String]) -> void:
 		if not work.is_finished() and not work.site.needs.values().any(func(left: int) -> bool: return left > 0):
 			work.stage += 1
 			_open_stage(work)
-	_apply_effects()
+		if work.is_finished():
+			_put_in_service(work)
