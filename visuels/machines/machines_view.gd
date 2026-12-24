@@ -15,16 +15,22 @@ const GROUND_BORDER: float = 60.0
 const HIDDEN_SHARE: int = 8
 ## Rayon d'un bâtiment pour savoir s'il est dans l'image, portée de ses lampes comprise, en mètres.
 const VIEW_RADIUS: float = 4.5
+## Même valeur que dans sol.gdshader.
+const MAX_SLABS: int = 8
+## Campagne autour d'une carte à routes : elle s'assombrit peu à peu, sans bord net.
+const OPEN_LAND_LIGHT: float = 0.62
+const OPEN_LAND_EDGE: float = 14.0
 const WHOLE_GROUND: Vector2 = Vector2.ONE * 100000.0
 
 ## Emprise de l'IA, partagée avec la vue des convoyeurs.
 var control_map: ControlMap
+## Matière du sol, partagée avec le terrain des carrières.
+var ground_material: ShaderMaterial
 
 var _factory: FactorySystem
 var _network: NetworkSystem
 var _models: Dictionary[int, MachineModel] = {}
 var _material: ShaderMaterial
-var _ground_material: ShaderMaterial
 var _control_changed: bool = true
 var _last_time: float = 0.0
 var _clock: float = 0.0
@@ -107,8 +113,8 @@ func set_lamp_level(id: int, level: float) -> void:
 
 ## Ne montre qu'une partie de la carte : le reste du sol est sombre, comme hors de la zone. `edge` : lisière, en cellules.
 func show_ground(size: Vector2, edge: float) -> void:
-	_ground_material.set_shader_parameter("shown_size", size)
-	_ground_material.set_shader_parameter("shown_edge", edge)
+	ground_material.set_shader_parameter("shown_size", size)
+	ground_material.set_shader_parameter("shown_edge", edge)
 
 
 func show_whole_ground() -> void:
@@ -206,16 +212,35 @@ func make_arrow() -> MeshInstance3D:
 
 
 func _build_ground() -> void:
-	_ground_material = FactoryMaterials.make_ground_material()
-	control_map.apply_to(_ground_material)
+	ground_material = FactoryMaterials.make_ground_material()
+	control_map.apply_to(ground_material)
+	if not _factory.zone.sites.is_empty():
+		_lay_slabs()
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(_factory.zone.size) + Vector2.ONE * GROUND_BORDER * 2.0
 	var ground: MeshInstance3D = MeshInstance3D.new()
 	ground.mesh = plane
-	ground.material_override = _ground_material
+	ground.material_override = ground_material
 	var center: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE) / 2.0
 	ground.position = Vector3(center.x, 0.0, center.y)
 	add_child(ground)
+
+
+# Du béton sur les sites, du gravier au fond d'une carrière, de la terre entre eux.
+func _lay_slabs() -> void:
+	var slabs: PackedVector4Array = []
+	var gravel: PackedFloat32Array = []
+	for index: int in _factory.zone.sites.size():
+		var site: Rect2i = _factory.zone.sites[index]
+		slabs.append(Vector4(site.position.x, site.position.y, site.size.x, site.size.y))
+		gravel.append(1.0 if _factory.zone.site_kinds[index] == Zone.QUARRY_KIND else 0.0)
+	ground_material.set_shader_parameter("slab_count", mini(slabs.size(), MAX_SLABS))
+	slabs.resize(MAX_SLABS)
+	gravel.resize(MAX_SLABS)
+	ground_material.set_shader_parameter("slab_gravel", gravel)
+	ground_material.set_shader_parameter("slabs", slabs)
+	ground_material.set_shader_parameter("outside_light", OPEN_LAND_LIGHT)
+	ground_material.set_shader_parameter("outside_fade", OPEN_LAND_EDGE)
 
 
 func _build_deposits(model_id: StringName, cells: Dictionary[Vector2i, bool]) -> void:

@@ -19,7 +19,15 @@ const TRANSPORT_SCHEMA: Dictionary = {
 	"sites": {JsonFile.ANY: {"name": TYPE_STRING, "cell": JsonFile.CELL, "size": JsonFile.CELL}},
 	"roads": {JsonFile.ANY: {"cell": JsonFile.CELL, "size": JsonFile.CELL}},
 }
+## Facultatif : gisements pauvres. Chaque cellule donne `amount` unités, puis seulement `left_share` de son débit.
+const VEIN_SCHEMA: Dictionary = {
+	"amount": TYPE_FLOAT, "left_share": TYPE_FLOAT, "cells": {JsonFile.ANY: JsonFile.CELL},
+}
 const NO_SIDE: int = -1
+## Champ facultatif `kind` d'un site : il choisit son décor.
+const FACTORY_KIND: StringName = &"factory"
+const QUARRY_KIND: StringName = &"quarry"
+const KINDS: Array[StringName] = [&"", FACTORY_KIND, QUARRY_KIND]
 
 const METAL: StringName = &"metal"
 const SILICON: StringName = &"silicon"
@@ -35,8 +43,16 @@ var buildings: Array[Dictionary] = []
 var districts: Array[District] = []
 ## Terrains où se posent machines et tapis. Vide : partout.
 var sites: Array[Rect2i] = []
+## Leurs noms, dans le même ordre.
+var site_names: Array[String] = []
+## Leur décor : FACTORY_KIND, QUARRY_KIND ou un nom vide.
+var site_kinds: Array[StringName] = []
 ## Cellules de route (ensemble).
 var roads: Dictionary[Vector2i, bool] = {}
+## Cellules de gisement qui s'épuisent (ensemble).
+var veins: Dictionary[Vector2i, bool] = {}
+var vein_amount: int = 0
+var vein_left_share: float = 1.0
 var errors: Array[String] = []
 
 
@@ -61,6 +77,8 @@ static func load_from_file(path: String = CENTRAL_PATH) -> Zone:
 		zone._read_district(entry)
 	if values.has("roads"):
 		zone._read_transport(values, path.get_file())
+	if values.has("veins"):
+		zone._read_veins(values["veins"], path.get_file())
 	return zone
 
 
@@ -95,6 +113,10 @@ func _read_transport(values: Dictionary, label: String) -> void:
 	if errors.size() > count:
 		return
 	for entry: Dictionary in values["sites"]:
+		site_names.append(entry["name"])
+		site_kinds.append(StringName(str(entry.get("kind", ""))))
+		if not KINDS.has(site_kinds.back()):
+			errors.append("décor de site inconnu : %s" % site_kinds.back())
 		sites.append(Rect2i(JsonFile.to_cell(entry["cell"]), JsonFile.to_cell(entry["size"])))
 	for entry: Dictionary in values["roads"]:
 		var area: Rect2i = Rect2i(JsonFile.to_cell(entry["cell"]), JsonFile.to_cell(entry["size"]))
@@ -104,6 +126,25 @@ func _read_transport(values: Dictionary, label: String) -> void:
 	for cell: Vector2i in roads:
 		if not contains(cell) or get_deposit(cell) != &"":
 			errors.append("route impossible en %s" % cell)
+
+
+func _read_veins(values: Variant, label: String) -> void:
+	var count: int = errors.size()
+	if not values is Dictionary:
+		errors.append("%s > veins : un objet est attendu" % label)
+		return
+	JsonFile.check(values, VEIN_SCHEMA, label, errors)
+	if errors.size() > count:
+		return
+	vein_amount = int(values["amount"])
+	vein_left_share = values["left_share"]
+	if vein_amount < 1 or vein_left_share <= 0.0 or vein_left_share > 1.0:
+		errors.append("%s > veins : quantité ou part restante impossible" % label)
+	for entry: Array in values["cells"]:
+		var cell: Vector2i = JsonFile.to_cell(entry)
+		if get_deposit(cell) == &"":
+			errors.append("veine sans gisement en %s" % cell)
+		veins[cell] = true
 
 
 func _read_district(entry: Dictionary) -> void:

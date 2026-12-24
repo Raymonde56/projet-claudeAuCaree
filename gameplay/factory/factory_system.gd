@@ -75,6 +75,9 @@ var gate_keepers: int = 0
 ## Réglage fin des machines : multiplie la vitesse de toutes. Seuls les ingénieurs du barrage le changent.
 var tuning: float = 1.0
 
+## Unités déjà extraites de chaque cellule d'une veine. Démonter la machine ne la remplit pas.
+var dug: Dictionary[Vector2i, int] = {}
+
 var _by_cell: Dictionary[Vector2i, Building] = {}
 var _machines: Array[Building] = []
 var _gates: Array[Building] = []
@@ -248,6 +251,16 @@ func get_repair_cost(building: Building) -> int:
 	return ceili(building.type.cost * catalog.repair_share)
 
 
+## Unités qu'une cellule de veine donne encore à plein débit. Zéro ailleurs que sur une veine.
+func get_vein_left(cell: Vector2i) -> int:
+	return zone.vein_amount - dug.get(cell, 0) if zone.veins.has(cell) else 0
+
+
+## Vrai quand cette veine ne donne plus que son reste. Toujours faux pour un gisement ordinaire.
+func is_vein_empty(cell: Vector2i) -> bool:
+	return zone.veins.has(cell) and get_vein_left(cell) <= 0
+
+
 func spend(amount: int) -> bool:
 	if amount > credits:
 		return false
@@ -331,9 +344,12 @@ func save_state() -> Dictionary:
 		for entry: Array in items_by_conveyor[id]:
 			items.append({"conveyor": id, "item": entry[0], "offset": entry[1], "last_move": entry[2],
 					"entry": entry[3].x, "exit": entry[3].y})
-	return {"credits": credits, "next_id": _next_id, "delivered": delivered, "shared": shared, "produced": produced,
+	var values: Dictionary = {"credits": credits, "next_id": _next_id, "delivered": delivered, "shared": shared, "produced": produced,
 			"accounts": accounts.save_state(),
 			"buildings": saved_buildings, "items": items}
+	if not dug.is_empty():
+		values["dug"] = dug.keys().map(func(cell: Vector2i) -> Array: return [cell.x, cell.y, dug[cell]])
+	return values
 
 
 ## Remplace les bâtiments de départ par ceux de la sauvegarde. À appeler avant de créer les autres
@@ -357,8 +373,24 @@ func load_state(values: Dictionary, errors: Array[String]) -> void:
 	for item: String in values["produced"]:
 		produced[StringName(item)] = int(values["produced"][item])
 	accounts.load_state(values["accounts"])
+	_load_dug(values.get("dug", []), errors)
 	update_layout()
 	_load_items(values["items"], errors)
+
+
+# Facultatif dans une sauvegarde : seules les cartes à veines l'écrivent.
+func _load_dug(entries: Variant, errors: Array[String]) -> void:
+	dug.clear()
+	if not entries is Array:
+		errors.append("veines illisibles")
+		return
+	for entry: Variant in entries:
+		if not entry is Array or entry.size() != 3 or not entry.all(func(value: Variant) -> bool: return value is float or value is int):
+			errors.append("veine illisible")
+			return
+		var cell: Vector2i = Vector2i(int(entry[0]), int(entry[1]))
+		if zone.veins.has(cell):
+			dug[cell] = clampi(int(entry[2]), 0, zone.vein_amount)
 
 
 ## Ajoute les bâtiments d'origine d'une zone qui vient de s'agrandir.
@@ -778,16 +810,26 @@ func _work(machine: Building, tick_duration: float) -> void:
 
 func _advance_recipe(machine: Building, tick_duration: float) -> void:
 	var recipe_ticks: float = machine.type.recipe_seconds / tick_duration
-	machine.progress += catalog.operator_speeds[machine.operator] * tuning * machine.network_speed
+	var vein_share: float = zone.vein_left_share if is_vein_empty(machine.cell) else 1.0
+	machine.progress += catalog.operator_speeds[machine.operator] * tuning * machine.network_speed * vein_share
 	if machine.progress < recipe_ticks:
 		return
 	machine.progress -= recipe_ticks
 	for item: StringName in machine.type.outputs:
 		machine.stock_out[item] = machine.stock_out.get(item, 0) + machine.type.outputs[item]
 		produced[item] = produced.get(item, 0) + machine.type.outputs[item]
+		if zone.veins.has(machine.cell):
+			_dig(machine.cell, machine.type.outputs[item])
 	machine.working = _start_recipe(machine)
 	if not machine.working:
 		machine.progress = 0.0
+
+
+func _dig(cell: Vector2i, amount: int) -> void:
+	var was_empty: bool = is_vein_empty(cell)
+	dug[cell] = mini(dug.get(cell, 0) + amount, zone.vein_amount)
+	if is_vein_empty(cell) and not was_empty:
+		Events.deposit_depleted.emit(cell)
 
 
 func _start_recipe(machine: Building) -> bool:

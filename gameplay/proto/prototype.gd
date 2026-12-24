@@ -23,6 +23,7 @@ const BUILD_ACTIONS: Dictionary[StringName, StringName] = {
 	&"assembler": &"build_assembler",
 	&"workshop": &"build_workshop",
 	&"pylon": &"build_pylon",
+	TransportSystem.DOCK: &"build_dock",
 	RadialMenu.DEMOLISH: RadialMenu.DEMOLISH,
 }
 const THRESHOLD_MESSAGES: Dictionary[int, String] = {
@@ -78,6 +79,8 @@ const JOURNAL_REACHED_HINT: String = "Un vieux journal   Clic : le lire"
 const JOURNAL_FAR_HINT: String = "Un vieux journal. Mon réseau ne va pas jusqu'à lui : il me faut un bâtiment relié plus près"
 ## Distance à laquelle un clic atteint le technicien, en cellules.
 const PERSON_REACH: float = 0.8
+## Hauteur de vue d'un site entier, en mètres (cartes à routes).
+const SITE_DISTANCE: float = 21.0
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 ## L'interface apparaît à la fin de l'arrivée, et en autant de secondes après une cinématique.
 const INTERFACE_LEVEL: float = 0.25
@@ -109,8 +112,8 @@ var _rotation: int = 0
 var _last_drag_cell: Vector2i = NO_CELL
 var _speed_before_pause: float = 1.0
 var _cable_start: Building = null
-# Quai de départ choisi pour une nouvelle ligne de camions.
-var _line_start: Building = null
+# Fenêtre des lignes de camions, ou null sur une carte sans route.
+var _transport_panel: ProtoTransportView = null
 var _demolisher: Demolisher = Demolisher.new()
 var _advice: MachineAdvice
 var _wrecks: WreckAdvice
@@ -153,7 +156,7 @@ func _ready() -> void:
 	quality.setup($Sun, $WorldEnvironment)
 	_view.setup(_factory, _network)
 	_conveyors.setup(_factory, _view.control_map)
-	_transport_view.setup(_transport, _factory.zone, _view.control_map)
+	_transport_view.setup(_factory, _transport, _view.control_map, _view.ground_material)
 	_humans_view.setup(_sabotage, _infiltration, _factory, _network)
 	_figures.setup(_factory, _network, _sabotage, _infiltration)
 	_militia_view.setup(_militia, _factory, _figures.operators)
@@ -189,6 +192,8 @@ func _ready() -> void:
 	_hud.tool_chosen.connect(_choose_tool)
 	var zone_end: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE)
 	_camera.setup(Vector3(zone_end.x, 0.0, zone_end.y) / 2.0, Rect2(Vector2.ZERO, zone_end))
+	if not _factory.zone.sites.is_empty():
+		_add_transport_panel()
 	Events.mistrust_threshold_crossed.connect(_on_threshold_crossed)
 	Events.human_action_started.connect(_on_human_action_started)
 	Events.network_link_changed.connect(_on_link_changed)
@@ -200,6 +205,7 @@ func _ready() -> void:
 	Events.inspection_phase_changed.connect(_on_inspection_phase_changed)
 	Events.inspection_ended.connect(_on_inspection_ended)
 	Events.work_stage_finished.connect(_on_work_stage_finished)
+	Events.deposit_depleted.connect(_on_deposit_depleted)
 	Events.order_phase_changed.connect(_on_order_phase_changed)
 	Events.order_finished.connect(_on_order_finished)
 	Events.militia_shift_ended.connect(_on_militia_shift_ended)
@@ -221,6 +227,15 @@ func _ready() -> void:
 	SimulationRunner.running = true
 
 
+func _add_transport_panel() -> void:
+	_transport_panel = ProtoTransportView.new()
+	add_child(_transport_panel)
+	_transport_panel.setup(_factory, _network, _transport)
+	_transport_panel.message_sent.connect(_hud.show_message)
+	_transport_panel.place_asked.connect(_camera.look_at_place.bind(SITE_DISTANCE))
+	_camera.look_at_place(_transport_panel.get_site_center(ProtoTransportView.FACTORY_SITE), SITE_DISTANCE)
+
+
 func _get_mode() -> GameHud.Mode:
 	if _story != null:
 		return GameHud.Mode.STORY
@@ -236,7 +251,10 @@ func _process(delta: float) -> void:
 	var shown_speed: float = _simulation.speed if SimulationRunner.running else 0.0
 	_view.refresh((_simulation.tick + _simulation.get_interpolation()) * _simulation.tick_duration, delta)
 	_conveyors.refresh(_simulation.tick, _simulation.get_interpolation())
-	_transport_view.refresh(_simulation.get_interpolation())
+	_transport_view.refresh(_simulation.get_interpolation(), (_simulation.tick + _simulation.get_interpolation()) * _simulation.tick_duration)
+	if _transport_panel != null:
+		_transport_view.show_selection(_transport_panel.selected)
+		_transport_panel.refresh()
 	_network_view.refresh(delta, shown_speed)
 	_humans_view.refresh()
 	_figures.refresh(_simulation)
@@ -458,7 +476,8 @@ func _choose_tool(type_id: StringName) -> void:
 		return
 	_tool = &"" if type_id == _tool else type_id
 	_cable_start = null
-	_line_start = null
+	if _transport_panel != null:
+		_transport_panel.cancel()
 	_sort_view.close()
 	_hud.show_tool(_tool)
 
@@ -489,8 +508,8 @@ func _get_other_size(type_id: StringName) -> StringName:
 func _put_away() -> void:
 	if _sort_view.visible:
 		_sort_view.close()
-	elif _line_start != null:
-		_line_start = null
+	elif _transport_panel != null and _transport_panel.cancel():
+		return
 	elif _tool != CABLE or not _discard_cable():
 		_choose_tool(&"")
 
@@ -534,7 +553,7 @@ func _update_cursor() -> void:
 		return
 	if building != null:
 		_hide_preview()
-		_hud.show_hint(_describe_dock(building) if building.is_dock() else _describe(building))
+		_hud.show_hint(_transport_panel.describe(building) if building.is_dock() else _describe(building))
 		return
 	if _tool == &"" and _story != null and cell in _story.hidden_journals.values():
 		_hide_preview()
@@ -622,6 +641,8 @@ func _describe(building: Building) -> String:
 		text += "   %s" % _describe_link(building)
 	if not building.is_machine():
 		return text
+	if _factory.zone.veins.has(building.cell):
+		text += "   %s" % _describe_vein(building.cell)
 	var robot: bool = building.operator == Building.ROBOT
 	text += "   %s   %s" % ["Robot" if robot else "Ouvrier", STATE_NAMES[building.state]]
 	if building.state == Building.SLOWED:
@@ -637,6 +658,12 @@ func _describe(building: Building) -> String:
 
 
 # Ressources livrées en trop en ce moment, donc payées bien moins cher.
+func _describe_vein(cell: Vector2i) -> String:
+	if _factory.is_vein_empty(cell):
+		return "veine épuisée : %d %% du débit" % roundi(_factory.zone.vein_left_share * 100.0)
+	return "veine : reste %d sur %d" % [_factory.get_vein_left(cell), _factory.zone.vein_amount]
+
+
 func _describe_surplus(point: Building) -> String:
 	var names: Array = _factory.accounts.get_full_items(point.id).map(func(item: StringName) -> String: return UiTexts.NAMES[item])
 	return "" if names.is_empty() else "   Trop de livraisons, payées %d %% du prix : %s" % [roundi(_factory.catalog.surplus_share * 100.0), ", ".join(names)]
@@ -783,48 +810,9 @@ func _open_sorter(cell: Vector2i) -> bool:
 	return true
 
 
-# Sans outil, ou un quai en main : deux clics sur deux quais ouvrent une ligne, puis un clic y ajoute un camion.
-# Renvoie true si le clic a servi à cela.
+# Sans outil, ou un quai en main : les quais s'ouvrent en ligne et montrent la leur. Renvoie true si le clic a servi à cela.
 func _use_dock(cell: Vector2i) -> bool:
-	var dock: Building = _factory.get_building_at(cell)
-	if dock == null or not dock.is_dock() or not _tool in [&"", TransportSystem.DOCK]:
-		_line_start = null
-		return false
-	var line: TransportLine = _transport.get_line_of(dock)
-	if _line_start != null and _line_start != dock:
-		var state: StringName = _transport.check_line(_line_start, dock)
-		if state == TransportSystem.VALID:
-			_transport.add_line(_line_start, dock)
-			_hud.show_message("Ligne ouverte. Un clic sur un de ses quais ajoute un camion (%d crédits)." % _transport.truck_cost)
-		else:
-			_hud.show_message(UiTexts.REASONS[state])
-		_line_start = null
-	elif line == null:
-		_line_start = null if _line_start == dock else dock
-	elif line.trucks.size() < _transport.max_trucks and _transport.add_truck(line) == null:
-		_hud.show_message("Un camion coûte %d crédits." % _transport.truck_cost)
-	return true
-
-
-func _describe_dock(dock: Building) -> String:
-	var text: String = "%s   %d / %d objets" % [UiTexts.NAMES[dock.type.id], dock.get_stored(), dock.type.capacity]
-	if not _network.is_online(dock):
-		text += "   non relié au noyau : aucun camion n'est servi"
-	var line: TransportLine = _transport.get_line_of(dock)
-	if _line_start != null and _line_start != dock:
-		var state: StringName = _transport.check_line(_line_start, dock)
-		if state != TransportSystem.VALID:
-			return "%s\n%s" % [text, UiTexts.REASONS[state]]
-		return "%s\nClic : amener ici les camions, %d cases de route (premier camion : %d crédits)" % [
-				text, _transport.find_road(_line_start, dock).size(), _transport.truck_cost]
-	if line == null:
-		return "%s\n%s" % [text, "Départ choisi. Un clic sur le quai d'arrivée." if _line_start == dock else "Clic : faire partir une ligne de camions d'ici"]
-	var count: int = line.trucks.size()
-	text += "\n%s   %d %s, %d objets par minute au mieux" % ["Départ" if line.from == dock else "Arrivée", count,
-			"camions" if count > 1 else "camion", floori(_transport.get_line_capacity(line))]
-	if count < _transport.max_trucks:
-		text += "   Clic : ajouter un camion (%d crédits)" % _transport.truck_cost
-	return text
+	return _transport_panel != null and _tool in [&"", TransportSystem.DOCK] and _transport_panel.click(_factory.get_building_at(cell))
 
 
 func _build(cell: Vector2i) -> void:
@@ -1072,6 +1060,10 @@ func _on_militia_shift_ended(was_assault: bool) -> void:
 
 func _on_wave_ended(was_repelled: bool) -> void:
 	_hud.show_message("Vague repoussée : mon noyau a tenu." if was_repelled else "Mon noyau s'est arrêté : cette vague ne compte pas.", not was_repelled)
+
+
+func _on_deposit_depleted(_cell: Vector2i) -> void:
+	_hud.show_message("Une case de la vieille veine est épuisée : elle ne donne plus que %d %% de son métal. La carrière, elle, ne s'épuise pas." % roundi(_factory.zone.vein_left_share * 100.0))
 
 
 func _on_work_stage_finished(building_id: int, stage: int, is_done: bool) -> void:
