@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cg8d20tdtvdbc"
-path="res://.godot/imported/truck_load.glb-8726555d2b9ecc1ee1f98372a65a7483.scn"
+uid="uid://byljx1kpgjho8"
+path="res://.godot/imported/yard_wall.glb-11bd156aea84b6be337c2ea77e5232f8.scn"
 
 [deps]
 
-source_file="res://assets/modeles/truck_load.glb"
-dest_files=["res://.godot/imported/truck_load.glb-8726555d2b9ecc1ee1f98372a65a7483.scn"]
+source_file="res://assets/modeles/yard_wall.glb"
+dest_files=["res://.godot/imported/yard_wall.glb-11bd156aea84b6be337c2ea77e5232f8.scn"]
 
 [params]
 

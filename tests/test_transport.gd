@@ -36,10 +36,10 @@ func _run(seconds: float) -> void:
 
 # Un relais tous les six pas, du noyau à la carrière.
 func _cable() -> void:
-	for cell: Vector2i in [Vector2i(14, 4), Vector2i(20, 5), Vector2i(26, 7), Vector2i(32, 8), Vector2i(38, 8), Vector2i(44, 7)]:
+	for cell: Vector2i in [Vector2i(15, 3), Vector2i(21, 5), Vector2i(26, 7), Vector2i(32, 8), Vector2i(38, 8), Vector2i(44, 7)]:
 		check(_factory.place(&"relay", cell, 0) != null, "relais en %s" % cell)
 	for dock: Building in [_from, _to]:
-		var relay: Building = _factory.get_building_at(Vector2i(44, 7) if dock == _from else Vector2i(14, 4))
+		var relay: Building = _factory.get_building_at(Vector2i(44, 7) if dock == _from else Vector2i(15, 3))
 		if _game.network.find_link(relay, dock) == null:
 			check(_game.network.add_link(relay, dock) != null, "quai câblé")
 	_run(0.2)
@@ -149,6 +149,7 @@ func test_the_whole_chain_delivers() -> void:
 	_cable()
 	_factory.place(&"relay", Vector2i(50, 9), 0)
 	_factory.place(&"generator", Vector2i(12, 0), 0)
+	_factory.place(&"relay", Vector2i(11, 6), 0)
 	_factory.place(&"extractor", Vector2i(52, 12), 2)
 	for x: int in range(45, 52):
 		_factory.place(&"conveyor", Vector2i(x, 12), 2)
@@ -157,7 +158,7 @@ func test_the_whole_chain_delivers() -> void:
 	_factory.place(&"smelter", Vector2i(10, 8), 2)
 	for x: int in range(3, 17):
 		_factory.place(&"conveyor", Vector2i(x, 8), 2)
-	for link: Array in [[Vector2i(44, 7), _from.cell], [Vector2i(50, 9), Vector2i(52, 12)], [Vector2i(14, 4), Vector2i(10, 8)], [Vector2i(44, 7), Vector2i(50, 9)]]:
+	for link: Array in [[Vector2i(44, 7), _from.cell], [Vector2i(50, 9), Vector2i(52, 12)], [Vector2i(11, 6), Vector2i(10, 8)], [Vector2i(44, 7), Vector2i(50, 9)]]:
 		var ends: Array[Building] = [_factory.get_building_at(link[0]), _factory.get_building_at(link[1])]
 		if _game.network.find_link(ends[0], ends[1]) == null:
 			check(_game.network.add_link(ends[0], ends[1]) != null, "câble %s" % [link])
@@ -210,18 +211,67 @@ func test_an_older_free_save_opens_without_trucks() -> void:
 	check_equal(saved["transport"]["lines"], [], "aucune ligne")
 
 
-# À l'écran : jamais de saut, même au demi-tour et au passage d'un tour au suivant, et toujours sur la route.
-func test_trucks_move_smoothly_on_the_road() -> void:
+# À l'écran, pour toutes les places de quai : jamais de saut, pas de virage trop sec, et le camion entier sur la chaussée.
+func test_trucks_stay_on_the_road_on_screen() -> void:
 	_start()
-	var road: Array[Vector2i] = _transport.find_road(_from, _to)
-	var lap: float = 2.0 * (road.size() - 1)
-	const STEP: float = 0.05
-	var last: Transform3D = TruckPath.get_transform(road, -STEP)
+	var half: Vector2 = Vector2(0.55, 0.22)
+	for row: int in _factory.zone.size.y:
+		for pair: Array[Vector2i] in [[Vector2i(44, row), Vector2i(17, 8)], [Vector2i(44, 8), Vector2i(17, row)]] as Array[Array]:
+			var route: LineRoute = LineRoute.new(_make_line(pair[0], pair[1]), _factory.zone)
+			var last: Vector2 = route.points[-2]
+			for i: int in route.points.size() - 1:
+				var way: Vector2 = route.points[i + 1] - route.points[i]
+				var label: String = "%s, point %d" % [pair, i]
+				check(way.length() < 0.13, "saut : %s" % label)
+				check(absf((route.points[i] - last).angle_to(way)) < 0.3, "virage trop sec : %s" % label)
+				last = route.points[i]
+				for corner: Vector2 in [half, -half, Vector2(half.x, -half.y), Vector2(-half.x, half.y)]:
+					var place: Vector2 = route.points[i] + corner.rotated(way.angle())
+					check(_get_gap_to_road(place) < 0.2, "hors de la route, %.2f m : %s" % [_get_gap_to_road(place), label])
+
+
+# Un camion fait un tour en gardant son allure : il ralentit avant le quai, et deux camions gardent leur écart.
+func test_trucks_brake_before_a_stop() -> void:
+	var motion: TruckMotion = TruckMotion.new(0.0, 40.0)
+	const FRAME: float = 0.02
 	var position: float = 0.0
-	while position < lap + 1.0:
-		var place: Transform3D = TruckPath.get_transform(road, position)
-		check(place.origin.distance_to(last.origin) < 0.12, "saut en %.2f : %.2f m" % [position, place.origin.distance_to(last.origin)])
-		check(place.basis.x.angle_to(last.basis.x) < 0.25, "virage trop sec en %.2f" % position)
-		check(_factory.zone.roads.has(Vector2i(roundi(place.origin.x), roundi(place.origin.z))), "hors de la route en %.2f" % position)
-		last = place
-		position += STEP
+	var fastest_change: float = 0.0
+	var last_speed: float = 0.0
+	for i: int in 500:
+		position = minf(position + 2.5 * FRAME, 15.0)
+		motion.advance(position, FRAME)
+		fastest_change = maxf(fastest_change, absf(motion.speed - last_speed) / FRAME)
+		last_speed = motion.speed
+	check(is_equal_approx(motion.place, 15.0), "arrêt au quai")
+	check(motion.is_still(), "à l'arrêt")
+	check(fastest_change < 2.6, "à-coup : %.2f" % fastest_change)
+
+
+func _make_line(from: Vector2i, to: Vector2i) -> TransportLine:
+	var line: TransportLine = TransportLine.new()
+	line.from = _make_dock(from, 2)
+	line.to = _make_dock(to, 0)
+	line.road = _transport.find_road(line.from, line.to)
+	return line
+
+
+func _make_dock(cell: Vector2i, side: int) -> Building:
+	var dock: Building = Building.new()
+	dock.type = _factory.catalog.types[TransportSystem.DOCK]
+	dock.cell = cell
+	dock.rotation_steps = side
+	return dock
+
+
+func _get_gap_to_road(place: Vector2) -> float:
+	var gap: float = INF
+	var near: Vector2i = Vector2i(place.round())
+	for x: int in range(-1, 2):
+		for y: int in range(-1, 2):
+			var cell: Vector2i = near + Vector2i(x, y)
+			# Une cour se prolonge hors de la carte.
+			var inside: Vector2i = Vector2i(cell.x, clampi(cell.y, 0, _factory.zone.size.y - 1))
+			if _factory.zone.roads.has(inside) and absi(cell.y - inside.y) <= LineRoute.YARD_OVERHANG:
+				var away: Vector2 = ((place - Vector2(cell)).abs() - Vector2.ONE / 2.0).max(Vector2.ZERO)
+				gap = minf(gap, away.length())
+	return gap

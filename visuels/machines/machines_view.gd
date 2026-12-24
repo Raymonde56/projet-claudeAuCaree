@@ -15,6 +15,11 @@ const GROUND_BORDER: float = 60.0
 const HIDDEN_SHARE: int = 8
 ## Rayon d'un bâtiment pour savoir s'il est dans l'image, portée de ses lampes comprise, en mètres.
 const VIEW_RADIUS: float = 4.5
+## Même valeur que dans sol.gdshader.
+const MAX_SLABS: int = 8
+## Campagne autour d'une carte à routes : elle s'assombrit peu à peu, sans bord net.
+const OPEN_LAND_LIGHT: float = 0.62
+const OPEN_LAND_EDGE: float = 14.0
 const WHOLE_GROUND: Vector2 = Vector2.ONE * 100000.0
 
 ## Emprise de l'IA, partagée avec la vue des convoyeurs.
@@ -208,6 +213,8 @@ func make_arrow() -> MeshInstance3D:
 func _build_ground() -> void:
 	_ground_material = FactoryMaterials.make_ground_material()
 	control_map.apply_to(_ground_material)
+	if not _factory.zone.sites.is_empty():
+		_lay_slabs()
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(_factory.zone.size) + Vector2.ONE * GROUND_BORDER * 2.0
 	var ground: MeshInstance3D = MeshInstance3D.new()
@@ -216,6 +223,18 @@ func _build_ground() -> void:
 	var center: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE) / 2.0
 	ground.position = Vector3(center.x, 0.0, center.y)
 	add_child(ground)
+
+
+# Du béton sur les sites, de la terre entre eux.
+func _lay_slabs() -> void:
+	var slabs: PackedVector4Array = []
+	for site: Rect2i in _factory.zone.sites:
+		slabs.append(Vector4(site.position.x, site.position.y, site.size.x, site.size.y))
+	_ground_material.set_shader_parameter("slab_count", mini(slabs.size(), MAX_SLABS))
+	slabs.resize(MAX_SLABS)
+	_ground_material.set_shader_parameter("slabs", slabs)
+	_ground_material.set_shader_parameter("outside_light", OPEN_LAND_LIGHT)
+	_ground_material.set_shader_parameter("outside_fade", OPEN_LAND_EDGE)
 
 
 func _build_deposits(model_id: StringName, cells: Dictionary[Vector2i, bool]) -> void:

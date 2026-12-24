@@ -35,6 +35,8 @@ var buildings: Array[Dictionary] = []
 var districts: Array[District] = []
 ## Terrains où se posent machines et tapis. Vide : partout.
 var sites: Array[Rect2i] = []
+## Leurs noms, dans le même ordre.
+var site_names: Array[String] = []
 ## Cellules de route (ensemble).
 var roads: Dictionary[Vector2i, bool] = {}
 var errors: Array[String] = []
@@ -95,6 +97,7 @@ func _read_transport(values: Dictionary, label: String) -> void:
 	if errors.size() > count:
 		return
 	for entry: Dictionary in values["sites"]:
+		site_names.append(entry["name"])
 		sites.append(Rect2i(JsonFile.to_cell(entry["cell"]), JsonFile.to_cell(entry["size"])))
 	for entry: Dictionary in values["roads"]:
 		var area: Rect2i = Rect2i(JsonFile.to_cell(entry["cell"]), JsonFile.to_cell(entry["size"]))

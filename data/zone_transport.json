@@ -13,11 +13,11 @@
 		{"name": "Carrière", "cell": [44, 0], "size": [12, 16]}
 	],
 	"roads": [
-		{"cell": [18, 3], "size": [1, 10]},
-		{"cell": [18, 6], "size": [14, 1]},
+		{"cell": [18, 0], "size": [3, 16]},
+		{"cell": [21, 6], "size": [11, 1]},
 		{"cell": [31, 6], "size": [1, 5]},
-		{"cell": [31, 10], "size": [13, 1]},
-		{"cell": [43, 2], "size": [1, 13]}
+		{"cell": [31, 10], "size": [10, 1]},
+		{"cell": [41, 0], "size": [3, 16]}
 	],
 	"buildings": [
 		{"type": "core", "cell": [10, 1], "rotation": 0},

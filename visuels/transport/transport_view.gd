@@ -1,121 +1,206 @@
 class_name TransportView
 extends Node3D
-## Dessine les routes, les limites des sites et les camions. Lit la simulation, sans la modifier.
-##
-## La route tient dans un seul maillage, et chaque modèle de camion dans un seul appel de dessin.
+## Routes, bords des sites, camions et marchandises d'une carte à routes. Lit la simulation, sans la modifier.
 
-const TRUCK: StringName = &"truck"
-const LOAD: StringName = &"truck_load"
-const ROAD_HEIGHT: float = 0.012
-const PAINT_HEIGHT: float = 0.018
-const LINE_WIDTH: float = 0.04
-const DASH: float = 0.42
-const SITE_LINE: float = 0.07
-## Plancher du plateau, relevé sur assets/modeles/source/transport.py.
-const BED: Vector3 = Vector3(-0.21, 0.235, 0.0)
-## Hauteur du chargement d'un camion presque vide, en part de sa hauteur pleine.
-const LOW_LOAD: float = 0.35
+const TRAIL_SHADER: Shader = preload("res://visuels/transport/ligne.gdshader")
+## Quai : premier item, écarts, colonnes. Un item montré pour plusieurs en stock.
+const DOCK_CORNER: Vector3 = Vector3(-0.29, 0.202, -0.27)
+const DOCK_GAP: Vector3 = Vector3(0.17, 0.085, 0.18)
+const DOCK_COLUMNS: Vector2i = Vector2i(4, 4)
+const DOCK_SHOWN: int = 32
+## Milieu du plateau d'un quai, d'où partent les items chargés.
+const DECK: Vector3 = Vector3(0.0, 0.3, 0.0)
+## Cadre du quai choisi.
+const MARKER_HALF: float = 0.56
+const MARKER_BEATS: float = 1.2
+const MARKER_SHOWN: float = 0.7
+## Chevrons du trajet, du vert pâle des câbles actifs de la vue réseau.
+const ACTIVE_COLOR: Color = Color("a9d9b4")
+const TRAIL_HALF_WIDTH: float = 0.1
+const GUIDE_HEIGHT: float = 0.04
+## Durée d'un chargement complet à l'écran, en secondes de jeu. Plus court que l'arrêt au quai de data/transport.json.
+const LOADING_SECONDS: float = 2.4
 
+var _factory: FactorySystem
 var _transport: TransportSystem
-var _trucks: MultiMesh
-var _loads: MultiMesh
+var _cargo_material: ShaderMaterial
+var _trail_material: ShaderMaterial = ShaderMaterial.new()
+var _marker: MeshInstance3D
+var _lines: Dictionary[int, LineView] = {}
+var _dock_piles: Dictionary[int, CargoPile] = {}
+var _last_time: float = -1.0
 
 
-func setup(transport: TransportSystem, zone: Zone, control_map: ControlMap) -> void:
+## Ce qui est montré d'une ligne.
+class LineView extends RefCounted:
+	var route: LineRoute
+	var trail: MeshInstance3D
+	var trucks: Dictionary[int, TruckView] = {}
+
+
+class TruckView extends RefCounted:
+	var model: TruckModel
+	var motion: TruckMotion
+	## Items montrés à bord : ils passent un à un, alors que la simulation les déplace d'un coup.
+	var shown: float = 0.0
+
+
+func setup(factory: FactorySystem, transport: TransportSystem, control_map: ControlMap) -> void:
+	_factory = factory
 	_transport = transport
-	if zone.roads.is_empty():
-		set_process(false)
+	if factory.zone.roads.is_empty():
 		return
-	var ground: MeshInstance3D = MeshInstance3D.new()
-	ground.mesh = _build_ground(zone)
-	ground.material_override = FactoryMaterials.make_tiled_material()
-	control_map.apply_to(ground.material_override)
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(ground)
-	var material: ShaderMaterial = FactoryMaterials.make_object_material()
-	material.set_shader_parameter("is_vehicle", true)
-	control_map.apply_to(material)
-	var area: AABB = AABB(Vector3(-1.0, 0.0, -1.0), Vector3(zone.size.x + 2.0, 2.0, zone.size.y + 2.0))
-	_trucks = _add_batch(TRUCK, material, area)
-	_loads = _add_batch(LOAD, material, area)
+	var ground: ShaderMaterial = FactoryMaterials.make_tiled_material()
+	control_map.apply_to(ground)
+	_cargo_material = FactoryMaterials.make_object_material()
+	_cargo_material.set_shader_parameter("is_vehicle", true)
+	control_map.apply_to(_cargo_material)
+	var cells: Dictionary[Vector2i, bool] = _get_drawn_cells(factory.zone)
+	_add_mesh(RoadMesh.build(cells), ground)
+	var borders: SiteBorders = SiteBorders.new()
+	add_child(borders)
+	borders.setup(factory, cells, ground)
+	var marker_material: StandardMaterial3D = StandardMaterial3D.new()
+	marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	marker_material.albedo_color = FactoryMaterials.AI_SIGNAL
+	_marker = _add_mesh(RoadMesh.build_frame(MARKER_HALF), marker_material)
+	_marker.hide()
+	_trail_material.shader = TRAIL_SHADER
+	_trail_material.set_shader_parameter("color", ACTIVE_COLOR)
+	Events.transport_line_changed.connect(_update_line)
+	for line: TransportLine in transport.lines:
+		_update_line(line.id)
 
 
-## À appeler à chaque image, après la simulation. `interpolation` : part du tick en cours déjà passée, de 0 à 1.
-func refresh(interpolation: float) -> void:
-	if _trucks == null:
+## Quai choisi pour ouvrir une ligne, ou null.
+func show_selection(dock: Building) -> void:
+	if _marker == null:
 		return
-	var count: int = _transport.count_trucks()
-	if count > _trucks.instance_count:
-		_trucks.instance_count = count
-		_loads.instance_count = count
-	var shown: int = 0
-	var loaded: int = 0
+	_marker.visible = dock != null and fposmod(Time.get_ticks_msec() / 1000.0 * MARKER_BEATS, 1.0) < MARKER_SHOWN
+	if dock != null:
+		_marker.position = Vector3(dock.cell.x, GUIDE_HEIGHT, dock.cell.y)
+
+
+## À appeler à chaque image, après la simulation. `share` : part du tick en cours déjà passée. `game_time` : secondes de jeu.
+func refresh(share: float, game_time: float) -> void:
+	if _marker == null:
+		return
+	var delta: float = maxf(game_time - _last_time, 0.0) if _last_time >= 0.0 else 0.0
+	_last_time = game_time
+	# Items en vol, à montrer sur le quai que sert chaque camion.
+	var pending: Dictionary[int, Array] = {}
 	for line: TransportLine in _transport.lines:
+		var view: LineView = _lines[line.id]
 		for truck: Truck in line.trucks:
-			if truck.state == Truck.WAITING:
-				continue
-			var place: Transform3D = TruckPath.get_transform(line.road, lerpf(truck.last_position, truck.position, interpolation))
-			_trucks.set_instance_transform(shown, place)
-			shown += 1
-			var fill: float = float(truck.count_cargo()) / _transport.truck_capacity
-			if fill > 0.0:
-				var stretch: Vector3 = Vector3(1.0, lerpf(LOW_LOAD, 1.0, fill), 1.0)
-				_loads.set_instance_transform(loaded, place.translated_local(BED).scaled_local(stretch))
-				loaded += 1
-	_trucks.visible_instance_count = shown
-	_loads.visible_instance_count = loaded
+			if truck.state != Truck.WAITING:
+				_show_truck(line, view, truck, share, delta, pending)
+	_show_docks(delta, pending)
 
 
-func _add_batch(model_id: StringName, material: Material, area: AABB) -> MultiMesh:
-	var batch: MultiMesh = MultiMesh.new()
-	batch.transform_format = MultiMesh.TRANSFORM_3D
-	batch.mesh = ModelLibrary.get_mesh(model_id)
-	batch.custom_aabb = area
-	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	instance.multimesh = batch
-	instance.material_override = material
-	add_child(instance)
-	return batch
+func _show_truck(line: TransportLine, view: LineView, truck: Truck, share: float, delta: float, pending: Dictionary[int, Array]) -> void:
+	var place: float = lerpf(truck.last_position, truck.position, share)
+	if not view.trucks.has(truck.id):
+		view.trucks[truck.id] = _add_truck(line, truck, place)
+	var shown: TruckView = view.trucks[truck.id]
+	shown.motion.advance(place, delta)
+	var stretch: float = (view.route.points.size() - 1.0) * LineRoute.SPACING / (2.0 * line.get_length())
+	shown.model.show_at(view.route, shown.motion.place, shown.motion.speed * stretch, delta)
+	var count: int = truck.count_cargo()
+	var target: float = count
+	if truck.state == Truck.UNLOADING and truck.docked_seconds < _transport.dock_seconds:
+		target = 0.0
+	if shown.motion.is_still() or not truck.is_docked():
+		shown.shown = move_toward(shown.shown, target, delta * _transport.truck_capacity / LOADING_SECONDS)
+	var cargo: Array[StringName] = _list_items([truck.cargo])
+	var aboard: int = clampi(roundi(shown.shown), 0, cargo.size())
+	var dock: Building = line.to if truck.state == Truck.UNLOADING else line.from
+	var hop: Vector3 = shown.model.to_local(Vector3(dock.cell.x, DECK.y, dock.cell.y))
+	shown.model.pile.show_items(cargo.slice(0, aboard), hop, truck.is_docked() or shown.motion.is_still())
+	shown.model.pile.advance(delta)
+	if truck.is_docked() and aboard < cargo.size():
+		pending[dock.id] = pending.get(dock.id, []) + cargo.slice(aboard)
 
 
-func _build_ground(zone: Zone) -> ArrayMesh:
-	var tool: SurfaceTool = SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+func _add_truck(line: TransportLine, truck: Truck, place: float) -> TruckView:
+	var view: TruckView = TruckView.new()
+	view.model = TruckModel.new(_cargo_material)
+	add_child(view.model)
+	view.motion = TruckMotion.new(place, 2.0 * line.get_length())
+	view.shown = 0.0 if truck.is_docked() else float(truck.count_cargo())
+	return view
+
+
+func _show_docks(delta: float, pending: Dictionary[int, Array]) -> void:
+	for dock: Building in _factory.buildings.values():
+		if not dock.is_dock():
+			continue
+		if not _dock_piles.has(dock.id):
+			var pile: CargoPile = CargoPile.new(DOCK_CORNER, DOCK_GAP, DOCK_COLUMNS, TruckModel.ITEM_SIZE, _cargo_material)
+			pile.position = Vector3(dock.cell.x, 0.0, dock.cell.y)
+			pile.rotation.y = -dock.rotation_steps * PI / 2.0
+			add_child(pile)
+			_dock_piles[dock.id] = pile
+		var stock: Array[StringName] = _list_items([dock.stock_in, dock.stock_out])
+		stock.append_array(pending.get(dock.id, []))
+		_dock_piles[dock.id].show_items(_thin_out(stock, dock.type.capacity), DECK, false)
+		_dock_piles[dock.id].advance(delta)
+	for id: int in _dock_piles.keys():
+		if not _factory.buildings.has(id):
+			_dock_piles[id].queue_free()
+			_dock_piles.erase(id)
+
+
+func _list_items(stocks: Array[Dictionary]) -> Array[StringName]:
+	var items: Array[StringName] = []
+	for stock: Dictionary in stocks:
+		for item: StringName in stock:
+			for i: int in stock[item]:
+				items.append(item)
+	return items
+
+
+# Les items d'un quai, ramenés à ce que son plateau peut montrer.
+func _thin_out(items: Array[StringName], capacity: int) -> Array[StringName]:
+	var shown: Array[StringName] = []
+	var count: int = mini(ceili(float(items.size()) * DOCK_SHOWN / capacity), DOCK_SHOWN)
+	for i: int in count:
+		shown.append(items[i * items.size() / count])
+	return shown
+
+
+# Ligne ouverte, fermée, ou nombre de camions changé.
+func _update_line(id: int) -> void:
+	for line: TransportLine in _transport.lines:
+		if line.id == id:
+			if not _lines.has(id):
+				_lines[id] = LineView.new()
+				_lines[id].route = LineRoute.new(line, _factory.zone)
+				_lines[id].trail = _add_mesh(RoadMesh.build_trail(_lines[id].route, TRAIL_HALF_WIDTH, GUIDE_HEIGHT), _trail_material)
+			return
+	if _lines.has(id):
+		_lines[id].trail.queue_free()
+		for truck: TruckView in _lines[id].trucks.values():
+			truck.model.queue_free()
+		_lines.erase(id)
+
+
+# Une cour qui touche le bord de la carte se prolonge au-delà : les camions y font demi-tour.
+func _get_drawn_cells(zone: Zone) -> Dictionary[Vector2i, bool]:
+	var cells: Dictionary[Vector2i, bool] = zone.roads.duplicate()
 	for cell: Vector2i in zone.roads:
-		_add_quad(tool, Rect2(Vector2(cell) - Vector2.ONE / 2.0, Vector2.ONE), ROAD_HEIGHT, FactoryMaterials.Id.RUBBER)
-		_add_paint(tool, zone, cell)
-	for site: Rect2i in zone.sites:
-		_add_frame(tool, Rect2(Vector2(site.position) - Vector2.ONE / 2.0, Vector2(site.size)))
-	return tool.commit()
+		for out: Vector2i in Building.DIRECTIONS:
+			var side: Vector2i = Vector2i(out.y, out.x)
+			var is_wide: bool = zone.roads.has(cell + side) or zone.roads.has(cell - side)
+			if is_wide and not zone.contains(cell + out):
+				for step: int in range(1, LineRoute.YARD_OVERHANG + 1):
+					cells[cell + out * step] = true
+	return cells
 
 
-# Bordures là où la route s'arrête, tirets au milieu des lignes droites.
-func _add_paint(tool: SurfaceTool, zone: Zone, cell: Vector2i) -> void:
-	var joined: Array[bool] = []
-	for direction: Vector2i in Building.DIRECTIONS:
-		joined.append(zone.roads.has(cell + direction))
-		if not joined.back():
-			var along: Vector2 = Vector2(absi(direction.y), absi(direction.x))
-			var size: Vector2 = along + (Vector2.ONE - along) * LINE_WIDTH
-			_add_quad(tool, Rect2(Vector2(cell) + Vector2(direction) * (0.5 - LINE_WIDTH) - size / 2.0, size), PAINT_HEIGHT, FactoryMaterials.Id.CONCRETE)
-	for axis: int in 2:
-		if joined[axis] and joined[axis + 2] and not joined[1 - axis] and not joined[3 - axis]:
-			var dash: Vector2 = Vector2(DASH, LINE_WIDTH) if axis == 0 else Vector2(LINE_WIDTH, DASH)
-			_add_quad(tool, Rect2(Vector2(cell) - dash / 2.0, dash), PAINT_HEIGHT, FactoryMaterials.Id.ENAMEL)
-
-
-func _add_frame(tool: SurfaceTool, area: Rect2) -> void:
-	var inner: Rect2 = area.grow(-SITE_LINE)
-	var wide: Vector2 = Vector2(area.size.x, SITE_LINE)
-	var tall: Vector2 = Vector2(SITE_LINE, inner.size.y)
-	for side: Rect2 in [Rect2(area.position, wide), Rect2(Vector2(area.position.x, inner.end.y), wide),
-			Rect2(Vector2(area.position.x, inner.position.y), tall), Rect2(Vector2(inner.end.x, inner.position.y), tall)]:
-		_add_quad(tool, side, PAINT_HEIGHT, FactoryMaterials.Id.ENAMEL)
-
-
-func _add_quad(tool: SurfaceTool, area: Rect2, height: float, id: FactoryMaterials.Id) -> void:
-	tool.set_normal(Vector3.UP)
-	tool.set_uv(FactoryMaterials.get_uv(id))
-	var corners: Array[Vector2] = [area.position, Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y)]
-	for index: int in [0, 1, 2, 0, 2, 3]:
-		tool.add_vertex(Vector3(corners[index].x, height, corners[index].y))
+func _add_mesh(mesh: Mesh, material: Material) -> MeshInstance3D:
+	var instance: MeshInstance3D = MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance)
+	return instance
