@@ -46,6 +46,7 @@
 | `challenge_completed` | A | B (fête, son) | identifiant du défi réussi | émis |
 | `objective_completed` | A | B (son, retour visuel) | id de l'objectif franchi | émis ; l'objectif suivant est déjà en place dans `SimulationRunner.story` |
 | `story_entry_unlocked` | A | B (lecteur de journaux, message de l'IA) | id du texte, type (`message`, `journal`, `ending` = fin du chapitre) | émis ; le texte est le dernier de `story.unlocked` |
+| `journal_reached` | A | B (lanterne qui s'éclaire, repère à cliquer) | id du journal | émis une fois par journal et par partie ouverte ; `story.open_journal(id)` le lit |
 | `act_changed` | A | B (lumière, musique, titre) | acte | proposé |
 
 ## Lecture directe de la simulation
@@ -129,8 +130,13 @@ apparaît donc dans `factory.segments`. Pour savoir par où sortent les items d'
 `get_exit_direction()` et non `rotation_steps` : une porte déviée sort à sa droite. Exemple : `gameplay/proto/proto_logic_view.gd`.
 
 Pour l'histoire : `SimulationRunner.story` (null dans la salle d'essai) donne `get_objective()` (`title`, `hint`, `amount`, `unlocks`),
-`get_progress()`, `unlocked` (textes reçus) et `hidden_journals` (journal -> cellule). `factory.locked` : bâtiments pas encore
+`get_progress()`, `unlocked` (textes reçus), `hidden_journals` (journal pas encore lu -> cellule) et `reached_journals` (ceux que le réseau
+atteint : `open_journal(id)` ouvre le journal, qui arrive alors par `story_entry_unlocked`). `factory.locked` : bâtiments pas encore
 débloqués, refusés par `check_placement()` avec l'état `locked`. Textes dans `narration/`, conditions dans `data/story.json`.
+
+Pour lire un journal : `JournalReader` (`ui/journal/`), ouvert par `open_journal(texte)` du menu, arrête le jeu et se joue avec `show_at(secondes)`.
+Les journaux qui attendent sont dessinés par `visuels/journaux/journals_view.gd`, leur repère à cliquer par `JournalMarker`.
+Un nouveau journal demande un identifiant unique dans toute l'histoire ; son image, facultative, va dans `assets/illustrations/journaux/`.
 
 Pour les chapitres : `SimulationRunner.get_chapter()`, `get_chapter_title()`, `has_next_chapter()` et `open_next_chapter()`. La carte
 suivante s'ouvre dans une scène intermédiaire (`gameplay/proto/proto_chapter.tscn`), jamais pendant qu'une vue existe.

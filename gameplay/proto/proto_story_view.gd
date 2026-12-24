@@ -1,14 +1,22 @@
 extends CanvasLayer
-## Objectif en cours, textes reçus et lanternes des journaux cachés, en version provisoire.
+## Objectif en cours, pensées de l'IA et repères des journaux à portée, en version provisoire.
+
+## Le joueur veut voir le journal posé sur cette cellule.
+signal journal_aimed(cell: Vector2i)
 
 const OBJECTIVE_WIDTH: float = 440.0
-const ENTRY_WIDTH: float = 560.0
+const THOUGHT_WIDTH: float = 620.0
+## Le voile derrière une pensée commence plus à gauche que son texte.
+const THOUGHT_MARGIN: Vector2 = Vector2(110, 22)
+const THOUGHT_SHADE: Color = Color(0.06, 0.07, 0.08, 0.88)
 const EDGE: int = 24
 const LETTERS_PER_SECOND: float = 45.0
 # Temps laissé pour lire : une base, plus un peu par lettre.
 const READ_SECONDS: float = 4.0
 const READ_SECONDS_PER_LETTER: float = 0.035
-const LANTERN_HEIGHT: float = 0.55
+## Hauteur d'un repère au-dessus du sol, en mètres : au-dessus de la lanterne, ou de la machine qui la recouvre.
+const MARKER_HEIGHT: float = 1.15
+const COVERED_MARKER_HEIGHT: float = 1.9
 
 var _story: StorySystem
 var _objective_panel: PanelContainer
@@ -23,21 +31,27 @@ var _robot_key: String
 var _entry_left: float = 0.0
 var _shown_letters: float = 0.0
 var _waiting: Array[StoryEntry] = []
-var _lanterns: Dictionary[StringName, Node3D] = {}
+var _factory: FactorySystem
+var _markers: Dictionary[StringName, JournalMarker] = {}
+var _marker_layer: Control = Control.new()
+# Journal à portée mais hors de l'écran : bouton pour aller le voir.
+var _call: Button
+var _called_cell: Vector2i
 var _menu: CanvasLayer
 
 
-## `world` : nœud 3D qui porte les lanternes. `robot_key` : touche citée par les consignes.
-func setup(story: StorySystem, menu: CanvasLayer, world: Node3D, robot_key: String) -> void:
+## `robot_key` : touche citée par les consignes.
+func setup(story: StorySystem, menu: CanvasLayer, factory: FactorySystem, robot_key: String) -> void:
 	_robot_key = robot_key
 	_story = story
 	_menu = menu
+	_factory = factory
+	_marker_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_marker_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_marker_layer)
 	Events.story_entry_unlocked.connect(_on_entry_unlocked)
 	_build_objective_panel()
 	_entry_edge = _make_right_edge()
-	for id: StringName in story.hidden_journals:
-		_lanterns[id] = _make_lantern(story.hidden_journals[id])
-		world.add_child(_lanterns[id])
 
 
 ## `advice` : consigne du guide, qui remplace celle de l'objectif ; vide sans guide.
@@ -65,26 +79,24 @@ func _describe_progress(objective: Objective) -> String:
 	return text
 
 
-## Cache aussi les lanternes, qui ne sont pas dans ce calque.
 func set_shown(is_shown: bool) -> void:
 	visible = is_shown
 	set_process(is_shown and _story != null)
-	for lantern: Node3D in _lanterns.values():
-		lantern.visible = is_shown
 
 
 func _show_finished() -> void:
 	_objective_title.text = "Chapitre terminé"
 	var can_continue: bool = SimulationRunner.has_next_chapter()
 	if can_continue:
-		_objective_hint.text = "Ouvre le menu (Échap) pour passer au chapitre suivant."
+		_objective_hint.text = "La grille peut s'ouvrir. Menu (Échap) : passer au chapitre suivant."
 	elif SimulationRunner.is_demo:
-		_objective_hint.text = "C'était la fin de la démo. Ton bilan t'attend dans le menu (Échap)."
+		_objective_hint.text = "C'était la fin de la démo. Le bilan est dans le menu (Échap)."
 	else:
-		_objective_hint.text = "C'était la fin de l'histoire. L'usine peut continuer de tourner."
+		_objective_hint.text = "C'était la fin de l'histoire. Je peux continuer de tourner."
 
 
 func _process(delta: float) -> void:
+	_show_markers(delta)
 	if _menu.is_open():
 		return
 	if _entry_panel == null:
@@ -98,13 +110,12 @@ func _process(delta: float) -> void:
 		_close_entry()
 
 
-func _on_entry_unlocked(id: StringName, type: StringName) -> void:
+func _on_entry_unlocked(_id: StringName, type: StringName) -> void:
 	var entry: StoryEntry = _story.unlocked.back()
-	if _lanterns.has(id):
-		_lanterns[id].queue_free()
-		_lanterns.erase(id)
 	if type == StoryEntry.ENDING:
 		_menu.open_ending.call_deferred(entry)
+	elif type == StoryEntry.JOURNAL:
+		_menu.open_journal(entry)
 	else:
 		_waiting.append(entry)
 
@@ -114,7 +125,17 @@ func _build_objective_panel() -> void:
 	_objective_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_objective_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_objective_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_make_right_edge().add_child(_objective_panel)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", 10)
+	_make_right_edge().add_child(column)
+	column.add_child(_objective_panel)
+	_call = ProtoUi.add_button(column, "Un journal est à ma portée. Clic : le voir", func() -> void: journal_aimed.emit(_called_cell))
+	_call.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_call.custom_minimum_size.x = OBJECTIVE_WIDTH
+	_call.focus_mode = Control.FOCUS_NONE
+	_call.add_theme_stylebox_override("normal", UiPalette.make_plate(UiPalette.SODIUM))
+	_call.hide()
 	var box: VBoxContainer = ProtoUi.add_box(_objective_panel, 8)
 	_objective_title = ProtoUi.add_label(box, "", ProtoUi.TITLE_SIZE - 4, ProtoUi.AI_SIGNAL)
 	_objective_hint = ProtoUi.add_label(box, "")
@@ -138,20 +159,49 @@ func _make_right_edge() -> MarginContainer:
 	return edge
 
 
+# Un repère par journal à portée. Hors de l'écran, un bouton propose d'y aller.
+func _show_markers(delta: float) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	_marker_layer.visible = camera != null and not _menu.is_open()
+	if not _marker_layer.visible:
+		return
+	for id: StringName in _markers.keys():
+		if not _story.reached_journals.has(id):
+			_markers[id].queue_free()
+			_markers.erase(id)
+	var is_one_unseen: bool = false
+	for id: StringName in _story.reached_journals:
+		if not _markers.has(id):
+			_markers[id] = JournalMarker.new()
+			_markers[id].pressed.connect(_story.open_journal.bind(id))
+			_marker_layer.add_child(_markers[id])
+		var cell: Vector2i = _story.reached_journals[id]
+		var height: float = MARKER_HEIGHT if _factory.get_building_at(cell) == null else COVERED_MARKER_HEIGHT
+		var place: Vector3 = Vector3(cell.x, height, cell.y)
+		var point: Vector2 = camera.unproject_position(place)
+		var is_seen: bool = not camera.is_position_behind(place) and _marker_layer.get_rect().has_point(point)
+		_markers[id].visible = is_seen
+		_markers[id].show_at(point, delta)
+		if not is_seen:
+			_called_cell = cell
+			is_one_unseen = true
+	_call.visible = is_one_unseen
+
+
+# Une pensée n'est pas une alerte : ni cadre ni bouton, la voix de l'IA posée sur un voile sombre.
 func _show_entry(entry: StoryEntry) -> void:
-	var is_journal: bool = entry.type == StoryEntry.JOURNAL
-	var accent: Color = ProtoUi.SODIUM if is_journal else ProtoUi.AI_SIGNAL
-	_entry_panel = ProtoUi.make_panel(accent, ENTRY_WIDTH)
+	_entry_panel = UiPalette.make_panel(_make_shade())
+	_entry_panel.custom_minimum_size.x = THOUGHT_WIDTH + THOUGHT_MARGIN.x
+	_entry_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_entry_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_entry_panel.size_flags_vertical = Control.SIZE_SHRINK_END
 	_entry_edge.add_child(_entry_panel)
 	var box: VBoxContainer = ProtoUi.add_box(_entry_panel, 8)
-	Illustration.add_entry(box, entry, ENTRY_WIDTH - 2.0 * ProtoUi.MARGIN)
-	ProtoUi.add_label(box, entry.title, ProtoUi.TEXT_SIZE, accent)
-	_entry_text = ProtoUi.add_label(box, entry.text)
+	UiPalette.add_title(box, "Je pense : %s" % entry.title, ProtoUi.TEXT_SIZE + 3).modulate.a = 0.75
+	_entry_text = ProtoUi.add_label(box, entry.text, ProtoUi.TEXT_SIZE, ProtoUi.AI_SIGNAL)
+	_entry_text.theme_type_variation = &"AiVoice"
 	_entry_text.visible_characters = 0
 	_entry_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
-	ProtoUi.add_label(box, "Clic : fermer").modulate.a = 0.5
 	_entry_panel.gui_input.connect(_on_entry_input)
 	_shown_letters = 0.0
 	_entry_left = READ_SECONDS + entry.text.length() * (READ_SECONDS_PER_LETTER + 1.0 / LETTERS_PER_SECOND)
@@ -167,31 +217,19 @@ func _close_entry() -> void:
 	_entry_panel = null
 
 
-# Une vieille lanterne marque l'endroit où un journal attend.
-func _make_lantern(cell: Vector2i) -> Node3D:
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = ProtoUi.SODIUM
-	material.emission_enabled = true
-	material.emission = ProtoUi.SODIUM
-	var glass: MeshInstance3D = _make_box(Vector3(0.16, 0.2, 0.16), LANTERN_HEIGHT, material)
-	var pole_material: StandardMaterial3D = StandardMaterial3D.new()
-	pole_material.albedo_color = Color("#747A7A")
-	var pole: MeshInstance3D = _make_box(Vector3(0.05, LANTERN_HEIGHT, 0.05), LANTERN_HEIGHT / 2.0, pole_material)
-	var lantern: Node3D = Node3D.new()
-	lantern.position = Vector3(cell.x, 0.0, cell.y)
-	lantern.add_child(glass)
-	lantern.add_child(pole)
-	return lantern
-
-
-func _make_box(size: Vector3, height: float, material: Material) -> MeshInstance3D:
-	var box: BoxMesh = BoxMesh.new()
-	box.size = size
-	var instance: MeshInstance3D = MeshInstance3D.new()
-	instance.mesh = box
-	instance.material_override = material
-	instance.position.y = height
-	return instance
+func _make_shade() -> StyleBoxTexture:
+	var fade: Gradient = Gradient.new()
+	fade.offsets = [0.0, 0.22, 1.0]
+	fade.colors = [Color(THOUGHT_SHADE, 0.0), THOUGHT_SHADE, THOUGHT_SHADE]
+	var texture: GradientTexture2D = GradientTexture2D.new()
+	texture.gradient = fade
+	var style: StyleBoxTexture = StyleBoxTexture.new()
+	style.texture = texture
+	style.content_margin_left = THOUGHT_MARGIN.x
+	style.content_margin_right = THOUGHT_MARGIN.y
+	style.content_margin_top = THOUGHT_MARGIN.y
+	style.content_margin_bottom = THOUGHT_MARGIN.y
+	return style
 
 
 func _make_bar(color: Color) -> StyleBoxFlat:
