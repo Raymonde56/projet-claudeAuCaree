@@ -5,6 +5,8 @@ const TICK: float = 0.1
 const EAST: int = 0
 const WEST: int = 2
 const NORTH: int = 3
+## De quoi tenir quatre extracteurs et trois fonderies avant le premier générateur.
+const SPARE_ENERGY: int = 10
 const FACTORY_BAY: Vector2i = Vector2i(23, 4)
 const QUARRY_BAY: Vector2i = Vector2i(45, 20)
 ## Longueur entre les deux essieux du plus grand camion.
@@ -65,6 +67,7 @@ func test_quarry_is_wired_from_the_start() -> void:
 	for building: Building in game.factory.buildings.values():
 		if building.type.id in [&"mast", &"relay"]:
 			check(game.network.is_online(building), "%s relié au noyau" % building.cell)
+	check(game.network.energy_produced - game.network.energy_used >= SPARE_ENERGY, "énergie pour démarrer")
 
 
 func test_line_needs_two_places() -> void:

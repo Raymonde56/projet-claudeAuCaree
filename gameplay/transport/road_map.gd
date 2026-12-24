@@ -24,6 +24,7 @@ const SCHEMA: Dictionary = {
 	"entry": JsonFile.CELL,
 	"exit": JsonFile.CELL,
 	"slabs": {JsonFile.ANY: {"title": TYPE_STRING, "cell": JsonFile.CELL, "size": JsonFile.CELL}},
+	"yards": {JsonFile.ANY: {"place": JsonFile.CELL, "size": JsonFile.CELL}},
 	"lanes": {JsonFile.ANY: {JsonFile.ANY: JsonFile.CELL}},
 	"bays": {JsonFile.ANY: {"dock": JsonFile.CELL, "rotation": TYPE_FLOAT, "stop": JsonFile.CELL, "points": {JsonFile.ANY: JsonFile.CELL}}},
 }
@@ -41,6 +42,8 @@ const SNAP: float = 0.01
 var entry: Vector2
 var exit: Vector2
 var slabs: Array[Slab] = []
+## Cours goudronnées devant les quais : elles réunissent la voie et les places.
+var yards: Array[Rect2] = []
 var lanes: Array[PackedVector2Array] = []
 var bays: Array[Bay] = []
 
@@ -61,6 +64,8 @@ static func read(values: Dictionary, size: Vector2i, errors: Array[String]) -> R
 		slab.title = entry_values["title"]
 		slab.area = Rect2i(JsonFile.to_cell(entry_values["cell"]), JsonFile.to_cell(entry_values["size"]))
 		roads.slabs.append(slab)
+	for yard: Dictionary in values["yards"]:
+		roads.yards.append(Rect2(_to_point(yard["place"]), _to_point(yard["size"])))
 	for lane: Array in values["lanes"]:
 		roads.lanes.append(_to_points(lane))
 	for bay_values: Dictionary in values["bays"]:

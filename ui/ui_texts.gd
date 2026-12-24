@@ -33,6 +33,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"wire_mill": "Tréfileuse",
 	&"winder": "Bobineuse",
 	&"arm_line": "Chaîne de bras",
+	&"dock": "Quai",
 	&"house": "Maison",
 	&"hall": "Maison du syndicat",
 	&"market": "Marché du village",
@@ -71,6 +72,7 @@ const DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"sort_splitter_2": "Envoie chaque ressource vers la sortie choisie, à gauche ou à droite.",
 	&"sort_splitter_3": "Envoie chaque ressource vers la sortie choisie, parmi trois.",
 	&"demolish": "Maintiens le clic sur une pièce pour la démonter.",
+	&"dock": "Garde les items entre les tapis et un camion. Se pose au bord de la route.",
 	&"counter": "Envoie un signal quand assez d'items attendent.",
 	&"timer": "Envoie un signal à intervalle régulier.",
 	&"cable": "Relie deux bâtiments, répare un câble coupé.",
@@ -93,6 +95,9 @@ const REASONS: Dictionary[StringName, String] = {
 	&"full": "Plus de branchement libre",
 	&"already_linked": "Déjà reliés",
 	&"locked": "Pas encore débloqué",
+	&"on_road": "La route doit rester libre",
+	&"off_slab": "Tapis et machines restent sur les dalles : l'usine et la carrière",
+	&"needs_bay": "Un quai se pose sur un emplacement marqué, au bord de la route",
 }
 const MOUSE_NAMES: Dictionary[MouseButton, String] = {
 	MOUSE_BUTTON_LEFT: "Clic gauche",

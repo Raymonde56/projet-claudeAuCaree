@@ -18,13 +18,15 @@ var start: float = 0.0
 var end: float = 0.0
 
 var _limits: PackedFloat32Array = []
+var _braking: float
 
 
 ## `from` et `to` : les deux arrêts, sur la ligne `corners`.
 func _init(corners: PackedVector2Array, from: Vector2, to: Vector2, settings: TransportSettings) -> void:
-	points = _resample(_round_corners(corners, settings.corner_radius))
-	start = _find_nearest(from, 0, points.size() / 2) * SPACING
-	end = _find_nearest(to, points.size() / 2, points.size()) * SPACING
+	_braking = settings.braking
+	points = resample(round_corners(corners, settings.corner_radius))
+	start = _find_distance(from, 0, points.size() / 2)
+	end = _find_distance(to, points.size() / 2, points.size() - 1)
 	_find_limits(settings)
 
 
@@ -42,7 +44,8 @@ func get_point(distance: float) -> Vector2:
 func get_speed_limit(distance: float) -> float:
 	var place: float = clampf(distance, 0.0, get_length()) / SPACING
 	var index: int = mini(int(place), _limits.size() - 2)
-	return maxf(lerpf(_limits[index], _limits[index + 1], place - index), CREEP_SPEED)
+	var stop_limit: float = sqrt(2.0 * _braking * maxf(end - distance, 0.0))
+	return maxf(minf(lerpf(_limits[index], _limits[index + 1], place - index), stop_limit), CREEP_SPEED)
 
 
 func _find_limits(settings: TransportSettings) -> void:
@@ -52,22 +55,24 @@ func _find_limits(settings: TransportSettings) -> void:
 		var turn: float = absf((points[i] - points[i - TURN_WINDOW]).angle_to(points[i + TURN_WINDOW] - points[i]))
 		if turn > 0.0:
 			_limits[i] = minf(settings.speed, sqrt(settings.side_acceleration * SPACING * TURN_WINDOW / turn))
-	for i: int in range(roundi(end / SPACING), points.size()):
-		_limits[i] = 0.0
 	for i: int in range(points.size() - 2, -1, -1):
 		_limits[i] = minf(_limits[i], sqrt(_limits[i + 1] ** 2 + 2.0 * settings.braking * SPACING))
 
 
-func _find_nearest(place: Vector2, first: int, last: int) -> int:
-	var best: int = first
+# Distance du tracé la plus proche de cet arrêt, au point près : le camion ne saute pas d'un trajet au suivant.
+func _find_distance(place: Vector2, first: int, last: int) -> float:
+	var best: float = 0.0
+	var gap: float = INF
 	for i: int in range(first, last):
-		if points[i].distance_squared_to(place) < points[best].distance_squared_to(place):
-			best = i
+		var near: Vector2 = Geometry2D.get_closest_point_to_segment(place, points[i], points[i + 1])
+		if near.distance_to(place) < gap:
+			gap = near.distance_to(place)
+			best = i * SPACING + near.distance_to(points[i])
 	return best
 
 
 ## Remplace chaque angle par un arc doux, tangent aux deux branches.
-static func _round_corners(corners: PackedVector2Array, radius: float) -> PackedVector2Array:
+static func round_corners(corners: PackedVector2Array, radius: float) -> PackedVector2Array:
 	var result: PackedVector2Array = [corners[0]]
 	for i: int in range(1, corners.size() - 1):
 		var back: Vector2 = corners[i - 1] - corners[i]
@@ -85,7 +90,7 @@ static func _round_corners(corners: PackedVector2Array, radius: float) -> Packed
 	return result
 
 
-static func _resample(line: PackedVector2Array) -> PackedVector2Array:
+static func resample(line: PackedVector2Array) -> PackedVector2Array:
 	var result: PackedVector2Array = [line[0]]
 	var left: float = SPACING
 	for i: int in line.size() - 1:

@@ -11,6 +11,11 @@ const ARROW_PLACE: Vector3 = Vector3(0.62, 0.3, 0.0)
 const HELD: float = 0.5
 ## Sol visible autour de la zone, en cellules.
 const GROUND_BORDER: float = 60.0
+## Même valeur que dans sol.gdshader.
+const MAX_SLABS: int = 8
+## Campagne autour d'une carte à routes : elle s'assombrit peu à peu, sans bord net.
+const OPEN_LAND_LIGHT: float = 0.62
+const OPEN_LAND_EDGE: float = 14.0
 const WHOLE_GROUND: Vector2 = Vector2.ONE * 100000.0
 
 ## Emprise de l'IA, partagée avec la vue des convoyeurs.
@@ -145,7 +150,7 @@ func make_ghost(type_id: StringName, material: Material) -> Node3D:
 		var belt: MeshInstance3D = MeshInstance3D.new()
 		belt.mesh = ConveyorMesh.build(0, null, null)
 		root.add_child(belt)
-	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"drill", &"assembler", &"workshop", &"wire_mill", &"winder", &"arm_line", &"counter"]:
+	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"drill", &"assembler", &"workshop", &"wire_mill", &"winder", &"arm_line", &"counter", &"dock"]:
 		root.add_child(make_arrow())
 	if _factory.catalog.types.has(type_id):
 		for side: int in _factory.catalog.types[type_id].output_sides:
@@ -173,6 +178,15 @@ func make_arrow() -> MeshInstance3D:
 func _build_ground() -> void:
 	_ground_material = FactoryMaterials.make_ground_material()
 	control_map.apply_to(_ground_material)
+	if _factory.zone.roads != null:
+		var slabs: PackedVector4Array = []
+		for slab: RoadMap.Slab in _factory.zone.roads.slabs:
+			slabs.append(Vector4(slab.area.position.x, slab.area.position.y, slab.area.size.x, slab.area.size.y))
+		_ground_material.set_shader_parameter("slab_count", slabs.size())
+		slabs.resize(MAX_SLABS)
+		_ground_material.set_shader_parameter("slabs", slabs)
+		_ground_material.set_shader_parameter("outside_light", OPEN_LAND_LIGHT)
+		_ground_material.set_shader_parameter("outside_fade", OPEN_LAND_EDGE)
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(_factory.zone.size) + Vector2.ONE * GROUND_BORDER * 2.0
 	var ground: MeshInstance3D = MeshInstance3D.new()

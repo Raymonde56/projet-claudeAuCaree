@@ -6,29 +6,35 @@
 	"districts": [],
 	"buildings": [
 		{"type": "core", "cell": [10, 1], "rotation": 0},
+		{"type": "generator", "cell": [8, 1], "rotation": 0},
+		{"type": "generator", "cell": [12, 1], "rotation": 0},
 		{"type": "delivery", "cell": [21, 6], "rotation": 0},
 		{"type": "mast", "cell": [15, 3], "rotation": 0},
-		{"type": "mast", "cell": [28, 5], "rotation": 0},
+		{"type": "mast", "cell": [28, 8], "rotation": 0},
 		{"type": "mast", "cell": [37, 12], "rotation": 0},
-		{"type": "mast", "cell": [48, 17], "rotation": 0},
+		{"type": "mast", "cell": [48, 15], "rotation": 0},
 		{"type": "relay", "cell": [51, 20], "rotation": 0},
 		{"type": "relay", "cell": [9, 6], "rotation": 0}
 	],
 	"roads": {
-		"entry": [62, 7],
-		"exit": [62, 8],
+		"entry": [84, 7],
+		"exit": [84, 8],
 		"slabs": [
 			{"title": "Usine", "cell": [0, 0], "size": [24, 14]},
 			{"title": "Carrière", "cell": [45, 14], "size": [14, 14]}
 		],
+		"yards": [
+			{"place": [23.67, 1.8], "size": [1.53, 12.4]},
+			{"place": [42.8, 13.8], "size": [1.6, 12.4]}
+		],
 		"lanes": [
-			[[62, 7], [41, 7]],
+			[[84, 7], [41, 7]],
 			[[41, 7], [32, 7], [32, 0.6], [25.2, 0.6], [25.2, 2]],
 			[[25.2, 2], [25.2, 6]],
 			[[25.2, 6], [25.2, 10]],
 			[[25.2, 10], [25.2, 14]],
 			[[25.2, 14], [25.2, 15.6], [32, 15.6], [32, 8], [40, 8]],
-			[[40, 8], [62, 8]],
+			[[40, 8], [84, 8]],
 			[[40, 8], [40, 27.6], [42.8, 27.6], [42.8, 26]],
 			[[42.8, 26], [42.8, 22]],
 			[[42.8, 22], [42.8, 18]],

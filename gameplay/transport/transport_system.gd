@@ -166,17 +166,30 @@ func _send(state: StringName, to: RoadMap.Bay) -> void:
 	if to != null and to == truck.bay:
 		_stop_at_bay()
 		return
-	var from: RoadMap.Bay = truck.bay
+	truck.path = _find_path(truck.bay, to)
+	truck.distance = truck.path.start
+	truck.previous_distance = truck.distance
+	truck.bay = to
+	_set_state(state)
+
+
+## Trajets aller et retour de la ligne ouverte, ou aucun.
+func get_line_paths() -> Array[TruckPath]:
+	if not has_line():
+		return []
+	var from: RoadMap.Bay = roads.get_bay(source.cell)
+	var to: RoadMap.Bay = roads.get_bay(target.cell)
+	return [_find_path(from, to), _find_path(to, from)]
+
+
+# Une place vide (null) est le bord de la carte.
+func _find_path(from: RoadMap.Bay, to: RoadMap.Bay) -> TruckPath:
 	var here: Vector2 = roads.entry if from == null else from.stop
 	var corners: PackedVector2Array = PackedVector2Array() if from == null else from.points.slice(0, -1)
 	corners.append_array(roads.find_way(roads.entry if from == null else from.points[-1], roads.exit if to == null else to.points[0]))
 	if to != null:
 		corners.append_array(to.points.slice(1))
-	truck.path = TruckPath.new(corners, here, roads.exit if to == null else to.stop, settings)
-	truck.distance = truck.path.start
-	truck.previous_distance = truck.distance
-	truck.bay = to
-	_set_state(state)
+	return TruckPath.new(corners, here, roads.exit if to == null else to.stop, settings)
 
 
 # --- Chargement ---
