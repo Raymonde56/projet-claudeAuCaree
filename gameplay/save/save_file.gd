@@ -5,7 +5,7 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 17
+const VERSION: int = 18
 const DEFAULT_PATH: String = "user://partie.json"
 const FREE_PATH: String = "user://partie_libre.json"
 const DEMO_PATH: String = "user://partie_demo.json"
@@ -17,6 +17,8 @@ const ADDED_OBJECTIVES: Dictionary[int, Array] = {2: [5, 8], 3: [4, 7], 4: [4, 7
 const ARM_OBJECTIVES: Dictionary[int, Array] = {4: [4], 5: [3]}
 # Objectifs ajoutés par la version 16, même forme : les trois étapes du château d'eau.
 const WORKS_OBJECTIVES: Dictionary[int, Array] = {2: [6, 8, 11]}
+# Objectifs ajoutés par la version 18, même forme : les trois étapes de l'école, et la seconde ligne de relais.
+const SCHOOL_OBJECTIVES: Dictionary[int, Array] = {3: [5, 7, 9, 11]}
 # Avant la version 14, les commandes étaient comptées depuis le début de la partie : total que demandait déjà le
 # chapitre précédent.
 const ORDERS_BEFORE: Dictionary[int, float] = {3: 2.0, 4: 5.0, 5: 7.0, 6: 9.0}
@@ -133,6 +135,9 @@ static func _upgrade(values: Dictionary) -> void:
 	# Version 17 : réponses aux questions posées en cours de chapitre.
 	if int(values["version"]) < 17 and values.get("story") is Dictionary:
 		values["story"]["answers"] = {}
+	# Version 18 : école d'apprentissage de la cité, avec ses objectifs.
+	if int(values["version"]) < 18:
+		_skip_objectives(values, SCHOOL_OBJECTIVES)
 
 
 static func _add_accounts(values: Dictionary) -> void:

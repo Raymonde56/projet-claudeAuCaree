@@ -38,6 +38,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"hall": "Maison du syndicat",
 	&"market": "Marché du village",
 	&"water_tower": "Château d'eau",
+	&"school": "École d'apprentissage",
 	&"barracks": "Caserne de la milice",
 	&"dam": "Centrale du barrage",
 	&"office": "Bureau d'études",
@@ -149,6 +150,13 @@ static func format_number(value: int) -> String:
 	for place: int in range(digits.length() - 3, 0, -3):
 		digits = digits.insert(place, "\u00a0")
 	return "-" + digits if value < 0 else digits
+
+
+## Ce qu'un grand chantier change une fois en service.
+const WORK_EFFECTS: Dictionary[StringName, String] = {
+	&"water_tower": "les maisons éclairées sont plus calmes, mais une panne coupe aussi l'eau.",
+	&"school": "les ouvriers travaillent 25 % plus vite, mais leurs grèves durent deux fois plus.",
+}
 
 
 ## Où en est un grand chantier : « étape 2 sur 3 · plaques 40 / 200 · silicium 12 / 120 ».

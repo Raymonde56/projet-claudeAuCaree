@@ -579,10 +579,17 @@ func _guide_demolition(cell: Vector2i) -> String:
 	return "Clic maintenu : démonter   %s%s" % [UiTexts.NAMES[building.type.id], gain]
 
 
+# Une maison ne dit combien de chemins l'éclairent que pendant l'objectif qui le demande.
+func _describe_paths(house: Building) -> String:
+	if _story == null or _story.get_objective() == null or _story.get_objective().goal != &"sheltered" or not _network.is_online(house):
+		return ""
+	return "   deux chemins jusqu'à moi" if _network.is_sheltered(house) else "   un seul chemin : un câble coupé peut l'éteindre"
+
+
 func _describe(building: Building) -> String:
 	var text: String = UiTexts.NAMES[building.type.id]
 	if building.type.id == VillageSystem.HOUSE:
-		return "%s   %s" % [text, HOUSE_STATE_NAMES[_village.get_house_state(building)]]
+		return "%s   %s%s" % [text, HOUSE_STATE_NAMES[_village.get_house_state(building)], _describe_paths(building)]
 	if building.type.id == VillageSystem.MARKET:
 		if _orders.phase == OrderSystem.OFFERED:
 			return "%s   Clic : accepter la commande « %s »" % [text, _orders.get_text(_orders.offer_id, "title")]
@@ -1070,7 +1077,7 @@ func _on_wave_ended(was_repelled: bool) -> void:
 func _on_work_stage_finished(building_id: int, stage: int, is_done: bool) -> void:
 	var title: String = UiTexts.NAMES[_factory.buildings[building_id].type.id]
 	if is_done:
-		_hud.show_message("%s en service : les maisons éclairées sont plus calmes, mais une panne coupe aussi l'eau." % title)
+		_hud.show_message("%s en service : %s" % [title, UiTexts.WORK_EFFECTS[_factory.buildings[building_id].type.id]])
 	else:
 		_hud.show_message("%s : étape %d finie. Le chantier attend d'autres ressources." % [title, stage])
 

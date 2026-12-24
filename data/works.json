@@ -8,8 +8,16 @@
 				{"plate": 200, "silicon": 120},
 				{"circuit": 150, "plate": 120}
 			],
-			"calm_share": 1.5,
-			"outage_share": 2.0
+			"effects": {"calm_share": 1.5, "outage_share": 2.0}
+		},
+		{
+			"id": "school",
+			"stages": [
+				{"plate": 300},
+				{"silicon": 180, "plate": 140},
+				{"module": 60, "circuit": 100}
+			],
+			"effects": {"human_speed": 1.25, "strike_share": 2.0}
 		}
 	]
 }
