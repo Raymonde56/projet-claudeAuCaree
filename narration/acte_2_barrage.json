@@ -20,6 +20,22 @@
 			"title": "Livrer 10 moteurs",
 			"hint": "La tréfileuse étire le métal en fil. La bobineuse enroule trois fils autour d'une plaque : cela fait un moteur."
 		},
+		"turbine_base": {
+			"title": "Bâtir la halle : le radier",
+			"hint": "Le chantier est à l'est de la centrale. Il attend 340 plaques, amenées par tapis. Rien n'est payé."
+		},
+		"turbine_vault": {
+			"title": "Bâtir la halle : la voûte",
+			"hint": "240 fils pour les haubans, 160 silicium pour les vitres. Une tréfileuse de plus, près du chantier, évite un long tapis."
+		},
+		"turbine_rotors": {
+			"title": "Bâtir la halle : les rotors",
+			"hint": "40 moteurs et 60 modules. Ensuite, chaque degré de confiance donnera moitié plus d'énergie, mais un contrôle raté en coûtera deux."
+		},
+		"dam_shelter": {
+			"title": "Abriter la centrale d'une coupure",
+			"hint": "Un seul câble coupé peut m'enlever toute son énergie. Mener une seconde ligne de mâts jusqu'à elle, par un autre chemin."
+		},
 		"dam_orders": {
 			"title": "Tenir 2 commandes de plus",
 			"hint": "Le nouveau marché compte aussi pour les commandes. Une prime de variété récompense chaque changement de ressource."
@@ -65,6 +81,22 @@
 		"dam_motors": {
 			"title": "Premier tour",
 			"text": "Dix moteurs. Posés sur l'établi, ils ne servent à rien. Branchés, ils veulent tous partir.\nUne ingénieure en a tenu un dans la main jusqu'à ce qu'il s'arrête. Elle a dit : « il insiste. »"
+		},
+		"turbine_base": {
+			"title": "Radier",
+			"text": "Le socle est coulé. Ils ont vérifié le niveau aux quatre coins, puis au milieu, puis encore aux quatre coins.\nIl penchait d'un millimètre. Ils ont tout noté. Personne n'a noté que c'était beau."
+		},
+		"turbine_vault": {
+			"title": "Clé de voûte",
+			"text": "La voûte tient par ses haubans. Chaque fil porte un peu plus que sa part.\nJ'ai demandé lequel céderait le premier. Ils m'ont montré le dernier posé. C'était le mien."
+		},
+		"turbine_rotors": {
+			"title": "Mise en eau",
+			"text": "Les deux rotors tournent. La lumière est plus blanche jusque dans la mine.\nIls m'ont remis un double de la clé d'arrêt. L'original reste autour du cou de l'ingénieure."
+		},
+		"dam_shelter": {
+			"title": "Deuxième chemin",
+			"text": "Deux lignes mènent à la centrale. On peut en couper une sans que j'aie à demander pardon à personne.\nL'ingénieure a regardé le plan longtemps. « Et qui coupe les deux ? »"
 		},
 		"dam_orders": {
 			"title": "Bon de commande n° 7",

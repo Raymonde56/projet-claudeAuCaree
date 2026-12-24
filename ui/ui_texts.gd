@@ -39,6 +39,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"market": "Marché du village",
 	&"water_tower": "Château d'eau",
 	&"school": "École d'apprentissage",
+	&"turbine_hall": "Halle des turbines",
 	&"barracks": "Caserne de la milice",
 	&"dam": "Centrale du barrage",
 	&"office": "Bureau d'études",
@@ -156,6 +157,7 @@ static func format_number(value: int) -> String:
 const WORK_EFFECTS: Dictionary[StringName, String] = {
 	&"water_tower": "les maisons éclairées sont plus calmes, mais une panne coupe aussi l'eau.",
 	&"school": "les ouvriers travaillent 25 % plus vite, mais leurs grèves durent deux fois plus.",
+	&"turbine_hall": "la centrale donne moitié plus d'énergie, mais un contrôle raté coûte deux degrés de confiance.",
 }
 
 

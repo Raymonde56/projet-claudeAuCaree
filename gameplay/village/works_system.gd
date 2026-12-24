@@ -55,6 +55,7 @@ var errors: Array[String] = []
 var _mistrust: MistrustSystem
 var _village: VillageSystem
 var _union: UnionSystem
+var _inspection: InspectionSystem
 var _catalog: FactoryCatalog
 var _stage_mistrust: float
 # Effet -> fonction(valeur).
@@ -63,13 +64,17 @@ var _effects: Dictionary[StringName, Callable] = {
 	&"outage_share": func(value: float) -> void: _village.outage_share *= value,
 	&"human_speed": func(value: float) -> void: _catalog.operator_speeds[Building.HUMAN] *= value,
 	&"strike_share": func(value: float) -> void: _union.strike_share *= value,
+	&"dam_energy": func(value: float) -> void: _inspection.improve_dam(int(value)),
+	&"failure_steps": func(value: float) -> void: _inspection.failure_steps = int(value),
 }
 
 
-func _init(factory: FactorySystem, mistrust: MistrustSystem, village: VillageSystem, union: UnionSystem, path: String = DEFAULT_PATH) -> void:
+func _init(factory: FactorySystem, mistrust: MistrustSystem, village: VillageSystem, union: UnionSystem,
+		inspection: InspectionSystem, path: String = DEFAULT_PATH) -> void:
 	_mistrust = mistrust
 	_village = village
 	_union = union
+	_inspection = inspection
 	_catalog = factory.catalog
 	var values: Dictionary = JsonFile.load_dictionary(path, SCHEMA, errors)
 	if not errors.is_empty():

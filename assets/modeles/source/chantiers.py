@@ -1,4 +1,4 @@
-"""Fabrique les grands chantiers dans assets/modeles/ : le château d'eau du village et l'école de la cité.
+"""Fabrique les grands chantiers dans assets/modeles/ : le château d'eau du village et l'école de la cité, la halle du barrage.
 
     pip install bpy==5.3.1
     python assets/modeles/source/chantiers.py [nom ...]
@@ -278,7 +278,116 @@ def school():
     return [body, scaffold, base, walls, pillars, tower, frame, slopes, panes, cap, door, lathe, stock, clock]
 
 
-MODELS = [water_tower, school]
+VAULT = 0.44  # rayon de la voûte
+SPRING = 0.36  # hauteur où elle commence
+SEGMENTS = 8
+
+
+def arc(rank, radius=VAULT):
+    """Point de la voûte, d'un bord (0) à l'autre (SEGMENTS)."""
+    a = math.pi * rank / SEGMENTS
+    return -math.cos(a) * radius, SPRING + math.sin(a) * radius
+
+
+def vault_panel(s, material, rank, start, end, inset=0.0):
+    """Pan de voûte entre deux points de l'arc, étiré le long de X."""
+    (z0, y0), (z1, y1) = arc(rank), arc(rank + 1)
+    (z2, y2), (z3, y3) = arc(rank + 1, VAULT - 0.015), arc(rank, VAULT - 0.015)
+    extrude(s, material, [(z0, y0), (z1, y1), (z2, y2), (z3, y3)], start + inset, end - inset, "x")
+
+
+def turbine_hall():
+    """Halle des turbines : une voûte de verre et de tôle sur un radier, deux rotors dehors, une conduite de cuivre."""
+    body = Shape("Body")
+    slab(body, (1.04, 0.98), 0.05, 0.05)
+    body.box(SHADOW, (-0.1, 0.067, 0), (0.76, 0.008, 0.86), 0.0)
+    for z in (-0.24, 0.24):
+        body.rod(SHADOW, (0.4, 0.06, z), (0.4, 0.072, z), 0.11, sides=12)
+
+    scaffold = Shape("Scaffold")
+    for a, b in CORNERS:
+        scaffold.rod(STEEL, (a * 0.49, 0.05, b * 0.47), (a * 0.49, 0.98, b * 0.47), 0.01, sides=5, caps=False)
+    for height in (0.46, 0.94):
+        for i in range(4):
+            (a, b), (c, d) = CORNERS[i], CORNERS[(i + 1) % 4]
+            scaffold.rod(STEEL, (a * 0.49, height, b * 0.47), (c * 0.49, height, d * 0.47), 0.007, sides=4, caps=False)
+    for side in (-1, 1):
+        scaffold.box(ORE, (0, 0.95, side * 0.45), (0.98, 0.016, 0.08), 0.0)
+        scaffold.rod(STEEL, (-0.49, 0.06, side * 0.47), (0.49, 0.94, side * 0.47), 0.006, sides=4)
+
+    # Radier : dalle, longs murs, piliers, pignons.
+    left, right = -0.47, 0.26
+    middle, long = (left + right) / 2, right - left
+    raft = Shape("S1_0")
+    raft.box(CONCRETE, (middle, 0.1, 0), (long, 0.08, 0.9), 0.008)
+    walls = Shape("S1_1")
+    for side in (-1, 1):
+        walls.box(CONCRETE, (middle, 0.25, side * 0.43), (long, 0.22, 0.05), 0.0)
+        for k in range(4):
+            walls.box(SHADOW, (left + 0.1 + k * long / 4, 0.25, side * 0.457), (0.09, 0.12, 0.006), 0.0)
+    pillars = Shape("S1_2")
+    for side in (-1, 1):
+        for k in range(5):
+            pillars.box(CONCRETE, (left + 0.01 + k * (long - 0.02) / 4, 0.23, side * 0.455), (0.045, 0.3, 0.05), 0.0, top=(1.0, 0.7))
+        pillars.box(STEEL, (middle, SPRING, side * 0.44), (long, 0.03, 0.05), 0.0)
+    wells = Shape("S1_3")
+    for z in (-0.24, 0.24):
+        wells.rod(CONCRETE, (0.4, 0.06, z), (0.4, 0.16, z), 0.115, 0.105, sides=14)
+        wells.rod(SHADOW, (0.4, 0.158, z), (0.4, 0.164, z), 0.085, sides=14)
+
+    # Voûte : arcs d'acier, tôle en bas, verre au sommet, pignons.
+    ribs = Shape("S2_0")
+    for x in (left + 0.015, middle, right - 0.015):
+        for rank in range(SEGMENTS):
+            (z0, y0), (z1, y1) = arc(rank, VAULT + 0.01), arc(rank + 1, VAULT + 0.01)
+            ribs.rod(STEEL, (x, y0, z0), (x, y1, z1), 0.016, sides=5, caps=False)
+    shell = Shape("S2_1")
+    for rank in (0, 1, 6, 7):
+        vault_panel(shell, PAINT, rank, left, right)
+    glazing = Shape("S2_2")
+    for rank in (2, 3, 4, 5):
+        vault_panel(glazing, GLASS, rank, left, right)
+        z, y = arc(rank, VAULT + 0.008)
+        glazing.rod(STEEL, (left, y, z), (right, y, z), 0.007, sides=4)
+    gables = Shape("S2_3")
+    outline = [arc(rank, VAULT - 0.012) for rank in range(SEGMENTS + 1)]
+    for x in (left + 0.01, right - 0.03):
+        extrude(gables, ORE, outline, x, x + 0.02, "x")
+    gables.box(STEEL, (right - 0.004, 0.27, 0), (0.014, 0.3, 0.3), 0.0)
+    for z in (-0.2, 0.2):
+        gables.box(GLASS, (right - 0.004, 0.5, z * 0.8), (0.012, 0.16, 0.2), 0.0)
+
+    # Rotors : deux turbines debout, conduite forcée, pont roulant, lampes.
+    rotors = Shape("S3_0")
+    for z in (-0.24, 0.24):
+        rotors.rod(PAINT, (0.4, 0.16, z), (0.4, 0.27, z), 0.1, 0.085, sides=14)
+        rotors.rod(STEEL, (0.4, 0.27, z), (0.4, 0.36, z), 0.03, sides=8)
+        for i in range(6):
+            a = 2 * math.pi * i / 6
+            rotors.box(STEEL, (0.4 + math.cos(a) * 0.055, 0.295, z + math.sin(a) * 0.055), (0.07, 0.045, 0.012), 0.0,
+                       turn=-math.degrees(a))
+    pipes = Shape("S3_1")
+    for z in (-0.24, 0.24):
+        pipes.rod(COPPER, (0.26, 0.19, z), (0.33, 0.19, z), 0.045, sides=10)
+    pipes.rod(COPPER, (0.4, 0.13, -0.15), (0.4, 0.13, 0.15), 0.04, sides=10)
+    pipes.ring(STEEL, (0.4, 0.13, 0.0), 0.045, 0.012, axis="Z", sides=10, tube_sides=4)
+    crane = Shape("S3_2")
+    for z in (-0.44, 0.44):
+        crane.rod(STEEL, (0.4, 0.05, z), (0.4, 0.62, z), 0.018, sides=6)
+    crane.box(PAINT, (0.4, 0.64, 0), (0.06, 0.05, 0.96), 0.0)
+    crane.box(STEEL, (0.4, 0.6, 0.1), (0.09, 0.05, 0.1), 0.0)
+    crane.rod(STEEL, (0.4, 0.44, 0.1), (0.4, 0.58, 0.1), 0.005, sides=4)
+    crane.rod(STEEL, (0.4, 0.42, 0.1), (0.4, 0.45, 0.1), 0.02, sides=6)
+    lights = Shape("S3_3")
+    lights.box(STEEL, (middle, SPRING + VAULT + 0.03, 0), (long - 0.06, 0.04, 0.1), 0.0)
+    lights.box(SIGNAL, (middle, SPRING + VAULT + 0.054, 0), (long - 0.12, 0.012, 0.05), 0.0)
+    for z in (-0.24, 0.24):
+        lights.ball(SIGNAL, (0.4, 0.375, z), 0.028)
+    lights.box(SIGNAL, (right + 0.006, 0.44, 0), (0.012, 0.02, 0.24), 0.0)
+    return [body, scaffold, raft, walls, pillars, wells, ribs, shell, glazing, gables, rotors, pipes, crane, lights]
+
+
+MODELS = [water_tower, school, turbine_hall]
 
 
 def export(build):

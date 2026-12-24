@@ -76,6 +76,8 @@ var streak: int = 0
 var failed: int = 0
 var forged: int = 0
 var exposed: int = 0
+## Degrés de confiance perdus à chaque contrôle raté.
+var failure_steps: int = 1
 var errors: Array[String] = []
 
 var _factory: FactorySystem
@@ -86,6 +88,7 @@ var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _values: Dictionary
 var _texts: Dictionary
 var _dam: Building
+var _energy_per_trust: int
 var _measures: Dictionary[StringName, Callable] = {
 	&"faults": func() -> float: return _network.count_cut_links() + _factory.count_wrecks(),
 	&"spare_energy": func() -> float: return _network.energy_produced - _network.energy_used,
@@ -109,6 +112,7 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 	_check_values()
 	trust_maximum = int(_values["trust_maximum"])
 	time_left = _values["first_seconds"]
+	_energy_per_trust = int(_values["energy_per_trust"])
 	for building: Building in factory.buildings.values():
 		if building.type.id == DAM:
 			_dam = building
@@ -155,7 +159,13 @@ func get_text(id: StringName, key: String) -> String:
 
 ## Énergie donnée par la centrale en ce moment.
 func get_dam_energy() -> int:
-	return trust * int(_values["energy_per_trust"])
+	return trust * _energy_per_trust
+
+
+## La centrale donne davantage à chaque degré de confiance (halle des turbines).
+func improve_dam(energy_per_trust: int) -> void:
+	_energy_per_trust += energy_per_trust
+	_network.set_energy(DAM, get_dam_energy())
 
 
 ## Dit si le rapport peut être falsifié : VALID, ou la raison du refus.
@@ -204,7 +214,7 @@ func _inspect() -> void:
 			streak = 0
 			failed += 1
 			_mistrust.add(_values["failed_mistrust"])
-			_set_trust(trust - 1)
+			_set_trust(trust - failure_steps)
 		EXPOSED:
 			streak = 0
 			exposed += 1
