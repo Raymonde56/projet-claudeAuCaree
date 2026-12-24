@@ -231,14 +231,28 @@ def old_belt():
     for t in (0.0, 1.0):
         p = a.lerp(b, t) - up * 0.055
         s.rod(STEEL, p - Vector((w - 0.04, 0, 0)), p + Vector((w - 0.04, 0, 0)), 0.1, sides=12)
-    for t in (0.18, 0.5, 0.82):  # tasseaux et jambes
+    for t in (0.18, 0.5, 0.82):  # jambes
         p = a.lerp(b, t)
-        s.box(STEEL, p + up * 0.045, (2 * w - 0.14, 0.05, 0.05), 0.0, roll=roll)
         for side_x in (-1, 1):
             foot = Vector((x + side_x * (w + 0.12), CURB, p.z))
             s.rod(STEEL, foot, (x + side_x * w, p.y - 0.12, p.z), 0.045, sides=6)
             s.box(STEEL, foot + Vector((0, 0.02, 0)), (0.2, 0.04, 0.2), 0.0)
         s.rod(STEEL, (x - w - 0.1, CURB + 0.5, p.z), (x + w + 0.1, CURB + 0.5, p.z), 0.03, sides=6)
+    # Mêmes détails que les convoyeurs de l'usine (visuels/convoyeurs/conveyor_mesh.gd), agrandis : tapis nervuré aux bords
+    # relevés, flancs peints, éclisses entre deux cellules, paliers à bague de cuivre.
+    at = lambda t, side_x, height: a.lerp(b, t) + up * height + Vector((side_x, 0, 0))
+    ribs = int(length / 0.24)
+    for i in range(ribs):
+        s.box(RUBBER, at((i + 0.5) / ribs, 0, 0.032), (2 * w - 0.32, 0.018, 0.07), 0.0, roll=roll)
+    for side_x in (-1, 1):
+        s.box(RUBBER, at(0.5, side_x * (w - 0.08), 0.035), (0.09, 0.03, length), 0.0, roll=roll)
+        s.box(PAINT, at(0.5, side_x * (w + 0.045), -0.05), (0.03, 0.2, length - 0.1), 0.0, roll=roll)
+        for cell in range(4):
+            s.box(STEEL, at(min(max(cell / 3, 0.02), 0.98), side_x * w, 0.13), (0.1, 0.03, 0.12), 0.0, roll=roll)
+        for i in range(9):
+            t = (i // 3 + (i % 3 + 1) / 4) / 3
+            s.box(STEEL, at(t, side_x * w, 0.135), (0.06, 0.035, 0.09), 0.0, roll=roll)
+            s.rod(COPPER, at(t, side_x * w, 0.15), at(t, side_x * w, 0.168), 0.024, sides=6)
     # Trémie, sur ses quatre pieds, dont la bouche donne au-dessus du haut du tapis.
     hz = -2.75
     s.loft(PAINT, [(3.0, x, hz, 0.42, 0.42), (3.5, x, hz, 0.8, 0.72), (4.1, x, hz, 0.86, 0.78)], sides=4, square=2.0)
