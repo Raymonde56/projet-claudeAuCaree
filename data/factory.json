@@ -22,7 +22,7 @@
 			"kind": "machine",
 			"cost": 120,
 			"deposit": "metal",
-			"recipe": {"inputs": {}, "outputs": {"metal": 1}, "seconds": 1.0}
+			"recipe": {"inputs": {}, "outputs": {"metal": 1}, "seconds": 1.5}
 		},
 		"smelter": {
 			"kind": "machine",
