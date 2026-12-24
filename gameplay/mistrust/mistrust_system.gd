@@ -45,6 +45,7 @@ var _factory: FactorySystem
 var _haste_window: float
 var _haste_multiplier: float
 var _haste_left: float = 0.0
+var _is_silent: bool = false
 
 
 func _init(path: String = DEFAULT_PATH) -> void:
@@ -73,6 +74,13 @@ func step(_tick: int, tick_duration: float) -> void:
 		add(_robot_unease * _factory.count_operators(Building.ROBOT) * tick_duration)
 
 
+## Mode libre : personne ne se méfie, quoi que fasse l'usine. La jauge reste à zéro.
+func silence() -> void:
+	_is_silent = true
+	value = 0.0
+	scar = 0.0
+
+
 func watch(factory: FactorySystem) -> void:
 	_factory = factory
 	factory.worker_replaced.connect(on_worker_replaced)
@@ -81,6 +89,8 @@ func watch(factory: FactorySystem) -> void:
 
 
 func on_worker_replaced() -> void:
+	if _is_silent:
+		return
 	var multiplier: float = _haste_multiplier if _haste_left > 0.0 else 1.0
 	_haste_left = _haste_window
 	scar = maxf(scar, minf(scar + _worker_replaced_scar, _worker_scar_maximum))
@@ -115,6 +125,8 @@ func load_state(values: Dictionary) -> void:
 
 ## Augmente la part définitive, sans dépasser le maximum de la jauge.
 func add_scar(amount: float) -> void:
+	if _is_silent:
+		return
 	scar = minf(scar + amount, MAXIMUM)
 	add(0.0)
 
@@ -128,6 +140,8 @@ func calm(amount: float) -> void:
 
 ## Fait monter ou descendre la jauge, sans passer sous la part définitive.
 func add(amount: float) -> void:
+	if _is_silent:
+		return
 	var old_value: float = value
 	value = clampf(value + amount, scar, MAXIMUM)
 	if value == old_value:

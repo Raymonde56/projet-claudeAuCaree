@@ -32,9 +32,10 @@ func open_pause() -> void:
 	ProtoUi.add_label(box, "Pause", ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
 	ProtoUi.add_button(box, "Reprendre", close).grab_focus()
 	_add_next_chapter_button(box)
-	var is_saved: bool = SimulationRunner.story != null
-	if is_saved:
+	var is_saved: bool = SimulationRunner.can_save()
+	if SimulationRunner.story != null:
 		ProtoUi.add_button(box, "Mémoire de l'IA", open_memory)
+	if is_saved:
 		var save_button: Button = ProtoUi.add_button(box, "Enregistrer", Callable())
 		save_button.pressed.connect(func() -> void:
 			save_button.text = "Partie enregistrée" if SimulationRunner.save_game() else "Échec : le disque refuse l'écriture")
@@ -122,7 +123,8 @@ func open_upgrades() -> void:
 		var price: String = "achetée" if state == UpgradeSystem.OWNED else "%d crédits" % upgrade.cost
 		var button: Button = ProtoUi.add_button(list, "%s   %s" % [upgrade.title, price], _buy.bind(upgrade.id))
 		button.disabled = state != UpgradeSystem.VALID
-		var opinion: String = "" if is_zero_approx(upgrade.mistrust) else "   Méfiance : %+d %%" % roundi(upgrade.mistrust)
+		var is_neutral: bool = is_zero_approx(upgrade.mistrust) or SimulationRunner.is_free()
+		var opinion: String = "" if is_neutral else "   Méfiance : %+d %%" % roundi(upgrade.mistrust)
 		ProtoUi.add_label(list, upgrade.hint + opinion).modulate.a = 0.8
 	ProtoUi.add_button(box, "Fermer", close).grab_focus()
 
@@ -163,7 +165,7 @@ func _open_next_chapter() -> void:
 
 func _leave(quits: bool) -> void:
 	# Un échec d'écriture ne doit jamais faire perdre la partie en silence : on reste dans le menu.
-	if SimulationRunner.story != null and not SimulationRunner.save_game():
+	if SimulationRunner.can_save() and not SimulationRunner.save_game():
 		var box: VBoxContainer = _open(ProtoUi.SODIUM, MENU_WIDTH)
 		ProtoUi.add_label(box, "La partie n'a pas pu être enregistrée. Vérifie la place libre sur le disque, puis réessaie.")
 		ProtoUi.add_button(box, "Revenir au jeu", close).grab_focus()

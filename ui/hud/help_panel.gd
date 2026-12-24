@@ -40,7 +40,7 @@ const SANDBOX: Array[Array] = [
 ]
 
 
-func setup(is_sandbox: bool) -> void:
+func setup(mode: GameHud.Mode) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_stylebox_override("panel", UiPalette.make_plate(Color.TRANSPARENT, Vector2(24, 18)))
 	var row: HBoxContainer = HBoxContainer.new()
@@ -53,9 +53,9 @@ func setup(is_sandbox: bool) -> void:
 			for action: StringName in [&"camera_forward", &"camera_left", &"camera_back", &"camera_right"]:
 				moves.append(UiTexts.get_key(action))
 			KeyHint.add_keys(column, " ".join(moves), "se déplacer")
-	if is_sandbox:
+	if mode == GameHud.Mode.SANDBOX:
 		_add_column(row, SANDBOX_TITLE, SANDBOX)
-	else:
+	elif mode == GameHud.Mode.STORY:
 		_add_column(row, "Se souvenir", [[&"open_memory", "mémoire de l'IA"]])
 
 

@@ -31,6 +31,7 @@
 | 2026-12-23 | Convoyeurs : fusionneurs, répartiteurs et trieurs à construire (double, triple) ; virages simples automatiques (Issue #62) | Delixima |
 | 2026-12-23 | Un fusionneur est obligatoire pour réunir deux tapis ; les anciennes parties sont converties sans frais | Nathalie |
 | 2026-12-24 | Chapitre 4 : les ingénieurs du barrage, qui contrôlent l'usine ; la ville passe au chapitre 5 | Claude A, à confirmer |
+| 2026-12-24 | Mode libre : quatre cartes de l'histoire, sans menace ni méfiance, avec sa propre sauvegarde | Claude A, à confirmer |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -40,6 +41,13 @@
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-24 — Claude A (mode libre, Issue #86, v0.20.0)
+- « Mode libre » sur l'écran de départ : usine, village, vallée ou ville. Cartes, crédits de départ et éléments retirés se règlent dans `data/free_mode.json`.
+- Les systèmes de menace existent mais ne sont jamais exécutés, et la méfiance reste à zéro (`MistrustSystem.silence()`). Maisons, commandes et améliorations restent.
+- Sauvegarde à part, `partie_libre.json` : elle ne touche jamais à celle de l'histoire. `SimulationRunner.is_free()` et `can_save()` remplacent les tests sur `story`.
+- Fichiers du rôle B touchés : `GameHud.setup()` et `HelpPanel.setup()` reçoivent `GameHud.Mode` au lieu d'un booléen ; `RadialMenu.lock_hint` remplace le texte fixe des cases verrouillées.
+- Pas de défis en mode libre : leurs conditions passent par `StorySystem`.
 
 ### 2026-12-24 — Claude A (fusionneurs, répartiteurs, trieurs et porte, Issue #82)
 - Neuf modèles refaits, version « flèches en relief » choisie par Nathalie : flèches d'émail sur la peinture, plateau peint, moteur du

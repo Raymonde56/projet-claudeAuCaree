@@ -7,6 +7,7 @@ extends RefCounted
 
 const VERSION: int = 10
 const DEFAULT_PATH: String = "user://partie.json"
+const FREE_PATH: String = "user://partie_libre.json"
 const BACKUP_SUFFIX: String = ".ancienne"
 const TEMP_SUFFIX: String = ".tmp"
 # Objectifs ajoutés par la version 6 : chapitre -> leur rang dans la nouvelle liste, du premier au dernier.

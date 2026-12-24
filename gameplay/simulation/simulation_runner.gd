@@ -11,6 +11,8 @@ var config: SimulationConfig
 var running: bool = false
 var errors: Array[String] = []
 var save_path: String = SaveFile.DEFAULT_PATH
+## Le mode libre a son propre fichier : il ne touche jamais à la partie de l'histoire.
+var free_save_path: String = SaveFile.FREE_PATH
 
 var simulation: Simulation
 var factory: FactorySystem
@@ -100,17 +102,54 @@ func has_save() -> bool:
 	return SaveFile.exists(save_path)
 
 
+## Nouvelle partie libre, sur la carte `map_id` de data/free_mode.json.
+func start_free(map_id: StringName) -> void:
+	var found: Array[String] = []
+	var map: FreeMap = FreeMap.find(map_id, found)
+	if map == null:
+		errors = found
+		return
+	_use(Game.new(config, randi(), false, {}, map))
+
+
+func has_free_save() -> bool:
+	return SaveFile.exists(free_save_path)
+
+
+func is_free() -> bool:
+	return _game != null and _game.free_map != null
+
+
+## La salle d'essai est la seule partie sans sauvegarde.
+func can_save() -> bool:
+	return story != null or is_free()
+
+
 ## Reprend la dernière partie, ou la précédente si le fichier est abîmé. Renvoie false si aucune des
 ## deux n'est lisible : la partie en cours ne change pas.
 func start_saved() -> bool:
-	for path: String in [save_path, save_path + SaveFile.BACKUP_SUFFIX]:
+	return _start_from(save_path, Game.SAVE_SCHEMA, func(values: Dictionary, _found: Array[String]) -> Game:
+		return Game.new(config, randi(), true, values))
+
+
+## Reprend la partie libre, avec la même règle.
+func start_free_saved() -> bool:
+	return _start_from(free_save_path, Game.FREE_SAVE_SCHEMA, func(values: Dictionary, found: Array[String]) -> Game:
+		var map: FreeMap = FreeMap.find(StringName(values["map"]), found)
+		return null if map == null else Game.new(config, randi(), false, values, map))
+
+
+# `create` : fonction(contenu, erreurs) -> Game, ou null si la partie est impossible.
+func _start_from(saved_path: String, schema: Dictionary, create: Callable) -> bool:
+	for path: String in [saved_path, saved_path + SaveFile.BACKUP_SUFFIX]:
 		if not FileAccess.file_exists(path):
 			continue
 		var found: Array[String] = []
-		var values: Dictionary = SaveFile.read(path, Game.SAVE_SCHEMA, found)
+		var values: Dictionary = SaveFile.read(path, schema, found)
 		if found.is_empty():
-			var game: Game = Game.new(config, randi(), true, values)
-			found = game.errors
+			var game: Game = create.call(values, found)
+			if game != null:
+				found = game.errors
 			if found.is_empty():
 				_use(game)
 				return true
@@ -121,7 +160,7 @@ func start_saved() -> bool:
 ## Renvoie false si la partie n'a pas pu être écrite. La salle d'essai n'est jamais enregistrée.
 func save_game() -> bool:
 	_autosave_left = AUTOSAVE_SECONDS
-	return story != null and SaveFile.write(_game.save_state(), save_path)
+	return can_save() and SaveFile.write(_game.save_state(), free_save_path if is_free() else save_path)
 
 
 func _use(game: Game) -> void:

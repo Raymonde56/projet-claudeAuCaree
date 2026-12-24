@@ -1,5 +1,5 @@
 extends Control
-## Écran de départ provisoire : nouvelle partie, reprise, salle d'essai.
+## Écran de départ provisoire : nouvelle partie, reprise, mode libre, salle d'essai.
 ## Lancer avec « -- --demo » pour ouvrir directement la salle d'essai.
 
 const GAME_SCENE: String = "res://gameplay/proto/prototype.tscn"
@@ -14,6 +14,10 @@ var _wake: Label
 var _notice: Label
 var _new_button: Button
 var _is_confirmed: bool = false
+# Boutons affichés : l'accueil, ou les cartes du mode libre.
+var _buttons: VBoxContainer
+# Carte à confirmer avant de remplacer la partie libre (vide : aucune).
+var _confirmed_map: StringName = &""
 var _shown_letters: float = 0.0
 
 
@@ -30,23 +34,70 @@ func _ready() -> void:
 	_wake = ProtoUi.add_label(column, WAKE_TEXT)
 	_wake.visible_characters = 0
 	_add_gap(column)
-	var has_save: bool = SimulationRunner.has_save()
-	if has_save:
-		ProtoUi.add_button(column, "Continuer", _continue).grab_focus()
-	_new_button = ProtoUi.add_button(column, "Nouvelle partie", _start_new)
-	if not has_save:
-		_new_button.grab_focus()
-	ProtoUi.add_button(column, "Salle d'essai (tout est débloqué, sans sauvegarde)", _start_sandbox)
-	ProtoUi.add_button(column, "Quitter", get_tree().quit)
+	_buttons = ProtoUi.add_box(column)
 	_notice = ProtoUi.add_label(column, "", ProtoUi.TEXT_SIZE, ProtoUi.SODIUM)
 	var version: Label = ProtoUi.add_label(column, "Version %s, visuels provisoires" % ProjectSettings.get_setting("application/config/version"))
 	version.modulate.a = 0.6
+	_show_home()
 
 
 func _process(delta: float) -> void:
 	if _wake != null:
 		_shown_letters += delta * LETTERS_PER_SECOND
 		_wake.visible_characters = mini(int(_shown_letters), WAKE_TEXT.length())
+
+
+func _show_home() -> void:
+	_clear()
+	var has_save: bool = SimulationRunner.has_save()
+	if has_save:
+		ProtoUi.add_button(_buttons, "Continuer", _continue).grab_focus()
+	_new_button = ProtoUi.add_button(_buttons, "Nouvelle partie", _start_new)
+	if not has_save:
+		_new_button.grab_focus()
+	ProtoUi.add_button(_buttons, "Mode libre (construire sans menace)", _show_free_maps)
+	ProtoUi.add_button(_buttons, "Salle d'essai (tout est débloqué, sans sauvegarde)", _start_sandbox)
+	ProtoUi.add_button(_buttons, "Quitter", get_tree().quit)
+
+
+# `asked_map` : carte dont il faut confirmer le remplacement, ou vide.
+func _show_free_maps(asked_map: StringName = &"") -> void:
+	_clear()
+	_confirmed_map = asked_map
+	if SimulationRunner.has_free_save():
+		ProtoUi.add_button(_buttons, "Reprendre ma partie libre", _continue_free).grab_focus()
+	var errors: Array[String] = []
+	for map: FreeMap in FreeMap.load_all(errors):
+		var is_asked: bool = map.id == _confirmed_map
+		var text: String = "Oui, remplacer par : %s" % map.title if is_asked else "%s   %s" % [map.title, map.hint]
+		var button: Button = ProtoUi.add_button(_buttons, text, _start_free.bind(map.id))
+		if is_asked or _buttons.get_child_count() == 1:
+			button.grab_focus()
+	ProtoUi.add_button(_buttons, "Retour", _show_home)
+	_notice.text = "\n".join(errors)
+	if _confirmed_map != &"":
+		_notice.text = "La partie libre enregistrée sera remplacée. Celle de l'histoire ne change pas."
+
+
+func _clear() -> void:
+	for child: Node in _buttons.get_children():
+		_buttons.remove_child(child)
+		child.queue_free()
+	_is_confirmed = false
+	_confirmed_map = &""
+	_notice.text = ""
+
+
+func _start_free(map_id: StringName) -> void:
+	if SimulationRunner.has_free_save() and _confirmed_map != map_id:
+		_show_free_maps(map_id)
+		return
+	SimulationRunner.start_free(map_id)
+	_open_if_valid()
+
+
+func _continue_free() -> void:
+	_open_saved(SimulationRunner.start_free_saved())
 
 
 func _start_new() -> void:
@@ -60,7 +111,11 @@ func _start_new() -> void:
 
 
 func _continue() -> void:
-	if SimulationRunner.start_saved():
+	_open_saved(SimulationRunner.start_saved())
+
+
+func _open_saved(is_open: bool) -> void:
+	if is_open:
 		_open_game()
 	else:
 		_notice.text = "La partie enregistrée est illisible. Le fichier est resté en place, rien n'a été effacé."
