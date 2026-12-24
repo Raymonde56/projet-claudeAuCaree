@@ -5,6 +5,7 @@ extends RefCounted
 const DEFAULT_PATH: String = "user://options.cfg"
 const SECTION: String = "jeu"
 const GUIDE: String = "guide"
+const QUALITY: String = "image"
 
 static var path: String = DEFAULT_PATH
 
@@ -15,8 +16,22 @@ static func shows_guide() -> bool:
 
 
 static func set_shows_guide(is_shown: bool) -> void:
+	_save(GUIDE, is_shown)
+
+
+## Palier de qualité d'image choisi, ou -1 pour le réglage automatique (GraphicsQuality.AUTO).
+static func get_quality() -> int:
+	var value: Variant = _load().get_value(SECTION, QUALITY, -1)
+	return value if value is int else -1
+
+
+static func set_quality(quality: int) -> void:
+	_save(QUALITY, quality)
+
+
+static func _save(option: String, value: Variant) -> void:
 	var file: ConfigFile = _load()
-	file.set_value(SECTION, GUIDE, is_shown)
+	file.set_value(SECTION, option, value)
 	if file.save(path) != OK:
 		push_warning("Options : le disque refuse l'écriture")
 
