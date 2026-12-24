@@ -27,6 +27,15 @@
 				{"motor": 40, "module": 60}
 			],
 			"effects": {"dam_energy": 6, "failure_steps": 2}
+		},
+		{
+			"id": "hospital",
+			"stages": [
+				{"plate": 360},
+				{"silicon": 220, "circuit": 120},
+				{"arm": 24, "module": 80}
+			],
+			"effects": {"shot_share": 0.5, "militia_nerve": 1}
 		}
 	]
 }

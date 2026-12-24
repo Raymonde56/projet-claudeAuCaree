@@ -45,6 +45,7 @@
 		{"type": "house", "cell": [48, 12], "rotation": 3},
 		{"type": "barracks", "cell": [71, 15], "rotation": 2},
 		{"type": "market", "cell": [63, 7], "rotation": 0},
+		{"type": "hospital", "cell": [57, 8], "rotation": 0},
 		{"type": "house", "cell": [58, 2], "rotation": 1},
 		{"type": "house", "cell": [62, 1], "rotation": 1},
 		{"type": "house", "cell": [65, 3], "rotation": 1},
