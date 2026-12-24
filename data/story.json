@@ -5,10 +5,10 @@
 		{"id": "first_metal", "goal": "delivered", "item": "metal", "amount": 5, "unlocks": ["smelter", "merger_2", "merger_3"]},
 		{"id": "first_plates", "goal": "delivered", "item": "plate", "amount": 10, "unlocks": ["generator", "splitter_2", "splitter_3"]},
 		{"id": "first_robot", "goal": "robots", "item": "", "amount": 1, "unlocks": ["floodlight"]},
-		{"id": "steady_flow", "goal": "delivered", "item": "plate", "amount": 40, "unlocks": ["counter", "timer", "gate", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3"]},
-		{"id": "robot_shift", "goal": "robots", "item": "", "amount": 3, "unlocks": []},
-		{"id": "restore_power", "goal": "energy", "item": "", "amount": 34, "unlocks": []},
-		{"id": "central_zone", "goal": "delivered", "item": "plate", "amount": 100, "unlocks": []}
+		{"id": "steady_flow", "goal": "rate", "item": "plate", "amount": 30, "unlocks": ["counter", "timer", "gate", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3"]},
+		{"id": "robot_shift", "goal": "rate", "item": "plate", "amount": 60, "unlocks": []},
+		{"id": "restore_power", "goal": "energy", "item": "", "amount": 42, "unlocks": []},
+		{"id": "central_zone", "goal": "rate", "item": "plate", "amount": 120, "unlocks": []}
 	],
 	"messages": [
 		{"id": "awakening", "goal": "always", "item": "", "amount": 1},
