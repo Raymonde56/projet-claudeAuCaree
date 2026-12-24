@@ -40,6 +40,9 @@
 
 ## Journal
 
+### 2026-12-24 — Claude B (second anneau centré)
+- Demande de Delixima : dans la case « Aiguillage », les quatre pièces triples sont centrées face aux cinq premières cases, au lieu d'être calées en haut.
+
 ### 2026-12-24 — Claude A (roue à second anneau et personnages réunis, Issue #71, v0.15.0)
 - À la demande de Nathalie : deux travaux de Delixima restés hors de `main` (branche `claude/project-thread-pwca52` et PR #55) entrent dans le jeu.
 - Case « Aiguillage » : un second anneau montre les 8 pièces et la porte. Elle s'ouvre dès qu'une pièce est débloquée. Ctrl passe de double à triple.

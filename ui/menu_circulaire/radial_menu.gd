@@ -279,10 +279,7 @@ func _open_ring(sector: int) -> void:
 	_ring_opening = 0.0
 	_ring_lift.fill(0.0)
 	_ring = _make_ring(sector)
-	_material.set_shader_parameter("ring_count", _ring.rows.size())
-	var rows: PackedInt32Array = _ring.rows
-	rows.resize(RadialRing.MAX_COLUMNS)
-	_material.set_shader_parameter("ring_rows", rows)
+	_material.set_shader_parameter("ring_counts", _ring.get_counts())
 	_material.set_shader_parameter("ring_center", _ring.center)
 	_material.set_shader_parameter("ring_way", _ring.way)
 
@@ -318,7 +315,7 @@ func _animate(delta: float) -> void:
 		_lift[i] = lerpf(1.0 if i == _hovered else 0.0, _lift[i], exp(-LIFT_SPEED * delta))
 		locked.append(1.0 if _is_sector_locked(i) else 0.0)
 	_ring_opening = lerpf(0.0 if _open_group == RadialLayout.NONE else 1.0, _ring_opening, exp(-RING_SPEED * delta))
-	var aimed: int = RadialRing.get_index(_variant)
+	var aimed: int = _ring.get_index(_variant) if _ring != null else -1
 	for i: int in _ring_lift.size():
 		_ring_lift[i] = lerpf(1.0 if i == aimed else 0.0, _ring_lift[i], exp(-LIFT_SPEED * delta))
 	_material.set_shader_parameter("ring_opening", _ring_opening)

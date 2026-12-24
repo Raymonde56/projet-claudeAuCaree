@@ -127,6 +127,18 @@ func test_group_opens_with_its_first_unlocked_piece() -> void:
 	menu.free()
 
 
+func test_short_row_is_centered_on_the_ring() -> void:
+	var ring: RadialRing = RadialRing.new(Vector2.LEFT, [2, 2, 2, 2, 1] as Array[int])
+	var first: Vector2 = ring.get_point(Vector2i(0, 1))
+	var last: Vector2 = ring.get_point(Vector2i(3, 1))
+	check(is_equal_approx(first.y, -last.y), "autant de vide en haut qu'en bas")
+	for column: int in ring.rows.size():
+		for row: int in ring.rows[column]:
+			var slot: Vector2i = Vector2i(column, row)
+			check_equal(ring.get_slot(ring.get_point(slot)), slot, "case %s" % slot)
+	check_equal(ring.get_slot(ring.get_point(Vector2i(4, 0)) * 1.4), Vector2i(4, 0), "grand geste vers la porte")
+
+
 func test_key_names_follow_the_input_map() -> void:
 	check_equal(UiTexts.get_key(&"build_place"), "Clic gauche", "souris")
 	check_equal(UiTexts.get_key(&"toggle_pause"), "Espace", "espace")
