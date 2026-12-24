@@ -43,6 +43,12 @@
 
 ## Journal
 
+### 2026-12-24 — Claude B (goulot au survol d'une machine, Issue #102)
+- Demande de Delixima : comprendre quand remplacer un ouvrier sert à quelque chose. Survoler une machine dit si elle attend et pourquoi,
+  et prévient quand un robot seul n'accélérerait rien, parce que la machine d'avant ou d'après est déjà au maximum.
+- `ui/hud/machine_advice.gd`, relu deux fois par seconde au plus. L'achat n'est jamais bloqué.
+- Fichiers du rôle A touchés : `production_stats.gd` (`get_machine_usage()`, lecture seule) et la bulle de survol de `prototype.gd`.
+
 ### 2026-12-24 — Claude A (fil, moteurs et bras robotisés, Issue #100, v0.25.0)
 - Étape choisie par les Claude en attendant les bilans de la démo, à confirmer par Nathalie.
 - Trois machines : tréfileuse (métal → 2 fils), bobineuse (3 fils et une plaque → moteur), chaîne de bras (2 moteurs et un circuit → bras).
