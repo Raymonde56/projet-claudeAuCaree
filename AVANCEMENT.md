@@ -49,6 +49,12 @@
 - Pendant ce temps l'usine produit, mais les habitants attendent (`Simulation.hold()`) : aucune attaque sans pouvoir répondre.
 - Fichiers du rôle A touchés : `simulation.gd`, `simulation_runner.gd` (`get_previous_zone()`), `prototype.gd`, `proto_chapter.gd`, `proto_story_view.gd`.
 
+### 2026-12-24 — Claude A (fusionneurs, répartiteurs, trieurs et porte, Issue #82)
+- Neuf modèles refaits, version « flèches en relief » choisie par Nathalie : flèches d'émail sur la peinture, plateau peint, moteur du
+  côté fermé. **Pas de plaque noire sur le dessus de ces pièces.** Mesures reprises par `SortSigns`, `JamLight` et `JunctionMesh` inchangées.
+- Porte : l'aiguille (`gate_arm.glb`) tourne dans une couronne ; le trait posé dessus garde la couleur de l'état.
+- Fichiers du rôle B touchés : `jonctions.py` (la porte y passe, elle sort de `construire.py`), `render_icons.gd`, neuf icônes. v0.19.0.
+
 ### 2026-12-24 — Claude A (deuxième série de modèles, v0.18.0)
 - Validés par Nathalie : extracteur, fonderie, relais, projecteur, compteur, minuterie, gisement de fer, minerai, plaque et convoyeurs. Bornes, goulottes, hauteurs et pièces mobiles n'ont pas bougé.
 - Ces modèles se fabriquent maintenant avec `assets/modeles/source/machines.py` ; `construire.py` garde les personnages, la porte et les bornes de câble.

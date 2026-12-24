@@ -138,7 +138,7 @@ func _ready() -> void:
 	_figures.setup(_factory, _network, _sabotage, _infiltration)
 	_militia_view.setup(_militia, _factory, _figures.operators)
 	_network_view.setup(_factory, _network, _view.control_map)
-	_logic_view.setup(_logic, _factory)
+	_logic_view.setup(_logic, _factory, _view.control_map)
 	_district_view.setup(_blackout)
 	_village_view.setup(_factory, _view, _village, _union, _militia, _inspection)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS, _story == null, _mistrust)
