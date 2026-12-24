@@ -3,7 +3,7 @@ extends TestCase
 
 const STORY_PATH: String = "res://data/story.json"
 const STORY_PATHS: Array[String] = [
-	STORY_PATH, "res://data/story_village.json", "res://data/story_union.json",
+	STORY_PATH, "res://data/story_village.json", "res://data/story_union.json", "res://data/story_dam.json",
 	"res://data/story_city.json", "res://data/story_final.json",
 ]
 

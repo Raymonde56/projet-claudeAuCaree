@@ -11,7 +11,7 @@ var _view: VillageView = VillageView.new()
 
 func _init() -> void:
 	_machines.setup(_game.factory, _game.network)
-	_view.setup(_game.factory, _machines, _game.village, _game.union, _game.militia)
+	_view.setup(_game.factory, _machines, _game.village, _game.union, _game.militia, _game.inspection)
 
 
 func _notification(what: int) -> void:

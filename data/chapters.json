@@ -22,6 +22,13 @@
 			"newcomers_mistrust": 12.0
 		},
 		{
+			"title": "Les ingénieurs du barrage",
+			"zone": "res://data/zone_dam.json",
+			"story": "res://data/story_dam.json",
+			"texts": "res://narration/acte_2_barrage.json",
+			"newcomers_mistrust": 12.0
+		},
+		{
 			"title": "La ville sur la colline",
 			"zone": "res://data/zone_city.json",
 			"story": "res://data/story_city.json",

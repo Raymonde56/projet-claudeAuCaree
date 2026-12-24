@@ -188,7 +188,7 @@ func test_third_chapter_can_be_finished() -> void:
 	play._finish(&"union_upgrades")
 	play._finish(&"union_modules")
 	check(_game.story.is_finished(), "chapitre terminé")
-	check_equal(_factory.locked.keys(), [&"pylon"] as Array[StringName], "il ne manque que le chapitre 4")
+	check_equal(_factory.locked.keys(), [&"mast", &"pylon"] as Array[StringName], "il ne manque que les chapitres suivants")
 	check(_union.is_signed, "accord tenu")
 	check_equal(play.failures, PackedStringArray(), "partie")
 

@@ -54,6 +54,10 @@
 			"kind": "network",
 			"cost": 25
 		},
+		"mast": {
+			"kind": "network",
+			"cost": 90
+		},
 		"generator": {
 			"kind": "network",
 			"cost": 80
@@ -113,6 +117,16 @@
 			"buildable": false
 		},
 		"barracks": {
+			"kind": "network",
+			"cost": 0,
+			"buildable": false
+		},
+		"dam": {
+			"kind": "network",
+			"cost": 0,
+			"buildable": false
+		},
+		"office": {
 			"kind": "network",
 			"cost": 0,
 			"buildable": false

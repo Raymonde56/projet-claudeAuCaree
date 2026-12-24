@@ -16,11 +16,13 @@ class NodeRules extends RefCounted:
 
 const DEFAULT_PATH: String = "res://data/network.json"
 const CORE: StringName = &"core"
+const MAST: StringName = &"mast"
 const NODE_SCHEMA: Dictionary = {"range": TYPE_FLOAT, "max_links": TYPE_FLOAT, "energy": TYPE_FLOAT}
 const SCHEMA: Dictionary = {
 	"cut_speed": TYPE_FLOAT,
 	"repair_cost": TYPE_FLOAT,
 	"robot_energy": TYPE_FLOAT,
+	"mast_span": TYPE_FLOAT,
 	"nodes": {JsonFile.ANY: NODE_SCHEMA},
 }
 
@@ -44,6 +46,8 @@ var links: Dictionary[int, NetworkLink] = {}
 var energy_produced: int = 0
 var energy_used: int = 0
 var repair_cost: int = 0
+## Longueur maximale d'un câble entre deux mâts haute tension, en cellules.
+var mast_span: float
 var errors: Array[String] = []
 
 var _factory: FactorySystem
@@ -113,12 +117,24 @@ func get_range(type_id: StringName) -> float:
 func stretch_cables(factor: float) -> void:
 	for rules: NodeRules in _rules.values():
 		rules.cable_range *= factor
+	mast_span *= factor
 
 
 ## Change l'énergie produite par tous les bâtiments d'un type, pour une amélioration du noyau.
 func add_energy(type_id: StringName, amount: int) -> void:
 	_rules[type_id].energy += amount
 	_mark_changed()
+
+
+## Fixe l'énergie produite par les bâtiments d'un type, pour la centrale des ingénieurs.
+func set_energy(type_id: StringName, amount: int) -> void:
+	if _rules[type_id].energy != amount:
+		_rules[type_id].energy = amount
+		_mark_changed()
+
+
+func count_cut_links() -> int:
+	return links.values().filter(func(link: NetworkLink) -> bool: return link.state == NetworkLink.CUT).size()
 
 
 func is_online(building: Building) -> bool:
@@ -308,7 +324,8 @@ func _adopt_orphans(relay: Building) -> void:
 func _check_types(type_id: StringName, cell: Vector2i, other: Building) -> StringName:
 	if not is_node(other.type.id):
 		return NOT_A_NODE
-	var reach: float = maxf(get_range(type_id), get_range(other.type.id))
+	var is_span: bool = type_id == MAST and other.type.id == MAST
+	var reach: float = mast_span if is_span else maxf(get_range(type_id), get_range(other.type.id))
 	if reach == 0.0:
 		return NO_RELAY
 	return VALID if Vector2(cell).distance_to(Vector2(other.cell)) <= reach else TOO_FAR
@@ -440,6 +457,7 @@ func _read(values: Dictionary) -> void:
 	_cut_speed = values["cut_speed"]
 	repair_cost = int(values["repair_cost"])
 	_robot_energy = int(values["robot_energy"])
+	mast_span = values["mast_span"]
 	for type_id: String in values["nodes"]:
 		var entry: Dictionary = values["nodes"][type_id]
 		var rules: NodeRules = NodeRules.new()

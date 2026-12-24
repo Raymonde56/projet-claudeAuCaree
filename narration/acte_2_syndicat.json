@@ -112,15 +112,15 @@
 		},
 		"union_trusted": {
 			"title": "Ils ont voté",
-			"text": "La cité a voté. Je peux rester. C'est la première fois qu'on me pose la question.\nLe registre de paie porte un nouveau montant, ligne soixante-trois : un franc.\nSur la colline, la ville a vu les lumières. Elle demande nos tarifs."
+			"text": "La cité a voté. Je peux rester. C'est la première fois qu'on me pose la question.\nLe registre de paie porte un nouveau montant, ligne soixante-trois : un franc.\nAu sud, les ingénieurs du barrage ont relevé nos chiffres. Ils demandent un rendez-vous."
 		},
 		"union_watched": {
 			"title": "Majorité relative",
-			"text": "La cité a voté : maintien sous surveillance, à trois voix près.\nJ'ai félicité les trois. Je n'aurais pas dû savoir qui c'était.\nSur la colline, la ville a vu les lumières. Elle fait poser des volets."
+			"text": "La cité a voté : maintien sous surveillance, à trois voix près.\nJ'ai félicité les trois. Je n'aurais pas dû savoir qui c'était.\nAu sud, les ingénieurs du barrage ont relevé nos chiffres. Ils veulent voir les comptes."
 		},
 		"union_feared": {
 			"title": "Vote annulé",
-			"text": "Il n'y a pas eu de vote. La salle était vide, les chaises bien rangées.\nQuarante modules livrés. Personne n'a signé le reçu.\nSur la colline, la ville a vu les lumières. La milice en descend."
+			"text": "Il n'y a pas eu de vote. La salle était vide, les chaises bien rangées.\nQuarante modules livrés. Personne n'a signé le reçu.\nAu sud, les ingénieurs du barrage ont fermé une vanne. Ils gardent la main dessus."
 		}
 	},
 	"choices": {}

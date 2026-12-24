@@ -124,6 +124,20 @@ func show_union(union: UnionSystem) -> void:
 	_alerts.show_lasting(&"union", text)
 
 
+## Contrôle annoncé par les ingénieurs du barrage : ce qu'ils mesurent, et où en est l'usine.
+func show_inspection(inspection: InspectionSystem) -> void:
+	var text: String = ""
+	if inspection.phase == InspectionSystem.NOTICE:
+		var state: String = "en règle" if inspection.is_met() else "pas en règle"
+		if inspection.is_forged:
+			state = "rapport falsifié"
+		elif not inspection.is_active():
+			state = "suspendu, la centrale est coupée du noyau"
+		text = "Contrôle dans %d s. %s   %s, %s" % [ceili(inspection.time_left), inspection.get_text(inspection.criterion, "request"),
+				inspection.get_text(inspection.criterion, "unit") % roundi(inspection.get_measure()), state]
+	_alerts.show_lasting(&"inspection", text)
+
+
 ## Commande des habitants : demande proposée, ou livraison en cours avec son temps restant.
 func show_orders(orders: OrderSystem) -> void:
 	var text: String = ""

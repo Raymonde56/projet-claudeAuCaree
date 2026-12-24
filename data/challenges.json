@@ -9,9 +9,10 @@
 		{"id": "module_rhythm", "chapter": 3, "reward": 2000, "conditions": [{"goal": "rate", "item": "module", "at_least": 15, "below": 1000000}]},
 		{"id": "full_house", "chapter": 3, "reward": 1500, "conditions": [{"goal": "humans", "item": "", "at_least": 12, "below": 1000000}, {"goal": "agreement", "item": "", "at_least": 1, "below": 1000000}]},
 		{"id": "word_kept", "chapter": 3, "reward": 1500, "conditions": [{"goal": "order_streak", "item": "", "at_least": 8, "below": 1000000}]},
-		{"id": "quiet_hill", "chapter": 4, "reward": 3000, "conditions": [{"goal": "quiet_shifts", "item": "", "at_least": 6, "below": 1000000}, {"goal": "houses", "item": "", "at_least": 20, "below": 1000000}]},
-		{"id": "great_rhythm", "chapter": 4, "reward": 5000, "conditions": [{"goal": "rate", "item": "module", "at_least": 30, "below": 1000000}]},
-		{"id": "all_voices", "chapter": 5, "reward": 4000, "conditions": [{"goal": "journals", "item": "", "at_least": 21, "below": 1000000}]},
-		{"id": "perfect_machine", "chapter": 5, "reward": 10000, "conditions": [{"goal": "rate", "item": "module", "at_least": 60, "below": 1000000}]}
+		{"id": "clean_record", "chapter": 4, "reward": 2500, "conditions": [{"goal": "honest_streak", "item": "", "at_least": 5, "below": 1000000}]},
+		{"id": "quiet_hill", "chapter": 5, "reward": 3000, "conditions": [{"goal": "quiet_shifts", "item": "", "at_least": 6, "below": 1000000}, {"goal": "houses", "item": "", "at_least": 26, "below": 1000000}]},
+		{"id": "great_rhythm", "chapter": 5, "reward": 5000, "conditions": [{"goal": "rate", "item": "module", "at_least": 30, "below": 1000000}]},
+		{"id": "all_voices", "chapter": 6, "reward": 4000, "conditions": [{"goal": "journals", "item": "", "at_least": 25, "below": 1000000}]},
+		{"id": "perfect_machine", "chapter": 6, "reward": 10000, "conditions": [{"goal": "rate", "item": "module", "at_least": 60, "below": 1000000}]}
 	]
 }

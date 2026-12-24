@@ -9,7 +9,7 @@ const OPEN_ACTION: StringName = &"build_menu"
 ## Ordre fixe, dans le sens horaire depuis le haut : production, réseau, logique.
 const FAMILIES: Dictionary[String, Array] = {
 	"production": [&"extractor", &"smelter", &"conveyor", &"drill", &"assembler", &"workshop"],
-	"réseau": [&"cable", &"relay", &"generator", &"floodlight", &"pylon"],
+	"réseau": [&"cable", &"relay", &"mast", &"generator", &"floodlight", &"pylon"],
 	"logique": [&"gate", &"counter", &"timer"],
 }
 ## Case de l'outil qui démonte, ajoutée si le jeu lui donne une commande.

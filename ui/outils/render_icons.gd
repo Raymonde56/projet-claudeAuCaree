@@ -14,7 +14,7 @@ const SUBJECTS: Array[StringName] = [
 	&"extractor", &"smelter", &"conveyor", &"gate", &"relay", &"generator", CABLE, &"floodlight", &"counter", &"timer",
 	&"plate", &"worker", &"robot", &"merger_2", &"merger_3", &"splitter_2", &"splitter_3",
 	&"sort_merger_2", &"sort_merger_3", &"sort_splitter_2", &"sort_splitter_3",
-	&"drill", &"assembler", &"workshop", &"pylon",
+	&"drill", &"assembler", &"workshop", &"pylon", &"mast",
 	&"metal", &"silicon", &"circuit", &"module", SortSigns.REST, SortSigns.CLOSED,
 ]
 ## Ressources posées sur les flèches d'un trieur, une par côté trié.
