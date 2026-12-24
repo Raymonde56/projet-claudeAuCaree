@@ -24,10 +24,12 @@ const WOBBLE_FREQUENCY: float = 0.16
 const ROUGHNESS: float = 0.13
 const ROUGHNESS_FREQUENCY: float = 0.9
 ## Distances à la route, puis à la carte, entre lesquelles le terrain prend sa hauteur.
-const ROAD_CLEARANCE: Vector2 = Vector2(0.9, 6.0)
+const ROAD_CLEARANCE: Vector2 = Vector2(0.9, 5.0)
 const MAP_CLEARANCE: Vector2 = Vector2(0.05, 0.45)
 ## Un côté du site tourné vers la carte n'a pas de relief : celui des côtés voisins descend entre ces distances au coin.
-const SIDE_FADE: Vector2 = Vector2(-4.0, 1.0)
+const SIDE_FADE: Vector2 = Vector2(-3.0, 1.0)
+## Là où le gradin s'abaisse sous cette part de sa hauteur, l'éboulis recouvre la roche.
+const BURIED_SHARE: float = 0.42
 ## Part d'un lit sombre qui affleure : au-dessus de cette valeur du bruit.
 const DARK_THRESHOLD: float = -0.06
 ## Le terrain plat se cache sous le sol au lieu de clignoter avec lui.
@@ -74,7 +76,7 @@ func build(soil: Material, rock: Material) -> ArrayMesh:
 			if maxf(maxf(left[band].y, right[band].y), maxf(left[band + 1].y, right[band + 1].y)) <= 0.0:
 				continue
 			is_empty = false
-			var builder: SurfaceTool = rock_builder if ROCK_BANDS.has(band) else soil_builder
+			var builder: SurfaceTool = rock_builder if ROCK_BANDS.has(band) and _is_bare(left, right, band) else soil_builder
 			# Une moitié de bande par bout : un lit sombre finit en pointe.
 			builder.set_uv(_get_layer(left[band], band))
 			_add_face(builder, left[band], left[band + 1], right[band + 1])
@@ -113,6 +115,10 @@ func _make_column(base: Vector2, way: Vector2) -> PackedVector3Array:
 		var height: float = PROFILE[i].y * _get_mask(point)
 		column.append(Vector3(point.x, height + bump * minf(height, 1.0) if height > LOWEST else SUNK, point.y))
 	return column
+
+
+static func _is_bare(left: PackedVector3Array, right: PackedVector3Array, band: int) -> bool:
+	return minf(left[band + 1].y, right[band + 1].y) > PROFILE[band + 1].y * BURIED_SHARE
 
 
 func _get_layer(point: Vector3, band: int) -> Vector2:

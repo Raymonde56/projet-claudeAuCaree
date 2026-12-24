@@ -13,7 +13,7 @@ from mathutils import Matrix, Vector
 
 # Même ordre que FactoryMaterials.Id dans visuels/matieres/factory_materials.gd.
 (CONCRETE, STEEL, PAINT, RUBBER, COPPER, ENAMEL, GLASS, SIGNAL, EMBER, ORE, SHADOW, SODIUM, CLOTH, SKIN, COVERALL, HOOD,
- SCARF, NEW_STEEL) = range(18)
+ SCARF, NEW_STEEL, WOOD, LEAF) = range(20)
 
 TO_BLENDER = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0))).to_4x4()
 SMOOTH_ANGLE = math.radians(32)

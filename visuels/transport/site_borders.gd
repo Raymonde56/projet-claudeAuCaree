@@ -2,7 +2,8 @@ class_name SiteBorders
 extends Node3D
 ## Bords des sites d'une carte à routes : un muret autour de l'usine, ouvert devant chaque quai, et des rochers autour
 ## des sites d'extraction. Le champ `kind` d'un site ajoute son décor : la charpente d'une halle, ou le terrain creusé
-## d'une carrière avec sa vieille grue.
+## d'une carrière avec sa vieille grue,
+## ou les abords d'un village.
 
 const YARD_WALL: StringName = &"yard_wall"
 const ROCK: StringName = &"deposit"
@@ -12,8 +13,13 @@ const WALL_OFFSET: float = 0.555
 ## Rochers tirés au hasard d'une graine fixe.
 const CRANE: StringName = &"quarry_crane"
 ## Distance de la grue au coin du site, en mètres, et hauteur de terrain qu'il lui faut.
-const CRANE_OFFSET: float = 2.7
+## Recul de la grue depuis le bord du site : son socle tient en entier sur le gradin du haut.
+const CRANE_OFFSET: float = 3.85
 const CRANE_GROUND: float = 1.5
+## Où dresser la grue, par ordre de préférence, depuis le milieu du site : ses coins, puis le milieu de ses côtés.
+const CRANE_PLACES: PackedVector2Array = [
+	Vector2(1, -1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(0, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(0, 1),
+]
 const ROCK_SEED: int = 7
 const ROCK_SIZES: Vector2 = Vector2(1.1, 2.3)
 const ROCK_STEP: float = 1.15
@@ -38,6 +44,10 @@ func setup(factory: FactorySystem, road_cells: Dictionary[Vector2i, bool], mater
 				_halls.append(hall)
 			Zone.QUARRY_KIND:
 				_dig(factory.zone.sites[index], road_cells, material, object_material, soil)
+			Zone.VILLAGE_KIND:
+				var village: VillageSurroundings = VillageSurroundings.new()
+				add_child(village)
+				village.setup(factory, index, road_cells, object_material)
 	Events.building_placed.connect(_on_building_placed)
 	Events.building_removed.connect(_on_building_removed)
 	_open_walls()
@@ -52,7 +62,7 @@ func _on_building_removed(_id: int, _cause: StringName) -> void:
 	_open_walls()
 
 
-# Terrain creusé autour d'une carrière, et sa grue sur le premier coin assez haut.
+# Terrain creusé autour d'une carrière, et sa grue sur le premier endroit assez haut.
 func _dig(site: Rect2i, road_cells: Dictionary[Vector2i, bool], rock: Material, object_material: Material, soil: Material) -> void:
 	var pit: PitMesh = PitMesh.new(site, _factory.zone.size, road_cells)
 	var mesh: ArrayMesh = pit.build(soil, rock)
@@ -62,8 +72,8 @@ func _dig(site: Rect2i, road_cells: Dictionary[Vector2i, bool], rock: Material, 
 	land.mesh = mesh
 	add_child(land)
 	var middle: Vector2 = Rect2(site).get_center() - Vector2.ONE * 0.5
-	for corner: Vector2 in [Vector2(1, -1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		var place: Vector2 = middle + corner * (Vector2(site.size) / 2.0 + Vector2.ONE * CRANE_OFFSET)
+	for corner: Vector2 in CRANE_PLACES:
+		var place: Vector2 = middle + corner * Vector2(site.size) / 2.0 + corner.normalized() * CRANE_OFFSET
 		var height: float = pit.get_height(place)
 		if height < CRANE_GROUND:
 			continue
@@ -102,7 +112,7 @@ func _find_rocks(road_cells: Dictionary[Vector2i, bool]) -> Array[Transform3D]:
 	random.seed = ROCK_SEED
 	var places: Array[Transform3D] = []
 	for index: int in _factory.zone.sites.size():
-		if index == WALLED_SITE:
+		if index == WALLED_SITE or _factory.zone.site_kinds[index] == Zone.VILLAGE_KIND:
 			continue
 		var area: Rect2 = Rect2(_factory.zone.sites[index])
 		area.position -= Vector2.ONE * 0.5

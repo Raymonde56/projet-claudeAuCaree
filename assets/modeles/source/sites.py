@@ -1,4 +1,4 @@
-"""Fabrique la charpente de l'usine et la grue de la carrière dans assets/modeles/ (Issue 105, étape 2) :
+"""Fabrique la charpente de l'usine, la grue de la carrière et les abords des villages dans assets/modeles/ (Issue 105, étape 2) :
 
     pip install bpy==5.3.1
     python assets/modeles/source/sites.py [nom ...]
@@ -7,17 +7,18 @@ Mêmes règles que construire.py. Les pièces de la charpente courent le long de
 Rien ne dépasse au-dessus des machines : la halle a perdu son toit, il n'en reste que le pourtour.
 """
 import math
+import random
 import sys
 from pathlib import Path
 
 import bpy
 
 sys.path.insert(0, str(Path(__file__).parent))
-from batiments import bolts
-from forme import CONCRETE, GLASS, PAINT, SHADOW, SIGNAL, STEEL, Shape
+from batiments import bolts, extrude
+from forme import CONCRETE, GLASS, LEAF, ORE, PAINT, SHADOW, SIGNAL, STEEL, WOOD, Shape
 
 OUT = Path(__file__).resolve().parent.parent
-BUDGET = 1200
+BUDGET = 1800
 # Mêmes mesures que visuels/transport/hall_frame.gd.
 COLUMN_HEIGHT = 2.3
 BEAM_LENGTH = 3.0
@@ -149,7 +150,108 @@ def quarry_crane():
     return s
 
 
-MODELS = [hall_column, hall_beam, hall_rib, hall_wall, quarry_crane]
+def bare_tree():
+    """Arbre mort : un tronc penché, trois charpentières, des rameaux nus."""
+    s = Shape("Body")
+    dice = random.Random(5)
+    s.tube(WOOD, [(0, -0.05, 0), (0.02, 0.35, 0.01), (0.07, 0.8, -0.03), (0.05, 1.2, -0.02)], [0.085, 0.06, 0.048, 0.034], sides=7)
+    for k in range(5):  # racines
+        a = 2 * math.pi * k / 5
+        s.rod(WOOD, (0.02 * math.cos(a), 0.09, 0.02 * math.sin(a)), (0.17 * math.cos(a), -0.02, 0.17 * math.sin(a)), 0.035, 0.012, sides=5)
+
+    def grow(start, way, length, radius, depth):
+        mid = [start[i] + way[i] * length * 0.55 + dice.uniform(-0.05, 0.05) * length for i in range(3)]
+        end = [mid[i] + way[i] * length * 0.45 + (0.12 * length if i == 1 else dice.uniform(-0.1, 0.1) * length) for i in range(3)]
+        s.tube(WOOD, [start, mid, end], [radius, radius * 0.72, radius * 0.4], sides=5 if depth > 1 else 4)
+        if depth == 0:
+            return
+        for point, share in ((mid, 0.62), (end, 0.55), (end, 0.5)):
+            turn = dice.uniform(0, 2 * math.pi)
+            new = [way[0] * 0.55 + 0.75 * math.cos(turn), way[1] * 0.5 + dice.uniform(0.25, 0.6), way[2] * 0.55 + 0.75 * math.sin(turn)]
+            size = math.sqrt(sum(c * c for c in new))
+            grow(point, [c / size for c in new], length * share, radius * 0.45, depth - 1)
+
+    for start, way, length in (((0.05, 1.18, -0.02), (0.1, 0.95, 0.2), 0.7), ((0.06, 0.95, -0.02), (0.75, 0.6, 0.15), 0.62),
+                               ((0.06, 0.78, -0.03), (-0.62, 0.62, -0.42), 0.66)):
+        grow(start, way, length, 0.034, 2)
+    return s
+
+
+def picket_fence():
+    """Un mètre de clôture de piquets, un peu de travers, une planche tombée."""
+    s = Shape("Body")
+    dice = random.Random(2)
+    for x in (-0.5, 0.5):
+        s.box(WOOD, (x, 0.23, 0), (0.05, 0.5, 0.05), 0.006, tilt=dice.uniform(-3, 3))
+    for y, tilt in ((0.14, 0.8), (0.33, -1.2)):
+        s.box(WOOD, (0, y, 0.03), (1.0, 0.035, 0.018), 0.0, tilt=tilt)
+    for i in range(7):
+        if i == 4:
+            continue
+        x = -0.41 + i * 0.137
+        high = dice.uniform(0.36, 0.46)
+        s.box(WOOD, (x, high / 2 + 0.01, 0.048), (0.062, high, 0.014), 0.0, tilt=dice.uniform(-5, 5), top=(0.55, 1.0))
+    s.box(WOOD, (0.13, 0.012, 0.17), (0.42, 0.014, 0.06), 0.0, turn=24)
+    return s
+
+
+def garden_plot():
+    """Potager : quatre rangs buttés, des choux maigres, un tuteur. Assez bas pour qu'un câble ou un passant l'ignore."""
+    s = Shape("Body")
+    dice = random.Random(8)
+    s.box(ORE, (0, 0.01, 0), (0.86, 0.03, 0.8), 0.008)
+    for i in range(4):
+        z = -0.28 + i * 0.187
+        s.box(ORE, (0, 0.035, z), (0.8, 0.05, 0.11), 0.018, top=(0.97, 0.5))
+        for k in range(6):
+            if dice.random() < 0.22:
+                continue
+            x = -0.33 + k * 0.132 + dice.uniform(-0.015, 0.015)
+            size = dice.uniform(0.03, 0.05)
+            s.ball(LEAF, (x, 0.06 + size * 0.5, z), size, (1.15, 0.8, 1.15), detail=1, rough=0.16, seed=i * 7 + k)
+    for x, z in ((-0.43, -0.4), (0.43, -0.4), (0.43, 0.4), (-0.43, 0.4)):
+        s.rod(WOOD, (x, 0, z), (x, 0.17, z), 0.012, sides=5)
+    for (x0, z0), (x1, z1) in (((-0.43, -0.4), (0.43, -0.4)), ((0.43, -0.4), (0.43, 0.4)), ((-0.43, 0.4), (-0.43, -0.4))):
+        s.rod(WOOD, (x0, 0.13, z0), (x1, 0.13, z1), 0.006, sides=4)
+    return s
+
+
+def ruined_house():
+    """Maison abandonnée : deux pignons ouverts, la cheminée debout, des chevrons nus et la toiture par terre."""
+    s = Shape("Body")
+    dice = random.Random(4)
+    s.box(CONCRETE, (0, 0.03, 0), (1.5, 0.06, 1.2), 0.015)
+    # Pans de mur d'un seul tenant, au sommet cassé en escalier irrégulier : profil (position, hauteur).
+    walls = (
+        ("x", -0.68, [(-0.52, 0.98), (-0.3, 1.06), (-0.06, 1.24), (0.12, 1.16), (0.2, 0.9), (0.38, 0.84), (0.52, 0.6)]),
+        ("x", 0.68, [(-0.52, 0.72), (-0.4, 0.5), (-0.22, 0.44), (-0.08, 0.26), (0.18, 0.32), (0.34, 0.6), (0.52, 0.78)]),
+        ("z", -0.52, [(-0.7, 0.98), (-0.52, 0.8), (-0.34, 0.76), (-0.3, 0.62)]),
+        ("z", -0.52, [(0.28, 0.6), (0.46, 0.66), (0.58, 0.58), (0.7, 0.72)]),
+        ("z", 0.52, [(-0.7, 0.62), (-0.55, 0.5), (-0.36, 0.44), (-0.3, 0.2)]),
+        ("z", 0.52, [(0.02, 0.16), (0.2, 0.34), (0.42, 0.4), (0.58, 0.66), (0.7, 0.78)]),
+    )
+    for axis, at, top in walls:
+        for (a, high), (b, next_high) in zip(top, top[1:]):
+            extrude(s, CONCRETE, [(a, 0.04), (b, 0.04), (b, next_high), (a, high)], at - 0.05, at + 0.05, axis)
+    s.box(WOOD, (0.02, 0.66, -0.52), (0.66, 0.06, 0.09), 0.0, tilt=-7)
+    s.box(CONCRETE, (-0.6, 0.85, 0.05), (0.2, 1.6, 0.24), 0.015)
+    s.box(CONCRETE, (-0.6, 1.67, 0.05), (0.26, 0.05, 0.3), 0.01)
+    # Chevrons encore pris dans le pignon, d'autres au sol, et des tôles tombées.
+    for z in (-0.36, -0.1, 0.34):
+        s.rod(WOOD, (-0.66, 1.06, z), (0.25 + dice.uniform(-0.2, 0.25), 0.72 + dice.uniform(-0.1, 0.05), z + dice.uniform(-0.06, 0.06)), 0.022, sides=5)
+    for x, z, turn in ((0.1, 0.1, 30), (0.3, -0.2, -48), (0.95, 0.35, 78)):
+        s.box(WOOD, (x, 0.1, z), (0.75, 0.04, 0.05), 0.0, turn=turn, tilt=dice.uniform(-5, 5))
+    s.box(STEEL, (0.22, 0.17, 0.12), (0.55, 0.014, 0.4), 0.0, turn=18, tilt=14, roll=6)
+    s.box(STEEL, (0.98, 0.09, -0.25), (0.44, 0.014, 0.5), 0.0, turn=-25, tilt=-9)
+    for i in range(9):
+        a = dice.uniform(0, 2 * math.pi)
+        r = dice.uniform(0.75, 1.1)
+        s.box(CONCRETE, (r * math.cos(a), 0.035, r * 0.8 * math.sin(a)), (dice.uniform(0.08, 0.18), 0.08, dice.uniform(0.07, 0.13)), 0.01,
+              turn=dice.uniform(0, 90), tilt=dice.uniform(-14, 14))
+    return s
+
+
+MODELS = [hall_column, hall_beam, hall_rib, hall_wall, quarry_crane, bare_tree, picket_fence, garden_plot, ruined_house]
 
 
 def export(build):

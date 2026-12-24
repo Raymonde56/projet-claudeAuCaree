@@ -87,7 +87,8 @@ Exemple complet : `visuels/transport/transport_view.gd`. Nouveau : `zone.site_na
 l'usine) et `transport.dock_seconds`. À l'écran, un camion suit `LineRoute` et non les cellules : devant un quai, une cour (trois cellules de route de large, la
 route qui en sort en face) lui laisse la place de tourner. Sans cour, il fait demi-tour sur place.
 `zone.site_kinds` : décor de chaque terrain, lu dans le champ facultatif `kind` de `sites` (`"factory"` : charpente et pans de mur ; `"quarry"` :
-gravier et gradins de roche, hors de la carte seulement). Sans ce champ, un terrain garde ses bords simples.
+gravier et gradins de roche, hors de la carte seulement ; `"village"` : herbe, sentiers des portes au marché, potagers sur des cellules libres,
+clôtures, arbres et ruines hors de la carte). Sans ce champ, un terrain garde ses bords simples.
 
 Conducteurs (Issue #137) : `truck.is_self_driven` (l'IA conduit), `line.count_self_driven()`, `transport.self_driving_cost`. Le joueur agit par
 `replace_driver(ligne)` et `rehire_driver(ligne)`, un camion à la fois ; `Events.transport_line_changed` suit. À l'écran, `TruckModel.show_self_driven()`

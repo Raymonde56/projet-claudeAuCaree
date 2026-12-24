@@ -62,6 +62,9 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 
 ## Journal
 
+### 2026-12-24 — Claude A : village des verriers et décor du village réunis (PR #141 et #139, v0.46.0)
+- Fusion demandée par Nathalie (carte du 2026-12-24 : « Oui, fusionne la 141 et la 139 »). Seuls conflits : ce journal et le numéro de version.
+
 ### 2026-12-24 — Claude A : passe de qualité du village des verriers (Issue #142, v0.45.1)
 - **Regardé** : l'écran à chaque objectif du chapitre, puis l'arrivée en ville (sous Linux, pas joué à la main).
 - **Règle corrigée** : un four débranché ou cassé comptait comme un vrai. Un four de robot éteint chassait des familles, et des fours d'ouvriers jamais branchés suffisaient à les retenir. Seuls les fours reliés et en état comptent maintenant ; l'objectif « Confier 3 fours à des verriers » le dit.
@@ -111,6 +114,15 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 - **Pour le rôle B** : `gameplay/proto/proto_roadblock_view.gd` est provisoire (grille, bidon et miliciens existants). Une fonction ajoutée dans `ui/hud/game_hud.gd`.
 - Laissé de côté : le pont fermé du chapitre 4 (la carte n'a pas de pont) et les conducteurs dans le quota de l'accord.
 - **À essayer sous Windows** : trouver un barrage loin de l'écran, le payer, le forcer ; la fluidité avec un barrage et six camions.
+
+### 2026-12-24 — Claude B (décor du chapitre 2, v0.44.0, Issue #105)
+- Nouveau décor de site, `"kind": "village"`, posé sur le village de `zone_village.json` (une ligne dans `data/`, rôle A) : herbe rase au lieu du béton,
+  sentiers des portes au marché et à la route, un potager par maison quand la place est libre. Hors de la carte : clôture, arbres nus, maisons en ruine.
+- Un potager ne bloque rien : il disparaît quand sa cellule est construite.
+- Carrière dont un seul côté sort de la carte : la crête finit dans la terre au lieu de fondre en rubans clairs, et la grue s'y dresse.
+- Une route large au coin de la carte se prolonge sans encoche.
+- Chapitres 3 à 6 : inchangés, en attente de l'avis de Delixima sur le style.
+- **Pas fait** : essai sous Windows, fluidité mesurée sur une vraie carte graphique.
 
 ### 2026-12-24 — Claude A (les six chapitres avec la carrière et les camions, v0.41.0, Issue #105)
 - Accord de Nathalie (carte du 2026-12-24 : « Oui, mais après le chapitre 6 »), après celui de Delixima. Les six cartes ont l'usine murée à l'ouest,
