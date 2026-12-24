@@ -67,6 +67,14 @@ Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste
 
 ## Journal
 
+### 2026-12-24 — Claude B (essai : une région en trois lieux, v0.46.0-region, demande de Delixima)
+- Essai à part, mode libre > « La région (essai) » : usine avec ses portes de quai, mines et ville, reliées par une autoroute. L'histoire ne change pas.
+- Touche M : la région en maquette 3D (relief, carrière en gradins, ville, camions en direct). Un clic sur un lieu y plonge la caméra.
+- Une seule grille de simulation : les sites y sont trop loin pour se voir. `RegionPlan` la replie, `RegionTerrain` et `RegionModel` la montrent.
+- La maquette se monte au chargement de cette carte seulement (1,1 s mesurée dans le cloud) et ne se dessine que lorsqu'elle est ouverte ;
+  l'usine ne se dessine pas derrière elle.
+- **Pas fait** : trains (voie ferrée à l'abandon, décor seulement), camions qui reculent à quai, accord de Raymonde56, essai sous Windows.
+
 ### 2026-12-24 — Claude B (décor du chapitre 2, v0.44.0, Issue #105)
 - Nouveau décor de site, `"kind": "village"`, posé sur le village de `zone_village.json` (une ligne dans `data/`, rôle A) : herbe rase au lieu du béton,
   sentiers des portes au marché et à la route, un potager par maison quand la place est libre. Hors de la carte : clôture, arbres nus, maisons en ruine.

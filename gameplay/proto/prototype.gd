@@ -203,7 +203,7 @@ func _ready() -> void:
 	if not _factory.zone.region.is_empty():
 		_region = RegionView.new()
 		add_child(_region)
-		_region.setup(_factory, _network, _transport, _camera)
+		_region.setup(_factory, _network, _transport, _simulation, _camera)
 		_region.place_camera(_region.map.plan.find_place_of_site(ProtoTransportView.FACTORY_SITE))
 		_transport_panel.place_asked.disconnect(_camera.look_at_place.bind(SITE_DISTANCE))
 		_transport_panel.site_asked.connect(func(site: int) -> void: _region.travel(_region.map.plan.find_place_of_site(site)))

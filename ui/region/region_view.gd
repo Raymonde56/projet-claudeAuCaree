@@ -1,13 +1,13 @@
 class_name RegionView
 extends CanvasLayer
-## Ouvre la feuille de la région et fait voyager la caméra : on recule jusqu'à la feuille, puis on plonge dans le lieu.
+## Ouvre la maquette de la région et fait voyager la caméra : on recule jusqu'à la maquette, puis on plonge dans le lieu.
 ## Le jeu continue partout pendant ce temps.
 
 const LAYER: int = 5
-const OPEN_SECONDS: float = 0.55
-const DIVE_SECONDS: float = 0.7
-## Part du mouvement pendant laquelle la feuille laisse voir le jeu.
-const FADE_START: float = 0.55
+const OPEN_SECONDS: float = 0.9
+const DIVE_SECONDS: float = 1.0
+## Part du mouvement pendant laquelle la maquette laisse voir le jeu.
+const FADE_START: float = 0.72
 const VIEW_DISTANCE: float = 24.0
 const TITLE_SIZE: int = 40
 const EDGE: int = 28
@@ -19,14 +19,14 @@ var map: RegionMap = RegionMap.new()
 var _camera: Node3D
 var _tween: Tween
 var _hint: Label
-## Plaque toujours visible en haut de l'écran : le lieu montré, et un clic pour ouvrir la feuille.
+## Plaque toujours visible en haut de l'écran : le lieu montré, et un clic pour ouvrir la maquette.
 var _button: Button = Button.new()
 
 
-func setup(factory: FactorySystem, network: NetworkSystem, transport: TransportSystem, camera: Node3D) -> void:
+func setup(factory: FactorySystem, network: NetworkSystem, transport: TransportSystem, simulation: Simulation, camera: Node3D) -> void:
 	layer = LAYER
 	_camera = camera
-	map.setup(factory, network, transport)
+	map.setup(factory, network, transport, simulation)
 	map.theme = preload("res://ui/theme/theme.tres")
 	map.place_chosen.connect(travel)
 	add_child(map)
@@ -41,6 +41,7 @@ func setup(factory: FactorySystem, network: NetworkSystem, transport: TransportS
 	plate.add_child(column)
 	UiPalette.add_title(column, "Ma région", TITLE_SIZE)
 	_hint = UiPalette.add_label(column, "Clic sur un lieu : m'y rendre   %s : rester ici" % UiTexts.get_key(&"open_region"))
+	map.visibility_changed.connect(_hide_factory)
 	map.hide()
 	_button.theme = map.theme
 	_button.focus_mode = Control.FOCUS_NONE
@@ -68,7 +69,7 @@ func _find_place() -> int:
 	return map.plan.find_nearest(Vector2(_camera.position.x, _camera.position.z))
 
 
-## Ouvre la feuille depuis le lieu que montre la caméra, ou la referme sans bouger.
+## Ouvre la maquette depuis le lieu que montre la caméra, ou la referme sans bouger.
 func toggle() -> void:
 	if _tween != null and _tween.is_running():
 		return
@@ -107,6 +108,10 @@ func place_camera(place: int) -> void:
 	_camera.jump_to(Vector3(center.x, 0.0, center.y), VIEW_DISTANCE, map.plan.get_view_bounds(place))
 
 
+func _exit_tree() -> void:
+	get_viewport().disable_3d = false
+
+
 func _move(goal: float, seconds: float) -> Tween:
 	_tween = create_tween()
 	_tween.tween_method(_show_dive, map.dive, goal, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN if goal > 0.0 else Tween.EASE_OUT)
@@ -115,4 +120,12 @@ func _move(goal: float, seconds: float) -> Tween:
 
 func _show_dive(dive: float) -> void:
 	map.dive = dive
+	map.place_camera()
 	map.modulate.a = 1.0 - smoothstep(FADE_START, 1.0, dive)
+	_hide_factory()
+
+
+# Derrière la carte pleine, inutile de dessiner aussi l'usine.
+func _hide_factory() -> void:
+	if is_inside_tree():
+		get_viewport().disable_3d = map.visible and map.dive < FADE_START

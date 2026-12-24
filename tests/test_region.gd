@@ -83,3 +83,31 @@ func test_a_dock_replaces_its_door() -> void:
 	check(not hall.has_bay(0, FACTORY_DOCK.y), "le quai a pris sa place")
 	check(not hall.has_bay(2, 3), "pas de porte côté campagne")
 	hall.free()
+
+
+# Sur la maquette, rien ne flotte ni ne s'enfonce : sol plat sous les routes et les lieux, puits à l'écart de la route.
+func test_the_ground_is_flat_under_roads_and_places() -> void:
+	_start()
+	var plan: RegionPlan = RegionPlan.new(_factory.zone)
+	var terrain: RegionTerrain = RegionTerrain.new(plan)
+	for path: PackedVector2Array in plan.roads + plan.rails:
+		for point: Vector2 in path:
+			if RegionTerrain.AREA.grow(-RegionTerrain.STEP).has_point(point):
+				check(absf(terrain.get_height(point)) < 0.05, "tracé en pente en %s : %.2f" % [point, terrain.get_height(point)])
+	check(absf(terrain.get_height(plan.places[0])) < 0.05, "usine à plat")
+	check(terrain.get_height(terrain.get_pit(1).get_center()) <= -RegionTerrain.BENCHES * RegionTerrain.BENCH_DEPTH + 0.05, "fond du puits")
+
+
+func test_town_buildings_leave_the_street_free() -> void:
+	_start()
+	var model: RegionModel = RegionModel.new()
+	model.setup(RegionPlan.new(_factory.zone), _factory, _game.network, _game.transport)
+	var spots: PackedVector2Array = model.get_house_spots()
+	check_equal(spots.size(), 14, "toutes les maisons")
+	for i: int in spots.size():
+		check(absf(spots[i].y - model.plan.places[2].y) >= RegionModel.STREET_ROOM - 0.01, "maison dans la rue : %s" % spots[i])
+		check(model.plan.get_frame(2).has_point(spots[i]), "maison hors de la ville : %s" % spots[i])
+		for k: int in i:
+			check(spots[i].distance_to(spots[k]) > 2.4, "maisons l'une dans l'autre : %s et %s" % [spots[i], spots[k]])
+	check_equal(model.find_place(model.terrain.get_pit(1).get_center(), 0.0), 1, "un clic dans le puits mène aux mines")
+	model.free()

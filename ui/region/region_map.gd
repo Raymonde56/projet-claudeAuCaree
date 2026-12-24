@@ -1,215 +1,198 @@
 class_name RegionMap
 extends Control
-## Feuille de la région, dessinée comme une carte d'état-major : relief, autoroute, voie ferrée et les lieux, avec les
-## bâtiments qui s'y trouvent vraiment et les camions là où ils roulent. Un clic choisit un lieu.
+## Carte de la région : la maquette en 3D (RegionModel) dans sa propre fenêtre, et les noms des lieux par-dessus.
+## Un clic choisit un lieu. La fenêtre ne se dessine que lorsqu'elle se voit.
 
 signal place_chosen(place: int)
 
-const LAND: Color = Color("2b2f30")
-const CONTOUR: Color = Color(0.725, 0.741, 0.722, 0.13)
-const ASPHALT: Color = Color("4a4f50")
-const PLATE: Color = Color("363b3c")
-const VILLAGE_PLATE: Color = Color("3d4034")
-const QUARRY_PLATE: Color = Color("3b3835")
-const DEPOSIT: Color = Color("a85a36")
 const FONT: FontFile = UiPalette.TITLE_FONT
 const TEXT_FONT: FontFile = preload("res://assets/polices/atkinson_hyperlegible_next.ttf")
+const NAME_SIZE: int = 36
+const DETAIL_SIZE: int = 20
+const OUTLINE: int = 12
+## Écart entre un lieu et son nom, sur la feuille ; plus grand là où passe la voie ferrée.
+const LABEL_GAP: float = 2.6
+const LABEL_GAP_RAIL: float = 5.2
+## Marge d'un lieu où un clic compte encore, sur la feuille.
+const CLICK_MARGIN: float = 3.0
 
-## Tout ce qui suit est en unités de la feuille.
-const ROAD_WIDTH: float = 2.3
-const EDGE_INSET: float = 0.28
-const LINE_WIDTH: float = 0.13
-const DASH: Vector2 = Vector2(1.3, 1.5)
-const RAIL_GAUGE: float = 0.72
-const TIE: Vector2 = Vector2(0.95, 1.5)
-const TRUCK: Vector2 = Vector2(2.0, 0.95)
-const CONTOUR_STEP: float = 2.0
-const CONTOUR_LEVELS: PackedFloat32Array = [-0.3, -0.16, -0.02, 0.12, 0.26, 0.4]
-## Grossissement quand on plonge dans un lieu.
-const DIVE_ZOOM: float = 5.5
+const FOV: float = 32.0
+const PITCH_DEGREES: float = 41.0
+## Point du sol au milieu de l'écran, et largeur de région que l'image doit montrer.
+const CENTER: Vector2 = Vector2(82.0, 42.0)
+const SHOWN_WIDTH: float = 139.0
+const SHOWN_HEIGHT: float = 70.0
+## La vue suit un peu la souris : on sent le relief.
+const SWAY: Vector2 = Vector2(5.0, 2.5)
+const SWAY_EASE: float = 3.0
+## Plongée : la maquette finit vue comme le jeu voit le lieu.
+const DIVE_DISTANCE: float = 26.0
+const DIVE_PITCH_DEGREES: float = 54.0
 
-const NAME_SIZE: int = 34
-const DETAIL_SIZE: int = 19
+const SUN_ANGLES: Vector3 = Vector3(-38.0, 48.0, 0.0)
+const SUN_COLOR: Color = Color(0.96, 0.93, 0.86)
+const SUN_ENERGY: float = 1.7
+const SHADOW_REACH: float = 260.0
+const FOG_DENSITY: float = 0.0009
+const AMBIENT_ENERGY: float = 0.62
 
 var plan: RegionPlan
 ## Lieu où se trouve la caméra, et lieu sous le curseur (-1 : aucun).
 var current: int = 0
 var hovered: int = -1
-## 0 : la feuille entière, 1 : au plus près de `target`.
+## 0 : la région entière, 1 : au plus près de `target`.
 var dive: float = 0.0
 var target: int = 0
 
 var _factory: FactorySystem
-var _network: NetworkSystem
-var _transport: TransportSystem
-var _contours: PackedVector2Array = []
+var _simulation: Simulation
+var _model: RegionModel
+var _viewport: SubViewport = SubViewport.new()
+var _camera: Camera3D = Camera3D.new()
+var _sway: Vector2 = Vector2.ZERO
+var _labels: Control = Control.new()
 
 
-func setup(factory: FactorySystem, network: NetworkSystem, transport: TransportSystem) -> void:
+func setup(factory: FactorySystem, network: NetworkSystem, transport: TransportSystem, simulation: Simulation) -> void:
 	_factory = factory
-	_network = network
-	_transport = transport
+	_simulation = simulation
 	plan = RegionPlan.new(factory.zone)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	mouse_default_cursor_shape = Control.CURSOR_ARROW
-	_contours = _trace_contours()
+	var window: SubViewportContainer = SubViewportContainer.new()
+	window.stretch = true
+	window.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	window.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(window)
+	_viewport.own_world_3d = true
+	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	window.add_child(_viewport)
+	_model = RegionModel.new()
+	_viewport.add_child(_model)
+	_model.setup(plan, factory, network, transport)
+	_add_light()
+	_camera.fov = FOV
+	_camera.far = 600.0
+	_viewport.add_child(_camera)
+	_labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_labels.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_labels.draw.connect(_draw_labels)
+	add_child(_labels)
+	GraphicsQuality.level_changed.connect(_apply_quality)
+	_apply_quality()
+
+
+func _add_light() -> void:
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = SUN_ANGLES
+	sun.light_color = SUN_COLOR
+	sun.light_energy = SUN_ENERGY
+	sun.shadow_enabled = true
+	sun.shadow_blur = 0.6
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = SHADOW_REACH
+	_viewport.add_child(sun)
+	var environment: Environment = Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = UiPalette.FOG.darkened(0.45)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = UiPalette.FOG
+	environment.ambient_light_energy = AMBIENT_ENERGY
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_white = 4.0
+	environment.fog_enabled = true
+	environment.fog_light_color = UiPalette.FOG
+	environment.fog_light_energy = 0.55
+	environment.fog_density = FOG_DENSITY
+	var world: WorldEnvironment = WorldEnvironment.new()
+	world.name = "World"
+	world.environment = environment
+	_viewport.add_child(world)
+
+
+func _apply_quality() -> void:
+	var level: QualityLevel = GraphicsQuality.level
+	_viewport.scaling_3d_scale = level.get_scale(get_window().size.y if is_inside_tree() else level.max_lines)
+	_viewport.msaa_3d = level.corridor_msaa
+	var environment: Environment = (_viewport.get_node("World") as WorldEnvironment).environment
+	environment.ssao_enabled = level.ssao
+	environment.ssao_radius = 1.6
+	environment.ssao_intensity = 2.0
+	environment.glow_enabled = level.glow
+	environment.glow_intensity = 0.4
+	environment.glow_hdr_threshold = 1.1
 
 
 func _gui_input(event: InputEvent) -> void:
 	if dive > 0.0:
 		return
 	if event is InputEventMouseMotion:
-		hovered = plan.find_place(_to_sheet((event as InputEventMouseMotion).position))
+		hovered = find_place_at((event as InputEventMouseMotion).position)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hovered >= 0 else Control.CURSOR_ARROW
 	elif event is InputEventMouseButton and event.is_pressed() and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-		var place: int = plan.find_place(_to_sheet((event as InputEventMouseButton).position))
+		var place: int = find_place_at((event as InputEventMouseButton).position)
 		if place >= 0:
 			place_chosen.emit(place)
 			accept_event()
 
 
-func _process(_delta: float) -> void:
-	if is_visible_in_tree():
-		queue_redraw()
-
-
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), LAND)
-	var sheet: Transform2D = _get_sheet()
-	draw_set_transform_matrix(sheet)
-	draw_multiline(_contours, CONTOUR, 0.16)
-	for rail: PackedVector2Array in plan.rails:
-		_draw_rail(rail)
-	for road: PackedVector2Array in plan.roads:
-		draw_polyline(road, ASPHALT, ROAD_WIDTH, true)
-	for road: PackedVector2Array in plan.roads:
-		_draw_lanes(road)
-	_draw_trucks()
-	for place: int in plan.places.size():
-		_draw_place(place)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
-	for rail: PackedVector2Array in plan.rails:
-		_write(sheet * (RegionPlan.walk(rail, 0.5).origin + Vector2(0.0, 2.4)), "Voie ferrée à l'abandon", DETAIL_SIZE, UiPalette.SODIUM, TEXT_FONT)
-	for road: PackedVector2Array in plan.roads:
-		_write(sheet * (RegionPlan.walk(road, 0.5).origin + Vector2(ROAD_WIDTH + 4.2, 0.0)), "Autoroute", DETAIL_SIZE, UiPalette.FOG, TEXT_FONT)
-	for place: int in plan.places.size():
-		_write_place(sheet, place)
-
-
-# --- Repères ---
-
-func _get_scale() -> float:
-	return minf(size.x / RegionPlan.SHEET.x, size.y / RegionPlan.SHEET.y)
-
-
-# Feuille vers écran, plongée comprise : le lieu visé glisse vers le milieu de l'écran en grossissant.
-func _get_sheet() -> Transform2D:
-	var zoom: float = _get_scale() * lerpf(1.0, DIVE_ZOOM, dive * dive)
-	var share: float = 1.0 - pow(1.0 - dive, 2.0)
-	var center: Vector2 = (RegionPlan.SHEET / 2.0).lerp(plan.places[target], share)
-	return Transform2D(0.0, Vector2.ONE * zoom, 0.0, size / 2.0 - center * zoom)
-
-
-func _to_sheet(point: Vector2) -> Vector2:
-	return _get_sheet().affine_inverse() * point
-
-
-# --- Dessin ---
-
-func _draw_lanes(road: PackedVector2Array) -> void:
-	for side: float in [-1.0, 1.0]:
-		draw_polyline(_shift(road, side * (ROAD_WIDTH / 2.0 - EDGE_INSET)), Color(UiPalette.FOG, 0.55), LINE_WIDTH, true)
-	var length: float = RegionPlan.get_length(road)
-	var at: float = 0.0
-	while at + DASH.x < length:
-		draw_line(RegionPlan.walk(road, at / length).origin, RegionPlan.walk(road, (at + DASH.x) / length).origin, UiPalette.FOG, LINE_WIDTH, true)
-		at += DASH.x + DASH.y
-
-
-# Deux rails et leurs traverses, avec des manques : aucun train n'y roule encore.
-func _draw_rail(rail: PackedVector2Array) -> void:
-	var length: float = RegionPlan.get_length(rail)
-	for i: int in int(length / TIE.y):
-		if i % 7 == 4:
-			continue
-		var tie: Transform2D = RegionPlan.walk(rail, i * TIE.y / length)
-		draw_line(tie * Vector2(0.0, -TIE.x), tie * Vector2(0.0, TIE.x), Color(UiPalette.RUST, 0.75), 0.34, true)
-	for side: float in [-1.0, 1.0]:
-		draw_polyline(_shift(rail, side * RAIL_GAUGE / 2.0), UiPalette.STEEL, LINE_WIDTH, true)
-
-
-# Un camion plein est un rectangle plein, un camion vide un contour : la forme se lit sans la couleur.
-func _draw_trucks() -> void:
-	for line: TransportLine in _transport.lines:
-		for truck: Truck in line.trucks:
-			if truck.state == Truck.WAITING:
-				continue
-			var length: float = line.get_length()
-			var is_back: bool = truck.position > length
-			var at: float = 2.0 * length - truck.position if is_back else truck.position
-			var index: int = clampi(int(at), 0, line.road.size() - 1)
-			var next: Vector2i = line.road[mini(index + 1, line.road.size() - 1)]
-			var cell: Vector2 = Vector2(line.road[index]).lerp(Vector2(next), at - index)
-			var place: Transform2D = plan.find_road_place(cell)
-			if place == Transform2D.IDENTITY:
-				continue
-			var goes_west: bool = (next.x < line.road[index].x) != is_back
-			var lane: Vector2 = place * Vector2(0.0, -ROAD_WIDTH / 4.0 if goes_west else ROAD_WIDTH / 4.0)
-			var body: PackedVector2Array = Transform2D(place.get_rotation(), lane) * PackedVector2Array([
-				-TRUCK / 2.0, Vector2(TRUCK.x, -TRUCK.y) / 2.0, TRUCK / 2.0, Vector2(-TRUCK.x, TRUCK.y) / 2.0, -TRUCK / 2.0])
-			if truck.count_cargo() > 0:
-				draw_colored_polygon(body.slice(0, 4), UiPalette.AI_SIGNAL)
-			else:
-				draw_colored_polygon(body.slice(0, 4), LAND)
-				draw_polyline(body, UiPalette.AI_SIGNAL, 0.18, true)
-
-
-func _draw_place(place: int) -> void:
-	var frame: Rect2 = plan.get_frame(place)
-	var site: Rect2i = plan.get_site(place)
-	var kind: StringName = _factory.zone.site_kinds[plan.sites[place]]
-	draw_rect(Rect2(frame.position + Vector2(0.5, 0.7), frame.size), Color(0.0, 0.0, 0.0, 0.35))
-	draw_rect(frame, {Zone.QUARRY_KIND: QUARRY_PLATE, Zone.VILLAGE_KIND: VILLAGE_PLATE}.get(kind, PLATE))
-	for deposits: Dictionary[Vector2i, bool] in [_factory.zone.deposits, _factory.zone.silicon_deposits]:
-		var color: Color = DEPOSIT if deposits == _factory.zone.deposits else UiPalette.GLASS
-		for cell: Vector2i in deposits:
-			if site.has_point(cell):
-				draw_circle(plan.get_spot(place, cell), RegionPlan.CELL * 0.42, color, true, -1.0, true)
-	for building: Building in _factory.buildings.values():
-		if site.has_point(building.cell):
-			_draw_building(plan.get_spot(place, building.cell), building)
-	var is_near: bool = place == hovered
-	draw_rect(frame, UiPalette.AI_SIGNAL if is_near else UiPalette.STEEL, false, 0.34 if is_near else 0.18, true)
-	if place == current:
-		_draw_corners(frame.grow(1.1))
-
-
-# Maison : losange ambre, blanc une fois éclairée par l'usine. Le reste : carré, plein s'il est relié au noyau.
-func _draw_building(spot: Vector2, building: Building) -> void:
-	var half: float = RegionPlan.CELL * 0.36
-	var is_online: bool = _network.is_online(building)
-	if building.type.id == VillageSystem.HOUSE:
-		is_online = _is_lit(building)
-		draw_colored_polygon(PackedVector2Array([spot + Vector2(0, -half * 1.3), spot + Vector2(half * 1.3, 0), spot + Vector2(0, half * 1.3), spot + Vector2(-half * 1.3, 0)]),
-				UiPalette.AI_SIGNAL if is_online else UiPalette.SODIUM)
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
 		return
-	draw_rect(Rect2(spot - Vector2.ONE * half, Vector2.ONE * half * 2.0), UiPalette.AI_SIGNAL if is_online else UiPalette.STEEL)
+	var mouse: Vector2 = (get_local_mouse_position() / size.max(Vector2.ONE)).clampf(0.0, 1.0) * 2.0 - Vector2.ONE
+	_sway = _sway.lerp(mouse * SWAY, 1.0 - exp(-SWAY_EASE * delta))
+	place_camera()
+	_model.refresh(_simulation.get_interpolation(), current, hovered)
+	_labels.queue_redraw()
 
 
-func _draw_corners(frame: Rect2) -> void:
-	const ARM: float = 2.2
-	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
-		var point: Vector2 = frame.position + frame.size * corner
-		var inward: Vector2 = Vector2.ONE - corner * 2.0
-		draw_polyline(PackedVector2Array([point + Vector2(inward.x * ARM, 0), point, point + Vector2(0, inward.y * ARM)]), UiPalette.AI_SIGNAL, 0.4, true)
+## Lieu sous un point de l'écran, ou -1.
+func find_place_at(point: Vector2) -> int:
+	var hit: Variant = Plane.PLANE_XZ.intersects_ray(_camera.project_ray_origin(_to_viewport(point)), _camera.project_ray_normal(_to_viewport(point)))
+	return _model.find_place(Vector2(hit.x, hit.z), CLICK_MARGIN) if hit is Vector3 else -1
 
 
-# Les textes gardent leur taille pendant la plongée et s'effacent.
-func _write_place(sheet: Transform2D, place: int) -> void:
-	var frame: Rect2 = sheet * plan.get_frame(place)
-	var under: Vector2 = Vector2(frame.get_center().x, frame.end.y + NAME_SIZE + 12.0)
-	_write(under, plan.get_title(place), NAME_SIZE, UiPalette.AI_SIGNAL, FONT)
-	_write(under + Vector2(0.0, DETAIL_SIZE + 9.0), describe(place), DETAIL_SIZE, UiPalette.FOG, TEXT_FONT)
+## Point de l'écran où se voit ce point de la maquette.
+func to_screen(point: Vector3) -> Vector2:
+	return _camera.unproject_position(point) * size / Vector2(_viewport.size)
+
+
+func _to_viewport(point: Vector2) -> Vector2:
+	return point * Vector2(_viewport.size) / size
+
+
+func place_camera() -> void:
+	var share: float = smoothstep(0.0, 1.0, dive)
+	var site: Vector2 = plan.get_frame(target).get_center()
+	var center: Vector2 = CENTER.lerp(site, share)
+	var pitch: float = deg_to_rad(lerpf(PITCH_DEGREES, DIVE_PITCH_DEGREES, share) - _sway.y * (1.0 - share))
+	# En logarithme : on fond sur le lieu à vitesse égale, sans à-coup près du sol.
+	var distance: float = exp(lerpf(log(_get_full_distance()), log(DIVE_DISTANCE), share))
+	var basis: Basis = Basis.from_euler(Vector3(-pitch, deg_to_rad(_sway.x * (1.0 - share)), 0.0))
+	_camera.transform = Transform3D(basis, Vector3(center.x, 0.0, center.y) + basis.z * distance)
+
+
+# Assez loin pour voir toute la région, quelle que soit la forme de la fenêtre.
+func _get_full_distance() -> float:
+	var half: float = tan(deg_to_rad(FOV) / 2.0)
+	var aspect: float = size.x / maxf(size.y, 1.0)
+	return maxf(SHOWN_WIDTH / (2.0 * half * aspect), SHOWN_HEIGHT * sin(deg_to_rad(PITCH_DEGREES)) / (2.0 * half)) + SHOWN_HEIGHT * 0.18
+
+
+# --- Noms ---
+
+func _draw_labels() -> void:
+	var opacity: float = clampf(1.0 - dive * 3.0, 0.0, 1.0)
+	if opacity == 0.0:
+		return
+	for place: int in plan.places.size():
+		var frame: Rect2 = plan.get_frame(place)
+		var under: Vector2 = to_screen(Vector3(frame.get_center().x, 0.0, frame.end.y + (LABEL_GAP if plan.is_quarry(place) else LABEL_GAP_RAIL))) + Vector2(0.0, NAME_SIZE)
+		var color: Color = UiPalette.AI_SIGNAL if place == hovered or place == current else UiPalette.FOG
+		_write(under, plan.get_title(place), NAME_SIZE, Color(color, opacity), FONT)
+		_write(under + Vector2(0.0, DETAIL_SIZE + 8.0), describe(place), DETAIL_SIZE, Color(UiPalette.FOG, opacity), TEXT_FONT)
+	for rail: PackedVector2Array in plan.rails:
+		var spot: Vector2 = RegionPlan.walk(rail, 0.5).origin
+		_write(to_screen(Vector3(spot.x, 0.0, spot.y + 2.5)) + Vector2(0.0, DETAIL_SIZE), "Voie ferrée à l'abandon", DETAIL_SIZE, Color(UiPalette.SODIUM, opacity), TEXT_FONT)
 
 
 func describe(place: int) -> String:
@@ -223,7 +206,7 @@ func describe(place: int) -> String:
 			continue
 		if building.type.id == VillageSystem.HOUSE:
 			houses += 1
-			lit += 1 if _is_lit(building) else 0
+			lit += 1 if _model.is_house_lit(building) else 0
 		elif building.is_dock():
 			docks += 1
 		elif building.is_machine():
@@ -233,52 +216,12 @@ func describe(place: int) -> String:
 	return "%s   %s" % [_count(machines, "machine"), _count(docks, "quai")]
 
 
-# Même règle que VillageSystem : un réseau en surcharge n'éclaire personne.
-func _is_lit(house: Building) -> bool:
-	return _network.is_online(house) and _network.get_energy_ratio() >= 1.0
-
-
 static func _count(amount: int, word: String) -> String:
 	return "%d %s%s" % [amount, word, "s" if amount > 1 else ""]
 
 
-# Texte centré sur `base`, avec un contour couleur de terre pour rester lisible au-dessus d'une route.
+# Texte centré sur `base`, cerné de sombre pour rester lisible sur le relief.
 func _write(base: Vector2, text: String, font_size: int, color: Color, font: Font) -> void:
-	var opacity: float = clampf(1.0 - dive * 3.0, 0.0, 1.0)
-	if opacity == 0.0:
-		return
 	var from: Vector2 = base - Vector2(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x / 2.0, 0.0)
-	draw_string_outline(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 10, Color(LAND, opacity))
-	draw_string(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(color, opacity))
-
-
-static func _shift(path: PackedVector2Array, offset: float) -> PackedVector2Array:
-	var moved: PackedVector2Array = []
-	for i: int in path.size():
-		var way: Vector2 = path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]
-		moved.append(path[i] + way.orthogonal().normalized() * offset)
-	return moved
-
-
-# Courbes de niveau d'un relief tiré d'un bruit, calculées une fois : segments d'égale hauteur, carreau par carreau.
-static func _trace_contours() -> PackedVector2Array:
-	var noise: FastNoiseLite = FastNoiseLite.new()
-	noise.seed = 4
-	noise.frequency = 0.016
-	var lines: PackedVector2Array = []
-	var margin: Vector2 = RegionPlan.SHEET * 0.3
-	var count: Vector2i = Vector2i((RegionPlan.SHEET + margin * 2.0) / CONTOUR_STEP)
-	for x: int in count.x:
-		for y: int in count.y:
-			var origin: Vector2 = Vector2(x, y) * CONTOUR_STEP - margin
-			var corners: PackedVector2Array = [origin, origin + Vector2(CONTOUR_STEP, 0), origin + Vector2.ONE * CONTOUR_STEP, origin + Vector2(0, CONTOUR_STEP)]
-			for level: float in CONTOUR_LEVELS:
-				var crossings: PackedVector2Array = []
-				for i: int in 4:
-					var a: float = noise.get_noise_2dv(corners[i]) - level
-					var b: float = noise.get_noise_2dv(corners[(i + 1) % 4]) - level
-					if (a < 0.0) != (b < 0.0):
-						crossings.append(corners[i].lerp(corners[(i + 1) % 4], a / (a - b)))
-				if crossings.size() == 2:
-					lines.append_array(crossings)
-	return lines
+	_labels.draw_string_outline(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, OUTLINE, Color(UiPalette.SHADOW, color.a * 0.8))
+	_labels.draw_string(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)

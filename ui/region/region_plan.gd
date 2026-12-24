@@ -40,6 +40,14 @@ func get_title(place: int) -> String:
 	return _zone.site_names[sites[place]]
 
 
+func is_quarry(place: int) -> bool:
+	return _zone.site_kinds[sites[place]] == Zone.QUARRY_KIND
+
+
+func is_village(place: int) -> bool:
+	return _zone.site_kinds[sites[place]] == Zone.VILLAGE_KIND
+
+
 ## Cadre du lieu sur la feuille.
 func get_frame(place: int) -> Rect2:
 	var size: Vector2 = Vector2(get_site(place).size) * CELL
@@ -88,6 +96,30 @@ func find_road_place(cell: Vector2) -> Transform2D:
 		if share >= 0.0 and share <= 1.0:
 			return walk(_trim(i), share)
 	return Transform2D.IDENTITY
+
+
+## Où montrer un camion à cette position de sa ligne, tourné vers l'avant, ou IDENTITY tant qu'il est dans un lieu.
+func find_truck_place(line: TransportLine, position: float) -> Transform2D:
+	var length: float = line.get_length()
+	var is_back: bool = position > length
+	var at: float = 2.0 * length - position if is_back else position
+	var index: int = clampi(int(at), 0, line.road.size() - 2)
+	var from: Vector2i = line.road[index]
+	var next: Vector2i = line.road[index + 1]
+	var place: Transform2D = find_road_place(Vector2(from).lerp(Vector2(next), at - index))
+	if place == Transform2D.IDENTITY:
+		return place
+	var goes_west: bool = (line.road.back().x < line.road.front().x) != is_back
+	return Transform2D(place.get_rotation() + PI, place.origin) if goes_west else place
+
+
+## Gisements d'un lieu, comptés par quatre cellules.
+func count_deposits(place: int) -> int:
+	var cells: int = 0
+	for deposits: Dictionary[Vector2i, bool] in [_zone.deposits, _zone.silicon_deposits]:
+		for cell: Vector2i in deposits:
+			cells += 1 if get_site(place).has_point(cell) else 0
+	return ceili(cells / 4.0)
 
 
 ## Point et direction à cette part de la longueur d'un tracé.
