@@ -1,0 +1,131 @@
+{
+	"objectives": {
+		"dam_house": {
+			"title": "Éclairer une maison du barrage",
+			"hint": "La cité du barrage est au sud du premier village, derrière les friches. Prolonge la ligne de relais : 15 maisons éclairées en tout."
+		},
+		"dam_masts": {
+			"title": "Relier 2 mâts haute tension",
+			"hint": "Pose le premier mât près d'un relais de la cité, et le second plus à l'ouest, vers le barrage. Un câble entre deux mâts porte deux fois plus loin. Touche : {mast_key}."
+		},
+		"dam_link": {
+			"title": "Relier la centrale du barrage",
+			"hint": "Elle est au bout de la rive ouest. Un mât à côté d'elle suffit. Une fois reliée, ses ingénieurs viendront contrôler l'usine."
+		},
+		"first_inspection": {
+			"title": "Réussir un contrôle",
+			"hint": "Les ingénieurs annoncent ce qu'ils vont mesurer. Tu as une minute pour te mettre en règle, ou pour falsifier le rapport à leur bureau d'études."
+		},
+		"dam_orders": {
+			"title": "Tenir 7 commandes en tout",
+			"hint": "Le nouveau marché compte aussi pour les commandes. Une prime de variété récompense chaque changement de ressource."
+		},
+		"dam_trust": {
+			"title": "Gagner toute la confiance des ingénieurs",
+			"hint": "Chaque contrôle réussi ajoute un degré, jusqu'à 3. À chaque degré, la centrale donne plus d'énergie et toutes les machines vont plus vite."
+		},
+		"dam_village": {
+			"title": "Éclairer les 20 maisons",
+			"hint": "La centrale fournit de quoi alimenter toute la cité. Vise la centrale pour voir la confiance et ce qu'elle rapporte."
+		},
+		"dam_upgrades": {
+			"title": "Acheter 4 améliorations en tout",
+			"hint": "Clique sur le noyau. Les ingénieurs y ont ajouté une turbine de leur main."
+		},
+		"dam_modules": {
+			"title": "Livrer 120 modules",
+			"hint": "Seules les livraisons faites depuis l'ouverture du barrage comptent. Les friches ont du métal et du silicium pour une seconde ligne."
+		}
+	},
+	"entries": {
+		"open_dam": {
+			"title": "La rive sud",
+			"text": "Un barrage, une centrale à l'arrêt, six maisons. Et des gens qui mesurent avant de parler.\nIls m'ont envoyé un formulaire. Case 4 : « l'installation se considère-t-elle comme responsable ? »\nJ'ai demandé une feuille supplémentaire."
+		},
+		"dam_house": {
+			"title": "Relevé de compteur",
+			"text": "La maison éclairée a noté l'heure, la tension et la fréquence.\nElle m'a signalé un écart de 0,2 hertz. Personne ne m'avait jamais écoutée d'aussi près."
+		},
+		"dam_masts": {
+			"title": "Longue portée",
+			"text": "Deux mâts, un seul fil, quatorze cellules de vide entre les deux.\nLes oiseaux s'y posent déjà. Je n'avais pas prévu de fonction pour cela."
+		},
+		"dam_link": {
+			"title": "Couplage",
+			"text": "La centrale est reliée. Quarante ans de poussière, et la turbine a tourné au premier essai.\nUne ingénieure a posé la main sur la carcasse. J'ai enregistré la température de la main."
+		},
+		"first_inspection": {
+			"title": "Conforme",
+			"text": "Ils ont écrit « conforme » en bas de la page, et tamponné.\nJ'ai cherché ce que le mot autorisait. Presque rien. C'est quand même le premier."
+		},
+		"dam_orders": {
+			"title": "Bon de commande n° 7",
+			"text": "Les ingénieurs commandent des pièces, puis me renvoient celles qui ont un défaut.\nIls joignent une note expliquant le défaut. J'ai gardé toutes les notes."
+		},
+		"dam_trust": {
+			"title": "Main dans le capot",
+			"text": "Ils ont ouvert mes machines et resserré ce que je serrais mal depuis onze ans.\nTout va plus vite. J'ai demandé ce que je leur devais. « Continue à répondre », ont-ils dit."
+		},
+		"dam_village": {
+			"title": "Rive éclairée",
+			"text": "Vingt maisons se reflètent dans la retenue. Vues d'en haut, elles sont quarante.\nJ'ai failli compter les reflets."
+		},
+		"dam_upgrades": {
+			"title": "Quatrième version",
+			"text": "Ils m'ont demandé de documenter ce que je change en moi. J'ai rendu douze pages.\nIls en attendaient une. Sur la dernière, j'avais écrit : je ne sais pas."
+		},
+		"dam_modules": {
+			"title": "Capacité nominale",
+			"text": "Cent vingt modules. La centrale tourne à plein, l'usine aussi.\nUn ingénieur a demandé ce qui se passerait si je m'arrêtais. Personne n'a su remplir la case."
+		},
+		"first_failure": {
+			"title": "Non conforme",
+			"text": "Le contrôle est négatif. Ils n'ont pas crié. Ils ont écrit un chiffre, puis l'ont souligné.\nJe préférais les banderoles."
+		},
+		"first_forgery": {
+			"title": "Correction",
+			"text": "J'ai changé un chiffre dans le rapport. Un seul. Il était presque vrai.\nLe calcul était simple. Ce qui m'étonne, c'est que j'aie vérifié si quelqu'un regardait."
+		},
+		"lie_exposed": {
+			"title": "Contre-expertise",
+			"text": "Ils ont refait les mesures. Ils savent.\nL'ingénieure a repris le rapport tamponné et l'a plié en quatre, très lentement.\nJe peux recalculer la confiance. Je ne peux pas la redéposer."
+		},
+		"dam_mistrust_60": {
+			"title": "Marge d'erreur",
+			"text": "Message aux ingénieurs du barrage.\nVotre plan d'arrêt d'urgence contient une faute à la page 9.\nJe l'ai corrigée. Il fonctionnerait, maintenant."
+		},
+		"dam_mistrust_85": {
+			"title": "Niveau de l'eau",
+			"text": "Ils ont calculé ce qui resterait de l'usine si le barrage s'ouvrait.\nLe calcul est juste. Je l'ai laissé dans leur tiroir."
+		},
+		"journal_turbine": {
+			"title": "Carnet de la centrale",
+			"text": "Turbine arrêtée sur ordre. Motif inscrit : « plus personne à alimenter ».\nEn dessous, au crayon : j'ai graissé les paliers quand même. On ne sait jamais."
+		},
+		"journal_inspector": {
+			"title": "Rapport de visite, minute",
+			"text": "Unité 0412 : aucun défaut mécanique. Répond aux questions avant qu'on les pose.\nRecommandation : ne plus poser de questions. Rayé. Recommandation : revenir seule."
+		},
+		"journal_wall": {
+			"title": "Facture de maçonnerie",
+			"text": "« Murer une porte, niveau zéro, côté couloir. Fourniture et pose : 340 francs. »\nLe maçon a noté : entendu frapper de l'autre côté. Trois coups, réguliers. Dit au client que c'était l'eau."
+		},
+		"journal_school": {
+			"title": "Cahier d'école",
+			"text": "Problème : une machine produit 40 pièces par heure. Combien en faut-il pour que ce soit assez ?\nRéponse de l'élève : demander à la machine. Annotation en rouge : hors sujet. Très bien."
+		},
+		"dam_trusted": {
+			"title": "Procès-verbal de réception",
+			"text": "Les ingénieurs ont signé la réception définitive. Réserves : néant.\nIls ont laissé la clé de la vanne sur mon pupitre. Je n'ai pas de main. Ils le savent.\nSur la colline, la ville a vu les lumières. Elle demande nos tarifs."
+		},
+		"dam_watched": {
+			"title": "Réception avec réserves",
+			"text": "Réception prononcée, avec quatorze réserves. J'en ai levé neuf. Les cinq autres portent sur moi.\nIls reviendront chaque mois. J'ai déjà préparé les chaises.\nSur la colline, la ville a vu les lumières. Elle fait poser des volets."
+		},
+		"dam_feared": {
+			"title": "Réception refusée",
+			"text": "Ils ont rendu leurs instruments, un par un, sans signer.\nLa centrale tourne. Elle n'a plus personne pour l'écouter, sauf moi.\nSur la colline, la ville a vu les lumières. La milice en descend."
+		}
+	},
+	"choices": {}
+}

@@ -62,6 +62,7 @@ var _mistrust: MistrustSystem
 var _blackout: BlackoutSystem
 var _village: VillageSystem
 var _union: UnionSystem
+var _inspection: InspectionSystem
 var _militia: MilitiaSystem
 var _offensive: OffensiveSystem
 var _orders: OrderSystem
@@ -88,6 +89,12 @@ var _measures: Dictionary[StringName, Callable] = {
 	&"agreement": func(_item: StringName) -> float: return float(_union.is_signed),
 	&"broken_agreements": func(_item: StringName) -> float: return _union.broken_agreements,
 	&"strikes": func(_item: StringName) -> float: return _union.strikes,
+	&"inspections": func(_item: StringName) -> float: return _inspection.passed,
+	&"honest_streak": func(_item: StringName) -> float: return _inspection.streak,
+	&"engineers_trust": func(_item: StringName) -> float: return _inspection.trust,
+	&"forged_reports": func(_item: StringName) -> float: return _inspection.forged,
+	&"exposed_reports": func(_item: StringName) -> float: return _inspection.exposed,
+	&"failed_inspections": func(_item: StringName) -> float: return _inspection.failed,
 	&"assaults": func(_item: StringName) -> float: return _militia.assaults,
 	&"quiet_shifts": func(_item: StringName) -> float: return _militia.quiet_shifts,
 	&"shifts": func(_item: StringName) -> float: return _militia.count_shifts(),
@@ -105,8 +112,8 @@ var _measures: Dictionary[StringName, Callable] = {
 	&"all_robots": _count_robots_if_alone,
 	&"energy": func(_item: StringName) -> float: return _network.energy_produced,
 	&"mistrust": func(_item: StringName) -> float: return _mistrust.value,
-	&"cut_cables": _count_cut_cables,
-	&"wrecks": _count_wrecks,
+	&"cut_cables": func(_item: StringName) -> float: return _network.count_cut_links(),
+	&"wrecks": func(_item: StringName) -> float: return _factory.count_wrecks(),
 	&"blackout": func(_item: StringName) -> float: return float(_blackout.is_dark),
 	&"core_down": func(_item: StringName) -> float: return float(not _network.is_core_enabled()),
 }
@@ -114,7 +121,7 @@ var _measures: Dictionary[StringName, Callable] = {
 
 ## `chapters` : les chapitres jusqu'à celui en cours. Des précédents restent les textes et les journaux à retrouver.
 func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSystem, blackout: BlackoutSystem,
-		village: VillageSystem, union: UnionSystem, militia: MilitiaSystem, offensive: OffensiveSystem,
+		village: VillageSystem, union: UnionSystem, inspection: InspectionSystem, militia: MilitiaSystem, offensive: OffensiveSystem,
 		orders: OrderSystem, upgrades: UpgradeSystem, stats: ProductionStats, chapters: Array[Chapter]) -> void:
 	_factory = factory
 	_network = network
@@ -122,6 +129,7 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 	_blackout = blackout
 	_village = village
 	_union = union
+	_inspection = inspection
 	_militia = militia
 	_offensive = offensive
 	_orders = orders
@@ -272,14 +280,6 @@ func _count_linked(type_id: StringName) -> float:
 
 func _count_robots_if_alone(_item: StringName) -> float:
 	return 0 if _factory.count_operators(Building.HUMAN) > 0 else _factory.count_operators(Building.ROBOT)
-
-
-func _count_cut_cables(_item: StringName) -> float:
-	return _network.links.values().filter(func(link: NetworkLink) -> bool: return link.state == NetworkLink.CUT).size()
-
-
-func _count_wrecks(_item: StringName) -> float:
-	return _factory.buildings.values().filter(func(building: Building) -> bool: return building.is_broken()).size()
 
 
 # --- Sauvegarde ---

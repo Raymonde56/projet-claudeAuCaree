@@ -24,6 +24,10 @@
 			"title": "Salle de repos",
 			"hint": "Les ouvriers travaillent encore 25 % plus vite. Ils ont demandé des chaises. J'ai fourni des chaises."
 		},
+		"spare_turbine": {
+			"title": "Turbine de secours",
+			"hint": "Chaque générateur produit 4 unités d'énergie de plus. Les ingénieurs l'ont réglée eux-mêmes, et signée."
+		},
 		"deep_core": {
 			"title": "Noyau profond",
 			"hint": "Le noyau produit 30 unités d'énergie de plus. Le sol vibre un peu, jusqu'en ville."

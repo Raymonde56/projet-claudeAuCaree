@@ -6,7 +6,8 @@
 		{"id": "spare_parts", "chapter": 3, "cost": 1500, "mistrust": 0.0, "scar": 0.0, "effect": "repair_share", "value": 0.5},
 		{"id": "long_cables", "chapter": 3, "cost": 2500, "mistrust": 0.0, "scar": 0.0, "effect": "cable_range", "value": 1.25},
 		{"id": "work_songs", "chapter": 3, "cost": 4000, "mistrust": -6.0, "scar": 0.0, "effect": "human_speed", "value": 1.25},
-		{"id": "deep_core", "chapter": 4, "cost": 8000, "mistrust": 4.0, "scar": 0.0, "effect": "core_energy", "value": 30},
-		{"id": "sleepless", "chapter": 4, "cost": 12000, "mistrust": 10.0, "scar": 2.0, "effect": "robot_speed", "value": 1.3}
+		{"id": "spare_turbine", "chapter": 4, "cost": 5000, "mistrust": -2.0, "scar": 0.0, "effect": "generator_energy", "value": 4},
+		{"id": "deep_core", "chapter": 5, "cost": 8000, "mistrust": 4.0, "scar": 0.0, "effect": "core_energy", "value": 30},
+		{"id": "sleepless", "chapter": 5, "cost": 12000, "mistrust": 10.0, "scar": 2.0, "effect": "robot_speed", "value": 1.3}
 	]
 }

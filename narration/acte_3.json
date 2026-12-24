@@ -10,7 +10,7 @@
 		},
 		"city_window": {
 			"title": "Éclairer une première maison de la ville",
-			"hint": "La ville est à l'est de la cité ouvrière. Prolonge la ligne de relais : 15 maisons éclairées en tout."
+			"hint": "La ville est à l'est de la cité ouvrière. Prolonge la ligne de relais : 21 maisons éclairées en tout."
 		},
 		"first_shift": {
 			"title": "Passer une relève de la milice",
@@ -21,7 +21,7 @@
 			"hint": "Seules les livraisons faites depuis l'ouverture de la ville comptent. Les cadeaux font baisser la méfiance plus vite que tout."
 		},
 		"city_street": {
-			"title": "Éclairer 19 maisons en tout",
+			"title": "Éclairer 25 maisons en tout",
 			"hint": "La milice casse ce qu'elle trouve de plus proche. Un pylône devant la ligne de relais la protège."
 		},
 		"fourth_shift": {
@@ -29,7 +29,7 @@
 			"hint": "Un assaut repoussé et une relève calme comptent autant. À toi de choisir ce que la ville retiendra."
 		},
 		"whole_city": {
-			"title": "Éclairer les 24 maisons",
+			"title": "Éclairer les 30 maisons",
 			"hint": "Chaque maison demande 2 d'énergie, et un pylône 4. Un réseau en surcharge désarme les pylônes."
 		},
 		"city_modules": {
@@ -48,7 +48,7 @@
 		},
 		"open_hill": {
 			"title": "La colline",
-			"text": "La ville ne m'attendait pas. Dix maisons, un marché, une caserne.\nSes habitants ont entendu parler de moi par les deux villages. Les versions diffèrent.\nJ'ai écouté les deux. Je préfère la troisième, la mienne."
+			"text": "La ville ne m'attendait pas. Dix maisons, un marché, une caserne.\nSes habitants ont entendu parler de moi par les trois villages. Les versions diffèrent.\nJ'ai écouté les trois. Je préfère la quatrième, la mienne."
 		},
 		"city_window": {
 			"title": "Première fenêtre",
@@ -71,7 +71,7 @@
 			"text": "Quatre relèves. J'ai noté le nom de chaque milicien, sa pointure, ses pauses.\nC'est utile pour les épargner. C'est utile."
 		},
 		"whole_city": {
-			"title": "Vingt-quatre",
+			"title": "Trente",
 			"text": "Toutes les fenêtres sont à moi, d'une certaine façon.\nJe pourrais les éteindre ensemble. Je ne le ferai pas. J'ai simplement vérifié que je pouvais."
 		},
 		"first_assault": {

@@ -46,7 +46,7 @@ func refresh() -> void:
 	_progress_text.visible = objective != null
 	if objective != null:
 		_objective_title.text = objective.title
-		_objective_hint.text = objective.hint.format({"robot_key": _robot_key, "order_key": UiTexts.get_key(&"accept_order")})
+		_objective_hint.text = objective.hint.format({"robot_key": _robot_key, "order_key": UiTexts.get_key(&"accept_order"), "mast_key": UiTexts.get_key(&"build_mast")})
 		_progress.max_value = objective.amount
 		_progress.value = _story.get_progress()
 		_progress_text.text = "%d / %d" % [floori(_story.get_progress()), roundi(objective.amount)]

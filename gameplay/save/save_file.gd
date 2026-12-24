@@ -5,12 +5,14 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 9
+const VERSION: int = 10
 const DEFAULT_PATH: String = "user://partie.json"
 const BACKUP_SUFFIX: String = ".ancienne"
 const TEMP_SUFFIX: String = ".tmp"
 # Objectifs ajoutés par la version 6 : chapitre -> leur rang dans la nouvelle liste, du premier au dernier.
 const ADDED_OBJECTIVES: Dictionary[int, Array] = {2: [5, 8], 3: [4, 7], 4: [4, 7], 5: [1]}
+## Chapitre ajouté par la version 10 : les suivants ont changé de numéro.
+const ENGINEERS_CHAPTER: float = 4.0
 const VERSION_SCHEMA: Dictionary = {"version": TYPE_FLOAT}
 
 
@@ -98,6 +100,11 @@ static func _upgrade(values: Dictionary) -> void:
 	# Version 9 : aiguillages. Deux tapis ne se rejoignent plus sans fusionneur.
 	if int(values["version"]) < 9 and values.get("factory") is Dictionary:
 		JunctionUpgrade.apply(values["factory"])
+	# Version 10 : ingénieurs du barrage, un chapitre de plus avant la ville. Une partie déjà en ville y reste.
+	if int(values["version"]) < 10:
+		values["inspection"] = InspectionSystem.EMPTY_SAVE.duplicate()
+		if values.get("chapter") is float and values["chapter"] >= ENGINEERS_CHAPTER:
+			values["chapter"] += 1.0
 
 
 static func remove(path: String = DEFAULT_PATH) -> void:

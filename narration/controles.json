@@ -1,0 +1,29 @@
+{
+	"criteria": {
+		"tidy": {
+			"title": "Rien de cassé",
+			"request": "Aucun câble coupé, aucune épave.",
+			"unit": "%d à réparer"
+		},
+		"reserve": {
+			"title": "De la marge",
+			"request": "Au moins 20 unités d'énergie en réserve.",
+			"unit": "%d en réserve"
+		},
+		"steady": {
+			"title": "Rien pour rien",
+			"request": "Des machines occupées au moins 50 % du temps, en moyenne.",
+			"unit": "%d %% d'occupation"
+		},
+		"crew": {
+			"title": "Des mains",
+			"request": "Au moins 6 machines tenues par des ouvriers.",
+			"unit": "%d ouvriers"
+		},
+		"calm": {
+			"title": "Bon voisinage",
+			"request": "Une méfiance sous 35 %.",
+			"unit": "méfiance à %d %%"
+		}
+	}
+}

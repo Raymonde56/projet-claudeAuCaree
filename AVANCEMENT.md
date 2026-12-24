@@ -30,6 +30,7 @@
 | 2026-12-23 | Chapitre 3 : un syndicat qui négocie (grèves, accord, atelier réservé aux ouvriers) | Nathalie |
 | 2026-12-23 | Convoyeurs : fusionneurs, répartiteurs et trieurs à construire (double, triple) ; virages simples automatiques (Issue #62) | Delixima |
 | 2026-12-23 | Un fusionneur est obligatoire pour réunir deux tapis ; les anciennes parties sont converties sans frais | Nathalie |
+| 2026-12-24 | Chapitre 4 : les ingénieurs du barrage, qui contrôlent l'usine ; la ville passe au chapitre 5 | Claude A, à confirmer |
 | 2026-12-16 | Jeu livré en `.exe` Windows via GitHub Releases | Nathalie |
 | 2026-12-16 | Rôles par défaut : A = gameplay (Raymonde56), B = visuels (Delixima) | Nathalie |
 
@@ -39,6 +40,14 @@
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-24 — Claude A (chapitre « Les ingénieurs du barrage », Issue #77, v0.16.0)
+- Nouveau chapitre 4, entre le syndicat et la ville : troisième village et faction des ingénieurs, promis par `docs/CONCEPTION.md`. La ville devient le chapitre 5, la fin le chapitre 6.
+- `InspectionSystem` : un contrôle annoncé une minute avant, sur un critère parmi cinq. Réussi, il monte la confiance (0 à 3) : la centrale donne
+  12 d'énergie et les machines gagnent 6 % par degré. Un rapport falsifié passe, laisse une trace définitive, et se découvre si le contrôle suivant échoue.
+- Mât haute tension (touche `.`) : 14 cellules entre deux mâts, la portée d'un relais avec le reste.
+- 3 modèles (`dam`, `office`, `mast`), 4 journaux (25 en tout), 3 fins, 1 amélioration, 1 défi. Les maisons de la ville passent de 24 à 30.
+- Sauvegarde version 10 : une partie déjà en ville y reste, avec le barrage ajouté au sud de sa carte.
 
 ### 2026-12-24 — Claude A (roue à second anneau et personnages réunis, Issue #71, v0.15.0)
 - À la demande de Nathalie : deux travaux de Delixima restés hors de `main` (branche `claude/project-thread-pwca52` et PR #55) entrent dans le jeu.

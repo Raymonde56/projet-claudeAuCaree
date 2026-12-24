@@ -4,6 +4,7 @@ extends Node3D
 ##
 ##   maison    fenêtres ambre sur ses vieilles lampes, blanches quand l'usine l'éclaire, noires pendant une panne
 ##   syndicat  drapeau ambre au calme, rouille pendant un préavis, en berne pendant une grève, blanc une fois l'accord signé
+##   centrale  lampes allumées et turbine en marche quand elle est reliée au noyau
 ##   pylône    lampe allumée seulement quand il est prêt à tirer
 
 const FLAG: StringName = &"Flag"
@@ -21,17 +22,20 @@ var _machines: MachinesView
 var _village: VillageSystem
 var _union: UnionSystem
 var _militia: MilitiaSystem
+var _inspection: InspectionSystem
 var _flag_material: StandardMaterial3D = StandardMaterial3D.new()
 var _flag_height: float
 var _time: float = 0.0
 
 
-func setup(factory: FactorySystem, machines: MachinesView, village: VillageSystem, union: UnionSystem, militia: MilitiaSystem) -> void:
+func setup(factory: FactorySystem, machines: MachinesView, village: VillageSystem, union: UnionSystem, militia: MilitiaSystem,
+		inspection: InspectionSystem) -> void:
 	_factory = factory
 	_machines = machines
 	_village = village
 	_union = union
 	_militia = militia
+	_inspection = inspection
 	_flag_material.roughness = FLAG_ROUGHNESS
 	_flag_height = _get_flag_target()
 
@@ -47,6 +51,8 @@ func refresh(delta: float) -> void:
 				_machines.get_model(building.id).is_dark = _village.get_house_state(building) == VillageSystem.OUTAGE
 			MilitiaSystem.PYLON:
 				_machines.get_model(building.id).is_dark = not _militia.is_armed(building)
+			InspectionSystem.DAM:
+				_machines.get_model(building.id).is_dark = not _inspection.is_active()
 			UnionSystem.HALL:
 				_show_flag(_machines.get_model(building.id).get_part(FLAG))
 

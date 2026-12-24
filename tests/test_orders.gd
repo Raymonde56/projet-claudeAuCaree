@@ -135,7 +135,7 @@ func test_upgrade_is_paid_once() -> void:
 
 
 func test_every_upgrade_changes_something() -> void:
-	_start(4)
+	_start(5)
 	_run(0.2)
 	var energy: int = _game.network.energy_produced
 	var reach: float = _game.network.get_range(&"relay")

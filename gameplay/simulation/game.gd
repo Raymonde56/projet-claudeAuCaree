@@ -17,6 +17,7 @@ const SAVE_SCHEMA: Dictionary = {
 	"logic": LogicSystem.SAVE_SCHEMA,
 	"village": VillageSystem.SAVE_SCHEMA,
 	"union": UnionSystem.SAVE_SCHEMA,
+	"inspection": InspectionSystem.SAVE_SCHEMA,
 	"militia": MilitiaSystem.SAVE_SCHEMA,
 	"offensive": OffensiveSystem.SAVE_SCHEMA,
 	"orders": OrderSystem.SAVE_SCHEMA,
@@ -36,6 +37,7 @@ var infiltration: InfiltrationSystem
 var logic: LogicSystem
 var village: VillageSystem
 var union: UnionSystem
+var inspection: InspectionSystem
 var militia: MilitiaSystem
 var offensive: OffensiveSystem
 var orders: OrderSystem
@@ -83,7 +85,7 @@ func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, 
 	infiltration.technician_dismissed.connect(mistrust.on_technician_dismissed)
 	simulation = Simulation.new(config)
 	simulation.tick = int(saved.get("tick", 0))
-	var systems: Array[SimulationSystem] = [network, logic, factory, stats, sabotage, blackout, infiltration, militia, offensive, village, union, orders, upgrades, mistrust]
+	var systems: Array[SimulationSystem] = [network, logic, factory, stats, sabotage, blackout, infiltration, militia, offensive, village, union, inspection, orders, upgrades, mistrust]
 	if story != null:
 		systems.append(story)
 		systems.append(challenges)
@@ -121,6 +123,7 @@ func save_state() -> Dictionary:
 		"logic": logic.save_state(),
 		"village": village.save_state(),
 		"union": union.save_state(),
+		"inspection": inspection.save_state(),
 		"militia": militia.save_state(),
 		"offensive": offensive.save_state(),
 		"orders": orders.save_state(),
@@ -141,13 +144,14 @@ func _create_systems(random_seed: int, with_story: bool) -> void:
 	logic = LogicSystem.new(factory, network)
 	village = VillageSystem.new(factory, network, mistrust)
 	union = UnionSystem.new(factory, mistrust)
+	inspection = InspectionSystem.new(factory, network, mistrust, stats, random_seed + 5)
 	militia = MilitiaSystem.new(factory, network, mistrust, sabotage.paths)
 	offensive = OffensiveSystem.new(mistrust, militia, infiltration, random_seed + 3)
 	orders = OrderSystem.new(factory, mistrust, random_seed + 4)
 	upgrades = UpgradeSystem.new(factory, network, mistrust, chapter)
-	errors = network.errors + sabotage.errors + blackout.errors + infiltration.errors + logic.errors + village.errors + union.errors + militia.errors + offensive.errors + orders.errors + upgrades.errors
+	errors = network.errors + sabotage.errors + blackout.errors + infiltration.errors + logic.errors + village.errors + union.errors + inspection.errors + militia.errors + offensive.errors + orders.errors + upgrades.errors
 	if with_story and errors.is_empty():
-		story = StorySystem.new(factory, network, mistrust, blackout, village, union, militia, offensive, orders, upgrades, stats, chapters.slice(0, chapter))
+		story = StorySystem.new(factory, network, mistrust, blackout, village, union, inspection, militia, offensive, orders, upgrades, stats, chapters.slice(0, chapter))
 		errors = story.errors
 		if errors.is_empty():
 			challenges = ChallengeSystem.new(factory, story, chapter)
@@ -165,6 +169,7 @@ func _load_systems(saved: Dictionary) -> void:
 	logic.load_state(saved["logic"], errors)
 	village.load_state(saved["village"], errors)
 	union.load_state(saved["union"], errors)
+	inspection.load_state(saved["inspection"], errors)
 	militia.load_state(saved["militia"], errors)
 	offensive.load_state(saved["offensive"], errors)
 	stats.load_state(saved["stats"])

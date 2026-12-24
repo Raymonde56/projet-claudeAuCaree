@@ -59,6 +59,8 @@ var produced: Dictionary[StringName, int] = {}
 var locked: Dictionary[StringName, bool] = {}
 ## Grève : les machines tenues par des ouvriers ne tournent plus.
 var is_on_strike: bool = false
+## Réglage fin des machines : multiplie la vitesse de toutes. Seuls les ingénieurs du barrage le changent.
+var tuning: float = 1.0
 
 var _by_cell: Dictionary[Vector2i, Building] = {}
 var _machines: Array[Building] = []
@@ -248,6 +250,10 @@ func count_items(building: Building) -> int:
 		for amount: int in stock.values():
 			total += amount
 	return total
+
+
+func count_wrecks() -> int:
+	return buildings.values().filter(func(building: Building) -> bool: return building.is_broken()).size()
 
 
 func count_operators(operator: StringName) -> int:
@@ -711,7 +717,7 @@ func _work(machine: Building, tick_duration: float) -> void:
 
 func _advance_recipe(machine: Building, tick_duration: float) -> void:
 	var recipe_ticks: float = machine.type.recipe_seconds / tick_duration
-	machine.progress += catalog.operator_speeds[machine.operator] * machine.network_speed
+	machine.progress += catalog.operator_speeds[machine.operator] * tuning * machine.network_speed
 	if machine.progress < recipe_ticks:
 		return
 	machine.progress -= recipe_ticks
