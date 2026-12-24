@@ -25,9 +25,9 @@ uniform float half_width = 0.19;
 uniform float chevron_length = 0.34;
 uniform float block_length = 0.62;
 uniform float dot_length = 0.36;
-// Le trait s'arrête avant le centre des bâtiments, pour que les départs du noyau restent lisibles.
-uniform float end_margin = 0.22;
-uniform float end_fade = 0.22;
+// Le trait s'arrête juste avant les bornes, pour que deux départs voisins restent lisibles.
+uniform float end_margin = 0.05;
+uniform float end_fade = 0.15;
 // Avancées communes à tous les câbles, en repères.
 uniform float active_phase = 0.0;
 uniform float slowed_phase = 0.0;
@@ -41,11 +41,12 @@ varying flat vec4 cable;
 void vertex() {
 	vec3 start = MODEL_MATRIX[3].xyz;
 	vec3 span = MODEL_MATRIX[0].xyz;
+	vec3 shape = MODEL_MATRIX[1].xyz;
 	cable = INSTANCE_CUSTOM;
 	cable_length = length(span);
-	place = vec2(VERTEX.x * cable_length, VERTEX.z);
-	vec3 point = get_cable_point(start, span, VERTEX.x, cable.z);
-	vec3 tangent = get_cable_tangent(start, span, VERTEX.x, cable.z);
+	place = vec2(get_cable_progress(shape, VERTEX.x) * cable_length, VERTEX.z);
+	vec3 point = get_cable_point(start, span, shape, VERTEX.x, cable.z);
+	vec3 tangent = get_cable_tangent(start, span, shape, VERTEX.x, cable.z);
 	vec3 side = normalize(cross(tangent, CAMERA_POSITION_WORLD - point));
 	VERTEX = (VIEW_MATRIX * vec4(point + side * VERTEX.z * half_width, 1.0)).xyz;
 }

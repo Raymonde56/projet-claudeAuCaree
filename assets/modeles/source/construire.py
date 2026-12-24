@@ -194,6 +194,25 @@ def gate():
     return [(s, None)]
 
 
+def cable_terminal():
+    """Borne où s'accroche un câble ; l'origine est au centre du câble. Le poteau est à part : sa hauteur varie."""
+    s = Shape("Body")
+    s.rod(STEEL, (0, -0.115, 0), (0, -0.095, 0), 0.034, sides=10)
+    s.rod(ENAMEL, (0, -0.097, 0), (0, -0.068, 0), 0.058, 0.034, sides=12)
+    s.rod(ENAMEL, (0, -0.07, 0), (0, -0.036, 0), 0.05, 0.03, sides=12)
+    s.rod(COPPER, (0, -0.04, 0), (0, 0.036, 0), 0.046, 0.043, sides=12)
+    s.rod(STEEL, (0, 0.034, 0), (0, 0.05, 0), 0.026, sides=6)
+    return [(s, None)]
+
+
+def cable_post():
+    """Poteau d'un mètre, étiré par visuels/reseau/cable_terminals.gd du sol, à travers le socle, à la borne."""
+    s = Shape("Body")
+    s.rod(STEEL, (0, 0, 0), (0, 0.175, 0), 0.044, 0.034, sides=8)
+    s.rod(STEEL, (0, 0.08, 0), (0, 1.0, 0), 0.02, sides=8)
+    return [(s, None)]
+
+
 # --- Personnages : le corps est animé par visuels/personnages/ ---
 
 # Même ordre que FigureRig.Part. Le personnage regarde vers +X, sa droite est vers +Z.
@@ -537,7 +556,7 @@ def plate():
 
 FIGURES = {"worker", "technician", "saboteur", "militiaman"}
 FACETED = {"deposit", "metal"}
-MODELS = [extractor, smelter, relay, floodlight, counter, timer, gate, worker, technician, saboteur, militiaman, robot, console,
+MODELS = [extractor, smelter, relay, floodlight, counter, timer, gate, cable_terminal, cable_post, worker, technician, saboteur, militiaman, robot, console,
           deposit, metal, plate]
 
 

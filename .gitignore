@@ -5,5 +5,6 @@ dist/
 build/
 .godot/
 .import/
+__pycache__/
 *.log
 .env

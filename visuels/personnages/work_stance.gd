@@ -92,9 +92,10 @@ static func to_hit(footing: Footing, building: Building, from: Vector2, size: fl
 ## Pour couper un câble : à côté, là où il passe à une hauteur que la pince atteint.
 static func to_cut(footing: Footing, link: NetworkLink, from: Vector2, size: float) -> WorkStance:
 	var choices: Array[WorkStance] = []
-	var along: Vector2 = Vector2(link.to.cell - link.from.cell).normalized()
+	var span: Vector3 = footing.routes.get_path(link).span
+	var along: Vector2 = Vector2(span.x, span.z).normalized()
 	for t: float in [0.5, 0.42, 0.58, 0.34, 0.66]:
-		var cable: Vector3 = Footing.get_cable_point(link, t)
+		var cable: Vector3 = footing.get_cable_point(link, t)
 		var clip: FigureClips.Clip = FigureClips.Clip.CUT
 		for other: FigureClips.Clip in FigureClips.CUT_HEIGHTS:
 			if absf(FigureClips.CUT_HEIGHTS[other] * size - cable.y) < absf(FigureClips.CUT_HEIGHTS[clip] * size - cable.y):

@@ -25,8 +25,6 @@ extends Resource
 
 @export_group("Câble coupé")
 ## Écart et hauteur des deux bouts, qui pendent. À garder égaux à ceux de la vue réseau.
-@export var cable_gap: float = 0.9
-@export var cable_end_height: float = 0.37
 ## Un grésillement dure peu, puis le câble se tait un moment.
 @export var crackle_seconds: Vector2 = Vector2(0.12, 0.45)
 @export var silence_seconds: Vector2 = Vector2(0.25, 1.3)

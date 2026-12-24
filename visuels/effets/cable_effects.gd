@@ -24,15 +24,17 @@ class Cut:
 
 var _feel: EffectsFeel
 var _network: NetworkSystem
+var _routes: CableRoutes
 var _sparks: ParticleLayer
 var _cuts: Dictionary[int, Cut] = {}
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _time: float = 0.0
 
 
-func _init(feel: EffectsFeel, network: NetworkSystem, sparks: ParticleLayer, area: AABB) -> void:
+func _init(feel: EffectsFeel, factory: FactorySystem, network: NetworkSystem, sparks: ParticleLayer, area: AABB) -> void:
 	_feel = feel
 	_network = network
+	_routes = CableRoutes.new(factory)
 	_sparks = sparks
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = ARC
@@ -80,11 +82,10 @@ func _on_link_changed(id: int, state: StringName) -> void:
 
 
 func _add(link: NetworkLink) -> Cut:
-	var from: Vector3 = Vector3(link.from.cell.x, _feel.cable_end_height, link.from.cell.y)
-	var to: Vector3 = Vector3(link.to.cell.x, _feel.cable_end_height, link.to.cell.y)
-	var direction: Vector3 = from.direction_to(to)
+	var path: CablePath = _routes.get_path(link)
+	var direction: Vector3 = path.span.normalized()
 	var cut: Cut = Cut.new()
-	cut.ends = [from.lerp(to, 0.5) - direction * _feel.cable_gap / 2.0, from.lerp(to, 0.5) + direction * _feel.cable_gap / 2.0]
+	cut.ends = path.get_cut_ends()
 	cut.directions = [direction, -direction]
 	_cuts[link.id] = cut
 	if _cuts.size() > multimesh.instance_count:

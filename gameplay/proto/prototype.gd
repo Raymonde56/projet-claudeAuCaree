@@ -4,7 +4,6 @@ extends Node3D
 
 ## Outil de câblage : clic sur deux bâtiments pour les relier, sur un câble coupé pour le réparer.
 const CABLE: StringName = &"cable"
-const CABLE_HEIGHT: float = 0.75
 ## Une même touche passe d'un aiguillage à l'autre.
 const SWITCH_ACTION: StringName = &"build_switch"
 const BUILD_ACTIONS: Dictionary[StringName, StringName] = {
@@ -121,7 +120,7 @@ func _ready() -> void:
 	_humans_view.setup(_sabotage, _infiltration, _factory, _network)
 	_figures.setup(_factory, _network, _sabotage, _infiltration)
 	_militia_view.setup(_militia, _factory, _figures.operators)
-	_network_view.setup(_network, _factory.zone.size)
+	_network_view.setup(_factory, _network, _view.control_map)
 	_logic_view.setup(_logic, _factory)
 	_district_view.setup(_blackout)
 	_village_view.setup(_factory, _view, _village, _union, _militia)
@@ -375,7 +374,7 @@ func _update_cursor() -> void:
 	_show_preview(cell, state == FactorySystem.VALID)
 	var target: Building = _network.find_link_target(_tool, cell)
 	var reach: float = _get_reach(_tool)
-	_network_view.show_guide(cell, target, reach)
+	_network_view.show_guide(_tool, cell, _rotation, target, reach)
 	if state == FactorySystem.VALID and _network.is_node(_tool) and target == null:
 		state = &"unlinked"
 	_hud.show_hint(UiTexts.REASONS[state])
@@ -619,7 +618,7 @@ func _get_step(from: Vector2i, to: Vector2i) -> Vector2i:
 
 # Renvoie false si aucun câble n'est visé.
 func _discard_cable() -> bool:
-	var link: NetworkLink = _network_view.find_link_near(_get_cable_point())
+	var link: NetworkLink = _find_link_under_mouse()
 	if link == null:
 		return false
 	if not _network.discard_link(link.id):
@@ -657,11 +656,11 @@ func _guide_cable(building: Building) -> String:
 			return _guide_wire(building)
 		var state: StringName = _network.check_link(_cable_start, building)
 		if state == NetworkSystem.VALID:
-			_network_view.show_guide(_cable_start.cell, building, 0.0)
+			_network_view.show_guide(_cable_start.type.id, _cable_start.cell, _cable_start.rotation_steps, building, 0.0)
 			return "Clic : tirer le câble"
 		return UiTexts.REASONS[state]
 	if _cable_start != null:
-		_network_view.show_guide(_cable_start.cell, null, _network.get_range(_cable_start.type.id))
+		_network_view.show_guide(_cable_start.type.id, _cable_start.cell, _cable_start.rotation_steps, null, _network.get_range(_cable_start.type.id))
 		return "Choisis le deuxième bâtiment"
 	if building != null and _network.is_node(building.type.id):
 		return "Clic : tirer un câble depuis ce bâtiment"
@@ -673,7 +672,7 @@ func _guide_cable(building: Building) -> String:
 func _guide_wire(building: Building) -> String:
 	if _logic.check_wire(_cable_start, building) == LogicSystem.TOO_FAR:
 		return UiTexts.REASONS[LogicSystem.TOO_FAR]
-	_network_view.show_guide(_cable_start.cell, building, 0.0)
+	_network_view.show_guide(_cable_start.type.id, _cable_start.cell, _cable_start.rotation_steps, building, 0.0)
 	var gate: Building = building if building.is_gate() else _cable_start
 	var source: LogicSource = _logic.get_source(gate)
 	var is_wired: bool = source != null and source.building in [building, _cable_start]
@@ -696,13 +695,13 @@ func _use_cable(cell: Vector2i) -> void:
 		_cable_start = null
 	else:
 		_cable_start = null
-		var link: NetworkLink = _network_view.find_link_near(_get_cable_point())
+		var link: NetworkLink = _find_link_under_mouse()
 		if link != null:
 			_network.repair_link(link.id)
 
 
 func _is_over_cut_cable() -> bool:
-	var link: NetworkLink = _network_view.find_link_near(_get_cable_point())
+	var link: NetworkLink = _find_link_under_mouse()
 	return link != null and link.state == NetworkLink.CUT
 
 
@@ -711,12 +710,10 @@ func _call_saboteur(wants_machine: bool) -> void:
 		_hud.show_message("Rien à saboter.")
 
 
-# Point sous la souris, à la hauteur des câbles.
-func _get_cable_point() -> Vector3:
+func _find_link_under_mouse() -> NetworkLink:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	var mouse: Vector2 = get_viewport().get_mouse_position()
-	var hit: Variant = Plane(Vector3.UP, CABLE_HEIGHT).intersects_ray(camera.project_ray_origin(mouse), camera.project_ray_normal(mouse))
-	return hit if hit is Vector3 else Vector3.INF
+	return _network_view.find_link_on_ray(camera.project_ray_origin(mouse), camera.project_ray_normal(mouse))
 
 
 func _toggle_pause() -> void:
