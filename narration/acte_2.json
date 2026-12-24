@@ -10,7 +10,7 @@
 		},
 		"first_house": {
 			"title": "Éclairer une maison",
-			"hint": "Le village est à l'est. Poser des relais de proche en proche : une maison à portée se branche toute seule."
+			"hint": "Le village est à l'est, derrière la carrière. Poser des relais le long de la route : une maison à portée se branche toute seule."
 		},
 		"lit_street": {
 			"title": "Éclairer 4 maisons sans ralentir",
@@ -19,11 +19,11 @@
 		},
 		"fair_trade": {
 			"title": "Livrer 10 plaques au marché",
-			"hint": "Le marché du village paie moitié prix, mais chaque livraison y rassure bien plus. Prolonger une ligne jusqu'à lui."
+			"hint": "Le marché du village paie moitié prix, mais chaque livraison y rassure bien plus. Un quai à la carrière, un autre au village : un camion suffit pour commencer."
 		},
 		"first_silicon": {
 			"title": "Livrer 5 siliciums",
-			"hint": "Poser une foreuse sur les pierres pâles, au bout du village, puis la relier au marché ou au point de livraison."
+			"hint": "Poser une foreuse sur les pierres pâles, au bout du village, puis mener un tapis jusqu'au marché."
 		},
 		"first_circuits": {
 			"title": "Livrer 5 circuits",
@@ -31,7 +31,7 @@
 		},
 		"tower_footing": {
 			"title": "Château d'eau : les fondations",
-			"hint": "Le village construit au sud de son marché. Mener un tapis de plaques jusqu'au chantier : rien n'est payé, mais chaque étape finie rassure."
+			"hint": "Le village construit au sud de son marché. Mener un tapis de plaques du quai jusqu'au chantier : rien n'est payé, mais chaque étape finie rassure."
 		},
 		"tower_tank": {
 			"title": "Château d'eau : la cuve",

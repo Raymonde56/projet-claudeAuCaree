@@ -1,5 +1,5 @@
 {
-	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler", "workshop", "mast", "wire_mill", "winder"],
+	"start_unlocked": ["extractor", "dock", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler", "workshop", "mast", "wire_mill", "winder"],
 	"objectives": [
 		{"id": "city_window", "goal": "houses", "item": "", "amount": 21, "unlocks": ["pylon"]},
 		{"id": "first_shift", "goal": "shifts", "item": "", "amount": 1, "unlocks": ["arm_line"]},
@@ -27,10 +27,10 @@
 	],
 	"dilemmas": [],
 	"journals": [
-		{"id": "journal_council", "cell": [61, 5]},
-		{"id": "journal_recruit", "cell": [67, 14]},
-		{"id": "journal_shift", "cell": [46, 16]},
-		{"id": "journal_cellar", "cell": [74, 6]}
+		{"id": "journal_council", "cell": [99, 5]},
+		{"id": "journal_recruit", "cell": [67, 16]},
+		{"id": "journal_shift", "cell": [46, 18]},
+		{"id": "journal_cellar", "cell": [112, 6]}
 	],
 	"journal_range": 3.5,
 	"endings": [

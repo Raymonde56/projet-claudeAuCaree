@@ -57,7 +57,8 @@ func _finish_first_chapter() -> void:
 	_run(60.0)
 	# La cadence du chapitre 1 est jouée pour de vrai dans test_story.gd.
 	for objective: Objective in _game.story.objectives:
-		if objective.goal in [&"rate", &"energy"]:
+		objective.conditions.clear()
+		if objective.goal in [&"rate", &"energy", &"linked", &"trucks", &"hauled"]:
 			objective.goal = &"always"
 			objective.amount = 1.0
 			objective.hold_seconds = 0.0
@@ -75,8 +76,24 @@ func _open_village() -> void:
 
 # Relais jusqu'aux premières maisons.
 func _reach_village() -> void:
-	for cell: Vector2i in [Vector2i(15, 2), Vector2i(21, 3), Vector2i(27, 3)]:
+	for cell: Vector2i in [Vector2i(15, 2), Vector2i(21, 3), Vector2i(27, 3), Vector2i(33, 3), Vector2i(39, 3), Vector2i(45, 3),
+			Vector2i(51, 3), Vector2i(57, 3), Vector2i(63, 3)]:
 		_place(&"relay", cell)
+	for x: int in [30, 36, 42]:
+		_place(&"generator", Vector2i(x, 1))
+
+
+# Une fonderie de la carrière charge un camion pour le marché du village.
+func _open_line() -> void:
+	_place(&"extractor", Vector2i(59, 3))
+	_place(&"smelter", Vector2i(60, 3))
+	var from: Building = _place(&"dock", Vector2i(61, 3))
+	var to: Building = _place(&"dock", Vector2i(63, 9))
+	_line(Vector2i(64, 9), 7, 0)
+	_line(Vector2i(71, 9), 2, 3)
+	_line(Vector2i(71, 7), 3, 2)
+	_wait_credits(_game.transport.truck_cost)
+	check(_game.transport.add_line(from, to) != null, "ligne de camions")
 
 
 func _finish(id: StringName) -> void:
@@ -92,7 +109,7 @@ func _finish(id: StringName) -> void:
 			_repair_everything()
 			_accept_order()
 		_game.simulation.advance(TICK)
-	check(false, "objectif jamais atteint : %s (%.0f)" % [id, _game.story.get_progress()])
+	check(false, "objectif jamais atteint : %s (%.0f), énergie %d sur %d" % [id, _game.story.get_progress(), _game.network.energy_used, _game.network.energy_produced])
 
 
 # La seule ligne de ce joueur livre peu : les fondations lui demandent moins de plaques, comme pour _finish_rate.
@@ -130,7 +147,7 @@ func test_opening_keeps_the_factory() -> void:
 	check_equal(after["factory"]["buildings"].slice(0, before["factory"]["buildings"].size()), before["factory"]["buildings"], "bâtiments")
 	check_equal(after["network"]["links"], before["network"]["links"], "câbles")
 	check_equal(_game.village.get_houses().size(), 8, "maisons")
-	check_equal(_game.factory.zone.size, Vector2i(40, 14), "taille de la carte")
+	check_equal(_game.factory.zone.size, Vector2i(78, 16), "taille de la carte")
 	check_equal(_game.story.unlocked.size(), old.story.unlocked.size(), "textes gardés")
 	check_equal(_game.story.get_objective().id, &"first_house", "premier objectif")
 
@@ -157,33 +174,29 @@ func test_second_chapter_can_be_finished() -> void:
 	_factory.credits = 1500
 	_reach_village()
 	_finish(&"first_house")
-	_place(&"relay", Vector2i(33, 4))
+	_place(&"relay", Vector2i(69, 4))
 	_finish(&"lit_street")
-	for y: int in [9, 8]:
-		_factory.remove(_factory.get_building_at(Vector2i(21, y)).id)
-	_line(Vector2i(21, 9), 12, 0)
-	_line(Vector2i(33, 9), 2, 3)
-	_line(Vector2i(33, 7), 3, 2)
+	_open_line()
 	_finish(&"fair_trade")
 	check(not _factory.locked.has(&"drill"), "foreuse débloquée")
-	_place(&"drill", Vector2i(37, 6), 2)
-	_line(Vector2i(36, 6), 3, 2)
-	_line(Vector2i(33, 6), 3, 2)
-	_line(Vector2i(30, 6), 1, 1)
+	_place(&"drill", Vector2i(75, 6), 2)
+	_line(Vector2i(74, 6), 3, 2)
+	_line(Vector2i(71, 6), 3, 2)
+	_line(Vector2i(68, 6), 1, 1)
 	_finish(&"first_silicon")
-	_factory.remove(_factory.get_building_at(Vector2i(33, 6)).id)
-	for x: int in [32, 31]:
+	_factory.remove(_factory.get_building_at(Vector2i(71, 6)).id)
+	for x: int in [70, 69]:
 		_factory.remove(_factory.get_building_at(Vector2i(x, 7)).id)
-	_factory.rotate_building(_factory.get_building_at(Vector2i(33, 7)).id, 3)
-	_place(&"assembler", Vector2i(33, 6), 2)
+	_factory.rotate_building(_factory.get_building_at(Vector2i(71, 7)).id, 3)
+	_place(&"assembler", Vector2i(71, 6), 2)
 	_finish(&"first_circuits")
 	_finish(&"village_orders")
 	# Une part des plaques quitte la ligne du marché pour le chantier voisin.
-	_factory.remove(_factory.get_building_at(Vector2i(30, 9)).id)
-	_place(&"splitter_3", Vector2i(30, 9))
+	_factory.remove(_factory.get_building_at(Vector2i(68, 9)).id)
+	_place(&"splitter_3", Vector2i(68, 9))
 	_shrink_footing()
 	_finish(&"tower_footing")
-	for cell: Vector2i in [Vector2i(9, 9), Vector2i(37, 6), Vector2i(33, 6)]:
+	for cell: Vector2i in [Vector2i(60, 3), Vector2i(75, 6), Vector2i(71, 6)]:
 		_wait_credits(_factory.catalog.operator_costs[Building.ROBOT])
 		check(_factory.set_operator(_factory.get_building_at(cell).id, Building.ROBOT), "robot en %s" % cell)
 	_finish(&"village_shift")
@@ -191,7 +204,7 @@ func test_second_chapter_can_be_finished() -> void:
 	_finish(&"tower_tank")
 	for cell: Vector2i in [Vector2i(14, 1), Vector2i(16, 1), Vector2i(14, 3)]:
 		_place(&"generator", cell)
-	_place(&"relay", Vector2i(33, 10))
+	_place(&"relay", Vector2i(71, 10))
 	_repair_everything()
 	_finish(&"whole_village")
 	_buy_upgrades(1)
@@ -230,7 +243,7 @@ func test_house_calms_then_outage_worries() -> void:
 	_game.village.step(1, 60.0)
 	check(absf(_game.mistrust.value - 44.5) < 0.001, "0,25 %% par maison et par minute (%.3f)" % _game.mistrust.value)
 	for link: NetworkLink in _game.network.links.values():
-		if link.from.cell == Vector2i(27, 3) and link.to.type.id == NetworkSystem.CORE or link.from.cell == Vector2i(21, 3):
+		if Vector2i(57, 3) in [link.from.cell, link.to.cell]:
 			_game.network.cut_link(link.id)
 	_run(10.0)
 	check_equal(_game.village.outages, 0, "le temps de réparer")
@@ -248,7 +261,7 @@ func test_people_do_not_blame_their_own_blackout() -> void:
 	_factory.credits = 2000
 	_reach_village()
 	_run(1.0)
-	_game.network.set_dark_area(Rect2i(24, 0, 16, 14))
+	_game.network.set_dark_area(Rect2i(62, 0, 16, 14))
 	_run(40.0)
 	check_equal(_game.village.count_served(), 0, "éteintes")
 	check_equal(_game.village.outages, 0, "aucun reproche")
@@ -272,7 +285,7 @@ func test_market_pays_half_and_calms() -> void:
 	_game.mistrust.scar = 0.0
 	_game.mistrust.value = 50.0
 	var credits: int = _factory.credits
-	_factory._deliver(_factory.get_building_at(Vector2i(30, 7)), &"circuit")
+	_factory._deliver(_factory.get_building_at(Vector2i(68, 7)), &"circuit")
 	check_equal(_factory.credits - credits, 7, "moitié prix")
 	check(absf(_game.mistrust.value - 49.6) < 0.001, "méfiance")
 	check_equal(_factory.shared[&"circuit"], 1, "livraison au village comptée")
@@ -281,7 +294,7 @@ func test_market_pays_half_and_calms() -> void:
 # Un bras rapporte, mais inquiète plus que la livraison n'apaise, à l'usine comme au marché.
 func test_delivered_arms_worry() -> void:
 	_open_village()
-	for cell: Vector2i in [Vector2i(21, 6), Vector2i(30, 7)]:
+	for cell: Vector2i in [Vector2i(21, 6), Vector2i(68, 7)]:
 		_game.mistrust.scar = 0.0
 		_game.mistrust.value = 0.0
 		_factory._deliver(_factory.get_building_at(cell), &"arm")
@@ -296,7 +309,7 @@ func test_too_many_gifts_become_a_habit() -> void:
 	_game.mistrust.scar = 0.0
 	_game.mistrust.value = 50.0
 	for i: int in 30:
-		_factory._deliver(_factory.get_building_at(Vector2i(30, 7)), &"plate")
+		_factory._deliver(_factory.get_building_at(Vector2i(68, 7)), &"plate")
 	check(absf(_game.mistrust.value - 46.0) < 0.001, "dix cadeaux rassurent, pas trente (%.2f)" % _game.mistrust.value)
 	check_equal(_factory.shared[&"plate"], 30, "tous comptent pour les objectifs")
 
@@ -305,9 +318,9 @@ func test_deposits_are_not_interchangeable() -> void:
 	_open_village()
 	_factory.locked.clear()
 	_factory.credits = 1000
-	check_equal(_factory.check_placement(&"extractor", Vector2i(38, 5)), FactorySystem.NO_DEPOSIT, "extracteur sur silicium")
+	check_equal(_factory.check_placement(&"extractor", Vector2i(76, 5)), FactorySystem.NO_DEPOSIT, "extracteur sur silicium")
 	check_equal(_factory.check_placement(&"drill", Vector2i(2, 3)), FactorySystem.NO_DEPOSIT, "foreuse sur métal")
-	check_equal(_factory.check_placement(&"drill", Vector2i(38, 5)), FactorySystem.VALID, "foreuse sur silicium")
+	check_equal(_factory.check_placement(&"drill", Vector2i(76, 5)), FactorySystem.VALID, "foreuse sur silicium")
 
 
 func test_village_state_is_saved() -> void:

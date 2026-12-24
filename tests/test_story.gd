@@ -4,6 +4,7 @@ extends TestCase
 const TICK: float = 0.1
 const LIMIT_SECONDS: float = 900.0
 const REPAIR_TICKS: int = 100
+const PATH: String = "user://test_story.json"
 
 var _game: Game
 var _factory: FactorySystem
@@ -101,23 +102,72 @@ func test_first_zone_can_be_finished() -> void:
 	for cell: Vector2i in [Vector2i(8, 0), Vector2i(9, 0), Vector2i(11, 0), Vector2i(12, 0)]:
 		_place(&"generator", cell)
 	_finish(&"restore_power")
-	_place_foundry(3)
-	_place_line(Vector2i(10, 3), 11, 0)
-	_place_line(Vector2i(21, 3), 3, 1)
-	_place_foundry(10)
-	_place_line(Vector2i(10, 10), 12, 0)
-	_place_line(Vector2i(22, 10), 4, 3)
-	_place(&"conveyor", Vector2i(22, 6), 2)
-	for row: int in [3, 10]:
-		_hire_robot(Vector2i(3, row))
-		_hire_robot(Vector2i(9, row))
+	_open_quarry()
+	_finish(&"open_quarry")
+	_wait_credits(_game.transport.truck_cost)
+	var line: TransportLine = _game.transport.add_line(_at(Vector2i(50, 3)), _at(Vector2i(23, 12)))
+	check(line != null, "ligne")
+	_finish(&"first_line")
+	_finish(&"quarry_loads")
+	_check_copy()
+	_grow_quarry()
+	for i: int in 2:
+		_wait_credits(_game.transport.truck_cost)
+		_game.transport.add_truck(line)
 	_finish(&"central_zone")
 	check(_game.story.is_finished(), "chapitre terminé")
 	check_equal(_game.story.unlocked.back().type, StoryEntry.ENDING, "la fin est le dernier texte")
 	var minutes: float = _game.simulation.tick * TICK / 60.0
-	check(minutes > 12.0 and minutes < 30.0, "le chapitre dure un quart d'heure (%.1f min)" % minutes)
+	check(minutes > 15.0 and minutes < 40.0, "le chapitre dure une demi-heure (%.1f min)" % minutes)
 	check(_highest_mistrust > 20.0, "la méfiance passe le seuil des premiers saboteurs (%.1f)" % _highest_mistrust)
 	check_equal(_factory.locked.keys(), [&"drill", &"assembler", &"workshop", &"wire_mill", &"winder", &"arm_line", &"mast", &"pylon"] as Array[StringName], "seul le chapitre suivant reste bloqué")
+
+
+# Deux extracteurs et deux fonderies à la carrière, puis les deux quais. Celui de l'usine rejoint la livraison.
+func _open_quarry() -> void:
+	for cell: Vector2i in [Vector2i(16, 3), Vector2i(22, 3), Vector2i(28, 4), Vector2i(34, 4), Vector2i(40, 4), Vector2i(46, 4), Vector2i(50, 6), Vector2i(55, 6), Vector2i(18, 8), Vector2i(19, 12)]:
+		_place(&"relay", cell)
+	for cell: Vector2i in [Vector2i(14, 2), Vector2i(16, 1)]:
+		_place(&"generator", cell)
+	for row: int in [2, 3]:
+		_place_quarry_foundry(row)
+	_place(&"merger_3", Vector2i(51, 3), 2)
+	_place(&"conveyor", Vector2i(51, 2), 1)
+	_place_line(Vector2i(22, 12), 6, 3)
+	_place(&"conveyor", Vector2i(22, 6), 2)
+	_place(&"dock", Vector2i(50, 3), 2)
+	_place(&"dock", Vector2i(23, 12), 0)
+
+
+func _place_quarry_foundry(row: int) -> void:
+	_place(&"extractor", Vector2i(58, row), 2)
+	_place_line(Vector2i(57, row), 3, 2)
+	_place(&"smelter", Vector2i(54, row), 2)
+	_place_line(Vector2i(53, row), 2, 2)
+
+
+# La vieille veine s'épuise : une troisième fonderie, au sud de la carrière, la remplace.
+func _grow_quarry() -> void:
+	_place(&"relay", Vector2i(55, 10))
+	_place_quarry_foundry(12)
+	_place_line(Vector2i(51, 12), 9, 3)
+	for cell: Vector2i in [Vector2i(58, 2), Vector2i(58, 3), Vector2i(58, 12), Vector2i(54, 3), Vector2i(54, 2), Vector2i(54, 12)]:
+		_hire_robot(cell)
+
+
+func _at(cell: Vector2i) -> Building:
+	return _factory.get_building_at(cell)
+
+
+func _check_copy() -> void:
+	SaveFile.write(_game.save_state(), PATH)
+	var errors: Array[String] = []
+	var copy: Game = Game.new(SimulationConfig.load_from_file(), 1, true, SaveFile.read(PATH, Game.SAVE_SCHEMA, errors))
+	SaveFile.remove(PATH)
+	check_equal(errors + copy.errors, [] as Array[String], "lecture")
+	check_equal(copy.transport.hauled, _game.transport.hauled, "objets déchargés")
+	check_equal(JSON.stringify(copy.transport.save_state()), JSON.stringify(_game.transport.save_state()), "camions")
+	check_equal(copy.story.get_objective().id, _game.story.get_objective().id, "objectif")
 
 
 func test_locked_buildings_are_refused() -> void:

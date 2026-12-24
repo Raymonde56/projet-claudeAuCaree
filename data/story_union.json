@@ -1,5 +1,5 @@
 {
-	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler"],
+	"start_unlocked": ["extractor", "dock", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler"],
 	"objectives": [
 		{"id": "ninth_house", "goal": "houses", "item": "", "amount": 9, "unlocks": []},
 		{"id": "first_agreement", "goal": "agreement", "item": "", "amount": 1, "unlocks": ["workshop"]},
@@ -27,10 +27,10 @@
 	],
 	"dilemmas": [],
 	"journals": [
-		{"id": "journal_minutes", "cell": [41, 5]},
-		{"id": "journal_ledger", "cell": [51, 5]},
-		{"id": "journal_letter", "cell": [46, 10]},
-		{"id": "journal_blueprint", "cell": [55, 13]}
+		{"id": "journal_minutes", "cell": [79, 5]},
+		{"id": "journal_ledger", "cell": [89, 5]},
+		{"id": "journal_letter", "cell": [84, 10]},
+		{"id": "journal_blueprint", "cell": [93, 13]}
 	],
 	"journal_range": 3.5,
 	"endings": [

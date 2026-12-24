@@ -1,5 +1,5 @@
 {
-	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3"],
+	"start_unlocked": ["extractor", "dock", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3"],
 	"objectives": [
 		{"id": "first_house", "goal": "houses", "item": "", "amount": 1, "unlocks": []},
 		{"id": "lit_street", "goal": "houses", "item": "", "amount": 4, "hold_seconds": 90, "while": [{"goal": "rate", "item": "plate", "at_least": 120, "below": 1000000}], "unlocks": []},
@@ -30,10 +30,10 @@
 		]}
 	],
 	"journals": [
-		{"id": "journal_road", "cell": [25, 4]},
-		{"id": "journal_school", "cell": [35, 4]},
-		{"id": "journal_well", "cell": [30, 11]},
-		{"id": "journal_antenna", "cell": [39, 12]}
+		{"id": "journal_road", "cell": [63, 4]},
+		{"id": "journal_school", "cell": [73, 4]},
+		{"id": "journal_well", "cell": [68, 11]},
+		{"id": "journal_antenna", "cell": [77, 12]}
 	],
 	"journal_range": 3.5,
 	"endings": [

@@ -2,7 +2,7 @@
 	"objectives": {
 		"dam_house": {
 			"title": "Éclairer une maison du barrage",
-			"hint": "La cité du barrage est au sud du premier village, derrière les friches. Prolonger la ligne de relais : 15 maisons éclairées en tout."
+			"hint": "La cité du barrage est au sud de la route, face à l'usine. Faire descendre une ligne de relais depuis la route : 15 maisons éclairées en tout."
 		},
 		"dam_masts": {
 			"title": "Relier 2 mâts haute tension",

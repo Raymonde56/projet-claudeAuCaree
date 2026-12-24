@@ -58,8 +58,9 @@ func test_docks_face_the_road_and_machines_stay_on_sites() -> void:
 
 
 func test_docks_only_exist_where_there_are_roads() -> void:
-	var game: Game = Game.new(_config, 3)
-	check(not game.factory.catalog.types.has(TransportSystem.DOCK), "l'histoire ne change pas")
+	var game: Game = Game.new(_config, 3, false, {}, FreeMap.find(&"factory", [] as Array[String]))
+	check(not game.factory.catalog.types.has(TransportSystem.DOCK), "la petite carte du mode libre n'en a pas")
+	check(Game.new(_config, 3).factory.catalog.types.has(TransportSystem.DOCK), "l'histoire en a, dès le premier chapitre")
 
 
 func test_a_line_needs_two_free_docks_and_a_road() -> void:

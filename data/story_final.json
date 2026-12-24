@@ -1,5 +1,5 @@
 {
-	"start_unlocked": ["extractor", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler", "workshop", "mast", "wire_mill", "winder", "arm_line", "pylon"],
+	"start_unlocked": ["extractor", "dock", "conveyor", "relay", "smelter", "generator", "floodlight", "counter", "timer", "gate", "merger_2", "merger_3", "splitter_2", "splitter_3", "sort_merger_2", "sort_merger_3", "sort_splitter_2", "sort_splitter_3", "drill", "assembler", "workshop", "mast", "wire_mill", "winder", "arm_line", "pylon"],
 	"objectives": [
 		{"id": "last_harvest", "goal": "rate", "item": "module", "amount": 120, "hold_seconds": 180, "unlocks": []},
 		{"id": "refuge_walls", "goal": "works", "item": "refuge", "amount": 1, "unlocks": []},
@@ -18,10 +18,10 @@
 	],
 	"dilemmas": [],
 	"journals": [
-		{"id": "journal_orders", "cell": [30, 17]},
-		{"id": "journal_mayor", "cell": [72, 1]},
+		{"id": "journal_orders", "cell": [30, 19]},
+		{"id": "journal_mayor", "cell": [110, 1]},
 		{"id": "journal_last", "cell": [22, 12]},
-		{"id": "journal_plan", "cell": [75, 19]}
+		{"id": "journal_plan", "cell": [75, 21]}
 	],
 	"journal_range": 3.5,
 	"endings": [],

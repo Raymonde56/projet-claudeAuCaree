@@ -113,7 +113,7 @@ func open_ending(ending: StoryEntry) -> void:
 	var factory: FactorySystem = SimulationRunner.factory
 	var minutes: int = floori(SimulationRunner.simulation.tick * SimulationRunner.simulation.tick_duration / 60.0)
 	var heading: String = "Fin du chapitre %d : %s" % [SimulationRunner.get_chapter(), SimulationRunner.get_chapter_title()]
-	ProtoUi.add_label(box, heading if SimulationRunner.has_next_chapter() or SimulationRunner.is_demo or SimulationRunner.is_truck_trial else "Fin de l'histoire")
+	ProtoUi.add_label(box, heading if SimulationRunner.has_next_chapter() or SimulationRunner.is_demo else "Fin de l'histoire")
 	ProtoUi.add_label(box, ending.title, ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
 	ProtoUi.add_label(box, ending.text)
 	ProtoUi.add_label(box, "Temps de jeu : %d min     Robots : %d     Ouvriers : %d     Méfiance : %d %%" % [

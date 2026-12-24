@@ -166,10 +166,9 @@ func test_the_school_trains_workers_and_their_strikes() -> void:
 	check(is_equal_approx(copy.factory.catalog.operator_speeds[Building.HUMAN], speed * 1.25), "effet compté une seule fois")
 
 
-# Une partie de la version 17, au chapitre 3, garde son objectif.
+# Une partie de la version 17, au chapitre 3, reprend son chapitre et trouve l'école.
 func test_older_saves_find_the_school() -> void:
-	var expected: Dictionary[int, StringName] = {4: &"union_orders", 5: &"hired_workers", 6: &"both_villages", 7: &"union_upgrades", 8: &"union_modules"}
-	for old_index: int in expected:
+	for old_index: int in [4, 5, 6, 7, 8]:
 		var values: Dictionary = JSON.parse_string(JSON.stringify(_open(CITY).save_state(), "", false, true))
 		values["version"] = 17
 		values["story"]["objective"] = old_index
@@ -182,14 +181,13 @@ func test_older_saves_find_the_school() -> void:
 		var copy: Game = Game.new(_config, 1, true, SaveFile.read(PATH, Game.SAVE_SCHEMA, errors))
 		SaveFile.remove(PATH)
 		check_equal(errors + copy.errors, [] as Array[String], "lecture")
-		check_equal(copy.story.get_objective().id, expected[old_index], "ancien rang %d" % old_index)
+		check_equal(copy.story.get_objective().id, &"ninth_house", "le chapitre reprend, ancien rang %d" % old_index)
 		check(copy.works.works.has(&"school"), "un chantier l'attend")
 
 
-# Une partie de la version 15 garde son objectif, et trouve un chantier neuf.
-func test_older_saves_get_a_new_site_and_keep_their_objective() -> void:
-	var expected: Dictionary[int, StringName] = {5: &"village_orders", 6: &"village_shift", 7: &"whole_village", 9: &"village_circuits"}
-	for old_index: int in expected:
+# Une partie de la version 15 trouve un chantier neuf.
+func test_older_saves_get_a_new_site() -> void:
+	for old_index: int in [5, 6, 7, 9]:
 		var values: Dictionary = JSON.parse_string(JSON.stringify(_game.save_state(), "", false, true))
 		values["version"] = 15
 		values["story"]["objective"] = old_index
@@ -202,5 +200,5 @@ func test_older_saves_get_a_new_site_and_keep_their_objective() -> void:
 		var copy: Game = Game.new(_config, 1, true, SaveFile.read(PATH, Game.SAVE_SCHEMA, errors))
 		SaveFile.remove(PATH)
 		check_equal(errors + copy.errors, [] as Array[String], "lecture")
-		check_equal(copy.story.get_objective().id, expected[old_index], "ancien rang %d" % old_index)
+		check_equal(copy.story.get_objective().id, &"first_house", "le chapitre reprend, ancien rang %d" % old_index)
 		check_equal(copy.works.count_stages(TOWER), 0, "chantier neuf")

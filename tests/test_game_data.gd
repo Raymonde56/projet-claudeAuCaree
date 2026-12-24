@@ -2,6 +2,8 @@ extends TestCase
 ## Un fichier de réglages abîmé donne des erreurs claires, sans planter.
 
 const TEMP_PATH: String = "user://test_reglages.json"
+## Une carte peut se passer de routes, de sites et de veines, mais pas en avoir d'abîmés.
+const OPTIONAL_KEYS: Array[String] = ["roads", "sites", "veins"]
 
 
 func _write(text: String) -> void:
@@ -72,6 +74,8 @@ func test_each_value_is_checked() -> void:
 			damaged[key] = "abîmé"
 			_write(JSON.stringify(damaged))
 			check(not loaders[path].call().is_empty(), "%s : %s remplacé" % [path, key])
+			if key in OPTIONAL_KEYS:
+				continue
 			damaged.erase(key)
 			_write(JSON.stringify(damaged))
 			check(not loaders[path].call().is_empty(), "%s : %s retiré" % [path, key])

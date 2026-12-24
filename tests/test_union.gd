@@ -121,7 +121,7 @@ func test_broken_agreement_leaves_a_scar() -> void:
 	check_equal(_union.phase, UnionSystem.STRIKE, "grève immédiate")
 	check_equal(_game.mistrust.scar, 4.0, "trace définitive")
 	check(absf(_game.mistrust.value - (before + 12.0)) < 0.001, "méfiance")
-	_factory.place(&"smelter", Vector2i(30, 13), 0)
+	_factory.place(&"smelter", Vector2i(23, 13), 0)
 	check_equal(_union.check_agreement(), UnionSystem.DISTRUST, "le syndicat refuse d'abord")
 	_step(121.0)
 	check_equal(_union.check_agreement(), UnionSystem.VALID, "puis accepte")
@@ -166,13 +166,13 @@ func test_third_chapter_can_be_finished() -> void:
 	var play: TestCase = _open_union()
 	check_equal(_game.village.get_houses().size(), 14, "maisons")
 	_factory.credits = 3000
-	for cell: Vector2i in [Vector2i(39, 4), Vector2i(44, 4), Vector2i(50, 3), Vector2i(46, 8)]:
+	for cell: Vector2i in [Vector2i(75, 4), Vector2i(81, 4), Vector2i(87, 3), Vector2i(84, 8)]:
 		play._place(&"relay", cell)
 	for cell: Vector2i in [Vector2i(18, 1), Vector2i(18, 3), Vector2i(20, 1), Vector2i(20, 4), Vector2i(23, 1)]:
 		play._place(&"generator", cell)
 	play._repair_everything()
 	play._finish(&"ninth_house")
-	for cell: Vector2i in [Vector2i(9, 4), Vector2i(9, 9), Vector2i(37, 6), Vector2i(33, 6)]:
+	for cell: Vector2i in [Vector2i(9, 4), Vector2i(9, 9), Vector2i(75, 6), Vector2i(71, 6)]:
 		_factory.set_operator(_factory.get_building_at(cell).id, Building.HUMAN)
 	check(_union.sign_agreement(), "accord (%s)" % _union.check_agreement())
 	play._finish(&"first_agreement")
@@ -202,10 +202,11 @@ func test_third_chapter_can_be_finished() -> void:
 	check_equal(play.failures, PackedStringArray(), "partie")
 
 
-# Une boucle par le sud : quatre relais, du noyau au bout du premier village.
+# Une boucle par le sud : une seconde ligne de relais le long de la route, du noyau au bout du premier village.
 func _open_second_line(play: TestCase) -> void:
-	var path: Array[Vector2i] = [_game.network.get_core().cell, Vector2i(15, 5), Vector2i(20, 8), Vector2i(21, 12), Vector2i(27, 12), Vector2i(33, 10)]
-	for cell: Vector2i in path.slice(1, 5):
+	var path: Array[Vector2i] = [_game.network.get_core().cell, Vector2i(15, 5), Vector2i(20, 8), Vector2i(23, 8), Vector2i(27, 9), Vector2i(33, 9),
+			Vector2i(39, 8), Vector2i(45, 8), Vector2i(51, 8), Vector2i(57, 8), Vector2i(61, 8), Vector2i(66, 8)]
+	for cell: Vector2i in path.slice(1):
 		play._place(&"relay", cell)
 	play._repair_everything()
 	for i: int in path.size() - 1:
@@ -218,13 +219,13 @@ func _open_second_line(play: TestCase) -> void:
 # L'atelier prend la place d'un convoyeur entre l'assembleur et le marché. Une porte et une minuterie
 # partagent les plaques entre les deux.
 func _build_workshop(play: TestCase) -> void:
-	for cell: Vector2i in [Vector2i(32, 6), Vector2i(32, 9), Vector2i(33, 9)]:
+	for cell: Vector2i in [Vector2i(70, 6), Vector2i(70, 9), Vector2i(71, 9)]:
 		_factory.remove(_factory.get_building_at(cell).id)
-	play._line(Vector2i(32, 9), 1, 3)
-	play._place(&"gate", Vector2i(32, 8), 3)
-	play._line(Vector2i(32, 7), 1, 3)
-	play._place(&"workshop", Vector2i(32, 6), 2)
-	play._place(&"timer", Vector2i(31, 5))
+	play._line(Vector2i(70, 9), 1, 3)
+	play._place(&"gate", Vector2i(70, 8), 3)
+	play._line(Vector2i(70, 7), 1, 3)
+	play._place(&"workshop", Vector2i(70, 6), 2)
+	play._place(&"timer", Vector2i(69, 5))
 
 
 # Partie arrivée au bout du chapitre 2, puis carte du chapitre 3.

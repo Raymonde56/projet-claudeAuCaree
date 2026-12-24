@@ -4,7 +4,7 @@ extends TestCase
 const DamTest: GDScript = preload("res://tests/test_dam.gd")
 const TICK: float = 0.1
 const PATH: String = "user://test_militia.json"
-const BARRACKS_CELL: Vector2i = Vector2i(71, 15)
+const BARRACKS_CELL: Vector2i = Vector2i(71, 17)
 
 var _config: SimulationConfig = SimulationConfig.load_from_file()
 var _game: Game
@@ -26,7 +26,7 @@ func _start(mistrust: float) -> void:
 	_game.mistrust.scar = 0.0
 	_game.mistrust.value = mistrust
 	for x: int in 6:
-		_factory.place(&"smelter", Vector2i(58 + x, 17 if x < 2 else 18), 0)
+		_factory.place(&"smelter", Vector2i(58 + x, 19 if x < 2 else 20), 0)
 
 
 # Seule la milice avance : ni sabotage, ni livraison ne viennent troubler la mesure.
@@ -42,12 +42,12 @@ func _count_wrecks() -> int:
 
 # Pylône relié au noyau par une ligne de relais, sur le chemin de la milice.
 func _build_pylon() -> Building:
-	for cell: Vector2i in [Vector2i(15, 2), Vector2i(21, 3), Vector2i(27, 3), Vector2i(33, 4), Vector2i(39, 4),
-			Vector2i(44, 4), Vector2i(50, 3), Vector2i(56, 4), Vector2i(61, 6), Vector2i(66, 9)]:
+	for cell: Vector2i in [Vector2i(15, 2), Vector2i(21, 3), Vector2i(27, 3), Vector2i(33, 3), Vector2i(39, 3),
+			Vector2i(45, 3), Vector2i(51, 4), Vector2i(57, 5), Vector2i(61, 8), Vector2i(66, 10)]:
 		_factory.place(&"relay", cell, 0)
 	for x: int in 6:
 		_factory.place(&"generator", Vector2i(12 + 2 * x, 0), 0)
-	return _factory.place(&"pylon", Vector2i(66, 13), 0)
+	return _factory.place(&"pylon", Vector2i(66, 16), 0)
 
 
 func test_calm_city_does_not_attack() -> void:
@@ -70,8 +70,8 @@ func test_assault_is_announced_then_breaks_the_nearest() -> void:
 	check_equal(_count_wrecks(), 4, "deux machines chacun")
 	check_equal(_militia.assaults, 1, "assaut terminé")
 	check_equal(_militia.squad.size(), 0, "tous rentrés")
-	check(_factory.get_building_at(Vector2i(63, 18)).is_broken(), "la plus proche d'abord")
-	check(not _factory.get_building_at(Vector2i(58, 17)).is_broken(), "la plus loin est épargnée")
+	check(_factory.get_building_at(Vector2i(63, 20)).is_broken(), "la plus proche d'abord")
+	check(not _factory.get_building_at(Vector2i(58, 19)).is_broken(), "la plus loin est épargnée")
 
 
 func test_calming_the_city_holds_the_squad_back() -> void:
@@ -109,7 +109,7 @@ func test_pylon_repels_and_worries() -> void:
 
 func test_pylon_needs_the_network() -> void:
 	_start(35.0)
-	var pylon: Building = _factory.place(&"pylon", Vector2i(66, 14), 0)
+	var pylon: Building = _factory.place(&"pylon", Vector2i(66, 16), 0)
 	_militia.announce_assault()
 	_step(80.0)
 	check(not _militia.is_armed(pylon), "désarmé")
@@ -144,10 +144,9 @@ func test_the_hospital_heals_the_militia() -> void:
 	check_equal([copy.militia.extra_nerve, copy.militia.shot_share], [1, 0.5], "effet compté une seule fois")
 
 
-# Une partie de la version 19, au chapitre 5, garde son objectif.
+# Une partie de la version 19, au chapitre 5, reprend son chapitre et trouve le nouveau chantier.
 func test_older_save_finds_the_hospital() -> void:
-	var expected: Dictionary[int, StringName] = {3: &"city_arms", 4: &"city_street", 5: &"city_orders", 6: &"fourth_shift", 7: &"whole_city", 8: &"city_upgrades", 9: &"city_modules"}
-	for old_index: int in expected:
+	for old_index: int in [3, 4, 5, 6, 7, 8, 9]:
 		var values: Dictionary = Game.new(_config, 3).save_for_next_chapter()
 		values["chapter"] = 5
 		values = JSON.parse_string(JSON.stringify(Game.new(_config, 5, true, values).save_state(), "", false, true))
@@ -160,7 +159,7 @@ func test_older_save_finds_the_hospital() -> void:
 		_use(Game.new(_config, 1, true, SaveFile.read(PATH, Game.SAVE_SCHEMA, errors)))
 		SaveFile.remove(PATH)
 		check_equal(errors + _game.errors, [] as Array[String], "reprise")
-		check_equal(_game.story.get_objective().id, expected[old_index], "ancien rang %d" % old_index)
+		check_equal(_game.story.get_objective().id, &"city_window", "le chapitre reprend, ancien rang %d" % old_index)
 
 
 func test_no_barracks_no_militia() -> void:
@@ -199,11 +198,11 @@ func play_fifth_chapter() -> TestCase:
 	_factory.credits = 4000
 	for cell: Vector2i in [Vector2i(10, 14), Vector2i(14, 14), Vector2i(22, 14), Vector2i(18, 15)]:
 		play._place(&"generator", cell)
-	for cell: Vector2i in [Vector2i(56, 4), Vector2i(61, 4)]:
+	for cell: Vector2i in [Vector2i(93, 4), Vector2i(99, 4)]:
 		play._place(&"relay", cell)
 	play._repair_everything()
 	play._finish(&"city_window")
-	for cell: Vector2i in [Vector2i(60, 7), Vector2i(58, 5)]:
+	for cell: Vector2i in [Vector2i(98, 7), Vector2i(96, 5)]:
 		play._place(&"pylon", cell)
 	play._finish(&"first_shift")
 	play._finish(&"city_gifts")
@@ -211,7 +210,7 @@ func play_fifth_chapter() -> TestCase:
 	play._finish(&"city_arms")
 	play._supply_work(&"hospital", 1)
 	play._finish(&"hospital_walls")
-	play._place(&"relay", Vector2i(67, 4))
+	play._place(&"relay", Vector2i(105, 4))
 	play._finish(&"city_street")
 	play._supply_work(&"hospital", 2)
 	play._finish(&"hospital_wards")
@@ -219,7 +218,7 @@ func play_fifth_chapter() -> TestCase:
 	play._finish(&"fourth_shift")
 	_open_second_line(play)
 	play._finish(&"city_shelter")
-	for cell: Vector2i in [Vector2i(67, 8), Vector2i(72, 6), Vector2i(72, 11)]:
+	for cell: Vector2i in [Vector2i(105, 8), Vector2i(110, 6), Vector2i(110, 11)]:
 		play._place(&"relay", cell)
 	play._finish(&"whole_city")
 	play._buy_upgrades(5)
@@ -235,15 +234,15 @@ func play_fifth_chapter() -> TestCase:
 
 # Une ligne de relais par le sud des deux cités, jusqu'aux deux pylônes.
 func _open_second_line(play: TestCase) -> void:
-	var path: Array[Vector2i] = [Vector2i(33, 15), Vector2i(37, 12), Vector2i(39, 10), Vector2i(45, 10), Vector2i(51, 11), Vector2i(56, 10), Vector2i(61, 9)]
-	var links: Array[Array] = [[Vector2i(61, 9), Vector2i(61, 4)]]
+	var path: Array[Vector2i] = [Vector2i(71, 10), Vector2i(77, 10), Vector2i(83, 10), Vector2i(89, 11), Vector2i(94, 10), Vector2i(99, 9)]
+	var links: Array[Array] = [[Vector2i(99, 9), Vector2i(99, 4)]]
 	for i: int in path.size() - 1:
 		links.append([path[i], path[i + 1]])
 	for cell: Vector2i in path.slice(1):
 		play._place(&"relay", cell)
 	play._repair_everything()
-	for pylon: Vector2i in [Vector2i(60, 7), Vector2i(58, 5)]:
-		for relay: Vector2i in [Vector2i(56, 4), Vector2i(61, 4), Vector2i(61, 9)]:
+	for pylon: Vector2i in [Vector2i(98, 7), Vector2i(96, 5)]:
+		for relay: Vector2i in [Vector2i(93, 4), Vector2i(99, 4), Vector2i(99, 9)]:
 			links.append([relay, pylon])
 	for pair: Array in links:
 		var from: Building = _factory.get_building_at(pair[0])
@@ -256,19 +255,18 @@ func _open_second_line(play: TestCase) -> void:
 # Sur la ligne de moteurs du barrage : un assembleur prend une part des plaques et un silicium venu de l'ouest.
 func _build_arm_line(play: TestCase) -> void:
 	play._repair_everything()
-	play._place(&"relay", Vector2i(28, 15))
-	play._place(&"generator", Vector2i(30, 17))
-	play._place(&"generator", Vector2i(32, 17))
-	play._place(&"drill", Vector2i(26, 12), 1)
-	play._line(Vector2i(26, 13), 3, 1)
-	play._line(Vector2i(26, 16), 12, 0)
-	play._line(Vector2i(38, 16), 1, 1)
-	for cell: Vector2i in [Vector2i(41, 17), Vector2i(38, 18)]:
+	play._place(&"relay", Vector2i(28, 17))
+	play._place(&"generator", Vector2i(30, 19))
+	play._place(&"generator", Vector2i(32, 19))
+	play._place(&"drill", Vector2i(15, 19), 3)
+	play._line(Vector2i(15, 18), 23, 0)
+	play._line(Vector2i(38, 18), 1, 1)
+	for cell: Vector2i in [Vector2i(41, 19), Vector2i(38, 20)]:
 		_factory.remove(_factory.get_building_at(cell).id)
-	play._place(&"splitter_3", Vector2i(41, 17), 2)
-	play._line(Vector2i(40, 17), 2, 2)
-	play._place(&"assembler", Vector2i(38, 17), 1)
-	play._place(&"arm_line", Vector2i(38, 18), 2)
+	play._place(&"splitter_3", Vector2i(41, 19), 2)
+	play._line(Vector2i(40, 19), 2, 2)
+	play._place(&"assembler", Vector2i(38, 19), 1)
+	play._place(&"arm_line", Vector2i(38, 20), 2)
 
 
 # Partie arrivée au bout du chapitre 4, puis carte de la ville.
@@ -293,7 +291,7 @@ func test_assault_is_saved() -> void:
 	_factory.locked.clear()
 	_factory.credits = 5000
 	for x: int in 6:
-		_factory.place(&"smelter", Vector2i(60 + x, 17), 0)
+		_factory.place(&"smelter", Vector2i(60 + x, 19), 0)
 	_militia.announce_assault()
 	for i: int in 240:
 		_game.simulation.advance(TICK)

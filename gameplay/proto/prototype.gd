@@ -166,6 +166,9 @@ func _ready() -> void:
 	_village_view.setup(_factory, _view, _village, _union, _militia, _inspection)
 	_works_view.setup(SimulationRunner.works, _view)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS, _get_mode(), _mistrust)
+	if SimulationRunner.has_map_changed:
+		SimulationRunner.has_map_changed = false
+		_hud.show_message.call_deferred("La région a changé : une carrière et une route séparent mon usine des villages. Tout ce qui était dehors est remboursé, et ce chapitre reprend à son début.")
 	if _story != null:
 		_journals_view.setup(_story, _factory, _view.control_map)
 		_story_view.setup(_story, _menu, _factory, UiTexts.get_key(&"toggle_operator"))
