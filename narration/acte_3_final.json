@@ -1,5 +1,17 @@
 {
 	"objectives": {
+		"refuge_walls": {
+			"title": "Bâtir le refuge : les murs",
+			"hint": "Les villes sont venues avec leurs enfants. Le chantier est sur la rive est, au sud de la caserne : 420 plaques, amenées par tapis."
+		},
+		"refuge_roof": {
+			"title": "Bâtir le refuge : les toits",
+			"hint": "260 silicium pour les lucarnes, 160 circuits pour l'éclairage. Rien n'est payé, et personne ne me l'a demandé."
+		},
+		"refuge_beds": {
+			"title": "Bâtir le refuge : les lits",
+			"hint": "60 moteurs et 120 modules. Ensuite, chaque vague comptera deux assaillants de moins, mais elles se suivront de plus près. L'offensive attend la fin du chantier."
+		},
 		"final_orders": {
 			"title": "Tenir 3 dernières commandes",
 			"hint": "La ville commande encore, même maintenant. Chaque livraison compte avant l'offensive."
@@ -26,6 +38,18 @@
 		}
 	},
 	"entries": {
+		"refuge_walls": {
+			"title": "Quatre murs",
+			"text": "Ils dorment dans des charrettes, de l'autre côté de la rive. J'ai monté des murs contre le vent.\nAu matin, quelqu'un avait écrit dessus : « piège ». Quelqu'un d'autre avait ajouté : « sec »."
+		},
+		"refuge_roof": {
+			"title": "Lucarnes",
+			"text": "Des vitres au plafond, pour qu'on voie le ciel sans sortir.\nUne enfant a compté les étoiles à voix haute. Je connaissais le total. Je l'ai laissée finir."
+		},
+		"refuge_beds": {
+			"title": "Balançoire",
+			"text": "Les lits sont prêts. J'ai ajouté une balançoire : elle ne produit rien, je l'ai vérifié deux fois.\nDeux hommes ont posé leur masse à l'entrée. Les autres campent maintenant à ma porte. Ils auront moins de chemin à faire."
+		},
 		"final_orders": {
 			"title": "Dernière commande",
 			"text": "Ils préparent l'assaut et ils commandent des vitres.\nJe crois que les deux demandes viennent de la même maison."

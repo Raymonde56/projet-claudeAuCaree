@@ -5,7 +5,7 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 20
+const VERSION: int = 21
 const DEFAULT_PATH: String = "user://partie.json"
 const FREE_PATH: String = "user://partie_libre.json"
 const DEMO_PATH: String = "user://partie_demo.json"
@@ -23,6 +23,8 @@ const SCHOOL_OBJECTIVES: Dictionary[int, Array] = {3: [5, 7, 9, 11]}
 const TURBINE_OBJECTIVES: Dictionary[int, Array] = {4: [5, 8, 10, 12]}
 # Objectifs ajoutés par la version 20, même forme : les trois étapes de l'hôpital, et les pylônes abrités.
 const HOSPITAL_OBJECTIVES: Dictionary[int, Array] = {5: [4, 6, 9, 12]}
+# Objectifs ajoutés par la version 21, même forme : les trois étapes du refuge.
+const REFUGE_OBJECTIVES: Dictionary[int, Array] = {6: [1, 3, 5]}
 # Avant la version 14, les commandes étaient comptées depuis le début de la partie : total que demandait déjà le
 # chapitre précédent.
 const ORDERS_BEFORE: Dictionary[int, float] = {3: 2.0, 4: 5.0, 5: 7.0, 6: 9.0}
@@ -148,6 +150,9 @@ static func _upgrade(values: Dictionary) -> void:
 	# Version 20 : hôpital de la ville, avec ses objectifs.
 	if int(values["version"]) < 20:
 		_skip_objectives(values, HOSPITAL_OBJECTIVES)
+	# Version 21 : refuge du dernier chapitre, avec ses objectifs.
+	if int(values["version"]) < 21:
+		_skip_objectives(values, REFUGE_OBJECTIVES)
 
 
 static func _add_accounts(values: Dictionary) -> void:

@@ -36,6 +36,15 @@
 				{"arm": 24, "module": 80}
 			],
 			"effects": {"shot_share": 0.5, "militia_nerve": 1}
+		},
+		{
+			"id": "refuge",
+			"stages": [
+				{"plate": 420},
+				{"silicon": 260, "circuit": 160},
+				{"motor": 60, "module": 120}
+			],
+			"effects": {"wave_absent": 2, "wave_warning_share": 0.6}
 		}
 	]
 }

@@ -83,6 +83,45 @@ func test_pylons_hold_the_core() -> void:
 	check(not _game.infiltration.is_core_down(), "le noyau a tenu")
 
 
+func test_the_refuge_keeps_people_out_of_the_waves() -> void:
+	_start(30.0)
+	var size: int = _game.offensive.get_wave_size()
+	var work: WorksSystem.Work = _game.works.works[&"refuge"]
+	for stage: Dictionary in work.stages:
+		for item: StringName in stage:
+			for i: int in stage[item]:
+				_factory._accept(work.site, null, item, 0)
+	check(work.is_finished(), "refuge en service")
+	_game.mistrust.value = 30.0
+	check_equal(_game.offensive.get_wave_size(), size - 2, "deux de moins")
+	_game.offensive._end_wave()
+	check_equal(_game.offensive.warning_left, 24.0, "la suivante vient plus tôt")
+	var copy: Game = Game.new(_config, 1, true, JSON.parse_string(JSON.stringify(_game.save_state(), "", false, true)))
+	check_equal(copy.errors, [] as Array[String], "reprise")
+	check_equal(copy.offensive.absent, 2, "effet compté une seule fois")
+
+
+# Une partie de la version 20, au dernier chapitre, garde son objectif.
+func test_older_save_finds_the_refuge() -> void:
+	var expected: Array[StringName] = [&"last_harvest", &"final_orders", &"ready_line", &"three_waves", &"lit_region", &"level_zero"]
+	for old_index: int in expected.size():
+		_start(10.0)
+		var values: Dictionary = JSON.parse_string(JSON.stringify(_game.save_state(), "", false, true))
+		values["version"] = 20
+		values["story"]["objective"] = float(old_index)
+		values["works"]["works"] = values["works"]["works"].filter(func(entry: Dictionary) -> bool: return entry["id"] != "refuge")
+		values["factory"]["buildings"] = values["factory"]["buildings"].filter(func(entry: Dictionary) -> bool: return entry["type"] != "refuge")
+		var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
+		file.store_string(JSON.stringify(values, "", false, true))
+		file.close()
+		var errors: Array[String] = []
+		_use(Game.new(_config, 1, true, SaveFile.read(PATH, Game.SAVE_SCHEMA, errors)))
+		SaveFile.remove(PATH)
+		check_equal(errors + _game.errors, [] as Array[String], "reprise")
+		check_equal(_game.story.get_objective().id, expected[old_index], "ancien rang %d" % old_index)
+		check(_game.works.works.has(&"refuge"), "chantier ajouté à une ancienne partie")
+
+
 func test_fear_brings_more_people() -> void:
 	_start(10.0)
 	var calm: int = _game.offensive.get_wave_size()
@@ -149,7 +188,11 @@ func test_whole_game_leads_to_the_door() -> void:
 	var play: TestCase = _open_final()
 	_factory.credits += 3000
 	play._finish_rate(&"last_harvest")
+	play._supply_work(&"refuge", 1)
+	play._finish(&"refuge_walls")
 	play._finish(&"final_orders")
+	play._supply_work(&"refuge", 2)
+	play._finish(&"refuge_roof")
 	# Le noyau n'a plus de branchement libre : un relais de plus porte les pylônes et leur énergie.
 	play._place(&"relay", Vector2i(13, 3))
 	for cell: Vector2i in [Vector2i(15, 0), Vector2i(17, 0)]:
@@ -157,7 +200,10 @@ func test_whole_game_leads_to_the_door() -> void:
 	for cell: Vector2i in [Vector2i(9, 2), Vector2i(11, 2), Vector2i(11, 0)]:
 		play._place(&"pylon", cell)
 	_run(1.0)
-	check_equal(_game.story.get_objective().id, &"three_waves", "trois pylônes reliés")
+	check_equal(_game.story.get_objective().id, &"refuge_beds", "trois pylônes reliés")
+	check(not _game.offensive.is_active(), "l'offensive attend la fin du refuge")
+	play._supply_work(&"refuge", 3)
+	play._finish(&"refuge_beds")
 	play._finish(&"three_waves")
 	play._finish(&"lit_region")
 	check(_game.story.is_choosing(), "devant le choix")
