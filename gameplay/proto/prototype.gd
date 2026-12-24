@@ -138,6 +138,8 @@ func _ready() -> void:
 	_effects.lamp_level_changed.connect(_view.set_lamp_level)
 	_effects.setup(_factory, _network, _sabotage, _blackout)
 	_effects.machines.find_hit_point = _figures.visitors.get_hit_point
+	_effects.machines.militia = _militia
+	_effects.machines.find_militia_hit_point = _militia_view.get_hit_point
 	_hud.tool_chosen.connect(_choose_tool)
 	var zone_end: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE)
 	_camera.setup(Vector3(zone_end.x, 0.0, zone_end.y) / 2.0, Rect2(Vector2.ZERO, zone_end))

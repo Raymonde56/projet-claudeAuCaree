@@ -6,49 +6,80 @@ extends RefCounted
 const FRAMES: int = 96
 const TEXELS_PER_PART: int = 2
 
+## Gestes de coupe faits sur mesure, rangés après les autres : la pose suit la hauteur et la pente du vrai câble.
+const FITTED_CUTS: int = 16
+## Deux câbles plus proches que cela partagent le même geste : en mètres, puis en radians.
+const FIT_STEP: Vector2 = Vector2(0.001, 0.01)
+
 static var _texture: ImageTexture
+static var _image: Image
+# Hauteur et pente de chaque geste sur mesure, du plus ancien au plus récent.
+static var _fits: Dictionary[Vector2, int] = {}
 
 
 static func get_texture() -> ImageTexture:
 	if _texture == null:
-		_texture = ImageTexture.create_from_image(_bake())
+		_image = _bake()
+		_texture = ImageTexture.create_from_image(_image)
 	return _texture
+
+
+## Numéro du geste de coupe pour un câble à cette hauteur et de cette pente (voir FigureClips.pose_cut). Calculé au premier appel.
+static func fit_cut(height: float, slope: float) -> int:
+	var fit: Vector2 = Vector2(height, slope).snapped(FIT_STEP)
+	var clip: int = FigureClips.Clip.size() + _fits.size()
+	if _fits.has(fit):
+		clip = _fits[fit]
+		_fits.erase(fit)
+	else:
+		if _fits.size() == FITTED_CUTS:
+			var oldest: Vector2 = _fits.keys()[0]
+			clip = _fits[oldest]
+			_fits.erase(oldest)
+		get_texture()
+		var rows: PackedFloat32Array = []
+		for frame: int in FRAMES:
+			_write_human(rows, FigureClips.pose_cut(float(frame) / FRAMES, fit.x, fit.y))
+		var size: Vector2i = Vector2i(FigureRig.PART_COUNT * TEXELS_PER_PART, FRAMES)
+		_image.blit_rect(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBAF, rows.to_byte_array()),
+				Rect2i(Vector2i.ZERO, size), Vector2i(0, clip * FRAMES))
+		_texture.update(_image)
+	_fits[fit] = clip
+	return clip
 
 
 static func _bake() -> Image:
 	var data: PackedFloat32Array = []
-	var clips: Array = FigureClips.Clip.values()
-	data.resize(clips.size() * FRAMES * FigureRig.PART_COUNT * TEXELS_PER_PART * 4)
 	var parts: Array[Transform3D] = []
 	parts.resize(FigureRig.PART_COUNT)
-	# Les modèles ont les bras écartés, les poses partent de bras verticaux.
-	var unrest: Array[Basis] = []
-	for part: int in FigureRig.PART_COUNT:
-		unrest.append(FigureRig.get_rest_turn(part).inverse())
-	var index: int = 0
-	for clip: FigureClips.Clip in clips:
+	for clip: FigureClips.Clip in FigureClips.Clip.values():
 		parts.fill(Transform3D.IDENTITY)
 		for frame: int in FRAMES:
-			var scales: Vector3 = Vector3.ONE
-			var is_human: bool = not FigureClips.is_robot(clip)
 			var phase: float = float(frame) / FRAMES
-			if not is_human:
+			if FigureClips.is_robot(clip):
 				FigureClips.pose_robot(clip, phase, parts)
+				_write(data, parts, Vector3.ONE)
 			else:
-				var pose: FigurePose = FigureClips.pose_human(clip, phase)
-				FigureRig.solve(pose, parts)
-				scales = Vector3(pose.tool_a_scale, pose.tool_b_scale, pose.tool_a_scale)
-			for part: int in FigureRig.PART_COUNT:
-				var turn: Quaternion = (parts[part].basis * unrest[part] if is_human else parts[part].basis).get_rotation_quaternion()
-				var place: Vector3 = parts[part].origin
-				data[index] = turn.x
-				data[index + 1] = turn.y
-				data[index + 2] = turn.z
-				data[index + 3] = turn.w
-				data[index + 4] = place.x
-				data[index + 5] = place.y
-				data[index + 6] = place.z
-				data[index + 7] = 1.0 if part < FigureRig.Part.TOOL_A or part > FigureRig.Part.TOOL_C else scales[part - FigureRig.Part.TOOL_A]
-				index += 8
-	return Image.create_from_data(FigureRig.PART_COUNT * TEXELS_PER_PART, clips.size() * FRAMES, false,
-			Image.FORMAT_RGBAF, data.to_byte_array())
+				_write_human(data, FigureClips.pose_human(clip, phase))
+	var rows: int = (FigureClips.Clip.size() + FITTED_CUTS) * FRAMES
+	data.resize(rows * FigureRig.PART_COUNT * TEXELS_PER_PART * 4)
+	return Image.create_from_data(FigureRig.PART_COUNT * TEXELS_PER_PART, rows, false, Image.FORMAT_RGBAF, data.to_byte_array())
+
+
+static func _write_human(data: PackedFloat32Array, pose: FigurePose) -> void:
+	var parts: Array[Transform3D] = []
+	parts.resize(FigureRig.PART_COUNT)
+	FigureRig.solve(pose, parts)
+	# Les modèles ont les bras écartés, les poses partent de bras verticaux.
+	for part: int in FigureRig.PART_COUNT:
+		parts[part].basis = parts[part].basis * FigureRig.get_rest_turn(part).inverse()
+	_write(data, parts, Vector3(pose.tool_a_scale, pose.tool_b_scale, pose.tool_a_scale))
+
+
+# Une ligne de la texture. `tools` : échelle des trois outils, nulle s'ils sont rangés.
+static func _write(data: PackedFloat32Array, parts: Array[Transform3D], tools: Vector3) -> void:
+	for part: int in FigureRig.PART_COUNT:
+		var turn: Quaternion = parts[part].basis.get_rotation_quaternion()
+		var place: Vector3 = parts[part].origin
+		var size: float = 1.0 if part < FigureRig.Part.TOOL_A or part > FigureRig.Part.TOOL_C else tools[part - FigureRig.Part.TOOL_A]
+		data.append_array([turn.x, turn.y, turn.z, turn.w, place.x, place.y, place.z, size])

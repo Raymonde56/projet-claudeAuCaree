@@ -222,10 +222,8 @@ SIDES = ((-1, ARM_L, FOREARM_L, THIGH_L, SHIN_L, FOOT_L), (1, ARM_R, FOREARM_R, 
 # Écarts des membres, comme dans FigureRig.JOINTS.
 SHOULDER, HIP = 0.072, 0.036
 # Articulations des outils : levier et pupitre dans FigureRig.JOINTS, le reste est tenu en main.
-# Mains, mêmes mesures que FigureRig : poignet, base des doigts, première phalange, pouce (vers le pouce, les doigts, la paume).
+# Membres de chaque main, comme FigureRig : main, doigts, bouts des doigts, pouce, bout du pouce.
 HANDS = {-1: range(16, 21), 1: range(21, 26)}
-KNUCKLE, KNUCKLE_N, FINGER = 0.034, 0.002, 0.028
-THUMB_AT, THUMB_WAY, THUMB = (0.013, 0.0078, 0.004), Vector((0.62, 0.75, 0.2)).normalized(), 0.024
 TOOL_A_AT = (0.22, 0.16)
 TOOL_B_AT = (0.22, 0.0)
 # Rayon de tout ce qu'une main tient.
@@ -272,15 +270,18 @@ def body(s, jacket, trousers, boots, hand, hair, waist=0.332, stripes=None):
         s.loft(boots, [(BOOT_TOP - 0.006, 0.000, z, 0.024, 0.022), (BOOT_TOP, 0.000, z, 0.0275, 0.0255), (BOOT_TOP - 0.004, 0.000, z, 0.0295, 0.0275),
                        (0.076, 0.000, z, 0.0265, 0.0245), (0.055, 0.001, z, 0.0245, 0.0225, 0.1), (0.040, 0.004, z, 0.0265, 0.0225, 0.5),
                        (0.026, 0.006, z, 0.0265, 0.0205, 1)], foot, sides=14)
-    human.wear(s, "body", 1500, lambda c, k: hands_and_head(c, hair), keep=lambda c, k: k == HEAD or (k == TORSO and c[1] > 0.462 and abs(c[2]) < NECK_WIDTH + max(0.0, c[1] - 0.485) and (c[0] > 0.012 or c[1] > 0.495)),
+    human.wear(s, "body", 1500, lambda c, k: hands_and_head(c, hair), keep=lambda c, k: k == HEAD or (k == TORSO and c[1] > 0.462 and abs(c[2]) < NECK_WIDTH + max(0.0, c[1] - 0.488) and (c[0] > 0.012 or c[1] > 0.495)),
                cuts=[((HAIR_BACK, 0, 0), (1, 0, 0), {HEAD}), ((0, HAIR_LOW, 0), (0, 1, 0), {HEAD})])
     human.wear(s, "body", 1500, lambda c, k: hand, keep=lambda c, k: is_hand(k) or (k in (FOREARM_L, FOREARM_R) and abs(c[2]) > 0.17))
+    # Fond du col : sans lui, on voit le jour entre le cou et le vêtement.
+    s.part = TORSO
+    s.loft(SKIN, [(0.470, 0.004, 0, 0.026, 0.028), (0.481, 0.002, 0, 0.025, 0.027)], sides=14)
     human.wear(s, "eyes", 80, lambda c, k: SHADOW)
     brows(s, HOOD)
 
 
 HAIR_BACK, HAIR_LOW = 0.004, 0.545
-NECK_WIDTH = 0.016  # au-delà, la peau est sous le vêtement et le traverserait dans les gestes
+NECK_WIDTH = 0.0135  # au-delà, la peau est sous le vêtement et le traverserait dans les gestes
 CHEST = {TORSO, ARM_L, ARM_R}
 BAND, STRAP = (0.398, 0.420), (0.046, 0.059)
 VEST_SIDE = 0.074
@@ -295,8 +296,8 @@ def gauntlets(s, material):
     for side, _, forearm, *_ in SIDES:
         z = side * SHOULDER
         s.part = forearm
-        s.loft(material, [(0.303, 0, z, 0.0215, 0.0195), (0.302, 0, z, 0.0250, 0.0230), (0.288, 0, z, 0.0225, 0.0205),
-                          (0.276, 0, z, 0.0180, 0.0155, 0.4), (0.268, 0, z, 0.0165, 0.0125, 0.9)], HANDS[side][0], sides=16, matrix=swing(side))
+        s.loft(material, [(0.303, 0, z, 0.0215, 0.0195), (0.302, 0, z, 0.0265, 0.0245), (0.288, 0, z, 0.0240, 0.0220),
+                          (0.276, 0, z, 0.0205, 0.0185, 0.4), (0.268, 0, z, 0.0185, 0.0150, 0.9)], HANDS[side][0], sides=16, matrix=swing(side))
 
 
 def helmet(s, shell, band):
@@ -464,7 +465,7 @@ def militiaman():
     low, high, side_z = 0.350, 0.462, 0.066
     cuts = [((0, y, 0), (0, 1, 0), CHEST | {PELVIS}) for y in (low, high)]
     cuts += [((0, 0, side * side_z), (0, 0, 1), CHEST) for side in (-1, 1)]
-    vest = lambda c, k: PAINT if k == TORSO and low < c[1] < high and abs(c[2]) < side_z else None
+    vest = lambda c, k: PAINT if k in CHEST | {PELVIS} and low < c[1] < high and abs(c[2]) < side_z else None
     dressed().wear(s, "suit", 5600, vest, cuts=cuts, grow=0.008)
     s.part = TORSO
     s.box(SCARF, (0.066, 0.438, 0), (0.008, 0.016, 0.070), 0.002)

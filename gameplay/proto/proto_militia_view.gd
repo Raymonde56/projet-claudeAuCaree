@@ -91,6 +91,12 @@ func refresh(simulation: Simulation) -> void:
 	_draw_arcs()
 
 
+## Point touché par la masse, ou `fallback` si ce milicien n'est pas en place.
+func get_hit_point(id: int, fallback: Vector3) -> Vector3:
+	var figure: Figure = _figures.get(id)
+	return fallback if figure == null or figure.stance == null else figure.stance.get_hit_point(SIZE)
+
+
 # Il suit les cellules de la simulation, puis glisse vers une place d'où la masse touche la machine, à l'écart de l'opérateur.
 func _get_place(figure: Figure, interpolation: float) -> Vector2:
 	var man: Militiaman = figure.man

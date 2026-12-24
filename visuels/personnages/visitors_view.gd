@@ -93,10 +93,7 @@ func refresh(game_time: float, interpolation: float, tick_duration: float) -> vo
 ## Point touché par la masse, ou `fallback` si ce saboteur n'est pas en place.
 func get_hit_point(id: int, fallback: Vector3) -> Vector3:
 	var figure: Figure = _figures.get(id)
-	if figure == null or figure.stance == null:
-		return fallback
-	var point: Vector2 = figure.stance.place + figure.stance.facing * FigureClips.HIT_POINT.x * SIZE
-	return Vector3(point.x, FigureClips.HIT_POINT.y * SIZE, point.y)
+	return fallback if figure == null or figure.stance == null else figure.stance.get_hit_point(SIZE)
 
 
 func _move(figure: Figure, interpolation: float, delta: float) -> void:
@@ -222,9 +219,9 @@ func _show(visitor: Visitor) -> void:
 func _play(figure: Figure) -> void:
 	var clip: FigureClips.Clip = _choose_clip(figure.visitor)
 	if clip == FigureClips.Clip.CUT and figure.stance != null:
-		clip = figure.stance.clip
+		clip = PoseAtlas.fit_cut(figure.stance.cable_height, figure.stance.cable_slope) as FigureClips.Clip
 	var follows_simulation: bool = FigureClips.is_gait(clip) or clip == FigureClips.Clip.HIT
-	var rate: float = 0.0 if follows_simulation else 1.0 / FigureClips.SECONDS[clip]
+	var rate: float = 0.0 if follows_simulation else 1.0 / FigureClips.SECONDS[_choose_clip(figure.visitor)]
 	figure.walker.crowd.play(figure.walker.slot, clip, 0.0, rate)
 	(figure.marker.material_override as StandardMaterial3D).albedo_color = _get_marker_color(figure.visitor.state)
 

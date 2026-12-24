@@ -24,7 +24,15 @@ const DEFAULT_WALL: Vector2 = Vector2(0.42, 0.42)
 ## Frapper par-dessus un pupitre vaut ce détour, en cellules.
 const DESK_COST: float = 3.0
 const DESK_ROOM: float = 0.17
-const OFF_CENTER_COST: float = 6.0
+## Places essayées le long d'un câble, et écart entre les deux points qui donnent sa pente.
+const CUT_CHOICES: int = 80
+const CUT_AHEAD: float = 0.005
+## Par mètre entre la pince et le milieu du câble, puis au-delà de l'ouverture que laisse la rupture.
+const OFF_CENTER_COST: float = 1.5
+const CUT_ROOM: float = CablePath.CUT_GAP * 0.4
+const FAR_FROM_CUT_COST: float = 10.0
+## Par mètre hors de portée de la pince, ou par radian de pente en trop.
+const UNREACHABLE_COST: float = 1000.0
 const BODY_HALF: float = 0.15
 ## Distances au centre de la machine, puis du noyau.
 const REFUGE: float = 1.65
@@ -35,6 +43,9 @@ var facing: Vector2
 ## Emprise au sol, pour que les autres l'évitent.
 var area: Rect2
 var clip: FigureClips.Clip
+## Pour couper : hauteur du câble au-dessus des pieds, à l'échelle 1, et sa pente vers la droite du personnage.
+var cable_height: float = FigureClips.CUT_HEIGHT
+var cable_slope: float = 0.0
 var cost: float = 0.0
 
 
@@ -89,22 +100,28 @@ static func to_hit(footing: Footing, building: Building, from: Vector2, size: fl
 	return _pick_nearest(footing, choices, from)
 
 
-## Pour couper un câble : à côté, là où il passe à une hauteur que la pince atteint.
+## Pour couper un câble : à côté, les lames de part et d'autre du vrai tracé, là où il passe à une hauteur que la pince atteint.
 static func to_cut(footing: Footing, link: NetworkLink, from: Vector2, size: float) -> WorkStance:
 	var choices: Array[WorkStance] = []
-	var span: Vector3 = footing.routes.get_path(link).span
-	var along: Vector2 = Vector2(span.x, span.z).normalized()
-	for t: float in [0.5, 0.42, 0.58, 0.34, 0.66]:
-		var cable: Vector3 = footing.get_cable_point(link, t)
-		var clip: FigureClips.Clip = FigureClips.Clip.CUT
-		for other: FigureClips.Clip in FigureClips.CUT_HEIGHTS:
-			if absf(FigureClips.CUT_HEIGHTS[other] * size - cable.y) < absf(FigureClips.CUT_HEIGHTS[clip] * size - cable.y):
-				clip = other
+	var path: CablePath = footing.routes.get_path(link)
+	var along: Vector2 = Vector2(path.span.x, path.span.z).normalized()
+	var middle: Vector3 = path.get_point(CablePath.MIDDLE)
+	for i: int in range(1, CUT_CHOICES):
+		var u: float = float(i) / CUT_CHOICES
+		var cable: Vector3 = path.get_point(u)
+		var ahead: Vector3 = path.get_point(u + CUT_AHEAD) - path.get_point(u - CUT_AHEAD)
+		var slope: float = atan2(ahead.y, Vector2(ahead.x, ahead.z).length())
+		var off_center: float = Vector2(cable.x, cable.z).distance_to(Vector2(middle.x, middle.z))
 		for side: float in [1.0, -1.0]:
 			var frame: Transform2D = Transform2D(along * side, along.orthogonal() * -side, Vector2(cable.x, cable.z))
-			var stance: WorkStance = _make_standing(frame, Vector2(0.0, FigureClips.CUT_REACH * size), Vector2.UP, clip)
-			# Le câble rompt au milieu : la pince reste le plus près possible de ce point.
-			stance.cost = absf(t - 0.5) * OFF_CENTER_COST
+			var stance: WorkStance = _make_standing(frame, Vector2(0.0, FigureClips.CUT_REACH * size), Vector2.UP, FigureClips.Clip.CUT)
+			stance.cable_height = (cable.y - footing.get_ground(stance.place)) / size
+			# Le personnage regarde le câble : sa droite est du côté `side` du tracé.
+			stance.cable_slope = clampf(slope * side, FigureClips.CUT_SLOPES.x, FigureClips.CUT_SLOPES.y)
+			# Le câble rompt au milieu : la pince reste dans l'ouverture si elle le peut.
+			stance.cost = off_center * OFF_CENTER_COST + maxf(off_center - CUT_ROOM, 0.0) * FAR_FROM_CUT_COST
+			stance.cost += UNREACHABLE_COST * absf(stance.cable_height - clampf(stance.cable_height, FigureClips.CUT_LOWEST, FigureClips.CUT_HIGHEST))
+			stance.cost += UNREACHABLE_COST * absf(slope * side - stance.cable_slope)
 			choices.append(stance)
 	return _pick_nearest(footing, choices, from)
 
@@ -115,6 +132,12 @@ static func to_repair(footing: Footing, core: Building, from: Vector2) -> WorkSt
 	for side: int in 4:
 		choices.append(_make_standing(_get_side_frame(core, side), Vector2(0.0, CORE_DISTANCE), Vector2.UP, FigureClips.Clip.REPAIR))
 	return _pick_nearest(footing, choices, from)
+
+
+## Point que touche la masse d'un personnage de cette taille.
+func get_hit_point(size: float) -> Vector3:
+	var point: Vector2 = place + facing * FigureClips.HIT_POINT.x * size
+	return Vector3(point.x, FigureClips.HIT_POINT.y * size, point.y)
 
 
 static func _pick_nearest(footing: Footing, choices: Array[WorkStance], from: Vector2) -> WorkStance:
