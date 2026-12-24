@@ -1,6 +1,6 @@
 class_name ModelLibrary
 extends RefCounted
-## Modèles de assets/modeles/, chargés une seule fois. Fabriqués par assets/modeles/source/construire.py.
+## Modèles de assets/modeles/, chargés une seule fois. Fabriqués par les scripts de assets/modeles/source/.
 
 const FOLDER: String = "res://assets/modeles"
 const BODY: StringName = &"Body"

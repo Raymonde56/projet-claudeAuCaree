@@ -2,12 +2,13 @@
 // (FactoryMaterials.Id) : un seul matériau habille toutes les machines.
 // `control` : 0 = échappe à l'IA (rouille, poussière), 1 = tenu par l'IA (propre, net).
 
-const int MATERIAL_COUNT = 17;
+const int MATERIAL_COUNT = 18;
 const int CONCRETE = 0;
 const int RUBBER = 3;
 const int SIGNAL = 7;
 const int EMBER = 8;
 const int SODIUM = 11;
+const int NEW_STEEL = 17;
 
 // Valeurs remplies par FactoryMaterials.
 uniform vec3 base_colors[MATERIAL_COUNT] : source_color;
@@ -76,8 +77,8 @@ Wear get_wear(int id, vec3 point, vec3 normal, float control) {
 	color = mix(color, rust_color * mix(0.42, 1.05, fine) * (0.85 + 0.3 * grain), rust);
 	height += rust * 0.5 * fine;
 
-	// Peu de poussière sur un tapis qui roule et sur la dalle, sinon elle dessine un camouflage.
-	float dust = smoothstep(0.55, 0.95, normal.y) * smoothstep(0.35, 0.85, large * 0.6 + fine * 0.4) * worn * (id == RUBBER || id == CONCRETE ? 0.22 : 0.6);
+	// Peu de poussière sur un tapis qui roule, sur la dalle et sur une tôle neuve, sinon elle dessine un camouflage.
+	float dust = smoothstep(0.55, 0.95, normal.y) * smoothstep(0.35, 0.85, large * 0.6 + fine * 0.4) * worn * (id == RUBBER || id == CONCRETE || id == NEW_STEEL ? 0.22 : 0.6);
 	color = mix(color, dust_color * (0.85 + 0.3 * grain), dust);
 
 	Wear result;

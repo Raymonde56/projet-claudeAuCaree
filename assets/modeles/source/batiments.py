@@ -885,6 +885,7 @@ def export(build):
     print(f"{name:16} {triangles:5} triangles")
 
 
-for model in MODELS:
-    if len(sys.argv) < 2 or model.__name__ in sys.argv[1:]:
-        export(model)
+if __name__ == "__main__":
+    for model in MODELS:
+        if len(sys.argv) < 2 or model.__name__ in sys.argv[1:]:
+            export(model)

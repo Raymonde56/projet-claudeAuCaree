@@ -41,6 +41,13 @@
 
 ## Journal
 
+### 2026-12-24 — Claude A (deuxième série de modèles, v0.18.0)
+- Validés par Nathalie : extracteur, fonderie, relais, projecteur, compteur, minuterie, gisement de fer, minerai, plaque et convoyeurs. Bornes, goulottes, hauteurs et pièces mobiles n'ont pas bougé.
+- Ces modèles se fabriquent maintenant avec `assets/modeles/source/machines.py` ; `construire.py` garde les personnages, la porte et les bornes de câble.
+- Nouvelle matière `NEW_STEEL` (acier neuf, jamais rouillé), pour la plaque.
+- Icônes de la roue refaites pour ces modèles.
+- Reste à refaire dans le même style : fusionneurs, répartiteurs, trieurs et porte.
+
 ### 2026-12-24 — Claude A (roue et câbles de Delixima réunis avec le chapitre du barrage, v0.17.0)
 - À la demande de Nathalie : les PR #73 (roue) et #75 (câbles sur bornes) réglées avec `main`, leurs branches d'origine non modifiées. La #76, en brouillon, reste à part.
 - Le mât haute tension s'ouvre dans un second anneau sous le relais : la roue garde ses 14 cases régulières. L'explication s'écarte quand cet anneau s'ouvre vers le bas.
