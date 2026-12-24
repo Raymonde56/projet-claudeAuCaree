@@ -85,8 +85,8 @@ func test_robots_speed_up_production() -> void:
 		_add_delivery(factory, Vector2i(1, 0))
 		_run(factory, 150.0)
 		delivered.append(factory.delivered[&"metal"])
-	# 100 et 180 recettes finies ; la dernière pièce part au tick suivant.
-	check_equal(delivered, [99, 179] as Array[int], "métal livré, humain puis robot")
+	# 150 et 270 recettes finies ; la dernière pièce part au tick suivant.
+	check_equal(delivered, [149, 269] as Array[int], "métal livré, humain puis robot")
 
 
 func test_blocked_line_stops_then_loses_nothing() -> void:
