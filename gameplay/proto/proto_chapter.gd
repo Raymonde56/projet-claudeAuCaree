@@ -5,6 +5,7 @@ extends Control
 const GAME_SCENE: PackedScene = preload("res://gameplay/proto/prototype.tscn")
 const TITLE_SCENE: String = "res://gameplay/proto/proto_title.tscn"
 const COLUMN_WIDTH: float = 760.0
+const LEAVE_SECONDS: float = 0.6
 
 
 func _ready() -> void:
@@ -17,7 +18,11 @@ func _ready() -> void:
 	column.custom_minimum_size.x = COLUMN_WIDTH
 	var reason: String = "\n".join(SimulationRunner.errors)
 	ProtoUi.add_label(column, "Le chapitre suivant n'a pas pu s'ouvrir. La partie enregistrée est intacte.\n" + reason)
-	ProtoUi.add_button(column, "Menu principal", get_tree().change_scene_to_file.bind(TITLE_SCENE)).grab_focus()
+	ProtoUi.add_button(column, "Menu principal", _open_title).grab_focus()
+
+
+func _open_title() -> void:
+	SceneTransition.leave(get_tree().change_scene_to_file.bind(TITLE_SCENE), LEAVE_SECONDS)
 
 
 func _open_game() -> void:

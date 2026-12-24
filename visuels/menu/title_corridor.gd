@@ -8,6 +8,9 @@ const BAY_COUNT: int = 10
 const EYE: Vector3 = Vector3(0.0, 2.35, 0.0)
 const FIELD_OF_VIEW: float = 52.0
 const TILT_DEGREES: float = 1.5
+## Plongée vers le jeu : vitesse ajoutée (mètres par seconde) et champ élargi, au plus fort.
+const RUSH_SPEED: float = 46.0
+const RUSH_FOV: float = 26.0
 ## Très légère dérive de la caméra, en mètres.
 const DRIFT: float = 0.09
 const DRIFT_SECONDS: float = 23.0
@@ -24,6 +27,9 @@ const FOG_BEGIN: float = 6.0
 const HAZE_LENGTH: float = 60.0
 ## Sans la brume des lampes, le fond du couloir serait trop clair. Profondeur de brume, en mètres, qui l'assombrit d'autant.
 const HAZE_SHADE: float = 16.0
+
+## Élan de la caméra, de 0 (promenade) à 1 (pleine plongée).
+var rush: float = 0.0
 
 var _look: CorridorLook
 var _camera: Camera3D
@@ -87,17 +93,18 @@ func _process(delta: float) -> void:
 
 ## Place tout à cet instant, en secondes depuis l'ouverture de l'écran.
 func show_time(time: float) -> void:
-	_travel = fposmod(_travel + (time - _time) * _look.speed, RESET_DISTANCE)
+	_travel = fposmod(_travel + (time - _time) * (_look.speed + RUSH_SPEED * rush), RESET_DISTANCE)
 	_time = time
 	var sway: float = TAU * time / DRIFT_SECONDS
 	_camera.position = EYE + Vector3(sin(sway) * DRIFT, sin(sway * 2.0) * DRIFT * 0.4, -_travel)
+	_camera.fov = FIELD_OF_VIEW + RUSH_FOV * rush
 	_camera.rotation_degrees = Vector3(TILT_DEGREES, -sin(sway) * 0.5, 0.0)
 	for i: int in BAY_COUNT:
 		_bays[i].position.z = get_bay_position(i, _travel)
 		_bays[i].show_time(time)
 	var loop: float = BAY_COUNT * CorridorBay.LENGTH
 	for i: int in _shuttles.size():
-		var ahead: float = fposmod(time * (SHUTTLE_SPEED - _look.speed) + loop * i / _shuttles.size(), loop)
+		var ahead: float = fposmod(time * SHUTTLE_SPEED - _travel + loop * i / _shuttles.size(), loop)
 		_shuttles[i].position = Vector3(0.0, SHUTTLE_HEIGHT, -_travel - ahead + CorridorBay.LENGTH)
 
 

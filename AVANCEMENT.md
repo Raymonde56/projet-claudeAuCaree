@@ -49,6 +49,21 @@
 
 ## Journal
 
+### 2026-12-24 — Claude B (fluidité de l'écran titre, v0.31.0)
+- Le couloir suit maintenant `GraphicsQuality`. « Haute » et « moyenne » gardent tous ses effets ; « basse » et « minimale » perdent la brume autour des lampes, les reflets du sol et les ombres des lampes, avec un lissage plus léger.
+- Deux réglages de plus par palier, réservés au couloir : `lamp_effects` et `corridor_msaa` (`QualityLevel`).
+- Dans le cloud, sans carte graphique : 3,5 à 4,5 fois moins de temps par image en « basse » qu'en « haute ». Reste à mesurer sur un vrai PC.
+
+### 2026-12-24 — Claude B (transitions animées, v0.31.0)
+- Demande de Delixima : plus de coupure sèche. Du menu au jeu, la caméra s'élance dans le couloir, tout devient noir, puis elle arrive en vol
+  sur l'usine et l'interface apparaît. Retour au menu, chapitre suivant et fermeture : la caméra recule et le jour se resserre.
+- `SceneTransition` (autoload, `visuels/transitions/`) fait tous les changements de scène ; le chargement se fait dans le noir.
+  Un clic ou une touche accélère le passage. Mode d'emploi dans `docs/interfaces.md`.
+- Une partie reprise au chapitre 2 ou après s'ouvre au-dessus des machines du joueur, et non plus au milieu de la carte.
+- Pendant l'arrivée (moins de 2 s), les habitants sont suspendus, comme pendant la cinématique.
+- Les écrans du menu apparaissent et s'effacent en fondu ; celui d'une fin de chapitre, plus lentement.
+- Rôle A touché : `proto_title.gd`, `proto_menu.gd`, `proto_chapter.gd`, `prototype.gd`. **Pas mesuré** : images par seconde sur un vrai PC.
+
 ### 2026-12-24 — Claude A (un grand chantier au chapitre 2, Issue #113, v0.30.0)
 - Le village construit un château d'eau au sud de son marché : fondations, cuve, pompes. Le chantier se nourrit par tapis et n'accepte que ce
   que son étape demande encore. Rien n'est payé. Quantités et effets : `data/works.json`, règles : `works_system.gd`.
@@ -67,11 +82,6 @@
   Démonter les épaves a rendu 1 220 crédits dans la partie essayée : la partie n'est donc pas perdue, et le jeu le dit maintenant.
 - Alerte tant qu'aucune épave n'est réparable (`ui/hud/wreck_advice.gd`), et crédits rendus affichés au survol. `gameplay/proto/prototype.gd` touché.
 - **Pas mesuré** : les chapitres 2 à 6, et une partie jouée par une personne.
-
-### 2026-12-24 — Claude B (fluidité de l'écran titre)
-- Le couloir suit maintenant `GraphicsQuality`. « Haute » et « moyenne » gardent tous ses effets ; « basse » et « minimale » perdent la brume autour des lampes, les reflets du sol et les ombres des lampes, avec un lissage plus léger.
-- Deux réglages de plus par palier, réservés au couloir : `lamp_effects` et `corridor_msaa` (`QualityLevel`).
-- Dans le cloud, sans carte graphique : 3,5 à 4,5 fois moins de temps par image en « basse » qu'en « haute ». Reste à mesurer sur un vrai PC.
 
 ### 2026-12-24 — Claude A (essai d'une ligne de camions, Issue #105 étape 1, v0.29.0)
 - Nouvelle carte du mode libre, « La carrière (essai) » : le métal est à 33 cases de l'usine. L'histoire et les autres cartes ne changent pas.
