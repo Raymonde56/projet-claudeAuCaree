@@ -242,6 +242,68 @@ func test_the_trail_closes_without_a_jump() -> void:
 	check(absf(last / PERIOD - roundf(last / PERIOD)) < 0.001, "%.3f périodes" % (last / PERIOD))
 
 
+# Le relief d'une carrière ne monte ni sur la carte, où l'on peut construire, ni sur une route.
+func test_the_pit_leaves_the_map_flat() -> void:
+	_start()
+	var zone: Zone = _factory.zone
+	var index: int = zone.site_kinds.find(Zone.QUARRY_KIND)
+	var pit: PitMesh = PitMesh.new(zone.sites[index], zone.size, zone.roads)
+	var mesh: ArrayMesh = pit.build(null, null)
+	check(mesh != null, "du relief autour de la carrière")
+	var map: Rect2 = Rect2(-Vector2.ONE * 0.5, zone.size)
+	for surface: int in mesh.get_surface_count():
+		for point: Vector3 in mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+			if map.has_point(Vector2(point.x, point.z)) and point.y > 0.0:
+				check(false, "relief sur la carte en %s" % point)
+				return
+
+
+# Aucun poteau de la halle ne gêne un quai, et chaque pan de mur borde la carte.
+func test_the_hall_leaves_docks_clear() -> void:
+	_start()
+	var area: Rect2i = _factory.zone.sites[0]
+	var hall: HallFrame = HallFrame.new()
+	hall.setup(_factory, area, null)
+	var dock: Vector3 = Vector3(_to.cell.x, 0.0, _to.cell.y)
+	var columns: MultiMesh = (hall.get_child(0) as MultiMeshInstance3D).multimesh
+	check(columns.instance_count > 0, "des poteaux")
+	for i: int in columns.instance_count:
+		check(columns.get_instance_transform(i).origin.distance_to(dock) > 1.0, "poteau %d contre le quai" % i)
+	for side: int in 4:
+		for step: int in (area.size.y if side % 2 == 0 else area.size.x):
+			check(area.has_point(HallFrame.get_cell(area, side, step)), "cellule %d du côté %d" % [step, side])
+			check(not area.has_point(HallFrame.get_cell(area, side, step) + Building.DIRECTIONS[side]), "bord %d du côté %d" % [step, side])
+	hall.free()
+
+
+# Un relais dans l'usine, un autre dehors : le câble passe entre les poteaux, à toutes les hauteurs du mur.
+func test_cables_pass_between_the_posts_of_the_hall() -> void:
+	_start()
+	var routes: CableRoutes = CableRoutes.new(_factory)
+	var posts: PackedVector2Array = HallFrame.find_posts(_factory.zone.sites[0])
+	var hits: PackedStringArray = []
+	var count: int = 0
+	for y: int in _factory.zone.size.y:
+		var outside: Vector2i = Vector2i(21, y)
+		if _factory.zone.roads.has(outside):
+			continue
+		var relay: Building = _factory.place(&"relay", outside, 0)
+		for x: int in range(14, 18):
+			for inside: int in range(maxi(y - 3, 0), mini(y + 4, _factory.zone.size.y)):
+				var path: CablePath = routes.find_path_between(&"relay", Vector2i(x, inside), 0, relay)
+				var start: Vector2 = Vector2(path.start.x, path.start.z)
+				var end: Vector2 = start + Vector2(path.span.x, path.span.z)
+				count += 1
+				for post: Vector2 in posts:
+					# Le poteau fait 0,11 m de large, le câble 0,06.
+					var body: PackedVector2Array = Transform2D(0.0, post) * PackedVector2Array([Vector2(-0.087, -0.087), Vector2(0.087, -0.087), Vector2(0.087, 0.087), Vector2(-0.087, 0.087)])
+					if not Geometry2D.intersect_polyline_with_polygon([start, end], body).is_empty():
+						hits.append("%s > %s" % [Vector2i(x, inside), outside])
+		_factory.remove(relay.id)
+	check(count > 200, "assez de câbles essayés : %d" % count)
+	check_equal(hits.size(), 0, "poteaux traversés : %s" % ", ".join(hits.slice(0, 8)))
+
+
 # Un camion fait un tour en gardant son allure : il ralentit avant le quai, et deux camions gardent leur écart.
 func test_trucks_brake_before_a_stop() -> void:
 	var motion: TruckMotion = TruckMotion.new(0.0, 40.0)

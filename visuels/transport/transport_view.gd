@@ -48,7 +48,7 @@ class TruckView extends RefCounted:
 	var shown: float = 0.0
 
 
-func setup(factory: FactorySystem, transport: TransportSystem, control_map: ControlMap) -> void:
+func setup(factory: FactorySystem, transport: TransportSystem, control_map: ControlMap, soil: Material) -> void:
 	_factory = factory
 	_transport = transport
 	if factory.zone.roads.is_empty():
@@ -62,7 +62,9 @@ func setup(factory: FactorySystem, transport: TransportSystem, control_map: Cont
 	_add_mesh(RoadMesh.build(cells), ground)
 	var borders: SiteBorders = SiteBorders.new()
 	add_child(borders)
-	borders.setup(factory, cells, ground)
+	var objects: ShaderMaterial = FactoryMaterials.make_object_material()
+	control_map.apply_to(objects)
+	borders.setup(factory, cells, ground, objects, soil)
 	var marker_material: StandardMaterial3D = StandardMaterial3D.new()
 	marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	marker_material.albedo_color = FactoryMaterials.AI_SIGNAL

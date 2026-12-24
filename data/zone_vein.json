@@ -17,8 +17,8 @@
 		{"id": "quarry", "name": "Carrière", "cell": [50, 0], "size": [12, 16]}
 	],
 	"sites": [
-		{"name": "Usine", "cell": [0, 0], "size": [24, 16]},
-		{"name": "Carrière", "cell": [50, 0], "size": [12, 16]}
+		{"name": "Usine", "kind": "factory", "cell": [0, 0], "size": [24, 16]},
+		{"name": "Carrière", "kind": "quarry", "cell": [50, 0], "size": [12, 16]}
 	],
 	"roads": [
 		{"cell": [24, 0], "size": [3, 16]},

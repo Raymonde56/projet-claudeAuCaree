@@ -65,6 +65,8 @@ const END_SHARE: float = 0.005
 ## Vide gardé entre un câble et le toit qu'il enjambe.
 const CLEARANCE: float = 0.08
 const SIDES: int = 4
+## Demi-largeur gardée libre autour d'un poteau de la halle. Son dé de béton, plus large, reste plus bas que les câbles.
+const POST_HALF: float = 0.095
 ## Détour préféré à une traversée, en mètres.
 const CROSSING_COST: float = 100.0
 
@@ -78,10 +80,16 @@ class Route:
 
 var _factory: FactorySystem
 var _routes: Dictionary[int, Route] = {}
+## Contours des poteaux de la halle.
+var _posts: Array[PackedVector2Array] = []
 
 
 func _init(factory: FactorySystem) -> void:
 	_factory = factory
+	for index: int in factory.zone.sites.size():
+		if factory.zone.site_kinds[index] == Zone.FACTORY_KIND:
+			for post: Vector2 in HallFrame.find_posts(factory.zone.sites[index]):
+				_posts.append(Transform2D(0.0, post) * _make_outline(Vector2.ONE * POST_HALF, Vector2i.ZERO, 0))
 	Events.network_link_added.connect(func(id: int, _from: int, _to: int) -> void: _routes.erase(id))
 	Events.network_link_removed.connect(func(id: int) -> void: _routes.erase(id))
 	Events.building_placed.connect(func(_id: int, _type: StringName, cell: Vector2i, _steps: int) -> void: _forget_around(cell))
@@ -122,6 +130,9 @@ func find_path_between(type_id: StringName, cell: Vector2i, rotation_steps: int,
 			for obstacle: Building in obstacles:
 				if _crosses(start, end, _get_body(obstacle)):
 					cost += CROSSING_COST
+			for post: PackedVector2Array in _posts:
+				if _crosses(start, end, post):
+					cost += CROSSING_COST * SIDES
 			if cost < best_cost:
 				best_cost = cost
 				best = CablePath.new(Vector3(start.x, HEIGHT, start.y), Vector3(end.x, HEIGHT, end.y))

@@ -58,6 +58,14 @@
 - L'extracteur d'un ouvrier sort 60 métaux par minute depuis la PR #114, pas 40 comme dans le plan de l'Issue #105 : d'où 600 au lieu de 400.
 - **Pas décidé** : passer les chapitres aux camions attend la réponse de Nathalie.
 
+### 2026-12-24 — Claude B (décor de l'usine et de la carrière, Issue #105 étape 2)
+- Champ facultatif `kind` d'un site, dans les cartes : `factory` dresse la charpente d'une halle sans toit, `quarry` creuse des gradins de roche
+  autour d'un sol en gravier, avec une vieille grue. Essayé sur `zone_transport.json` ; les cartes de l'histoire ne changent pas.
+- Le relief et les pans de mur ne se dressent qu'au bord de la carte : aucune cellule constructible n'est prise. Un poteau s'efface devant un quai.
+- Modèles : `assets/modeles/source/sites.py`. Code : `hall_frame.gd`, `pit_mesh.gd`, `site_borders.gd`. Fichier du rôle A touché : `zone.gd`.
+- Les câbles choisissent leurs prises pour passer entre les poteaux (`HallFrame.find_posts`, `cable_routes.gd`).
+- **Pas mesuré** : la fluidité sur une vraie carte graphique.
+
 ### 2026-12-24 — Claude B (visuels et fenêtre de l'essai des camions, Issue #105 étape 1, v0.35.0)
 - Deux essais avaient été faits en parallèle. La simulation de la PR 112 est gardée telle quelle ; celle de la branche B est retirée.
 - Carte « La carrière (essai) » : les routes devant les deux sites deviennent des cours de trois cellules (`data/zone_transport.json`), où un camion tourne
