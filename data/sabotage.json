@@ -12,6 +12,6 @@
 	"break_mistrust": 60.0,
 	"break_share": 0.5,
 	"break_seconds": 5.0,
-	"breakable": ["extractor", "smelter", "drill", "assembler", "workshop", "generator"],
+	"breakable": ["extractor", "smelter", "drill", "assembler", "workshop", "wire_mill", "winder", "arm_line", "generator"],
 	"light_range": 3.5
 }

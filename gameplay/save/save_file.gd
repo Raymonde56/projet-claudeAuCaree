@@ -5,7 +5,7 @@ extends RefCounted
 ## Le fichier est écrit à côté puis renommé, et le précédent est gardé : une coupure de courant pendant
 ## l'écriture ne fait jamais perdre la partie.
 
-const VERSION: int = 12
+const VERSION: int = 13
 const DEFAULT_PATH: String = "user://partie.json"
 const FREE_PATH: String = "user://partie_libre.json"
 const DEMO_PATH: String = "user://partie_demo.json"
@@ -13,6 +13,8 @@ const BACKUP_SUFFIX: String = ".ancienne"
 const TEMP_SUFFIX: String = ".tmp"
 # Objectifs ajoutés par la version 6 : chapitre -> leur rang dans la nouvelle liste, du premier au dernier.
 const ADDED_OBJECTIVES: Dictionary[int, Array] = {2: [5, 8], 3: [4, 7], 4: [4, 7], 5: [1]}
+# Objectifs ajoutés par la version 13, même forme : dix moteurs, cinq bras.
+const ARM_OBJECTIVES: Dictionary[int, Array] = {4: [4], 5: [3]}
 ## Chapitre ajouté par la version 10 : les suivants ont changé de numéro.
 const ENGINEERS_CHAPTER: float = 4.0
 const VERSION_SCHEMA: Dictionary = {"version": TYPE_FLOAT}
@@ -83,10 +85,7 @@ static func _upgrade(values: Dictionary) -> void:
 	if int(values["version"]) < 6:
 		values["orders"] = OrderSystem.EMPTY_SAVE.duplicate()
 		values["upgrades"] = UpgradeSystem.EMPTY_SAVE.duplicate(true)
-		if values.get("story") is Dictionary and values.get("chapter") is float:
-			for rank: int in ADDED_OBJECTIVES.get(int(values["chapter"]), []):
-				if values["story"].get("objective", 0.0) >= rank:
-					values["story"]["objective"] += 1.0
+		_skip_objectives(values, ADDED_OBJECTIVES)
 	# Version 7 : mesures de production et défis.
 	if int(values["version"]) < 7:
 		values["stats"] = ProductionStats.EMPTY_SAVE.duplicate(true)
@@ -113,6 +112,18 @@ static func _upgrade(values: Dictionary) -> void:
 	# Version 12 : défis du mode libre.
 	if int(values["version"]) < 12 and values.has("map"):
 		values["challenges"] = ChallengeSystem.EMPTY_SAVE.duplicate(true)
+	# Version 13 : fil, moteurs et bras, avec leurs objectifs.
+	if int(values["version"]) < 13:
+		_skip_objectives(values, ARM_OBJECTIVES)
+
+
+# Garde l'objectif en cours quand d'autres se glissent avant lui dans son chapitre.
+static func _skip_objectives(values: Dictionary, added: Dictionary[int, Array]) -> void:
+	if not values.get("story") is Dictionary or not values.get("chapter") is float:
+		return
+	for rank: int in added.get(int(values["chapter"]), []):
+		if values["story"].get("objective", 0.0) >= rank:
+			values["story"]["objective"] += 1.0
 
 
 static func remove(path: String = DEFAULT_PATH) -> void:

@@ -151,8 +151,8 @@ func _get_supply(game: Game, maker: StringName) -> float:
 
 # Métal et silicium à extraire pour livrer un objet de chaque sorte.
 func test_challenges_are_possible_where_they_appear() -> void:
-	var metal: Dictionary = {"plate": 2.0, "silicon": 0.0, "circuit": 2.0, "module": 4.0}
-	var silicon: Dictionary = {"plate": 0.0, "silicon": 1.0, "circuit": 1.0, "module": 1.0}
+	var metal: Dictionary = {"plate": 2.0, "silicon": 0.0, "circuit": 2.0, "module": 4.0, "wire": 0.5, "motor": 3.5, "arm": 9.0}
+	var silicon: Dictionary = {"plate": 0.0, "silicon": 1.0, "circuit": 1.0, "module": 1.0, "wire": 0.0, "motor": 0.0, "arm": 1.0}
 	var errors: Array[String] = []
 	for map: FreeMap in FreeMap.load_all(errors):
 		var game: Game = _start(map.id)

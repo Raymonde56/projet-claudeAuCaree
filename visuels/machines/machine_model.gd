@@ -97,6 +97,9 @@ static func get_motion(type_id: StringName) -> MachineMotion:
 		_motions[&"drill"] = _make_motion(Vector3(0.0, 0.8, 0.0), Vector3(0.0, 0.04, 0.0), 0.3)
 		_motions[&"assembler"] = _make_motion(Vector3(0.0, 0.07, 0.0), Vector3.ZERO, 0.0)
 		_motions[&"workshop"] = _make_motion(Vector3(2.2, 0.0, 0.0), Vector3.ZERO, 0.0)
+		_motions[&"wire_mill"] = _make_motion(Vector3(0.0, 0.0, -0.5), Vector3.ZERO, 0.0)
+		_motions[&"winder"] = _make_motion(Vector3(1.6, 0.0, 0.0), Vector3.ZERO, 0.0)
+		_motions[&"arm_line"] = _make_motion(Vector3.ZERO, Vector3(0.0, 0.05, 0.0), 0.25)
 		_motions[&"delivery"] = _make_motion(Vector3.ZERO, Vector3(0.26, 0.0, 0.0), 0.11)
 	return _motions.get(type_id)
 
