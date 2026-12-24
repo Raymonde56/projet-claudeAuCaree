@@ -8,9 +8,11 @@ const COLUMNS: Dictionary[String, Array] = {
 	"Construire": [
 		[&"build_menu", "choisir un bâtiment"],
 		[&"build_place", "construire, réparer"],
-		[&"build_remove", "démonter"],
+		[&"build_remove", "ranger l'outil"],
+		[&"demolish", "démonter, clic tenu"],
 		[&"build_rotate", "tourner"],
 		[&"build_switch", "aiguillage suivant"],
+		[&"switch_size", "double ou triple"],
 		[&"toggle_operator", "ouvrier ou robot"],
 		[&"adjust_building", "régler un bloc"],
 		[&"accept_order", "accepter une commande"],

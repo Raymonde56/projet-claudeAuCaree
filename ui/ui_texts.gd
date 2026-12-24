@@ -25,6 +25,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"sort_splitter_3": "Répartiteur trieur triple",
 	&"sort_rest": "tout le reste",
 	&"sort_closed": "fermé",
+	&"demolish": "Démonter",
 	&"drill": "Foreuse",
 	&"assembler": "Assembleur",
 	&"workshop": "Atelier",
@@ -39,6 +40,8 @@ const NAMES: Dictionary[StringName, String] = {
 	&"circuit": "circuits",
 	&"module": "modules",
 }
+## Fin d'identifiant -> taille d'une pièce qui existe en double et en triple.
+const SIZE_NAMES: Dictionary[String, String] = {"_2": "double", "_3": "triple"}
 const DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"extractor": "Tire le métal d'un gisement.",
 	&"smelter": "Fond le métal en plaques.",
@@ -47,14 +50,15 @@ const DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"workshop": "Monte un circuit et une plaque en module. Ouvriers seulement.",
 	&"conveyor": "Porte les items. Maintiens le clic pour tracer une ligne.",
 	&"gate": "Se pose sur un convoyeur. Ferme ou dévie sur un signal.",
-	&"merger_2": "Réunit deux tapis, venus de gauche et de droite.",
-	&"merger_3": "Réunit trois tapis, ou un côté et l'arrière.",
-	&"splitter_2": "Partage un tapis entre la gauche et la droite.",
-	&"splitter_3": "Partage un tapis entre l'avant, la gauche et la droite.",
-	&"sort_merger_2": "Réunit deux tapis et filtre chaque entrée.",
-	&"sort_merger_3": "Réunit trois tapis et filtre chaque entrée.",
-	&"sort_splitter_2": "Envoie chaque ressource à gauche ou à droite.",
-	&"sort_splitter_3": "Envoie chaque ressource devant, à gauche ou à droite.",
+	&"merger_2": "Réunit deux tapis en un seul.",
+	&"merger_3": "Réunit trois tapis en un seul.",
+	&"splitter_2": "Partage un tapis entre deux sorties.",
+	&"splitter_3": "Partage un tapis entre trois sorties.",
+	&"sort_merger_2": "Réunit deux tapis, et trie ce qui entre de chaque côté.",
+	&"sort_merger_3": "Réunit trois tapis, et trie ce qui entre de chaque côté.",
+	&"sort_splitter_2": "Envoie chaque ressource vers la sortie choisie, à gauche ou à droite.",
+	&"sort_splitter_3": "Envoie chaque ressource vers la sortie choisie, parmi trois.",
+	&"demolish": "Maintiens le clic sur une pièce pour la démonter.",
 	&"counter": "Envoie un signal quand assez d'items attendent.",
 	&"timer": "Envoie un signal à intervalle régulier.",
 	&"cable": "Relie deux bâtiments, répare un câble coupé.",
@@ -89,8 +93,15 @@ const MOUSE_NAMES: Dictionary[MouseButton, String] = {
 const KEY_NAMES: Dictionary[Key, String] = {
 	KEY_SPACE: "Espace",
 	KEY_ESCAPE: "Échap",
+	KEY_DELETE: "Suppr",
 	KEY_PAGEUP: "Page haut",
 	KEY_PAGEDOWN: "Page bas",
+	KEY_CTRL: "Ctrl",
+	KEY_COMMA: ",",
+	KEY_SEMICOLON: ";",
+	KEY_PERIOD: ".",
+	KEY_COLON: ":",
+	KEY_EXCLAM: "!",
 }
 
 

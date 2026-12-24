@@ -50,7 +50,7 @@ func test_menu_offers_every_building() -> void:
 	var offered: Array = []
 	for family: String in RadialMenu.FAMILIES:
 		offered.append_array(RadialMenu.FAMILIES[family])
-	offered.append_array(RadialMenu.SWITCHES.slice(1))
+	offered.append_array(RadialMenu.SWITCHES)
 	var catalog: FactoryCatalog = FactoryCatalog.load_from_file()
 	for type_id: StringName in catalog.types:
 		check_equal(offered.has(type_id), catalog.types[type_id].buildable, "%s dans le menu" % type_id)
@@ -77,6 +77,53 @@ func test_confirm_chooses_the_aimed_tool() -> void:
 	menu.aim(Vector2.ZERO)
 	menu.confirm()
 	check_equal(chosen.size(), 1, "moyeu")
+	menu.free()
+
+
+func test_second_ring_offers_the_pieces_of_a_group() -> void:
+	var catalog: FactoryCatalog = FactoryCatalog.load_from_file()
+	for id: StringName in RadialMenu.SWITCHES:
+		if not id in [&"merger_2", &"merger_3", &"splitter_2"]:
+			catalog.types.erase(id)
+	var menu: RadialMenu = _make_menu(catalog)
+	var chosen: Array[StringName] = []
+	menu.tool_chosen.connect(func(type_id: StringName) -> void: chosen.append(type_id))
+	var slots: Array = []
+	for family: String in RadialMenu.FAMILIES:
+		slots.append_array(RadialMenu.FAMILIES[family])
+	var group: Vector2 = RadialLayout.new(slots.size()).get_direction(slots.find(&"gate"))
+	menu.aim(group * RadialMenu.ICON_RADIUS)
+	menu.confirm()
+	check_equal(chosen.size(), 0, "la case du groupe ne choisit rien")
+	var ring: RadialRing = RadialRing.new(group, [2, 1, 1] as Array[int])
+	for slot: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0), Vector2i(2, 0)]:
+		check_equal(ring.get_slot(ring.get_point(slot)), slot, "pièce %s" % slot)
+	menu.aim(ring.get_point(Vector2i(0, 1)))
+	menu.confirm()
+	check_equal(chosen, [&"merger_3"] as Array[StringName], "taille triple")
+	menu.free()
+	# Sans ces pièces dans le catalogue, la porte garde sa case.
+	for id: StringName in RadialMenu.SWITCHES:
+		catalog.types.erase(id)
+	menu = _make_menu(catalog)
+	menu.aim(group * RadialMenu.ICON_RADIUS)
+	check_equal(menu.get_hovered_tool(), &"gate", "case ordinaire")
+	menu.free()
+
+
+## Au début, la porte est verrouillée mais les fusionneurs non : la case doit déjà s'ouvrir.
+func test_group_opens_with_its_first_unlocked_piece() -> void:
+	var menu: RadialMenu = _make_menu()
+	var sector: int = menu._tools.find(&"gate")
+	var locked: Dictionary[StringName, bool] = {&"gate": true}
+	for id: StringName in RadialMenu.SWITCHES:
+		locked[id] = true
+	menu.show_state(500, locked)
+	check(menu._is_sector_locked(sector), "tout est verrouillé")
+	locked.erase(&"merger_3")
+	menu.show_state(500, locked)
+	check(not menu._is_sector_locked(sector), "une pièce suffit")
+	check_equal(menu._get_lowest_cost(sector), 6, "prix de la seule pièce offerte")
 	menu.free()
 
 
@@ -121,11 +168,11 @@ func _count_lit(village: MistrustVillage, mistrust: float) -> int:
 	return count
 
 
-func _make_menu() -> RadialMenu:
+func _make_menu(catalog: FactoryCatalog = FactoryCatalog.load_from_file()) -> RadialMenu:
 	var menu: RadialMenu = RadialMenu.new()
 	var actions: Dictionary[StringName, StringName] = {}
 	for family: String in RadialMenu.FAMILIES:
 		for type_id: StringName in RadialMenu.FAMILIES[family]:
 			actions[type_id] = StringName("build_%s" % type_id)
-	menu.setup(FactoryCatalog.load_from_file(), actions)
+	menu.setup(catalog, actions)
 	return menu
