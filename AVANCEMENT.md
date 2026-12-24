@@ -58,6 +58,7 @@
 - Fenêtre « Ligne de camions » : prochaine étape, stocks, débit, ajout d'un camion et fermeture de la ligne. Un clic sur un quai n'achète plus de camion.
   Les deux quais se choisissent dans n'importe quel ordre. Le quai a sa case dans la roue (touche physique `/`).
 - Les câbles passent au-dessus des camions quand ils traversent une route.
+- Les flèches de la route suivent le temps du jeu : elles s'arrêtent en pause, et leur boucle se referme sans saut devant le quai de départ.
 - Fichiers du rôle A touchés : `transport_system.gd` (`dock_seconds` lisible), `zone.gd` (`site_names`), `zone_transport.json`, `gameplay/proto/`, `test_transport.gd`.
 - **Pas mesuré** : la carte graphique, sur un vrai PC.
 
