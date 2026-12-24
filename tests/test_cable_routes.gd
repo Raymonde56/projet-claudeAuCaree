@@ -14,9 +14,13 @@ const GRIP: float = 0.1
 ## Le dessus des socles se trouve entre ces deux hauteurs.
 const PLINTH: Vector2 = Vector2(0.02, 0.2)
 const TYPES: Array[StringName] = [&"relay", &"generator", &"floodlight", &"pylon", &"counter", &"timer", &"extractor",
-		&"smelter", &"drill", &"assembler", &"workshop", &"hall", &"house", &"market", &"delivery", &"barracks", &"core"]
+		&"smelter", &"drill", &"assembler", &"workshop", &"hall", &"house", &"market", &"delivery", &"barracks", &"core",
+	&"mast", &"dam", &"office",
+]
 const CABLED: Array[StringName] = [&"relay", &"generator", &"floodlight", &"pylon", &"counter", &"timer", &"extractor",
-		&"smelter", &"drill", &"assembler", &"workshop", &"hall", &"house", &"core"]
+		&"smelter", &"drill", &"assembler", &"workshop", &"hall", &"house", &"core",
+	&"mast", &"dam",
+]
 
 var _catalog: FactoryCatalog = FactoryCatalog.load_from_file()
 ## Type -> maillages du modèle et leur place.

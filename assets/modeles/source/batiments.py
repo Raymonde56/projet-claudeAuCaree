@@ -463,23 +463,23 @@ def dam():
     s = Shape("Body")
     slab(s, (1.04, 1.04), 0.06, 0.04)
     # Mur : profil de barrage-poids, vertical côté retenue, en pente côté usine.
-    extrude(s, CONCRETE, [(-0.49, 0.06), (0.02, 0.06), (-0.26, 0.86), (-0.49, 0.86)], -0.5, 0.5, "z")
+    extrude(s, CONCRETE, [(-0.49, 0.06), (0.02, 0.06), (-0.26, 0.56), (-0.49, 0.56)], -0.5, 0.5, "z")
     for z in (-0.47, -0.16, 0.16, 0.47):
-        extrude(s, CONCRETE, [(-0.3, 0.06), (0.12, 0.06), (-0.2, 0.92), (-0.3, 0.92)], z - 0.03, z + 0.03, "z")
+        extrude(s, CONCRETE, [(-0.3, 0.06), (0.12, 0.06), (-0.2, 0.6), (-0.3, 0.6)], z - 0.03, z + 0.03, "z")
     # Chemin de ronde, garde-corps, et la retenue qui affleure derrière.
-    s.box(CONCRETE, (-0.37, 0.885, 0), (0.28, 0.05, 1.02), 0.008)
-    s.box(GLASS, (-0.505, 0.72, 0), (0.02, 0.06, 0.96), 0.0)
+    s.box(CONCRETE, (-0.37, 0.585, 0), (0.28, 0.05, 1.02), 0.008)
+    s.box(GLASS, (-0.505, 0.45, 0), (0.02, 0.06, 0.96), 0.0)
     for z in (-0.48, -0.24, 0.0, 0.24, 0.48):
-        s.rod(STEEL, (-0.25, 0.9, z), (-0.25, 1.01, z), 0.009, sides=4)
-    s.rod(STEEL, (-0.25, 1.01, -0.48), (-0.25, 1.01, 0.48), 0.01, sides=5)
+        s.rod(STEEL, (-0.25, 0.6, z), (-0.25, 0.68, z), 0.009, sides=4)
+    s.rod(STEEL, (-0.25, 0.68, -0.48), (-0.25, 0.68, 0.48), 0.01, sides=5)
     # Treuils de vanne, coiffés d'une lampe.
     for z in (-0.31, 0.31):
-        s.box(PAINT, (-0.38, 0.98, z), (0.15, 0.15, 0.17), 0.014)
-        s.box(SIGNAL, (-0.303, 0.99, z), (0.008, 0.05, 0.1), 0.0)
-        s.ring(SODIUM, (-0.38, 1.07, z), 0.05, 0.01, sides=10, tube_sides=4)
+        s.box(PAINT, (-0.38, 0.645, z), (0.15, 0.08, 0.17), 0.014)
+        s.box(SIGNAL, (-0.303, 0.65, z), (0.008, 0.035, 0.1), 0.0)
+        s.ring(SODIUM, (-0.38, 0.688, z), 0.05, 0.008, sides=10, tube_sides=4)
         # Conduite forcée : descend le parement jusqu'à la salle des machines.
-        s.pipe(STEEL, [(-0.21, 0.78, z), (-0.1, 0.64, z), (0.1, 0.24, z), (0.2, 0.17, z * 0.75)], 0.062, sides=10)
-        for x, y in ((-0.045, 0.53), (0.055, 0.33)):
+        s.pipe(STEEL, [(-0.21, 0.5, z), (-0.1, 0.44, z), (0.1, 0.22, z), (0.2, 0.17, z * 0.75)], 0.062, sides=10)
+        for x, y in ((-0.06, 0.4), (0.055, 0.27)):
             s.ring(COPPER, (x, y, z), 0.066, 0.012, sides=10, tube_sides=4)
     # Salle des machines, basse, avec ses fenêtres.
     s.box(CONCRETE, (0.33, 0.16, -0.32), (0.3, 0.2, 0.32), 0.01)
