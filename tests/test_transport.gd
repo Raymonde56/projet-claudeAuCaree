@@ -230,6 +230,18 @@ func test_trucks_stay_on_the_road_on_screen() -> void:
 					check(_get_gap_to_road(place) < 0.2, "hors de la route, %.2f m : %s" % [_get_gap_to_road(place), label])
 
 
+# Les chevrons se suivent aussi au raccord de la boucle, devant le quai de départ.
+func test_the_trail_closes_without_a_jump() -> void:
+	_start()
+	const PERIOD: float = 1.5
+	var route: LineRoute = LineRoute.new(_make_line(QUARRY_CELL, FACTORY_CELL), _factory.zone)
+	var uvs: PackedVector2Array = RoadMesh.build_trail(route, 0.1, 0.04, PERIOD).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var last: float = 0.0
+	for uv: Vector2 in uvs:
+		last = maxf(last, uv.y)
+	check(absf(last / PERIOD - roundf(last / PERIOD)) < 0.001, "%.3f périodes" % (last / PERIOD))
+
+
 # Un camion fait un tour en gardant son allure : il ralentit avant le quai, et deux camions gardent leur écart.
 func test_trucks_brake_before_a_stop() -> void:
 	var motion: TruckMotion = TruckMotion.new(0.0, 40.0)

@@ -39,8 +39,11 @@ static func build_frame(half: float) -> ArrayMesh:
 	return builder.commit()
 
 
-## Ruban le long d'une boucle. UV : de -1 à 1 en travers, et la distance parcourue.
-static func build_trail(route: LineRoute, half_width: float, height: float) -> ArrayMesh:
+## Ruban le long d'une boucle. UV : de -1 à 1 en travers, et la distance parcourue, un peu étirée pour que la boucle
+## compte un nombre entier de `period` : le motif se referme sans saut.
+static func build_trail(route: LineRoute, half_width: float, height: float, period: float) -> ArrayMesh:
+	var length: float = (route.points.size() - 1) * LineRoute.SPACING
+	var step: float = maxf(roundf(length / period), 1.0) * period / (route.points.size() - 1)
 	var builder: SurfaceTool = SurfaceTool.new()
 	builder.begin(Mesh.PRIMITIVE_TRIANGLES)
 	builder.set_normal(Vector3.UP)
@@ -49,7 +52,7 @@ static func build_trail(route: LineRoute, half_width: float, height: float) -> A
 			var index: int = i + int(part.y)
 			var way: Vector2 = route.points[mini(index + 1, route.points.size() - 1)] - route.points[maxi(index - 1, 0)]
 			var point: Vector2 = route.points[index] + Vector2(-way.y, way.x).normalized() * part.x * half_width
-			builder.set_uv(Vector2(part.x, index * LineRoute.SPACING))
+			builder.set_uv(Vector2(part.x, index * step))
 			builder.add_vertex(Vector3(point.x, height, point.y))
 	return builder.commit()
 

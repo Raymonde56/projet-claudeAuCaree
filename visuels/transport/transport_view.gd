@@ -17,6 +17,9 @@ const MARKER_SHOWN: float = 0.7
 ## Chevrons du trajet, du vert pâle des câbles actifs de la vue réseau.
 const ACTIVE_COLOR: Color = Color("a9d9b4")
 const TRAIL_HALF_WIDTH: float = 0.1
+## Écart entre deux chevrons, en mètres, et leur vitesse en mètres par seconde de jeu.
+const TRAIL_PERIOD: float = 1.5
+const TRAIL_SPEED: float = 0.9
 const GUIDE_HEIGHT: float = 0.04
 ## Durée d'un chargement complet à l'écran, en secondes de jeu. Plus court que l'arrêt au quai de data/transport.json.
 const LOADING_SECONDS: float = 2.4
@@ -67,6 +70,7 @@ func setup(factory: FactorySystem, transport: TransportSystem, control_map: Cont
 	_marker.hide()
 	_trail_material.shader = TRAIL_SHADER
 	_trail_material.set_shader_parameter("color", ACTIVE_COLOR)
+	_trail_material.set_shader_parameter("period", TRAIL_PERIOD)
 	Events.transport_line_changed.connect(_update_line)
 	for line: TransportLine in transport.lines:
 		_update_line(line.id)
@@ -87,6 +91,7 @@ func refresh(share: float, game_time: float) -> void:
 		return
 	var delta: float = maxf(game_time - _last_time, 0.0) if _last_time >= 0.0 else 0.0
 	_last_time = game_time
+	_trail_material.set_shader_parameter("shift", fposmod(game_time * TRAIL_SPEED, TRAIL_PERIOD))
 	# Items en vol, à montrer sur le quai que sert chaque camion.
 	var pending: Dictionary[int, Array] = {}
 	for line: TransportLine in _transport.lines:
@@ -175,7 +180,7 @@ func _update_line(id: int) -> void:
 			if not _lines.has(id):
 				_lines[id] = LineView.new()
 				_lines[id].route = LineRoute.new(line, _factory.zone)
-				_lines[id].trail = _add_mesh(RoadMesh.build_trail(_lines[id].route, TRAIL_HALF_WIDTH, GUIDE_HEIGHT), _trail_material)
+				_lines[id].trail = _add_mesh(RoadMesh.build_trail(_lines[id].route, TRAIL_HALF_WIDTH, GUIDE_HEIGHT, TRAIL_PERIOD), _trail_material)
 			return
 	if _lines.has(id):
 		_lines[id].trail.queue_free()
