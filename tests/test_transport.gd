@@ -265,15 +265,25 @@ func test_the_hall_leaves_docks_clear() -> void:
 	var hall: HallFrame = HallFrame.new()
 	hall.setup(_factory, area, null)
 	var dock: Vector3 = Vector3(_to.cell.x, 0.0, _to.cell.y)
-	var columns: MultiMesh = (hall.get_child(0) as MultiMeshInstance3D).multimesh
-	check(columns.instance_count > 0, "des poteaux")
-	for i: int in columns.instance_count:
-		check(columns.get_instance_transform(i).origin.distance_to(dock) > 1.0, "poteau %d contre le quai" % i)
+	for side: int in 4:
+		check(not hall.get_columns(side).is_empty(), "des poteaux du côté %d" % side)
+		for place: Transform3D in hall.get_columns(side):
+			check(place.origin.distance_to(dock) > 1.0, "poteau contre le quai en %s" % place.origin)
 	for side: int in 4:
 		for step: int in (area.size.y if side % 2 == 0 else area.size.x):
 			check(area.has_point(HallFrame.get_cell(area, side, step)), "cellule %d du côté %d" % [step, side])
 			check(not area.has_point(HallFrame.get_cell(area, side, step) + Building.DIRECTIONS[side]), "bord %d du côté %d" % [step, side])
 	hall.free()
+
+
+# Seul le côté tourné vers une caméra basse s'efface ; vue de haut, la halle reste entière.
+func test_only_the_side_in_front_of_the_camera_hides_cells() -> void:
+	const DOWN_SIDE: int = 1
+	var low: Vector3 = Vector3(0.0, sin(deg_to_rad(35.0)), cos(deg_to_rad(35.0)))
+	var high: Vector3 = Vector3(0.0, sin(deg_to_rad(75.0)), cos(deg_to_rad(75.0)))
+	for side: int in 4:
+		check_equal(HallFrame.get_cover(side, low) > HallFrame.COVER_LIMITS.x, side == DOWN_SIDE, "caméra basse, côté %d" % side)
+		check(HallFrame.get_cover(side, high) < HallFrame.COVER_LIMITS.y, "caméra haute, côté %d" % side)
 
 
 # Un relais dans l'usine, un autre dehors : le câble passe entre les poteaux, à toutes les hauteurs du mur.
