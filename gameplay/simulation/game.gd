@@ -26,6 +26,18 @@ const SAVE_SCHEMA: Dictionary = {
 	"challenges": ChallengeSystem.SAVE_SCHEMA,
 	"story": StorySystem.SAVE_SCHEMA,
 }
+## Sauvegarde du mode libre : ni histoire ni menaces.
+const FREE_SAVE_SCHEMA: Dictionary = {
+	"tick": TYPE_FLOAT,
+	"map": TYPE_STRING,
+	"factory": FactorySystem.SAVE_SCHEMA,
+	"network": NetworkSystem.SAVE_SCHEMA,
+	"logic": LogicSystem.SAVE_SCHEMA,
+	"village": VillageSystem.SAVE_SCHEMA,
+	"orders": OrderSystem.SAVE_SCHEMA,
+	"upgrades": UpgradeSystem.SAVE_SCHEMA,
+	"stats": ProductionStats.SAVE_SCHEMA,
+}
 
 var simulation: Simulation
 var factory: FactorySystem
@@ -43,9 +55,11 @@ var offensive: OffensiveSystem
 var orders: OrderSystem
 var upgrades: UpgradeSystem
 var stats: ProductionStats
-## Null dans la salle d'essai, comme les défis.
+## Null dans la salle d'essai et en mode libre, comme les défis.
 var story: StorySystem
 var challenges: ChallengeSystem
+## Carte du mode libre, ou null.
+var free_map: FreeMap
 ## Numéro du chapitre en cours, à partir de 1.
 var chapter: int
 var chapters: Array[Chapter] = []
@@ -53,15 +67,20 @@ var errors: Array[String] = []
 
 
 ## `saved` : contenu d'une sauvegarde déjà contrôlé avec SAVE_SCHEMA, ou vide pour une nouvelle partie.
-func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, saved: Dictionary = {}) -> void:
+## `map` : carte du mode libre, sans histoire ni menaces ; `saved` suit alors FREE_SAVE_SCHEMA.
+func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, saved: Dictionary = {}, map: FreeMap = null) -> void:
+	free_map = map
+	with_story = with_story and map == null
 	chapters = Chapter.load_all(errors)
-	# La salle d'essai utilise la plus grande carte.
+	# La salle d'essai utilise la plus grande carte, et le mode libre propose tout.
 	chapter = int(saved.get("chapter", 1 if with_story else chapters.size()))
 	if chapter < 1 or chapter > chapters.size():
 		errors.append("chapitre inconnu : %d" % chapter)
 		return
 	var catalog: FactoryCatalog = FactoryCatalog.load_from_file()
-	var zone: Zone = Zone.load_from_file(chapters[chapter - 1].zone_path)
+	var zone: Zone = Zone.load_from_file(chapters[chapter - 1].zone_path if map == null else map.zone_path)
+	if map != null:
+		map.apply(zone)
 	if catalog.errors.is_empty():
 		zone.check_types(catalog)
 	mistrust = MistrustSystem.new()
@@ -69,6 +88,9 @@ func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, 
 	if not errors.is_empty():
 		return
 	factory = FactorySystem.new(catalog, zone)
+	if map != null:
+		map.lock_buildings(factory)
+		mistrust.silence()
 	# Les autres systèmes lisent l'usine à leur création : elle est restaurée avant.
 	if not saved.is_empty():
 		factory.load_state(saved["factory"], errors)
@@ -78,18 +100,30 @@ func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, 
 	_create_systems(random_seed, with_story)
 	if not errors.is_empty():
 		return
+	if map != null:
+		map.remove_upgrades(upgrades)
 	if not saved.is_empty():
-		_load_systems(saved)
+		if map == null:
+			_load_systems(saved)
+		else:
+			_load_free_systems(saved)
 	mistrust.watch(factory)
 	sabotage.saboteur_spotted.connect(mistrust.on_saboteur_spotted)
 	infiltration.technician_dismissed.connect(mistrust.on_technician_dismissed)
 	simulation = Simulation.new(config)
 	simulation.tick = int(saved.get("tick", 0))
+	_list_systems().map(simulation.add_system)
+
+
+# Dans leur ordre d'exécution. En mode libre, les menaces ne sont jamais exécutées.
+func _list_systems() -> Array[SimulationSystem]:
+	if free_map != null:
+		return [network, logic, factory, stats, village, orders, upgrades]
 	var systems: Array[SimulationSystem] = [network, logic, factory, stats, sabotage, blackout, infiltration, militia, offensive, village, union, inspection, orders, upgrades, mistrust]
 	if story != null:
 		systems.append(story)
 		systems.append(challenges)
-	systems.map(simulation.add_system)
+	return systems
 
 
 func has_next_chapter() -> bool:
@@ -111,6 +145,8 @@ func save_for_next_chapter() -> Dictionary:
 func save_state() -> Dictionary:
 	# Un câble vient peut-être de changer : le réseau est mis à jour comme au début du prochain tick.
 	network.update_network()
+	if free_map != null:
+		return _save_free_state()
 	return {
 		"tick": simulation.tick,
 		"chapter": chapter,
@@ -131,6 +167,20 @@ func save_state() -> Dictionary:
 		"stats": stats.save_state(),
 		"challenges": challenges.save_state(),
 		"story": story.save_state(),
+	}
+
+
+func _save_free_state() -> Dictionary:
+	return {
+		"tick": simulation.tick,
+		"map": free_map.id,
+		"factory": factory.save_state(),
+		"network": network.save_state(),
+		"logic": logic.save_state(),
+		"village": village.save_state(),
+		"orders": orders.save_state(),
+		"upgrades": upgrades.save_state(),
+		"stats": stats.save_state(),
 	}
 
 
@@ -176,4 +226,14 @@ func _load_systems(saved: Dictionary) -> void:
 	challenges.load_state(saved["challenges"], errors)
 	orders.load_state(saved["orders"], errors)
 	story.load_state(saved["story"], errors)
+	network.update_network()
+
+
+func _load_free_systems(saved: Dictionary) -> void:
+	upgrades.load_state(saved["upgrades"], errors)
+	network.load_state(saved["network"], errors)
+	logic.load_state(saved["logic"], errors)
+	village.load_state(saved["village"], errors)
+	stats.load_state(saved["stats"])
+	orders.load_state(saved["orders"], errors)
 	network.update_network()

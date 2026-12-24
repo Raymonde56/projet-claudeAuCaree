@@ -74,6 +74,8 @@ const PLATE: Color = Color("2c3236")
 const RAISED: Color = Color("4a5355")
 
 var current_tool: StringName = &""
+## Ce que dit une case verrouillée.
+var lock_hint: String = "Un prochain objectif le débloquera."
 
 var _tools: Array[StringName] = []
 var _families: Array[String] = []
@@ -334,7 +336,7 @@ func get_detail_left() -> float:
 
 func _get_detail(type_id: StringName) -> String:
 	if _locked.has(type_id):
-		return "Un prochain objectif le débloquera."
+		return lock_hint
 	var text: String = UiTexts.DESCRIPTIONS[type_id]
 	return text + " " + GROUP_HINT if _variant == RadialRing.NONE and _can_open(_hovered) else text
 
