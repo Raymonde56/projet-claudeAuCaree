@@ -122,6 +122,7 @@ var _intro: ChapterIntro = null
 @onready var _militia_view: Node3D = $MilitiaView
 @onready var _logic_view: Node3D = $LogicView
 @onready var _village_view: VillageView = $VillageView
+@onready var _works_view: WorksView = $WorksView
 @onready var _district_view: Node3D = $DistrictView
 @onready var _effects: ThreatEffects = $Effects
 @onready var _camera: Node3D = $CameraPivot
@@ -154,6 +155,7 @@ func _ready() -> void:
 	_logic_view.setup(_logic, _factory, _view.control_map)
 	_district_view.setup(_blackout)
 	_village_view.setup(_factory, _view, _village, _union, _militia, _inspection)
+	_works_view.setup(SimulationRunner.works, _view)
 	_hud.setup(_factory.catalog, BUILD_ACTIONS, _get_mode(), _mistrust)
 	if _story != null:
 		_journals_view.setup(_story, _factory, _view.control_map)
@@ -190,6 +192,7 @@ func _ready() -> void:
 	Events.union_agreement_changed.connect(_on_agreement_changed)
 	Events.inspection_phase_changed.connect(_on_inspection_phase_changed)
 	Events.inspection_ended.connect(_on_inspection_ended)
+	Events.work_stage_finished.connect(_on_work_stage_finished)
 	Events.order_phase_changed.connect(_on_order_phase_changed)
 	Events.order_finished.connect(_on_order_finished)
 	Events.militia_shift_ended.connect(_on_militia_shift_ended)
@@ -225,6 +228,7 @@ func _process(delta: float) -> void:
 	_logic_view.refresh()
 	_district_view.refresh()
 	_village_view.refresh(delta)
+	_works_view.refresh(delta)
 	if _story != null:
 		_guide_view.refresh(delta, _get_mouse_cell() if _tool != &"" else NO_CELL)
 		_story_view.refresh(_guide_view.text)
@@ -513,6 +517,8 @@ func _describe(building: Building) -> String:
 		if _orders.phase == OrderSystem.OFFERED:
 			return "%s   Clic : accepter la commande « %s »" % [text, _orders.get_text(_orders.offer_id, "title")]
 		return "%s   paie moitié prix, mais chaque livraison rassure les habitants%s" % [text, _describe_surplus(building)]
+	if building.is_site():
+		return "%s   %s" % [text, UiTexts.describe_work(SimulationRunner.works.works[building.type.id])]
 	if building.type.kind == BuildingType.Kind.DELIVERY:
 		return text + _describe_surplus(building)
 	if building.type.id == UnionSystem.HALL:
@@ -989,6 +995,14 @@ func _on_militia_shift_ended(was_assault: bool) -> void:
 
 func _on_wave_ended(was_repelled: bool) -> void:
 	_hud.show_message("Vague repoussée : mon noyau a tenu." if was_repelled else "Mon noyau s'est arrêté : cette vague ne compte pas.", not was_repelled)
+
+
+func _on_work_stage_finished(building_id: int, stage: int, is_done: bool) -> void:
+	var title: String = UiTexts.NAMES[_factory.buildings[building_id].type.id]
+	if is_done:
+		_hud.show_message("%s en service : les maisons éclairées sont plus calmes, mais une panne coupe aussi l'eau." % title)
+	else:
+		_hud.show_message("%s : étape %d finie. Le chantier attend d'autres ressources." % [title, stage])
 
 
 func _on_link_changed(_id: int, state: StringName) -> void:

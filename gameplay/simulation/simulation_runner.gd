@@ -27,6 +27,7 @@ var logic: LogicSystem
 var village: VillageSystem
 var union: UnionSystem
 var inspection: InspectionSystem
+var works: WorksSystem
 var militia: MilitiaSystem
 var offensive: OffensiveSystem
 var orders: OrderSystem
@@ -204,6 +205,7 @@ func _use(game: Game) -> void:
 	village = game.village
 	union = game.union
 	inspection = game.inspection
+	works = game.works
 	militia = game.militia
 	offensive = game.offensive
 	orders = game.orders

@@ -7,6 +7,7 @@ const LIMIT_SECONDS: float = 900.0
 const REPAIR_TICKS: int = 100
 ## Objets par minute d'une seule ligne tenue par des ouvriers.
 const SMALL_RATE: float = 4.0
+const SMALL_FOOTING: int = 30
 const PATH: String = "user://test_village.json"
 
 var _config: SimulationConfig = SimulationConfig.load_from_file()
@@ -90,6 +91,22 @@ func _finish(id: StringName) -> void:
 	check(false, "objectif jamais atteint : %s (%.0f)" % [id, _game.story.get_progress()])
 
 
+# La seule ligne de ce joueur livre peu : les fondations lui demandent moins de plaques, comme pour _finish_rate.
+func _shrink_footing() -> void:
+	var work: WorksSystem.Work = _game.works.works[&"water_tower"]
+	work.stages[0][&"plate"] = SMALL_FOOTING
+	work.site.needs[&"plate"] = SMALL_FOOTING
+
+
+# Ce joueur n'a pas de ligne de silicium ni de circuits vers le chantier : ils lui sont donnés.
+func _supply_tower(stage: int) -> void:
+	var work: WorksSystem.Work = _game.works.works[&"water_tower"]
+	while work.stage < stage:
+		for item: StringName in work.get_needs().keys():
+			if work.stage < stage and work.site.needs[item] > 0:
+				_factory._accept(work.site, null, item, 0)
+
+
 # La seule ligne de ce joueur ne suffit pas aux cadences du jeu : il tient ici sa part, aussi longtemps que demandé.
 # test_economy.gd vérifie que chaque carte porte la cadence entière.
 func _finish_rate(id: StringName) -> void:
@@ -157,10 +174,17 @@ func test_second_chapter_can_be_finished() -> void:
 	_place(&"assembler", Vector2i(33, 6), 2)
 	_finish(&"first_circuits")
 	_finish(&"village_orders")
+	# Une part des plaques quitte la ligne du marché pour le chantier voisin.
+	_factory.remove(_factory.get_building_at(Vector2i(30, 9)).id)
+	_place(&"splitter_3", Vector2i(30, 9))
+	_shrink_footing()
+	_finish(&"tower_footing")
 	for cell: Vector2i in [Vector2i(9, 9), Vector2i(37, 6), Vector2i(33, 6)]:
 		_wait_credits(_factory.catalog.operator_costs[Building.ROBOT])
 		check(_factory.set_operator(_factory.get_building_at(cell).id, Building.ROBOT), "robot en %s" % cell)
 	_finish(&"village_shift")
+	_supply_tower(2)
+	_finish(&"tower_tank")
 	for cell: Vector2i in [Vector2i(14, 1), Vector2i(16, 1), Vector2i(14, 3)]:
 		_place(&"generator", cell)
 	_place(&"relay", Vector2i(33, 10))
@@ -168,6 +192,8 @@ func test_second_chapter_can_be_finished() -> void:
 	_finish(&"whole_village")
 	_buy_upgrades(1)
 	_finish(&"village_upgrade")
+	_supply_tower(3)
+	_finish(&"tower_pumps")
 	_finish_rate(&"village_circuits")
 	check(_game.story.is_finished(), "chapitre terminé")
 	check_equal(_game.story.unlocked.back().type, StoryEntry.ENDING, "la fin est le dernier texte")

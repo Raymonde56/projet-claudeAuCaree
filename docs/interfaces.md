@@ -41,6 +41,7 @@
 | `offensive_phase_changed` | A | B (lumière, tocsin) | `idle`, `warning` (vague annoncée), `wave` | émis ; dernier chapitre |
 | `offensive_wave_ended` | A | B (alerte, son) | vrai si le noyau a tenu | émis |
 | `order_phase_changed` | A | B (marché, son) | `pause`, `offered` (demande proposée), `accepted` | émis dès qu'un marché est sur la carte |
+| `work_stage_finished` | A | B (étape de chantier fêtée) | identifiant du chantier, étapes finies, ouvrage en service | émis |
 | `order_finished` | A | B (livraison fêtée ou déception) | identifiant de la commande, tenue ou manquée | émis |
 | `upgrade_bought` | A | B (noyau qui change, son) | identifiant de l'amélioration | émis |
 | `challenge_completed` | A | B (fête, son) | identifiant du défi réussi | émis |

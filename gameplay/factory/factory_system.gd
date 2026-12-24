@@ -13,6 +13,8 @@ signal goods_delivered(amount: int)
 signal item_delivered(item: StringName)
 ## Livraison à prix réduit, dans un village.
 signal goods_shared(amount: int)
+## Un chantier a reçu un objet. Il n'est ni payé, ni compté comme une livraison.
+signal item_used(site: Building, item: StringName)
 
 const VALID: StringName = &"valid"
 const OUT_OF_ZONE: StringName = &"out_of_zone"
@@ -360,8 +362,28 @@ func load_state(values: Dictionary, errors: Array[String]) -> void:
 ## Ajoute les bâtiments d'origine d'une zone qui vient de s'agrandir.
 func add_missing_buildings() -> void:
 	for entry: Dictionary in zone.buildings:
-		if not _by_cell.has(entry["cell"]):
-			_add_building(catalog.types[entry["type"]], entry["cell"], entry["rotation"])
+		var type: BuildingType = catalog.types[entry["type"]]
+		if type.kind == BuildingType.Kind.SITE:
+			_add_missing_site(type, entry["cell"], entry["rotation"])
+		elif not _by_cell.has(entry["cell"]):
+			_add_building(type, entry["cell"], entry["rotation"])
+
+
+# Une partie commencée avant l'arrivée des chantiers a peut-être construit à cet endroit : le chantier s'ouvre alors à côté.
+func _add_missing_site(type: BuildingType, cell: Vector2i, rotation_steps: int) -> void:
+	if buildings.values().any(func(building: Building) -> bool: return building.type == type):
+		return
+	var best: Vector2i = cell
+	var best_distance: float = INF
+	for x: int in zone.size.x:
+		for y: int in zone.size.y:
+			var place_cell: Vector2i = Vector2i(x, y)
+			var distance: float = cell.distance_to(place_cell)
+			if distance < best_distance and not _by_cell.has(place_cell) and zone.get_deposit(place_cell) == &"" and not zone.roads.has(place_cell):
+				best = place_cell
+				best_distance = distance
+	if best_distance < INF:
+		_add_building(type, best, rotation_steps)
 
 
 func _load_building(entry: Dictionary, errors: Array[String]) -> void:
@@ -427,7 +449,7 @@ func _get_target_toward(building: Building, direction: Vector2i) -> Building:
 	var target: Building = _by_cell.get(building.cell + direction)
 	if target == null or target.type.kind == BuildingType.Kind.NETWORK:
 		return null
-	if target.type.kind == BuildingType.Kind.DELIVERY:
+	if target.type.kind == BuildingType.Kind.DELIVERY or target.is_site():
 		return target
 	if target.is_junction():
 		return target if target.get_side_of(building.cell) in target.type.input_sides else null
@@ -702,6 +724,8 @@ func _can_accept(consumer: Building, feeder: Building, item: StringName) -> bool
 					and JunctionRules.choose_exit(consumer, item, catalog) != JunctionRules.NO_SIDE
 		BuildingType.Kind.DELIVERY:
 			return catalog.prices.has(item)
+		BuildingType.Kind.SITE:
+			return consumer.needs.get(item, 0) > 0
 		BuildingType.Kind.DOCK:
 			return consumer.get_stored() < consumer.type.capacity
 	return consumer.stock_in.get(item, 0) < consumer.get_stock_limit(item)
@@ -718,6 +742,9 @@ func _accept(consumer: Building, feeder: Building, item: StringName, entry_move:
 			consumer.segment.push_back(item, entry_move)
 		BuildingType.Kind.DELIVERY:
 			_deliver(consumer, item)
+		BuildingType.Kind.SITE:
+			consumer.needs[item] -= 1
+			item_used.emit(consumer, item)
 		BuildingType.Kind.MACHINE, BuildingType.Kind.DOCK:
 			consumer.stock_in[item] = consumer.stock_in.get(item, 0) + 1
 

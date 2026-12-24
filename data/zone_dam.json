@@ -21,6 +21,7 @@
 		{"type": "core", "cell": [10, 1], "rotation": 0},
 		{"type": "delivery", "cell": [21, 6], "rotation": 0},
 		{"type": "market", "cell": [30, 7], "rotation": 0},
+		{"type": "water_tower", "cell": [30, 10], "rotation": 0},
 		{"type": "house", "cell": [28, 2], "rotation": 1},
 		{"type": "house", "cell": [31, 1], "rotation": 1},
 		{"type": "house", "cell": [34, 2], "rotation": 1},

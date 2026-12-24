@@ -65,12 +65,17 @@ func refresh(advice: String = "") -> void:
 				"build_key": UiTexts.get_key(&"build_menu"), "help_key": UiTexts.get_key(&"toggle_help")})
 		_progress.max_value = objective.amount
 		_progress.value = _story.get_progress()
+		if objective.goal == &"works" and SimulationRunner.works.works.has(objective.item):
+			_progress.max_value = 1.0
+			_progress.value = SimulationRunner.works.works[objective.item].get_stage_share()
 		_progress_text.text = _describe_progress(objective)
 	else:
 		_show_finished()
 
 
 func _describe_progress(objective: Objective) -> String:
+	if objective.goal == &"works" and SimulationRunner.works.works.has(objective.item):
+		return UiTexts.describe_work(SimulationRunner.works.works[objective.item])
 	var text: String = "%d / %d" % [floori(_story.get_progress()), roundi(objective.amount)]
 	if objective.goal == &"rate":
 		text += " par minute"

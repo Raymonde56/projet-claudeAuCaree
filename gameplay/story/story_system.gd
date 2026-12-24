@@ -73,6 +73,7 @@ var _militia: MilitiaSystem
 var _offensive: OffensiveSystem
 var _orders: OrderSystem
 var _upgrades: UpgradeSystem
+var _works: WorksSystem
 var _stats: ProductionStats
 # Livraisons déjà faites à l'ouverture du chapitre.
 var _delivered_before: Dictionary = {}
@@ -112,6 +113,7 @@ var _sources: Dictionary[StringName, Callable] = {
 	&"orders_here": func(_item: StringName) -> float: return _orders.kept - _orders_before,
 	&"surplus": func(_item: StringName) -> float: return _factory.accounts.surplus,
 	&"order_streak": func(_item: StringName) -> float: return _orders.streak,
+	&"works": func(item: StringName) -> float: return _works.count_stages(item),
 	&"rate": func(item: StringName) -> float: return _stats.get_delivered(item),
 	&"journals": func(_item: StringName) -> float: return unlocked.filter(func(entry: StoryEntry) -> bool: return entry.type == StoryEntry.JOURNAL).size(),
 	&"upgrades": func(_item: StringName) -> float: return _upgrades.owned.size(),
@@ -133,7 +135,7 @@ var _sources: Dictionary[StringName, Callable] = {
 ## `chapters` : les chapitres jusqu'à celui en cours. Des précédents restent les textes et les journaux à retrouver.
 func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSystem, blackout: BlackoutSystem,
 		village: VillageSystem, union: UnionSystem, inspection: InspectionSystem, militia: MilitiaSystem, offensive: OffensiveSystem,
-		orders: OrderSystem, upgrades: UpgradeSystem, stats: ProductionStats, chapters: Array[Chapter]) -> void:
+		orders: OrderSystem, upgrades: UpgradeSystem, works: WorksSystem, stats: ProductionStats, chapters: Array[Chapter]) -> void:
 	_factory = factory
 	_network = network
 	_mistrust = mistrust
@@ -145,6 +147,7 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 	_offensive = offensive
 	_orders = orders
 	_upgrades = upgrades
+	_works = works
 	_stats = stats
 	measures = Measures.new(factory, _sources)
 	var values: Dictionary = {}
