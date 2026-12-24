@@ -56,6 +56,9 @@ const BODY_INSET: float = 0.04
 ## Passage laissé aux camions au-dessus d'une route, et pas de la mesure le long du câble.
 const TRUCK_TOP: float = 0.55
 const ROAD_STEP: float = 0.2
+## Recul des appuis depuis le bord de la route, derrière le muret, et place gardée avec les bornes.
+const ROADSIDE: float = 0.35
+const END_SHARE: float = 0.005
 ## Vide gardé entre un câble et le toit qu'il enjambe.
 const CLEARANCE: float = 0.08
 const SIDES: int = 4
@@ -221,8 +224,8 @@ static func _raise(path: CablePath, obstacles: Array[Building], roads: Dictionar
 	for step: int in steps + 1:
 		var share: float = float(step) / maxi(steps, 1)
 		if roads.has(Vector2i(start.lerp(end, share).round())):
-			first = minf(first, share)
-			last = maxf(last, share)
+			first = minf(first, maxf(share - ROADSIDE / length, END_SHARE))
+			last = maxf(last, minf(share + ROADSIDE / length, 1.0 - END_SHARE))
 			top = maxf(top, TRUCK_TOP)
 	if top > 0.0:
 		var sag: float = minf(CablePath.SAG_RATIO * length * (last - first), CablePath.SAG_MAX)

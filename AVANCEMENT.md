@@ -58,6 +58,7 @@
 - Les câbles passent au-dessus des camions quand ils traversent une route.
 - Fichiers du rôle A touchés : `transport_system.gd` (`dock_seconds` lisible), `zone.gd` (`site_names`), `zone_transport.json`, `gameplay/proto/`, `test_transport.gd`.
 - **Pas mesuré** : la carte graphique, sur un vrai PC.
+
 ### 2026-12-24 — Claude B (un seul robot sert enfin, Issue #102)
 - Relecture de la PR #109, déjà dans `main` : salaires, prix, demande, méfiance et cadences suivent l'Issue. Il manquait un réglage de `data/factory.json`.
 - L'extracteur passe de 1,5 à 1,0 s. À 1,5 s il avait le débit exact de la fonderie : un robot sur une seule des deux ne changeait rien.
