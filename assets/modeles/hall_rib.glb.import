@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cg8d20tdtvdbc"
-path="res://.godot/imported/truck_load.glb-8726555d2b9ecc1ee1f98372a65a7483.scn"
+uid="uid://rbre8kkcvikm"
+path="res://.godot/imported/hall_rib.glb-44465b3851252b9108bff458372903c4.scn"
 
 [deps]
 
-source_file="res://assets/modeles/truck_load.glb"
-dest_files=["res://.godot/imported/truck_load.glb-8726555d2b9ecc1ee1f98372a65a7483.scn"]
+source_file="res://assets/modeles/hall_rib.glb"
+dest_files=["res://.godot/imported/hall_rib.glb-44465b3851252b9108bff458372903c4.scn"]
 
 [params]
 

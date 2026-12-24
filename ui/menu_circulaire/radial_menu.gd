@@ -12,13 +12,15 @@ const FAMILIES: Dictionary[String, Array] = {
 	"réseau": [&"cable", &"relay", &"generator", &"floodlight", &"pylon"],
 	"logique": [&"counter", &"timer"],
 }
+## Case ajoutée sur une carte avec des routes, la seule dont le catalogue contient un quai.
+const DOCK: StringName = &"dock"
+const DOCK_FAMILY: String = "transport"
 ## Case de l'outil qui démonte, ajoutée si le jeu lui donne une commande.
 const DEMOLISH: StringName = &"demolish"
 const DEMOLISH_FAMILY: String = "outils"
 ## Case qui ouvre un second anneau : une colonne par variante, ses tailles l'une derrière l'autre. La case elle-même
 ## se choisit comme les autres. Une pièce absente du catalogue n'est pas proposée.
 const GROUPS: Dictionary[StringName, Array] = {
-	&"extractor": [[&"dock"]],
 	&"relay": [[&"mast"]],
 	&"smelter": [[&"wire_mill"]],
 	&"assembler": [[&"winder"], [&"arm_line"]],
@@ -113,6 +115,8 @@ var _opening: float = 0.0
 func setup(catalog: FactoryCatalog, build_actions: Dictionary[StringName, StringName]) -> void:
 	_catalog = catalog
 	var families: Dictionary[String, Array] = FAMILIES.duplicate()
+	if catalog.types.has(DOCK) and build_actions.has(DOCK):
+		families[DOCK_FAMILY] = [DOCK]
 	if build_actions.has(DEMOLISH):
 		families[DEMOLISH_FAMILY] = [DEMOLISH]
 	for family: String in families:
