@@ -42,7 +42,7 @@ Une session typique dure 45 à 90 minutes. Elle commence par une tâche précise
 ### 5.1 Réseau de contrôle
 
 - Chaque machine doit être reliée au réseau pour fonctionner.
-- Une coupure de réseau fait ralentir la zone concernée, sans la stopper complètement.
+- Un câble coupé arrête les machines qu’il sépare du noyau, jusqu’à la réparation. Un quartier sans courant ou un noyau arrêté laisse les machines au ralenti (40 %).
 - Les nœuds de relais étendent la portée du réseau, mais coûtent de l’énergie.
 
 ### 5.2 Remplacement des ouvriers
