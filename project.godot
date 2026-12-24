@@ -19,6 +19,7 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 
 Events="*res://autoload/events.gd"
 SimulationRunner="*res://gameplay/simulation/simulation_runner.gd"
+GraphicsQuality="*res://visuels/qualite/graphics_quality.gd"
 
 [debug]
 

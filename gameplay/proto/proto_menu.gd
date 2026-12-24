@@ -19,6 +19,8 @@ const REPORT_HINT: String = "Le bilan donne tes temps et l'état de ton usine. C
 
 # Écran ouvert, ou null.
 var _screen: Control = null
+# Mesure de fluidité en cours, ou null.
+var _smoothness: SmoothnessTest = null
 
 
 func is_open() -> bool:
@@ -44,6 +46,7 @@ func open_pause() -> void:
 		ProtoUi.add_button(box, "Défis", open_challenges)
 	if SimulationRunner.story != null and SimulationRunner.get_chapter() == 1 and not SimulationRunner.story.is_finished():
 		_add_guide_button(box)
+	_add_quality_button(box)
 	if is_saved:
 		var save_button: Button = ProtoUi.add_button(box, "Enregistrer", Callable())
 		save_button.pressed.connect(func() -> void:
@@ -200,6 +203,34 @@ func _add_guide_button(box: Control) -> void:
 		PlayerOptions.set_shows_guide(not PlayerOptions.shows_guide())
 		guide_toggled.emit(PlayerOptions.shows_guide())
 		button.text = _get_guide_label())
+
+
+func _add_quality_button(box: Control) -> void:
+	var button: Button = ProtoUi.add_button(box, GraphicsQuality.get_label(), Callable())
+	button.pressed.connect(func() -> void:
+		GraphicsQuality.choose_next()
+		button.text = GraphicsQuality.get_label())
+	ProtoUi.add_button(box, "Mesurer la fluidité (%d s)" % SmoothnessTest.get_duration(), _measure_smoothness)
+
+
+# Le jeu tourne sous les yeux de la personne pendant la mesure, puis le résultat s'affiche.
+func _measure_smoothness() -> void:
+	close()
+	if is_instance_valid(_smoothness):
+		return
+	var test: SmoothnessTest = SmoothnessTest.new()
+	_smoothness = test
+	test.finished.connect(_show_smoothness)
+	add_child(test)
+
+
+func _show_smoothness(report: String) -> void:
+	DisplayServer.clipboard_set(report)
+	var box: VBoxContainer = _open(ProtoUi.AI_SIGNAL, READER_SIZE.x)
+	ProtoUi.add_label(box, "Fluidité", ProtoUi.TITLE_SIZE, ProtoUi.AI_SIGNAL)
+	ProtoUi.add_label(box, report)
+	ProtoUi.add_label(box, "Copié : colle-le dans un message (Ctrl + V). Rien n'est envoyé tout seul.").modulate.a = 0.7
+	ProtoUi.add_button(box, "Fermer", close).grab_focus()
 
 
 func _get_guide_label() -> String:
