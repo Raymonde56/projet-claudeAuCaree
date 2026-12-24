@@ -73,13 +73,20 @@ func test_perimeter_leaves_the_factory_and_the_district_alone() -> void:
 		for panel: Transform3D in perimeter.get_places():
 			var place: Vector2 = Vector2(panel.origin.x, panel.origin.z)
 			check(not Rect2(Vector2.ONE * -0.5, Vector2(plan.old_size)).has_point(place), "chapitre %d : grille dans l'usine en %s" % [i + 1, place])
-			var is_front: bool = absf((place - plan.gate).dot(Vector2(plan.outward))) < 0.1
+			var is_front: bool = absf((place - plan.gate).dot(Vector2(plan.outward)) - Perimeter.GAP) < 0.1
 			check(not is_front or absf((place - plan.gate).dot(along)) > Perimeter.GATE_HALF, "chapitre %d : grille dans le portail" % (i + 1))
 			for entry: Dictionary in zone.buildings:
 				check(place.distance_to(Vector2(entry["cell"] as Vector2i)) > 0.7, "chapitre %d : grille dans %s" % [i + 1, entry["type"]])
 			for cell: Vector2i in zone.deposits.keys() + zone.silicon_deposits.keys():
 				check(place.distance_to(Vector2(cell)) > 0.7, "chapitre %d : grille dans un gisement en %s" % [i + 1, cell])
 		perimeter.free()
+
+
+# Un ouvrier posté au bord de la carte tient entre sa machine et les vantaux ouverts.
+func test_gate_clears_a_worker_at_the_edge() -> void:
+	var worker: float = WorkStance.FRONT_AREA.end.y
+	var leaf_thickness: float = 0.09
+	check(1.0 + Perimeter.GAP - Perimeter.LEAF_BACK - leaf_thickness / 2.0 > worker, "le vantail traverse un ouvrier")
 
 
 func test_every_new_lamp_is_lit_before_the_end() -> void:

@@ -11,10 +11,14 @@ const RAIL: StringName = &"gate_rail"
 ## Mêmes mesures que assets/modeles/source/enceinte.py.
 const LEAF_WIDTH: float = 1.84
 const PILLAR_PLACE: float = 1.87
+## Recul de la grille : un ouvrier posté au bord de la carte dépasse presque d'une demi-cellule.
+const GAP: float = 0.25
 ## Le vantail coulisse derrière la clôture, côté usine.
 const LEAF_BACK: float = 0.19
 const SLIDE: float = 1.82
 const GATE_HALF: int = 2
+## Longueur des panneaux de coin.
+const CORNER: float = 0.5 + GAP
 const DEPTH: float = 1.7
 const SINK_SECONDS: float = 0.9
 ## Temps entre le premier panneau enfoncé et le dernier.
@@ -36,8 +40,9 @@ var _held_image: Image = Image.create_empty(1, 1, false, Image.FORMAT_RF)
 
 ## `outward` : côté du portail, vers le nouveau quartier.
 func setup(size: Vector2i, gate: Vector2, outward: Vector2i, fence_material: Material) -> void:
-	_build_gate(gate, outward)
-	_place_panels(size, gate, outward)
+	var line: Vector2 = gate + Vector2(outward) * GAP
+	_build_gate(line, outward)
+	_place_panels(size, line, outward)
 	_panels = MultiMesh.new()
 	_panels.transform_format = MultiMesh.TRANSFORM_3D
 	_panels.mesh = ModelLibrary.get_mesh(PANEL)
@@ -125,17 +130,19 @@ func _add_model(id: StringName, material: Material) -> Node3D:
 func _place_panels(size: Vector2i, gate: Vector2, outward: Vector2i) -> void:
 	var along: Vector2 = Vector2(outward.y, outward.x).abs()
 	var farthest: float = Vector2(size).length()
+	var low: float = -1.0 - GAP
+	var high: Vector2 = Vector2(size) + Vector2.ONE * GAP
 	for x: int in range(0, size.x):
-		_add_panel(Vector2(x, -1), 0.0, gate, along, farthest)
-		_add_panel(Vector2(x, size.y), 0.0, gate, along, farthest)
+		_add_panel(Vector2(x, low), 0.0, gate, along, farthest)
+		_add_panel(Vector2(x, high.y), 0.0, gate, along, farthest)
 	for y: int in range(0, size.y):
-		_add_panel(Vector2(-1, y), PI / 2.0, gate, along, farthest)
-		_add_panel(Vector2(size.x, y), PI / 2.0, gate, along, farthest)
-	# Les coins : un demi-panneau de chaque côté.
-	for corner: Vector2 in [Vector2(-1, -1), Vector2(size.x, -1), Vector2(-1, size.y), Vector2(size)]:
+		_add_panel(Vector2(low, y), PI / 2.0, gate, along, farthest)
+		_add_panel(Vector2(high.x, y), PI / 2.0, gate, along, farthest)
+	# Les coins : un panneau raccourci de chaque côté.
+	for corner: Vector2 in [Vector2(low, low), Vector2(high.x, low), Vector2(low, high.y), high]:
 		var inward: Vector2 = (Vector2(size) / 2.0 - corner).sign()
-		_add_corner(corner + Vector2(inward.x * 0.25, 0.0), 0.0, gate, farthest)
-		_add_corner(corner + Vector2(0.0, inward.y * 0.25), PI / 2.0, gate, farthest)
+		_add_corner(corner + Vector2(inward.x * CORNER / 2.0, 0.0), 0.0, gate, farthest)
+		_add_corner(corner + Vector2(0.0, inward.y * CORNER / 2.0), PI / 2.0, gate, farthest)
 
 
 func _add_panel(place: Vector2, angle: float, gate: Vector2, along: Vector2, farthest: float) -> void:
@@ -147,8 +154,8 @@ func _add_panel(place: Vector2, angle: float, gate: Vector2, along: Vector2, far
 
 
 func _add_corner(place: Vector2, angle: float, gate: Vector2, farthest: float) -> void:
-	var half: Basis = Basis(Vector3.UP, angle) * Basis.from_scale(Vector3(0.5, 1.0, 1.0))
-	_add_place(Transform3D(half, Vector3(place.x, 0.0, place.y)), gate, farthest)
+	var short: Basis = Basis(Vector3.UP, angle) * Basis.from_scale(Vector3(CORNER, 1.0, 1.0))
+	_add_place(Transform3D(short, Vector3(place.x, 0.0, place.y)), gate, farthest)
 
 
 func _add_place(place: Transform3D, gate: Vector2, farthest: float) -> void:
