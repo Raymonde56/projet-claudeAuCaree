@@ -77,7 +77,7 @@ func show_time(time: float) -> void:
 	for i: int in BAY_COUNT:
 		_bays[i].position.z = get_bay_position(i, _travel)
 		_bays[i].show_time(time)
-	_horizon.position.z = -_travel - CorridorHorizon.DISTANCE
+	_horizon.position = Vector3(0.0, CorridorHorizon.LIFT, -_travel - CorridorHorizon.DISTANCE)
 	_horizon.show_time(time)
 	var loop: float = BAY_COUNT * CorridorBay.LENGTH
 	for i: int in _shuttles.size():

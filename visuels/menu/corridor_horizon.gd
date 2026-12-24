@@ -6,6 +6,8 @@ extends Node3D
 enum Place { NONE, VILLAGE, UNION, DAM, CITY, CORE }
 
 const DISTANCE: float = 23.0
+## Les pieds des bâtiments se perdent dans la brume, un peu au-dessus de l'allée.
+const LIFT: float = 0.7
 ## Mêmes gradins que TIERS dans assets/modeles/source/couloir.py : (profondeur, hauteur du sol).
 const TIERS: Array[Vector2] = [Vector2(0.0, 0.06), Vector2(-1.9, 0.91), Vector2(-3.7, 1.81), Vector2(-5.4, 2.81)]
 ## Bâtiments : [type, x, gradin, taille].
@@ -55,12 +57,12 @@ const FILL_ENERGY: float = 5.0
 const FILL_RANGE: float = 13.0
 const GLOW_SIZE: Vector2 = Vector2(22.0, 15.0)
 const GLOW_PLACE: Vector3 = Vector3(0.0, 2.8, -8.0)
-const MIST_SIZE: Vector2 = Vector2(10.0, 1.9)
-const MIST_PLACE: Vector3 = Vector3(0.0, 0.1, 2.4)
-## Voile devant les bâtiments : il les éloigne.
-const HAZE_SIZE: Vector2 = Vector2(15.0, 11.0)
-const HAZE_PLACE: Vector3 = Vector3(0.0, 2.0, 2.6)
-const HAZE: float = 0.38
+## Voile sur les bâtiments : il les éloigne. Le noyau, dans le couloir, reste plus net.
+const VEIL: float = 0.45
+const CORE_VEIL: float = 0.12
+## Nappe devant le bord de la butte. Elle ne descend pas jusqu'au sol : elle y dessinerait un trait.
+const MIST_SIZE: Vector2 = Vector2(11.0, 1.36)
+const MIST_PLACE: Vector3 = Vector3(0.0, 0.0, 2.4)
 const GLOW_SHADER: Shader = preload("res://visuels/menu/lueur.gdshader")
 const FLAG: StringName = &"Flag"
 
@@ -86,10 +88,12 @@ func _init(look: CorridorLook, pieces: CorridorPieces) -> void:
 				_add_searchlight(place)
 		Place.CORE:
 			_add_core()
+	for mesh: Node in find_children("*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).set_instance_shader_parameter(&"far_veil", CORE_VEIL if look.horizon == Place.CORE else VEIL)
+	if look.horizon != Place.NONE:
+		_add_veil(MIST_PLACE, MIST_SIZE, CorridorPieces.get_mist_color(look), 1.0, 1.0)
 	if look.glow > 0.0:
-		_add_veil(GLOW_PLACE, GLOW_SIZE, CorridorPieces.MIST, look.glow, 1.0)
-		_add_veil(HAZE_PLACE, HAZE_SIZE, CorridorPieces.MIST, _look.glow, HAZE)
-		_add_veil(MIST_PLACE, MIST_SIZE, look.fog_color, 1.0, 0.85)
+		_add_veil(GLOW_PLACE, GLOW_SIZE, CorridorPieces.get_mist_color(look), 1.0, 1.0)
 		_add_light(FILL_PLACE, CorridorPieces.MIST, FILL_ENERGY, FILL_RANGE)
 
 

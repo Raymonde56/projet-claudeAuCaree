@@ -47,7 +47,7 @@
 - À la demande de Delixima, l'image de l'écran titre laisse place au même couloir en 3D, où la caméra avance sans fin (`visuels/menu/`).
 - Six états, un par chapitre, dans `corridor_looks.tres` : ruine et lampes qui hésitent au 1, lumières stables au 2, modules d'émail à partir du 3, tout blanc au 6.
 - Les machines du couloir sont celles du jeu (`ModelLibrary`, `MachineModel`), agrandies : un modèle qui change dans l'usine change aussi au menu.
-- Au bout du couloir, le lieu du chapitre avec ses vrais bâtiments (`corridor_horizon.gd`) : village au 2, salle du syndicat et banderoles au 3, barrage et haute tension au 4, cité et projecteurs de la milice au 5, noyau au 6.
+- Au bout du couloir, le lieu du chapitre avec ses vrais bâtiments (`corridor_horizon.gd`) : village au 2, salle du syndicat et banderoles au 3, barrage et haute tension au 4, cité et projecteurs de la milice au 5, noyau au 6. Il reste à distance fixe : l'allée s'efface dans la brume avant lui (`brume.gdshaderinc`), sinon il a l'air de glisser sur les dalles.
 - L'état suit la partie enregistrée : nouveau `SimulationRunner.get_saved_chapter()`, qui lit la sauvegarde sans l'ouvrir. 1 sans sauvegarde.
 - Le menu passe à gauche sur un panneau sombre : le fond du couloir reste visible, et le texte lisible devant le blanc du chapitre 6.
 - Les pièces se fabriquent avec `assets/modeles/source/couloir.py`, en mètres. Une lampe ne fait jamais plus de trois éclairs par seconde.
