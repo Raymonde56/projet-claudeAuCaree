@@ -46,6 +46,9 @@ const FLOW_SIZE: Vector2 = Vector2(0.15, 0.06)
 const FLOW_REACH: float = 0.5
 const FLOW_HEAD: Vector2 = Vector2(0.4, 0.26)
 const ICON_RUBBER: Color = Color("6b706d")
+const WORKER: StringName = &"worker"
+## Part du chemin entre les bras écartés du modèle et les bras le long du corps.
+const ARMS_DOWN: float = 0.8
 const CABLE_RADIUS: float = 0.06
 
 var _viewport: SubViewport
@@ -124,7 +127,9 @@ func _make_subject(subject: StringName) -> Node3D:
 	if subject == CABLE:
 		for turn: Vector2 in COIL:
 			root.add_child(_make_coil_turn(turn.x, turn.y))
-	if ModelLibrary.has_model(subject):
+	if subject == WORKER:
+		_add_part(root, _lower_arms(ModelLibrary.get_mesh(WORKER)))
+	elif ModelLibrary.has_model(subject):
 		root.add_child(ModelLibrary.instantiate(subject))
 	if subject in [&"conveyor", &"gate"]:
 		_add_part(root, ConveyorMesh.build(0, null, null))
@@ -198,6 +203,30 @@ func _add_flow(root: Node3D, inputs: Array[int], outputs: Array[int]) -> void:
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_add_part(root, mesh)
+
+
+# Le modèle a les bras écartés : il les baisse pour la photo.
+func _lower_arms(model: Mesh) -> ArrayMesh:
+	var arrays: Array = model.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	for i: int in points.size():
+		var share: float = arrays[Mesh.ARRAY_TEX_UV2][i].y
+		var turn: Quaternion = Quaternion.IDENTITY
+		var shoulder: Vector3 = Vector3.ZERO
+		for owner_part: Vector2 in [Vector2(arrays[Mesh.ARRAY_TEX_UV][i].y, 1.0 - share), Vector2(arrays[Mesh.ARRAY_TEX_UV2][i].x, share)]:
+			var rest: Basis = FigureRig.get_rest_turn(floori(owner_part.x))
+			if rest.is_equal_approx(Basis.IDENTITY):
+				continue
+			shoulder = FigureRig.JOINTS[FigureRig.Part.ARM_L if rest.y.z > 0.0 else FigureRig.Part.ARM_R]
+			turn = Quaternion.IDENTITY.slerp(rest.inverse().get_rotation_quaternion(), owner_part.y * ARMS_DOWN) * turn
+		points[i] = shoulder + turn * (points[i] - shoulder)
+		normals[i] = turn * normals[i]
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 func _add_part(root: Node3D, mesh: Mesh) -> void:

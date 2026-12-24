@@ -1,0 +1,144 @@
+class_name WorkStance
+extends RefCounted
+## Où un personnage se tient pour travailler, et ce qu'il regarde. Chaque choix essaie plusieurs places et garde la plus
+## dégagée : personne dans une machine, sur un tapis, sous un câble ni sur les pieds d'un autre.
+
+## Un cran de préférence vaut cette surface de chevauchement, en cellules carrées.
+const RANK_COST: float = 0.004
+const CABLE_COST: float = 0.05
+## Opérateur face à la machine, pupitre contre le socle.
+const FRONT: float = 0.76
+const FRONT_AREA: Rect2 = Rect2(-0.15, 0.455, 0.3, 0.44)
+## Opérateur dans le couloir entre la machine et un tapis, de profil.
+const AISLE: float = 0.522
+const AISLE_AREA: Rect2 = Rect2(-0.24, 0.455, 0.58, 0.13)
+const AISLE_SHIFT: float = -0.08
+## Opérateur au coin de la machine, quand un tapis arrive au milieu de la paroi.
+const CORNER_SHIFT: float = 0.58
+## Côtés d'une machine : sa droite, l'arrière, sa gauche. Jamais celui de la sortie.
+const SIDES: Array[int] = [0, 2, 1]
+## Moitié de la profondeur d'une machine à hauteur du coup de masse : côtés, puis arrière.
+const WALLS: Dictionary[StringName, Vector2] = {&"extractor": Vector2(0.27, 0.36), &"smelter": Vector2(0.36, 0.4), &"generator": Vector2(0.28, 0.41),
+		&"relay": Vector2(0.22, 0.22)}
+const DEFAULT_WALL: Vector2 = Vector2(0.42, 0.42)
+## Frapper par-dessus un pupitre vaut ce détour, en cellules.
+const DESK_COST: float = 3.0
+const DESK_ROOM: float = 0.17
+const OFF_CENTER_COST: float = 6.0
+const BODY_HALF: float = 0.15
+## Distances au centre de la machine, puis du noyau.
+const REFUGE: float = 1.65
+const CORE_DISTANCE: float = 0.68
+
+var place: Vector2
+var facing: Vector2
+## Emprise au sol, pour que les autres l'évitent.
+var area: Rect2
+var clip: FigureClips.Clip
+var cost: float = 0.0
+
+
+static func at_post(footing: Footing, building: Building) -> WorkStance:
+	var best: WorkStance = null
+	var rank: int = 0
+	for mode: int in 3:
+		for side: int in SIDES:
+			for way: int in ([1, -1] if mode > 0 else [1]):
+				var frame: Transform2D = _get_side_frame(building, side)
+				var stance: WorkStance = WorkStance.new()
+				match mode:
+					0:
+						stance._set_place(frame, Vector2(0.0, FRONT), Vector2.UP, FRONT_AREA)
+					1:
+						stance._set_place(frame, Vector2(AISLE_SHIFT * way, AISLE), Vector2.RIGHT * way,
+								AISLE_AREA if way == 1 else Rect2(-AISLE_AREA.end.x, AISLE_AREA.position.y, AISLE_AREA.size.x, AISLE_AREA.size.y))
+					_:
+						stance._set_place(frame, Vector2(CORNER_SHIFT * way, FRONT), Vector2.UP,
+								Rect2(FRONT_AREA.position + Vector2(CORNER_SHIFT * way, 0.0), FRONT_AREA.size))
+				stance.cost = footing.get_overlap(stance.area, building.id) + rank * RANK_COST
+				if footing.is_under_cable(stance.place, BODY_HALF, OperatorsView.SIZE * FigureRig.HEIGHT):
+					stance.cost += CABLE_COST
+				rank += 1
+				if best == null or stance.cost < best.cost:
+					best = stance
+	return best
+
+
+## Où se réfugie l'opérateur dont on casse la machine : quelques pas en arrière, tourné vers elle.
+static func at_refuge(footing: Footing, building: Building, post: WorkStance) -> WorkStance:
+	var choices: Array[WorkStance] = []
+	var angle: float = (-post.facing).angle() - PI / 2.0
+	for turn: float in [0.0, 0.6, -0.6, 1.2, -1.2]:
+		var frame: Transform2D = Transform2D(angle + turn, Vector2(building.cell))
+		choices.append(_make_standing(frame, Vector2(0.0, REFUGE), Vector2.UP, FigureClips.Clip.WORRY))
+	return _pick_nearest(footing, choices, post.place)
+
+
+## Pour frapper une machine : devant la paroi la plus proche, loin de l'opérateur.
+static func to_hit(footing: Footing, building: Building, from: Vector2, size: float) -> WorkStance:
+	var wall: Vector2 = WALLS.get(building.type.id, DEFAULT_WALL)
+	var choices: Array[WorkStance] = []
+	for side: int in SIDES:
+		var frame: Transform2D = _get_side_frame(building, side)
+		var distance: float = (wall.y if side == 1 else wall.x) + FigureClips.HIT_POINT.x * size
+		for shift: float in [0.0, -0.32, 0.32]:
+			var stance: WorkStance = _make_standing(frame, Vector2(shift, distance), Vector2.UP, FigureClips.Clip.HIT)
+			if footing.has_desk_between(stance.place, stance.place + stance.facing * FigureClips.HIT_POINT.x * size, DESK_ROOM):
+				stance.cost = DESK_COST
+			choices.append(stance)
+	return _pick_nearest(footing, choices, from)
+
+
+## Pour couper un câble : à côté, là où il passe à une hauteur que la pince atteint.
+static func to_cut(footing: Footing, link: NetworkLink, from: Vector2, size: float) -> WorkStance:
+	var choices: Array[WorkStance] = []
+	var along: Vector2 = Vector2(link.to.cell - link.from.cell).normalized()
+	for t: float in [0.5, 0.42, 0.58, 0.34, 0.66]:
+		var cable: Vector3 = Footing.get_cable_point(link, t)
+		var clip: FigureClips.Clip = FigureClips.Clip.CUT
+		for other: FigureClips.Clip in FigureClips.CUT_HEIGHTS:
+			if absf(FigureClips.CUT_HEIGHTS[other] * size - cable.y) < absf(FigureClips.CUT_HEIGHTS[clip] * size - cable.y):
+				clip = other
+		for side: float in [1.0, -1.0]:
+			var frame: Transform2D = Transform2D(along * side, along.orthogonal() * -side, Vector2(cable.x, cable.z))
+			var stance: WorkStance = _make_standing(frame, Vector2(0.0, FigureClips.CUT_REACH * size), Vector2.UP, clip)
+			# Le câble rompt au milieu : la pince reste le plus près possible de ce point.
+			stance.cost = absf(t - 0.5) * OFF_CENTER_COST
+			choices.append(stance)
+	return _pick_nearest(footing, choices, from)
+
+
+## Pour démonter le noyau : à genoux devant le socle.
+static func to_repair(footing: Footing, core: Building, from: Vector2) -> WorkStance:
+	var choices: Array[WorkStance] = []
+	for side: int in 4:
+		choices.append(_make_standing(_get_side_frame(core, side), Vector2(0.0, CORE_DISTANCE), Vector2.UP, FigureClips.Clip.REPAIR))
+	return _pick_nearest(footing, choices, from)
+
+
+static func _pick_nearest(footing: Footing, choices: Array[WorkStance], from: Vector2) -> WorkStance:
+	var best: WorkStance = null
+	for stance: WorkStance in choices:
+		# Une place encombrée ne sert qu'en dernier recours.
+		stance.cost += stance.place.distance_to(from) + 100.0 * footing.get_overlap(stance.area)
+		if best == null or stance.cost < best.cost:
+			best = stance
+	return best
+
+
+static func _make_standing(frame: Transform2D, local: Vector2, look: Vector2, new_clip: FigureClips.Clip) -> WorkStance:
+	var stance: WorkStance = WorkStance.new()
+	stance._set_place(frame, local, look, Rect2(local - Vector2.ONE * BODY_HALF, Vector2.ONE * BODY_HALF * 2.0))
+	stance.clip = new_clip
+	return stance
+
+
+# Repère d'un côté : x le long de la paroi, y vers l'extérieur. Côté 0 = la droite du bâtiment, puis on tourne.
+static func _get_side_frame(building: Building, side: int) -> Transform2D:
+	return Transform2D((building.rotation_steps + side) * PI / 2.0, Vector2(building.cell))
+
+
+func _set_place(frame: Transform2D, local: Vector2, look: Vector2, footprint: Rect2) -> void:
+	place = frame * local
+	facing = frame.basis_xform(look)
+	area = frame * footprint

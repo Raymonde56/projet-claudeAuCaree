@@ -23,6 +23,7 @@ const BUILD_ACTIONS: Dictionary[StringName, StringName] = {
 	&"assembler": &"build_assembler",
 	&"workshop": &"build_workshop",
 	&"pylon": &"build_pylon",
+	RadialMenu.DEMOLISH: RadialMenu.DEMOLISH,
 }
 const THRESHOLD_MESSAGES: Dictionary[int, String] = {
 	20: "Les habitants commencent à parler de l'usine.",
@@ -37,7 +38,7 @@ const STATE_NAMES: Dictionary[StringName, String] = {
 	&"broken": "détruite",
 }
 const DECISION_HINT: String = "Noyau de l'IA   Clic : descendre au niveau zéro et choisir ta fin"
-const REFUSED_HINT: String = "   bute sur un tapis déjà alimenté : pose un fusionneur (%s) à leur rencontre"
+const REFUSED_HINT: String = "   n'entre pas : il faut un fusionneur (%s)"
 const REFUSED_MESSAGE: String = "Deux tapis ne se rejoignent pas seuls : il faut un fusionneur (%s)."
 const UNARMED_HINT: String = "désarmé : il lui faut le noyau et assez d'énergie"
 const HOUSE_STATE_NAMES: Dictionary[StringName, String] = {
@@ -88,6 +89,7 @@ var _rotation: int = 0
 var _last_drag_cell: Vector2i = NO_CELL
 var _speed_before_pause: float = 1.0
 var _cable_start: Building = null
+var _demolisher: Demolisher = Demolisher.new()
 
 @onready var _view: MachinesView = $View
 @onready var _conveyors: ConveyorsView = $Conveyors
@@ -118,7 +120,7 @@ func _ready() -> void:
 	_conveyors.setup(_factory, _view.control_map)
 	_humans_view.setup(_sabotage, _infiltration, _factory, _network)
 	_figures.setup(_factory, _network, _sabotage, _infiltration)
-	_militia_view.setup(_militia, _factory)
+	_militia_view.setup(_militia, _factory, _figures.operators)
 	_network_view.setup(_network, _factory.zone.size)
 	_logic_view.setup(_logic, _factory)
 	_district_view.setup(_blackout)
@@ -131,9 +133,12 @@ func _ready() -> void:
 	else:
 		_story_view.set_process(false)
 	_production_view.setup(SimulationRunner.stats, _factory.catalog, SimulationRunner.challenges)
-	_sort_view.setup(_factory)
+	_sort_view.setup(_factory, _camera)
+	add_child(_demolisher)
+	_demolisher.setup(_factory, _hud)
 	_effects.lamp_level_changed.connect(_view.set_lamp_level)
 	_effects.setup(_factory, _network, _sabotage, _blackout)
+	_effects.machines.find_hit_point = _figures.visitors.get_hit_point
 	_hud.tool_chosen.connect(_choose_tool)
 	var zone_end: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE)
 	_camera.setup(Vector3(zone_end.x, 0.0, zone_end.y) / 2.0, Rect2(Vector2.ZERO, zone_end))
@@ -185,6 +190,8 @@ func _process(delta: float) -> void:
 	if _menu.is_open():
 		_hud.close_build_menu()
 	_update_cursor()
+	var can_demolish: bool = _tool == RadialMenu.DEMOLISH and not _menu.is_open() and not _hud.is_build_menu_open()
+	_demolisher.refresh(_get_mouse_cell(), delta, can_demolish)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -197,12 +204,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drag(cell)
 	elif event.is_action_pressed("build_place"):
 		_last_drag_cell = cell
-		if not _dismiss_technician() and not _open_decision(cell) and not _repair(cell) and not _sign_agreement(cell) \
+		if _tool == RadialMenu.DEMOLISH:
+			_demolisher.press(cell)
+		elif not _dismiss_technician() and not _open_decision(cell) and not _repair(cell) and not _sign_agreement(cell) \
 				and not _accept_order_at(cell) and not _open_upgrades(cell) and not _open_sorter(cell):
 			_build(cell)
+	elif event.is_action_released("build_place"):
+		_demolisher.release()
 	elif event.is_action_pressed("build_remove"):
-		_last_drag_cell = cell
-		_demolish(cell)
+		_put_away()
+	elif event.is_action_pressed(RadialMenu.DEMOLISH):
+		_choose_tool(RadialMenu.DEMOLISH)
+	elif event.is_action_pressed("switch_size"):
+		_switch_size()
 	elif event.is_action_pressed("build_rotate"):
 		_rotate(cell)
 	elif event.is_action_pressed("toggle_operator"):
@@ -233,7 +247,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	elif event.is_action_pressed("cancel_tool"):
 		if _sort_view.visible:
-			_sort_view.hide()
+			_sort_view.close()
 		elif _tool == &"":
 			_menu.open_pause()
 		else:
@@ -278,7 +292,7 @@ func _choose_tool(type_id: StringName) -> void:
 		return
 	_tool = &"" if type_id == _tool else type_id
 	_cable_start = null
-	_sort_view.hide()
+	_sort_view.close()
 	_hud.show_tool(_tool)
 
 
@@ -287,6 +301,29 @@ func _choose_next_switch() -> void:
 			func(type_id: StringName) -> bool: return not _factory.locked.has(type_id))
 	if switches.size() > 1:
 		_choose_tool(switches[(switches.find(_tool) + 1) % switches.size()])
+
+
+# Double <-> triple : la pièce change sous le curseur, on garde sa direction.
+func _switch_size() -> void:
+	var other: StringName = _get_other_size(_tool)
+	if other != &"":
+		_choose_tool(other)
+
+
+func _get_other_size(type_id: StringName) -> StringName:
+	if type_id.ends_with(ToolBar.DOUBLE):
+		return StringName(type_id.trim_suffix(ToolBar.DOUBLE) + ToolBar.TRIPLE)
+	if type_id.ends_with(ToolBar.TRIPLE):
+		return StringName(type_id.trim_suffix(ToolBar.TRIPLE) + ToolBar.DOUBLE)
+	return &""
+
+
+# Le clic droit ferme et range, il ne détruit aucun bâtiment. Avec l'outil câble, il retire le câble visé.
+func _put_away() -> void:
+	if _sort_view.visible:
+		_sort_view.close()
+	elif _tool != CABLE or not _discard_cable():
+		_choose_tool(&"")
 
 
 func _get_mouse_cell() -> Vector2i:
@@ -306,6 +343,10 @@ func _update_cursor() -> void:
 		_hide_preview()
 		_hud.show_hint("Technicien   Clic : l'éconduire (la méfiance augmente)")
 		return
+	if _tool == RadialMenu.DEMOLISH:
+		_hide_preview()
+		_hud.show_hint(_guide_demolition(cell))
+		return
 	if building != null and building.is_broken() and _cable_start == null:
 		_hide_preview()
 		_hud.show_hint("%s : épave   Clic : réparer (%d crédits)" % [UiTexts.NAMES[building.type.id], _factory.get_repair_cost(building)])
@@ -316,7 +357,7 @@ func _update_cursor() -> void:
 		return
 	if _can_replace(cell):
 		_view.show_preview(_tool, cell, building.rotation_steps, true)
-		_hud.show_hint("Clic : remplacer ce convoyeur   %s" % UiTexts.NAMES[_tool])
+		_hud.show_hint("Clic : remplacer par %s" % UiTexts.NAMES[_tool].to_lower())
 		return
 	if building != null:
 		_hide_preview()
@@ -355,6 +396,12 @@ func _hide_preview() -> void:
 	_view.hide_preview()
 
 
+func _guide_demolition(cell: Vector2i) -> String:
+	if not _demolisher.can_demolish(cell):
+		return UiTexts.DESCRIPTIONS[RadialMenu.DEMOLISH]
+	return "Maintiens le clic : démonter   %s" % UiTexts.NAMES[_factory.get_building_at(cell).type.id]
+
+
 func _describe(building: Building) -> String:
 	var text: String = UiTexts.NAMES[building.type.id]
 	if building.type.id == VillageSystem.HOUSE:
@@ -377,8 +424,8 @@ func _describe(building: Building) -> String:
 		text += _describe_logic(building)
 	if building.is_refused:
 		text += REFUSED_HINT % UiTexts.get_key(SWITCH_ACTION)
-	if building.is_sorter():
-		text += _describe_sorter(building)
+	if building.is_sorter() and _tool in [&"", building.type.id]:
+		text += "   Clic : régler le tri"
 	if _network.is_node(building.type.id):
 		text += "   %s" % _describe_link(building)
 	if not building.is_machine():
@@ -402,13 +449,6 @@ func _describe_link(building: Building) -> String:
 	if _network.is_dark(building):
 		return "quartier privé de courant"
 	return "relié au noyau" if _network.is_online(building) else "non relié au noyau"
-
-
-func _describe_sorter(sorter: Building) -> String:
-	var text: String = ""
-	for side: int in sorter.sort_rules:
-		text += "   %s : %s" % [_sort_view.SIDE_NAMES[side], UiTexts.NAMES[sorter.sort_rules[side]]]
-	return text + "   Clic : régler le tri" if _tool == &"" else text
 
 
 func _describe_logic(building: Building) -> String:
@@ -503,11 +543,13 @@ func _open_upgrades(cell: Vector2i) -> bool:
 	return true
 
 
-# Sans outil, un clic sur un trieur ouvre ses réglages. Renvoie true si le clic a servi à cela.
+# Sans outil, ou avec le même trieur en main, un clic sur un trieur ouvre ses réglages. Renvoie true si le clic a servi à cela.
 func _open_sorter(cell: Vector2i) -> bool:
-	_sort_view.hide()
 	var building: Building = _factory.get_building_at(cell)
-	if _tool != &"" or building == null or not building.is_sorter():
+	if building != null and _sort_view.is_editing(building):
+		return true
+	_sort_view.close()
+	if building == null or not building.is_sorter() or not _tool in [&"", building.type.id]:
 		return false
 	_sort_view.open(building)
 	return true
@@ -533,28 +575,30 @@ func _warn_if_refused(cell: Vector2i) -> void:
 			return
 
 
-# Une porte ou un aiguillage se pose directement sur un convoyeur, dont il prend la place et l'orientation.
+# Une porte ou un aiguillage se pose directement sur un convoyeur, ou sur la même pièce dans l'autre taille :
+# il en prend la place et l'orientation.
 func _can_replace(cell: Vector2i) -> bool:
 	var building: Building = _factory.get_building_at(cell)
-	if building == null or not building.is_belt() or not (_tool == &"gate" or _tool in RadialMenu.SWITCHES):
+	if building == null or not (_tool == &"gate" or _tool in RadialMenu.SWITCHES):
+		return false
+	if not building.is_belt() and building.type.id != _get_other_size(_tool):
 		return false
 	return _factory.catalog.types[_tool].cost <= _factory.credits + building.type.cost
 
 
 func _replace_belt(cell: Vector2i) -> void:
-	var conveyor: Building = _factory.get_building_at(cell)
-	_factory.remove(conveyor.id)
-	_factory.place(_tool, cell, conveyor.rotation_steps)
+	var replaced: Building = _factory.get_building_at(cell)
+	_factory.remove(replaced.id)
+	_factory.place(_tool, cell, replaced.rotation_steps)
+	# Passer un trieur de double à triple garde ses réglages.
+	var placed: Building = _factory.get_building_at(cell)
+	for side: int in replaced.sort_rules:
+		_factory.set_sort_rule(placed.id, side, replaced.sort_rules[side])
 	_warn_if_refused(cell)
 
 
-# Clic gauche maintenu : trace une ligne de convoyeurs qui suit la souris. Clic droit : démonte.
+# Clic gauche maintenu : trace une ligne de convoyeurs qui suit la souris.
 func _drag(cell: Vector2i) -> void:
-	if Input.is_action_pressed("build_remove"):
-		for step: int in _count_steps(_last_drag_cell, cell):
-			_last_drag_cell += _get_step(_last_drag_cell, cell)
-			_demolish(_last_drag_cell)
-		return
 	if _tool != &"conveyor" or not Input.is_action_pressed("build_place") or _last_drag_cell == NO_CELL:
 		return
 	while _last_drag_cell != cell:
@@ -573,21 +617,14 @@ func _get_step(from: Vector2i, to: Vector2i) -> Vector2i:
 	return Vector2i(signi(offset.x), 0) if absi(offset.x) >= absi(offset.y) else Vector2i(0, signi(offset.y))
 
 
-func _count_steps(from: Vector2i, to: Vector2i) -> int:
-	return 0 if from == NO_CELL or to == NO_CELL else absi(to.x - from.x) + absi(to.y - from.y)
-
-
-# Clic droit avec l'outil câble : retire le câble visé, pas le bâtiment.
-func _demolish(cell: Vector2i) -> void:
-	if _tool == CABLE:
-		var link: NetworkLink = _network_view.find_link_near(_get_cable_point())
-		if link != null:
-			if not _network.discard_link(link.id):
-				_hud.show_message("Retirer un câble coupé coûte %d crédits." % _network.repair_cost)
-		return
-	var building: Building = _factory.get_building_at(cell)
-	if building != null:
-		_factory.remove(building.id)
+# Renvoie false si aucun câble n'est visé.
+func _discard_cable() -> bool:
+	var link: NetworkLink = _network_view.find_link_near(_get_cable_point())
+	if link == null:
+		return false
+	if not _network.discard_link(link.id):
+		_hud.show_message("Retirer un câble coupé coûte %d crédits." % _network.repair_cost)
+	return true
 
 
 func _rotate(cell: Vector2i) -> void:
