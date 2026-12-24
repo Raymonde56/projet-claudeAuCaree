@@ -13,8 +13,8 @@ const FIT_STEP: Vector2 = Vector2(0.001, 0.01)
 
 static var _texture: ImageTexture
 static var _image: Image
-# Hauteur et pente de chaque geste sur mesure, du plus ancien au plus récent.
-static var _fits: Dictionary[Vector2, int] = {}
+# Hauteur, pente et sorte (1 = approche des lames) de chaque geste sur mesure, du plus ancien au plus récent.
+static var _fits: Dictionary[Vector3, int] = {}
 
 
 static func get_texture() -> ImageTexture:
@@ -24,22 +24,25 @@ static func get_texture() -> ImageTexture:
 	return _texture
 
 
-## Numéro du geste de coupe pour un câble à cette hauteur et de cette pente (voir FigureClips.pose_cut). Calculé au premier appel.
-static func fit_cut(height: float, slope: float) -> int:
-	var fit: Vector2 = Vector2(height, slope).snapped(FIT_STEP)
+## Numéro du geste de coupe pour un câble à cette hauteur et de cette pente (voir FigureClips.pose_cut), ou de l'approche qui le
+## précède (pose_reach). Calculé au premier appel.
+static func fit_cut(height: float, slope: float, is_reach: bool = false) -> int:
+	var step: Vector2 = Vector2(height, slope).snapped(FIT_STEP)
+	var fit: Vector3 = Vector3(step.x, step.y, float(is_reach))
 	var clip: int = FigureClips.Clip.size() + _fits.size()
 	if _fits.has(fit):
 		clip = _fits[fit]
 		_fits.erase(fit)
 	else:
 		if _fits.size() == FITTED_CUTS:
-			var oldest: Vector2 = _fits.keys()[0]
+			var oldest: Vector3 = _fits.keys()[0]
 			clip = _fits[oldest]
 			_fits.erase(oldest)
 		get_texture()
 		var rows: PackedFloat32Array = []
 		for frame: int in FRAMES:
-			_write_human(rows, FigureClips.pose_cut(float(frame) / FRAMES, fit.x, fit.y))
+			var phase: float = float(frame) / FRAMES
+			_write_human(rows, FigureClips.pose_reach(phase, fit.x, fit.y) if is_reach else FigureClips.pose_cut(phase, fit.x, fit.y))
 		var size: Vector2i = Vector2i(FigureRig.PART_COUNT * TEXELS_PER_PART, FRAMES)
 		_image.blit_rect(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBAF, rows.to_byte_array()),
 				Rect2i(Vector2i.ZERO, size), Vector2i(0, clip * FRAMES))

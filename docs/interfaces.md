@@ -100,6 +100,8 @@ mouvements dans `figure_clips.gd`. Pour une main : position de la prise (`hand_l
 doigts (`point_l`) et fermeture de 0 à 1 (`grip_l`) ; tout ce qui est tenu a un rayon de 9 mm (`GRIP`).
 `footing.gd` donne l'emprise des machines, des tapis et des câbles ; `work_stance.gd` y choisit une place dégagée. L'ouvrier remplacé qui s'en va à pied n'existe qu'à l'écran : `sabotage.paths.find_path_out()` lui donne son chemin.
 `FiguresView.visitors.get_hit_point(id)` donne le point réellement frappé par une masse, pour les étincelles.
+Pour un milicien : `MachineEffects.find_militia_hit_point`, branché sur `get_hit_point(id)` de `proto_militia_view.gd`.
+La coupe d'un câble n'a pas de pose fixe : `PoseAtlas.fit_cut(hauteur, pente, approche)` calcule le geste pour le point du tracé choisi par `WorkStance.to_cut`.
 
 Pour les coupures : `SimulationRunner.blackout` (`phase`, `district`, `time_left`, `is_dark`), `has_backup(quartier)` et
 `network.is_dark(bâtiment)`. Un quartier a un `area` en cellules. Exemple : `gameplay/proto/proto_district_view.gd`.

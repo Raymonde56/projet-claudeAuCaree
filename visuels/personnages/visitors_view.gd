@@ -15,6 +15,8 @@ const APPROACH: float = 1.3
 ## Il arrive de plus loin que le bord de la zone, et disparaît au loin. La simulation, elle, s'arrête au bord.
 const ENTRY: float = 2.5
 const EXIT: float = 9.0
+## Dernière image de l'approche des lames : au-delà, la boucle repartirait au début.
+const REACH_END: float = 1.0 - 1.0 / PoseAtlas.FRAMES
 ## Écart gardé avec les opérateurs au poste.
 const ROOM: float = 0.24
 
@@ -26,6 +28,8 @@ class Figure:
 	## Place de travail ; null tant qu'il est loin de sa cible.
 	var stance: WorkStance
 	var target: Object
+	## Secondes passées devant le câble : les lames s'approchent d'abord, puis coupent.
+	var cutting: float = 0.0
 	## Chemin fait depuis qu'il a fini de travailler, en cellules.
 	var walked: float = APPROACH
 	var last_point: Vector2
@@ -124,6 +128,14 @@ func _move(figure: Figure, interpolation: float, delta: float) -> void:
 	figure.walker.move_to(point, _operators.footing.get_ground(point), delta)
 	if acting and figure.stance != null:
 		figure.walker.face(figure.stance.facing, delta)
+		var was_reaching: bool = _is_reaching(figure)
+		figure.cutting += delta
+		if visitor.state == Saboteur.CUTTING and was_reaching:
+			saboteurs.set_phase(figure.walker.slot, minf(figure.cutting / FigureClips.REACH_SECONDS, REACH_END))
+			if not _is_reaching(figure):
+				_play(figure)
+	else:
+		figure.cutting = 0.0
 	figure.marker.position = Vector3(point.x, figure.walker.height + MARKER_HEIGHT + MARKER_BOB * sin(_time * 3.0), point.y)
 
 
@@ -219,11 +231,17 @@ func _show(visitor: Visitor) -> void:
 func _play(figure: Figure) -> void:
 	var clip: FigureClips.Clip = _choose_clip(figure.visitor)
 	if clip == FigureClips.Clip.CUT and figure.stance != null:
-		clip = PoseAtlas.fit_cut(figure.stance.cable_height, figure.stance.cable_slope) as FigureClips.Clip
+		clip = PoseAtlas.fit_cut(figure.stance.cable_height, figure.stance.cable_slope, _is_reaching(figure)) as FigureClips.Clip
 	var follows_simulation: bool = FigureClips.is_gait(clip) or clip == FigureClips.Clip.HIT
 	var rate: float = 0.0 if follows_simulation else 1.0 / FigureClips.SECONDS[_choose_clip(figure.visitor)]
+	if figure.visitor.state == Saboteur.CUTTING and _is_reaching(figure):
+		rate = 0.0
 	figure.walker.crowd.play(figure.walker.slot, clip, 0.0, rate)
 	(figure.marker.material_override as StandardMaterial3D).albedo_color = _get_marker_color(figure.visitor.state)
+
+
+func _is_reaching(figure: Figure) -> bool:
+	return figure.cutting < FigureClips.REACH_SECONDS
 
 
 func _choose_clip(visitor: Visitor) -> FigureClips.Clip:

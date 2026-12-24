@@ -212,7 +212,8 @@ func test_cutter_bites_any_cable() -> void:
 		var from: Vector3 = Vector3(random.randf_range(3.0, 9.0), random.randf_range(0.55, 0.85), random.randf_range(3.0, 12.0))
 		var way: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, random.randf_range(0.0, TAU)) * random.randf_range(0.8, 5.0)
 		way.y = clampf(random.randf_range(-0.4, 0.4) * way.length(), 0.5 - from.y, 0.9 - from.y)
-		footing.routes._paths[link.id] = CablePath.new(from, from + way)
+		footing.routes.get_path(link)
+		footing.routes._routes[link.id].path = CablePath.new(from, from + way)
 		var stance: WorkStance = WorkStance.to_cut(footing, link, Vector2(from.x, from.z), VisitorsView.SIZE)
 		steepest = maxf(steepest, absf(stance.cable_slope))
 		var gap: float = _check_bite(footing, link, stance, blades, "câble %d (%.2f m, pente %.0f°)" % [i, stance.cable_height * VisitorsView.SIZE, rad_to_deg(stance.cable_slope)])
@@ -297,6 +298,32 @@ func _check_bite(footing: Footing, link: NetworkLink, stance: WorkStance, blades
 			var grip_gap: float = fist.distance_to(pose.hand_l if side == 0 else pose.hand_r)
 			check(grip_gap < 0.004, "%s : une main à %.3f m du manche" % [name, grip_gap])
 	return widest
+
+
+# Pendant l'approche, les lames ouvertes passent de part et d'autre du câble sans jamais le traverser.
+func test_open_blades_never_cross_the_cable() -> void:
+	var blades: Array[Array] = _get_blades()
+	for height: float in [0.47, 0.52, 0.58, 0.66]:
+		for slope: float in [FigureClips.CUT_SLOPES.x, 0.0, 0.25, FigureClips.CUT_SLOPES.y]:
+			var center: Vector3 = Vector3(FigureClips.CUT_REACH, height, 0.0)
+			var along: Vector3 = Basis(Vector3.RIGHT, -slope).z
+			for frame: int in 24:
+				var pose: FigurePose = FigureClips.pose_reach(frame / 24.0, height, slope)
+				var name: String = "câble à %.2f, pente %.1f, image %d" % [height, slope, frame]
+				var nearest: float = 1.0
+				for half: int in 2:
+					var blade: Transform3D = Transform3D(pose.tool_a_turn, pose.tool_a) if half == 0 else pose.get_tool_c()
+					for point: Vector3 in blades[half]:
+						var away: Vector3 = blade * point - center
+						nearest = minf(nearest, (away - along * away.dot(along)).length())
+				check(nearest > CABLE_RADIUS / VisitorsView.SIZE - 0.004, "%s : une lame entre de %.4f m" % [name, CABLE_RADIUS / VisitorsView.SIZE - nearest])
+				var parts: Array[Transform3D] = []
+				parts.resize(FigureRig.PART_COUNT)
+				FigureRig.solve(pose, parts)
+				for side: int in 2:
+					var hand: Transform3D = parts[FigureRig.Part.HAND_L if side == 0 else FigureRig.Part.HAND_R]
+					var fist: Vector3 = hand * Vector3(0.0, -FigureRig.GRIP.x, FigureRig.GRIP.y * (1.0 if side == 0 else -1.0))
+					check(fist.distance_to(pose.hand_l if side == 0 else pose.hand_r) < 0.006, "%s : une main lâche la pince" % name)
 
 
 # Un geste sur mesure est bien celui que lit la carte graphique, même quand tous les emplacements ont déjà servi.

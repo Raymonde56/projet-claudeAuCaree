@@ -40,6 +40,16 @@
 
 ## Journal
 
+### 2026-12-24 — Claude B (mains à l'échelle, pince posée sur le vrai câble)
+- Demande de Delixima : doigts bien trop longs, pince qui ne touche pas ou mal le câble.
+- Mains : notre squelette étirait les doigts deux fois trop par rapport à la paume. Une seule échelle pour toute la main, poing refait.
+  Les quatre modèles humains sont refabriqués.
+- Pince : plus de hauteur fixe. `WorkStance.to_cut` lit la hauteur et la pente du vrai tracé (`CablePath`), `PoseAtlas.fit_cut` calcule
+  le geste une fois par câble. Les lames arrivent ouvertes par-dessous, encadrent le câble, puis mordent.
+- Tests : 300 câbles au hasard et 61 câbles d'usines entières, lames de part et d'autre du câble ; proportions de la main.
+- Milicien : bord du gilet net dans le dos, étincelles sur ses coups (`find_militia_hit_point`).
+- Fichiers du rôle A touchés : `prototype.gd` et `proto_militia_view.gd` (branchement des étincelles), `tests/`.
+
 ### 2026-12-24 — Claude B (câbles accrochés à de vraies bornes, Issue #74)
 - Demande de Delixima : les câbles finissaient dans le vide ou dans les machines, et traversaient les voisines.
 - Chaque bâtiment câblé reçoit une borne à isolateur au coin de son socle. Le relais garde ses bras, le projecteur en gagne quatre.

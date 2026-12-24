@@ -37,6 +37,10 @@ const CUTTER_JAW: float = 0.046
 ## Moitié de l'ouverture, en radians : les deux tranchants touchent le câble, puis y entrent.
 const JAW_TOUCH: float = 0.28
 const JAW_BITE: float = 0.17
+## Avant de couper, la pince monte grande ouverte dans son axe : ouverture, recul de départ, durée en secondes.
+const JAW_WIDE: float = 0.42
+const REACH_BACK: float = 0.085
+const REACH_SECONDS: float = 0.7
 ## Les manches sont l'un au-dessus de l'autre : les lames se ferment en travers du câble.
 const CUTTER_ROLL: float = deg_to_rad(78.0)
 ## Du milieu de la barre du levier au milieu de chaque main.
@@ -47,7 +51,7 @@ const CUT_HEIGHT: float = 0.58
 const CUT_LOWEST: float = 0.4
 const CUT_HIGHEST: float = 0.67
 ## Pentes que les bras peuvent suivre, vers la gauche puis vers la droite du personnage.
-const CUT_SLOPES: Vector2 = Vector2(-0.45, 0.5)
+const CUT_SLOPES: Vector2 = Vector2(-0.2, 0.5)
 ## Inclinaison de la pince vers l'avant selon la hauteur du câble (x) : couchée pour un câble bas, plus droite à partir de y.
 const CUT_LEANS: Array[Vector2] = [Vector2(0.4, 1.1), Vector2(0.58, 0.4)]
 ## Du corps au câble, à l'échelle 1.
@@ -223,10 +227,22 @@ static func _worry(phase: float) -> FigurePose:
 ## À côté du câble, pince tendue : deux morsures par boucle, de plus en plus fortes. Le câble passe à CUT_REACH devant lui, à cette
 ## hauteur ; `slope` : sa pente en radians, positive s'il monte vers la droite du personnage.
 static func pose_cut(phase: float, height: float, slope: float) -> FigurePose:
+	return _cut(phase, height, slope, 0.0, 0.0)
+
+
+## Le geste qui précède la coupe : les lames ouvertes passent de part et d'autre du câble, puis se posent dessus.
+static func pose_reach(phase: float, height: float, slope: float) -> FigurePose:
+	var back: float = REACH_BACK * (1.0 - smoothstep(0.35, 0.75, phase))
+	return _cut(0.0, height, slope, back, (JAW_WIDE - JAW_TOUCH) * (1.0 - smoothstep(0.5, 0.85, phase)))
+
+
+# `back` : recul de la pince dans son axe. `wide` : ouverture en plus.
+static func _cut(phase: float, height: float, slope: float, back: float, wide: float) -> FigurePose:
 	var pose: FigurePose = FigurePose.new()
 	var bite: float = _key(phase, [[0.0, 0.0], [0.12, 0.0], [0.3, 1.0], [0.42, 1.0], [0.5, 0.0], [0.58, 0.0], [0.72, 1.0], [0.9, 1.0]])
 	var strain: float = bite * sin(phase * TAU * 14.0) * 0.003
-	pose.hips = Vector3(-0.012, -0.014 - 0.018 * bite, 0.0)
+	# Il se baisse pour engager la pince par-dessous, et se redresse avec elle.
+	pose.hips = Vector3(-0.012, -0.014 - 0.018 * bite - 0.55 * back, 0.0)
 	# Épaules de biais : le poing du haut passe à côté du visage. La tête reste tournée vers les lames.
 	pose.torso = FigureRig.turn(0.06 + 0.05 * bite, 0.8)
 	pose.head = FigureRig.turn(-0.14 - 0.06 * bite, -0.64)
@@ -237,7 +253,7 @@ static func pose_cut(phase: float, height: float, slope: float) -> FigurePose:
 	# Le plan des lames reste d'équerre avec le câble, même en pente.
 	var frame: Basis = Basis(Vector3.RIGHT, -slope) * FigureRig.turn(lean)
 	var pivot: Vector3 = Vector3(CUT_REACH, height + strain, 0.0) - frame.y * CUTTER_JAW
-	_open_cutter(pose, pivot, frame, lerpf(JAW_TOUCH, JAW_BITE, bite))
+	_open_cutter(pose, pivot - frame.y * back, frame, lerpf(JAW_TOUCH, JAW_BITE, bite) + wide)
 	_hold_cutter(pose)
 	pose.elbows_out = 0.8
 	pose.elbows_back = 0.2
