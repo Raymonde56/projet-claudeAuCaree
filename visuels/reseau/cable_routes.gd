@@ -49,16 +49,24 @@ const BODIES: Dictionary[StringName, Vector2] = {
 const TOPS: Dictionary[StringName, float] = {
 	&"core": 1.42, &"generator": 0.72, &"pylon": 1.47, &"counter": 0.54, &"timer": 0.52, &"extractor": 1.19,
 	&"smelter": 1.35, &"drill": 1.16, &"assembler": 0.88, &"workshop": 0.94, &"hall": 1.45, &"barracks": 1.25,
-	&"wire_mill": 0.8, &"winder": 0.87, &"arm_line": 1.12, &"dock": 0.87,
+	&"wire_mill": 0.8, &"winder": 0.87, &"arm_line": 1.12, &"dock": 0.73,
 	&"house": 0.95, &"relay": 1.0, &"floodlight": 1.47, &"market": 0.78, &"delivery": 0.91,
 	&"mast": 1.84, &"dam": 0.7, &"office": 1.12, &"water_tower": 2.02, &"school": 1.72, &"turbine_hall": 1.05,
 }
 const DEFAULT_TOP: float = 1.2
 ## Entre le bord d'un volume et ses bornes.
 const BODY_INSET: float = 0.04
+## Passage laissé aux camions au-dessus d'une route, et pas de la mesure le long du câble.
+const TRUCK_TOP: float = 0.55
+const ROAD_STEP: float = 0.2
+## Recul des appuis depuis le bord de la route, derrière le muret, et place gardée avec les bornes.
+const ROADSIDE: float = 0.35
+const END_SHARE: float = 0.005
 ## Vide gardé entre un câble et le toit qu'il enjambe.
 const CLEARANCE: float = 0.08
 const SIDES: int = 4
+## Demi-largeur gardée libre autour d'un poteau de la halle. Son dé de béton, plus large, reste plus bas que les câbles.
+const POST_HALF: float = 0.095
 ## Détour préféré à une traversée, en mètres.
 const CROSSING_COST: float = 100.0
 
@@ -72,10 +80,16 @@ class Route:
 
 var _factory: FactorySystem
 var _routes: Dictionary[int, Route] = {}
+## Contours des poteaux de la halle.
+var _posts: Array[PackedVector2Array] = []
 
 
 func _init(factory: FactorySystem) -> void:
 	_factory = factory
+	for index: int in factory.zone.sites.size():
+		if factory.zone.site_kinds[index] == Zone.FACTORY_KIND:
+			for post: Vector2 in HallFrame.find_posts(factory.zone.sites[index]):
+				_posts.append(Transform2D(0.0, post) * _make_outline(Vector2.ONE * POST_HALF, Vector2i.ZERO, 0))
 	Events.network_link_added.connect(func(id: int, _from: int, _to: int) -> void: _routes.erase(id))
 	Events.network_link_removed.connect(func(id: int) -> void: _routes.erase(id))
 	Events.building_placed.connect(func(_id: int, _type: StringName, cell: Vector2i, _steps: int) -> void: _forget_around(cell))
@@ -116,10 +130,13 @@ func find_path_between(type_id: StringName, cell: Vector2i, rotation_steps: int,
 			for obstacle: Building in obstacles:
 				if _crosses(start, end, _get_body(obstacle)):
 					cost += CROSSING_COST
+			for post: PackedVector2Array in _posts:
+				if _crosses(start, end, post):
+					cost += CROSSING_COST * SIDES
 			if cost < best_cost:
 				best_cost = cost
 				best = CablePath.new(Vector3(start.x, HEIGHT, start.y), Vector3(end.x, HEIGHT, end.y))
-	_raise(best, obstacles)
+	_raise(best, obstacles, _factory.zone.roads)
 	return best
 
 
@@ -200,8 +217,8 @@ static func _crosses(start: Vector2, end: Vector2, body: PackedVector2Array) -> 
 	return not Geometry2D.intersect_polyline_with_polygon([start, end], body).is_empty()
 
 
-# Pose deux appuis de part et d'autre des bâtiments que le câble ne peut pas éviter.
-static func _raise(path: CablePath, obstacles: Array[Building]) -> void:
+# Pose deux appuis de part et d'autre des bâtiments et des routes que le câble ne peut pas éviter.
+static func _raise(path: CablePath, obstacles: Array[Building], roads: Dictionary[Vector2i, bool]) -> void:
 	var start: Vector2 = Vector2(path.start.x, path.start.z)
 	var end: Vector2 = start + Vector2(path.span.x, path.span.z)
 	var length: float = start.distance_to(end)
@@ -217,6 +234,13 @@ static func _raise(path: CablePath, obstacles: Array[Building]) -> void:
 				first = minf(first, start.distance_to(point) / length)
 				last = maxf(last, start.distance_to(point) / length)
 			top = maxf(top, height)
+	var steps: int = 0 if roads.is_empty() else ceili(length / ROAD_STEP)
+	for step: int in steps + 1:
+		var share: float = float(step) / maxi(steps, 1)
+		if roads.has(Vector2i(start.lerp(end, share).round())):
+			first = minf(first, maxf(share - ROADSIDE / length, END_SHARE))
+			last = maxf(last, minf(share + ROADSIDE / length, 1.0 - END_SHARE))
+			top = maxf(top, TRUCK_TOP)
 	if top > 0.0:
 		var sag: float = minf(CablePath.SAG_RATIO * length * (last - first), CablePath.SAG_MAX)
 		path.shape = Vector3(first, last, top + CLEARANCE + sag)

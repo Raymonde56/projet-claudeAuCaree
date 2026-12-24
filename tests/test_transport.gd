@@ -36,10 +36,10 @@ func _run(seconds: float) -> void:
 
 # Un relais tous les six pas, du noyau à la carrière.
 func _cable() -> void:
-	for cell: Vector2i in [Vector2i(14, 4), Vector2i(20, 5), Vector2i(26, 7), Vector2i(32, 8), Vector2i(38, 8), Vector2i(44, 7)]:
+	for cell: Vector2i in [Vector2i(15, 3), Vector2i(21, 5), Vector2i(26, 7), Vector2i(32, 8), Vector2i(38, 8), Vector2i(44, 7)]:
 		check(_factory.place(&"relay", cell, 0) != null, "relais en %s" % cell)
 	for dock: Building in [_from, _to]:
-		var relay: Building = _factory.get_building_at(Vector2i(44, 7) if dock == _from else Vector2i(14, 4))
+		var relay: Building = _factory.get_building_at(Vector2i(44, 7) if dock == _from else Vector2i(15, 3))
 		if _game.network.find_link(relay, dock) == null:
 			check(_game.network.add_link(relay, dock) != null, "quai câblé")
 	_run(0.2)
@@ -149,6 +149,7 @@ func test_the_whole_chain_delivers() -> void:
 	_cable()
 	_factory.place(&"relay", Vector2i(50, 9), 0)
 	_factory.place(&"generator", Vector2i(12, 0), 0)
+	_factory.place(&"relay", Vector2i(11, 6), 0)
 	_factory.place(&"extractor", Vector2i(52, 12), 2)
 	for x: int in range(45, 52):
 		_factory.place(&"conveyor", Vector2i(x, 12), 2)
@@ -157,7 +158,7 @@ func test_the_whole_chain_delivers() -> void:
 	_factory.place(&"smelter", Vector2i(10, 8), 2)
 	for x: int in range(3, 17):
 		_factory.place(&"conveyor", Vector2i(x, 8), 2)
-	for link: Array in [[Vector2i(44, 7), _from.cell], [Vector2i(50, 9), Vector2i(52, 12)], [Vector2i(14, 4), Vector2i(10, 8)], [Vector2i(44, 7), Vector2i(50, 9)]]:
+	for link: Array in [[Vector2i(44, 7), _from.cell], [Vector2i(50, 9), Vector2i(52, 12)], [Vector2i(11, 6), Vector2i(10, 8)], [Vector2i(44, 7), Vector2i(50, 9)]]:
 		var ends: Array[Building] = [_factory.get_building_at(link[0]), _factory.get_building_at(link[1])]
 		if _game.network.find_link(ends[0], ends[1]) == null:
 			check(_game.network.add_link(ends[0], ends[1]) != null, "câble %s" % [link])
@@ -210,18 +211,141 @@ func test_an_older_free_save_opens_without_trucks() -> void:
 	check_equal(saved["transport"]["lines"], [], "aucune ligne")
 
 
-# À l'écran : jamais de saut, même au demi-tour et au passage d'un tour au suivant, et toujours sur la route.
-func test_trucks_move_smoothly_on_the_road() -> void:
+# À l'écran, pour toutes les places de quai : jamais de saut, pas de virage trop sec, et le camion entier sur la chaussée.
+func test_trucks_stay_on_the_road_on_screen() -> void:
 	_start()
-	var road: Array[Vector2i] = _transport.find_road(_from, _to)
-	var lap: float = 2.0 * (road.size() - 1)
-	const STEP: float = 0.05
-	var last: Transform3D = TruckPath.get_transform(road, -STEP)
+	var half: Vector2 = Vector2(0.55, 0.22)
+	for row: int in _factory.zone.size.y:
+		for pair: Array[Vector2i] in [[Vector2i(44, row), Vector2i(17, 8)], [Vector2i(44, 8), Vector2i(17, row)]] as Array[Array]:
+			var route: LineRoute = LineRoute.new(_make_line(pair[0], pair[1]), _factory.zone)
+			var last: Vector2 = route.points[-2]
+			for i: int in route.points.size() - 1:
+				var way: Vector2 = route.points[i + 1] - route.points[i]
+				var label: String = "%s, point %d" % [pair, i]
+				check(way.length() < 0.13, "saut : %s" % label)
+				check(absf((route.points[i] - last).angle_to(way)) < 0.3, "virage trop sec : %s" % label)
+				last = route.points[i]
+				for corner: Vector2 in [half, -half, Vector2(half.x, -half.y), Vector2(-half.x, half.y)]:
+					var place: Vector2 = route.points[i] + corner.rotated(way.angle())
+					check(_get_gap_to_road(place) < 0.2, "hors de la route, %.2f m : %s" % [_get_gap_to_road(place), label])
+
+
+# Les chevrons se suivent aussi au raccord de la boucle, devant le quai de départ.
+func test_the_trail_closes_without_a_jump() -> void:
+	_start()
+	const PERIOD: float = 1.5
+	var route: LineRoute = LineRoute.new(_make_line(QUARRY_CELL, FACTORY_CELL), _factory.zone)
+	var uvs: PackedVector2Array = RoadMesh.build_trail(route, 0.1, 0.04, PERIOD).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var last: float = 0.0
+	for uv: Vector2 in uvs:
+		last = maxf(last, uv.y)
+	check(absf(last / PERIOD - roundf(last / PERIOD)) < 0.001, "%.3f périodes" % (last / PERIOD))
+
+
+# Le relief d'une carrière ne monte ni sur la carte, où l'on peut construire, ni sur une route.
+func test_the_pit_leaves_the_map_flat() -> void:
+	_start()
+	var zone: Zone = _factory.zone
+	var index: int = zone.site_kinds.find(Zone.QUARRY_KIND)
+	var pit: PitMesh = PitMesh.new(zone.sites[index], zone.size, zone.roads)
+	var mesh: ArrayMesh = pit.build(null, null)
+	check(mesh != null, "du relief autour de la carrière")
+	var map: Rect2 = Rect2(-Vector2.ONE * 0.5, zone.size)
+	for surface: int in mesh.get_surface_count():
+		for point: Vector3 in mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+			if map.has_point(Vector2(point.x, point.z)) and point.y > 0.0:
+				check(false, "relief sur la carte en %s" % point)
+				return
+
+
+# Aucun poteau de la halle ne gêne un quai, et chaque pan de mur borde la carte.
+func test_the_hall_leaves_docks_clear() -> void:
+	_start()
+	var area: Rect2i = _factory.zone.sites[0]
+	var hall: HallFrame = HallFrame.new()
+	hall.setup(_factory, area, null)
+	var dock: Vector3 = Vector3(_to.cell.x, 0.0, _to.cell.y)
+	var columns: MultiMesh = (hall.get_child(0) as MultiMeshInstance3D).multimesh
+	check(columns.instance_count > 0, "des poteaux")
+	for i: int in columns.instance_count:
+		check(columns.get_instance_transform(i).origin.distance_to(dock) > 1.0, "poteau %d contre le quai" % i)
+	for side: int in 4:
+		for step: int in (area.size.y if side % 2 == 0 else area.size.x):
+			check(area.has_point(HallFrame.get_cell(area, side, step)), "cellule %d du côté %d" % [step, side])
+			check(not area.has_point(HallFrame.get_cell(area, side, step) + Building.DIRECTIONS[side]), "bord %d du côté %d" % [step, side])
+	hall.free()
+
+
+# Un relais dans l'usine, un autre dehors : le câble passe entre les poteaux, à toutes les hauteurs du mur.
+func test_cables_pass_between_the_posts_of_the_hall() -> void:
+	_start()
+	var routes: CableRoutes = CableRoutes.new(_factory)
+	var posts: PackedVector2Array = HallFrame.find_posts(_factory.zone.sites[0])
+	var hits: PackedStringArray = []
+	var count: int = 0
+	for y: int in _factory.zone.size.y:
+		var outside: Vector2i = Vector2i(21, y)
+		if _factory.zone.roads.has(outside):
+			continue
+		var relay: Building = _factory.place(&"relay", outside, 0)
+		for x: int in range(14, 18):
+			for inside: int in range(maxi(y - 3, 0), mini(y + 4, _factory.zone.size.y)):
+				var path: CablePath = routes.find_path_between(&"relay", Vector2i(x, inside), 0, relay)
+				var start: Vector2 = Vector2(path.start.x, path.start.z)
+				var end: Vector2 = start + Vector2(path.span.x, path.span.z)
+				count += 1
+				for post: Vector2 in posts:
+					# Le poteau fait 0,11 m de large, le câble 0,06.
+					var body: PackedVector2Array = Transform2D(0.0, post) * PackedVector2Array([Vector2(-0.087, -0.087), Vector2(0.087, -0.087), Vector2(0.087, 0.087), Vector2(-0.087, 0.087)])
+					if not Geometry2D.intersect_polyline_with_polygon([start, end], body).is_empty():
+						hits.append("%s > %s" % [Vector2i(x, inside), outside])
+		_factory.remove(relay.id)
+	check(count > 200, "assez de câbles essayés : %d" % count)
+	check_equal(hits.size(), 0, "poteaux traversés : %s" % ", ".join(hits.slice(0, 8)))
+
+
+# Un camion fait un tour en gardant son allure : il ralentit avant le quai, et deux camions gardent leur écart.
+func test_trucks_brake_before_a_stop() -> void:
+	var motion: TruckMotion = TruckMotion.new(0.0, 40.0)
+	const FRAME: float = 0.02
 	var position: float = 0.0
-	while position < lap + 1.0:
-		var place: Transform3D = TruckPath.get_transform(road, position)
-		check(place.origin.distance_to(last.origin) < 0.12, "saut en %.2f : %.2f m" % [position, place.origin.distance_to(last.origin)])
-		check(place.basis.x.angle_to(last.basis.x) < 0.25, "virage trop sec en %.2f" % position)
-		check(_factory.zone.roads.has(Vector2i(roundi(place.origin.x), roundi(place.origin.z))), "hors de la route en %.2f" % position)
-		last = place
-		position += STEP
+	var fastest_change: float = 0.0
+	var last_speed: float = 0.0
+	for i: int in 500:
+		position = minf(position + 2.5 * FRAME, 15.0)
+		motion.advance(position, FRAME)
+		fastest_change = maxf(fastest_change, absf(motion.speed - last_speed) / FRAME)
+		last_speed = motion.speed
+	check(is_equal_approx(motion.place, 15.0), "arrêt au quai")
+	check(motion.is_still(), "à l'arrêt")
+	check(fastest_change < 2.6, "à-coup : %.2f" % fastest_change)
+
+
+func _make_line(from: Vector2i, to: Vector2i) -> TransportLine:
+	var line: TransportLine = TransportLine.new()
+	line.from = _make_dock(from, 2)
+	line.to = _make_dock(to, 0)
+	line.road = _transport.find_road(line.from, line.to)
+	return line
+
+
+func _make_dock(cell: Vector2i, side: int) -> Building:
+	var dock: Building = Building.new()
+	dock.type = _factory.catalog.types[TransportSystem.DOCK]
+	dock.cell = cell
+	dock.rotation_steps = side
+	return dock
+
+
+func _get_gap_to_road(place: Vector2) -> float:
+	var gap: float = INF
+	var near: Vector2i = Vector2i(place.round())
+	for x: int in range(-1, 2):
+		for y: int in range(-1, 2):
+			var cell: Vector2i = near + Vector2i(x, y)
+			# Une cour se prolonge hors de la carte.
+			var inside: Vector2i = Vector2i(cell.x, clampi(cell.y, 0, _factory.zone.size.y - 1))
+			if _factory.zone.roads.has(inside) and absi(cell.y - inside.y) <= LineRoute.YARD_OVERHANG:
+				var away: Vector2 = ((place - Vector2(cell)).abs() - Vector2.ONE / 2.0).max(Vector2.ZERO)
+				gap = minf(gap, away.length())
+	return gap

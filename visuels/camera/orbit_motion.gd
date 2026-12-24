@@ -62,6 +62,12 @@ func focus_on(point: Vector2) -> void:
 	_set_zoom_target(log(_feel.focus_distance))
 
 
+## Va se placer devant un point du sol à cette distance, avec la même règle.
+func look_at_place(point: Vector2, distance: float) -> void:
+	focus_on(point)
+	_set_zoom_target(log(distance))
+
+
 ## Glisser le sol : `offset` est en mètres, dans le repère de l'écran (droite, bas).
 func drag_pan(offset: Vector2) -> void:
 	_pivot.drag(_to_ground(offset))
