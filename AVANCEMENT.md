@@ -45,14 +45,14 @@
 
 ## Journal
 
-### 2026-12-24 — Claude A (un câble coupé arrête ses machines, Issue #103, v0.27.0)
+### 2026-12-24 — Claude A (un câble coupé arrête ses machines, Issue #103, v0.28.0)
 - Choix de Delixima et de Raymonde56 : `cut_speed` passe à 0. Une machine séparée du noyau par un câble coupé ne produit plus rien jusqu'à la réparation.
 - Nouveau réglage `dark_speed` (0.4) : un quartier éteint ou un noyau arrêté laisse encore les machines câblées au ralenti.
 - Une caisse vide n'est pas une impasse : la ferraille du noyau paie une réparation en moins d'une minute (testé).
 - Le robot joueur finit toujours le chapitre 1, mais il répare toutes les 10 s : une personne plus lente perdra davantage.
 - `docs/CONCEPTION.md` 5.1 changé. La règle des épaves (elles libèrent leur énergie) n'a pas bougé.
 
-### 2026-12-24 — Claude A (argent, pression et cadences, Issue #102, v0.26.0)
+### 2026-12-24 — Claude A (argent, pression et cadences, Issue #102, v0.27.0)
 - Issue de Delixima : une ligne se remboursait en une minute, et le chapitre 1 se finissait en 4 à 7 minutes sans jamais attendre d'argent.
 - Prix et coûts de l'Issue, plus trois règles (`FactoryAccounts`) : chaque quai n'achète au prix fort qu'une quantité par minute, un ouvrier
   touche un salaire (jamais sous 120 crédits), et les livraisons calment de 5 points par minute au plus.
@@ -62,6 +62,16 @@
 - **Pas mesuré** : la durée des chapitres 2 à 6. `test_economy.gd` vérifie seulement que chaque carte a assez de gisements pour la cadence demandée.
 - `habit_floor` à 24 : la meilleure fin du chapitre 1 passe de « moins de 20 % » à « moins de 26 % », sinon elle devenait presque impossible.
 - Sauvegarde version 14. Fichiers du rôle B touchés : aucun. Reste dans l'Issue : du contenu en plus pour aller vers 10 heures.
+
+### 2026-12-24 — Claude B (fluidité, v0.26.0)
+- Retour de Delixima sur la v0.23.0 : le jeu peine sur un portable à puce graphique intégrée. Banc d'essai de 726 bâtiments : la simulation
+  coûte 0,7 ms par tick, c'est l'image qui pèse. `gameplay/simulation/` et `gameplay/factory/` n'ont pas changé.
+- À qualité égale : ouvriers dessinés avec 1 400 à 2 800 triangles vus du jeu au lieu de 11 400 (`FigureLods`), une carte d'ombres au lieu
+  de quatre, réglée sur ce que voit la caméra, et plus d'ombre sous les tapis. Triangles d'ombre : 1,9 million → 0,7 million.
+- `GraphicsQuality` (autoload, `visuels/qualite/`) : quatre paliers, de haute à minimale. En automatique, une puce intégrée part de « moyenne »
+  (3D calculée en 1080 lignes au plus, interface toujours nette), puis descend d'un cran si le jeu reste sous 50 images par seconde.
+- Menu Échap : choix de l'image, et « Mesurer la fluidité », qui affiche et copie les vrais chiffres du PC.
+- Fichiers du rôle A touchés : `prototype.gd` (`SceneQuality`), `proto_menu.gd` (deux boutons), `player_options.gd` (choix de l'image).
 
 ### 2026-12-24 — Claude B (câbles coupés : effet réel et visible)
 - Retour de Delixima sur la v0.23.0 : couper ou perdre un câble ne changeait rien à la production.
