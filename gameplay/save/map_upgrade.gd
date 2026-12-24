@@ -11,6 +11,7 @@ const FACTORY_AREA: Rect2i = Rect2i(0, 0, 24, 14)
 const OLD_COUNTS: Dictionary[int, int] = {1: 8, 2: 13, 3: 13, 4: 14, 5: 14, 6: 9}
 ## Le premier chapitre a perdu son dernier objectif au profit de quatre autres.
 const FIRST_CHAPTER_COUNT: float = 11.0
+const CALM_MILITIA: Dictionary = {"phase": "watch", "progress": 0.0, "warning_left": 0.0, "squad": [], "pylons": []}
 
 ## Marque laissée dans le contenu lu, jamais dans un fichier : la carte de cette partie a changé.
 const CHANGED: String = "map_changed"
@@ -31,13 +32,30 @@ static func apply(values: Dictionary) -> void:
 		_restart_chapter(values)
 
 
+## Libère des cellules où la carte pose maintenant ses propres bâtiments. Ce qui s'y trouvait est remboursé.
+static func clear_cells(values: Dictionary, cells: Array[Vector2i]) -> void:
+	var is_taken: Callable = func(entry: Dictionary) -> bool: return JsonFile.to_cell(entry["cell"]) in cells
+	if not values["factory"]["buildings"].any(is_taken):
+		return
+	_keep_buildings(values, func(cell: Vector2i) -> bool: return not cell in cells)
+	# Quelqu'un visait peut-être ce qui vient de disparaître.
+	values["sabotage"]["saboteurs"] = []
+	values["militia"].merge(CALM_MILITIA, true)
+
+
 static func _keep_factory(values: Dictionary) -> void:
+	_keep_buildings(values, FACTORY_AREA.has_point)
+	values["network"]["core_enabled"] = true
+
+
+# Ne garde que les bâtiments des cellules pour lesquelles `is_kept` répond vrai, et ce qui les relie.
+static func _keep_buildings(values: Dictionary, is_kept: Callable) -> void:
 	var catalog: FactoryCatalog = FactoryCatalog.load_from_file()
 	var factory: Dictionary = values["factory"]
 	var kept: Dictionary[int, bool] = {}
 	var buildings: Array = []
 	for entry: Dictionary in factory["buildings"]:
-		if FACTORY_AREA.has_point(JsonFile.to_cell(entry["cell"])):
+		if is_kept.call(JsonFile.to_cell(entry["cell"])):
 			kept[int(entry["id"])] = true
 			buildings.append(entry)
 			continue
@@ -53,7 +71,6 @@ static func _keep_factory(values: Dictionary) -> void:
 	values["network"]["links"] = values["network"]["links"].filter(
 			func(link: Dictionary) -> bool: return kept.has(int(link["from"])) and kept.has(int(link["to"])))
 	values["network"]["was_online"] = values["network"]["was_online"].filter(func(id: float) -> bool: return kept.has(int(id)))
-	values["network"]["core_enabled"] = true
 	values["logic"]["sources"] = values["logic"]["sources"].filter(func(source: Dictionary) -> bool: return kept.has(int(source["id"])))
 	values["logic"]["wires"] = values["logic"]["wires"].filter(
 			func(wire: Dictionary) -> bool: return kept.has(int(wire["gate"])) and kept.has(int(wire["source"])))
@@ -71,7 +88,7 @@ static func _calm_people(values: Dictionary) -> void:
 	# Les ouvriers de dehors sont partis avec leurs machines : l'accord est à refaire, sans être rompu.
 	values["union"].merge({"phase": "calm", "time_left": 0.0, "is_signed": false, "grace_left": 0.0}, true)
 	values["inspection"].merge({"phase": "rest", "time_left": InspectionSystem.EMPTY_SAVE["time_left"], "criterion": "", "is_forged": false}, true)
-	values["militia"].merge({"phase": "watch", "progress": 0.0, "warning_left": 0.0, "squad": [], "pylons": []}, true)
+	values["militia"].merge(CALM_MILITIA, true)
 	values["offensive"].merge({"phase": "idle", "warning_left": 0.0, "breached": false}, true)
 
 

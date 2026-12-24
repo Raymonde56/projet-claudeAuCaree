@@ -78,6 +78,18 @@
 			"kept": "Il remonte quarante personnes par heure. Elles redescendent toutes seules. Je cherche encore l'intérêt.",
 			"missed": "Ils montent à pied. Ils redescendent en riant, exactement comme avant."
 		},
+		"chapel_window": {
+			"title": "Le vitrail de la chapelle",
+			"request": "Le vitrail a perdu son bleu il y a vingt ans. Il pleut sur le troisième rang.",
+			"kept": "Le troisième rang est sec. Il est resté vide : on s'y met maintenant pour la couleur.",
+			"missed": "Ils ont posé un seau. Le bruit des gouttes suit la musique, à peu près."
+		},
+		"lighthouse_lens": {
+			"title": "La lentille du phare",
+			"request": "Le phare du lac éclaire la mauvaise rive depuis qu'un carreau a cédé.",
+			"kept": "Le phare tourne. Je calcule sa portée. Eux regardent les vagues qu'il montre.",
+			"missed": "Les barques rentrent avant la nuit. Elles rentrent toutes."
+		},
 		"harbour_crane": {
 			"title": "La grue du quai",
 			"request": "Le grutier part à la retraite. Personne ne veut monter à sa place.",

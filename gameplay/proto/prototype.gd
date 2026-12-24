@@ -46,6 +46,7 @@ const HOUSE_STATE_NAMES: Dictionary[StringName, String] = {
 	&"waiting": "pas encore éclairée par mon réseau : il faut un relais à portée",
 	&"served": "éclairée, ses habitants se calment",
 	&"outage": "en panne : réparer le câble ou produire plus d'énergie",
+	&"empty": "vide : ses verriers sont partis, faute de travail. Un four confié à un verrier en fait revenir",
 }
 const AGREEMENT_HINTS: Dictionary[StringName, String] = {
 	UnionSystem.VALID: "Clic : signer l'accord et garder au moins %d ouvriers",
@@ -226,6 +227,7 @@ func _ready() -> void:
 	Events.inspection_ended.connect(_on_inspection_ended)
 	Events.work_stage_finished.connect(_on_work_stage_finished)
 	Events.deposit_depleted.connect(_on_deposit_depleted)
+	Events.family_moved.connect(_on_family_moved)
 	Events.order_phase_changed.connect(_on_order_phase_changed)
 	Events.order_finished.connect(_on_order_finished)
 	Events.militia_shift_ended.connect(_on_militia_shift_ended)
@@ -703,8 +705,17 @@ func _describe(building: Building) -> String:
 		text += "   (aucun robot ne sait la tenir)"
 	elif not robot:
 		text += "   (robot : %d crédits)" % _factory.catalog.operator_costs[Building.ROBOT]
+	if building.type.id == SimulationRunner.craft.get_machine() and SimulationRunner.craft.is_present():
+		text += "   %s" % _describe_craft(robot)
 	var advice: String = _advice.describe(building)
 	return text if advice == "" else "%s\n%s" % [text, advice.left(1).to_upper() + advice.substr(1)]
+
+
+# Un four compte pour les familles du village, dans un sens ou dans l'autre.
+func _describe_craft(robot: bool) -> String:
+	var craft: CraftSystem = SimulationRunner.craft
+	var families: String = "%d familles sur %d" % [craft.count_families(), craft.count_homes()]
+	return "%s, privées de ce travail" % families if robot else "%s : savoir-faire × %s" % [families, String.num(craft.get_skill(), 2).replace(".", ",")]
 
 
 # Ressources livrées en trop en ce moment, donc payées bien moins cher.
@@ -1157,6 +1168,13 @@ func _on_wave_ended(was_repelled: bool) -> void:
 
 func _on_deposit_depleted(_cell: Vector2i) -> void:
 	_hud.show_message("Une case de la vieille veine est épuisée : elle ne donne plus que %d %% de son métal. La carrière, elle, ne s'épuise pas." % roundi(_factory.zone.vein_left_share * 100.0))
+
+
+func _on_family_moved(_house_id: int, is_leaving: bool) -> void:
+	if is_leaving:
+		_hud.show_message("Une famille de verriers est partie, sa maison est vide. Mes robots tiennent trop de fours.")
+	else:
+		_hud.show_message("Une famille de verriers est revenue. Sa maison attend la lumière.")
 
 
 func _on_work_stage_finished(building_id: int, stage: int, is_done: bool) -> void:

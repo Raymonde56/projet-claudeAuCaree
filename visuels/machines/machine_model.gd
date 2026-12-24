@@ -10,7 +10,7 @@ const LAMP_EASE: float = 10.0
 const HEAT_EASE: float = 2.0
 const NEGLIGIBLE: float = 0.004
 
-const EMBER_LIGHT: Dictionary[StringName, float] = {&"smelter": 1.5}
+const EMBER_LIGHT: Dictionary[StringName, float] = {&"smelter": 1.5, &"glass_furnace": 1.2}
 const EMBER_PLACE: Vector3 = Vector3(0.1, 0.45, 0.0)
 const EMBER_RANGE: float = 1.7
 ## Bâtiments qui éclairent le sol autour d'eux : [hauteur, portée, énergie].
@@ -100,6 +100,8 @@ static func get_motion(type_id: StringName) -> MachineMotion:
 		_motions[&"wire_mill"] = _make_motion(Vector3(0.0, 0.0, -0.5), Vector3.ZERO, 0.0)
 		_motions[&"winder"] = _make_motion(Vector3(1.6, 0.0, 0.0), Vector3.ZERO, 0.0)
 		_motions[&"arm_line"] = _make_motion(Vector3.ZERO, Vector3(0.0, 0.05, 0.0), 0.25)
+		_motions[&"sand_pit"] = _make_motion(Vector3(0.0, 0.0, -0.45), Vector3.ZERO, 0.0)
+		_motions[&"glass_furnace"] = _make_motion(Vector3(0.0, 0.35, 0.0), Vector3.ZERO, 0.0)
 		_motions[&"delivery"] = _make_motion(Vector3.ZERO, Vector3(0.26, 0.0, 0.0), 0.11)
 	return _motions.get(type_id)
 

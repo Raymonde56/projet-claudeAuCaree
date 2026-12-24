@@ -29,6 +29,15 @@
 			"effects": {"dam_energy": 6, "failure_steps": 2}
 		},
 		{
+			"id": "glasshouse",
+			"stages": [
+				{"plate": 380},
+				{"glass": 160, "wire": 160},
+				{"glass": 120, "motor": 30, "module": 80}
+			],
+			"effects": {"craft_skill": 2.0, "craft_leave_share": 0.5}
+		},
+		{
 			"id": "hospital",
 			"stages": [
 				{"plate": 360},

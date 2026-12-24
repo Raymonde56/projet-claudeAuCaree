@@ -51,25 +51,26 @@
 
 ## À essayer sous Windows
 
-Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste avant le chantier, sans toucher à la vraie partie
-(`Téléchargements\IA_Dominatrice_Essai`).
+Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un vrai PC. Dossier : `Téléchargements\IA_Dominatrice_Essai_Camions`.
 
-- [ ] `ESSAYER_LE_CHATEAU.bat` : château d'eau (chapitre 2).
-- [ ] `ESSAYER_L_ECOLE.bat` : école (chapitre 3).
-- [ ] `ESSAYER_LE_BARRAGE.bat` : halle des turbines (chapitre 4).
-- [ ] `ESSAYER_L_HOPITAL.bat` : hôpital (chapitre 5), avec la seconde ligne vers les pylônes.
-- [ ] `ESSAYER_LE_REFUGE.bat` : refuge (chapitre 6), puis les vagues.
-- [ ] À la fin d'une séance : menu Échap > « Copier le bilan », et le coller dans un message à Claude.
-- [ ] Chapitres 2 à 6 : les objectifs « en produisant » sont-ils clairs, et les paliers de cadence trop hauts ou trop bas ?
-- [ ] `IA_Dominatrice_Essai_Camions\ESSAYER.bat` : l'histoire avec la carrière et les camions, dès le chapitre 1. Prix et cadences à juger, fluidité à mesurer.
-- [ ] Dans ce même essai : la fenêtre des camions repliée suffit-elle, et trouve-t-on facilement comment acheter un camion ?
-- [ ] Chapitre 3 : remplacer un conducteur vaut-il ses 120 crédits et la méfiance, avant ou pendant une grève ?
-- [ ] Chapitre 5 : un barrage loin de l'écran se remarque-t-il ? Essayer d'attendre, de payer et de forcer.
-- [ ] Un camion en panne se remarque-t-il de loin, et la réparation est-elle évidente ?
-- [ ] Pour chacun : temps passé, quantités trop longues ou trop courtes, chantier facile à trouver ou non.
-- [ ] Mode libre > La carrière (essai), avec des camions en marche : menu Échap, « Mesurer la fluidité » (après la PR #126).
+1. [ ] `ESSAYER.bat`, chapitres 1 et 2 : l'histoire avec les camions donne-t-elle envie de continuer ? Trouve-t-on seul comment acheter un camion ?
+2. [ ] Fluidité, avec des camions en marche : menu Échap, « Mesurer la fluidité ».
+3. [ ] `ESSAYER_LES_VERRIERS.bat`, nouveau chapitre 5 : mettre des robots aux fours, voir partir les familles. Le comprend-on sans explication ?
+4. [ ] Un grand chantier, au choix : trop long, trop court, facile à trouver ?
+5. [ ] En ville (chapitre 6) : un barrage ou un camion en panne se remarquent-ils de loin ?
+6. [ ] À la fin d'une séance : menu Échap, « Copier le bilan », et le coller dans un message à Claude. Il dit le temps passé par objectif.
 
 ## Journal
+
+### 2026-12-24 — Claude A : le village des verriers, un nouveau chapitre 5 (Issue #142, v0.45.0)
+- **Sept chapitres** : le village vient après le barrage, la ville passe au chapitre 6 et la fin au 7. Dix objectifs, trois journaux, trois fins de chapitre, deux commandes et un défi. La carte garde sa taille : le village occupe le sud de la route, sous la cité ouvrière.
+- **Une ressource à lui** : la sablière tire du sable, le four à verre en fait du verre. La ville et le dernier chapitre gardent les deux.
+- **Sa réaction** : les verriers ne protestent pas, ils s'en vont. Un four tenu par un robot prend le travail de deux familles, un four tenu par une personne en garde deux. Elles partent une par une, leur maison reste vide et ne compte plus. Tant qu'elles sont là, leur savoir-faire accélère les fours tenus par des gens (jusqu'à ×1,5, puis ×2 avec la verrière). Rappelé aux chapitres 6 et 7. Réglages : `data/craft.json`.
+- **Verrière**, grand chantier : 380 plaques, puis 160 verres et 160 fils, puis 120 verres, 30 moteurs et 80 modules.
+- **Durée**, joueur automatique, temps simulé, chapitres 2 à la fin : 79 minutes avant, 90 après, dont 9 pour ce chapitre. Il reçoit les marchandises des chantiers : une personne mettra plus longtemps.
+- **Sauvegarde version 24** : une partie en ville ou au dernier chapitre y reste, avec le village en plus. Ce qui était posé à la place d'un bâtiment du village est remboursé. 429 vraies parties de 8 versions (v0.8.0 à v0.44.0) rouvertes, avancées de 5 minutes et réenregistrées sans erreur.
+- **Fichiers du rôle B touchés, à relire par Delixima** : modèles (`assets/modeles/source/verriers.py`), icônes, `chapter_plan.gd` et `chapter_intro.gd` (nouveau village sans portail), `corridor_looks.tres` (aspect du chapitre 5), `machine_model.gd`, `machines_view.gd`, `village_view.gd`, `operators_view.gd`, `footing.gd`, `cable_routes.gd`, `radial_menu.gd`, `machine_advice.gd`, `ui_texts.gd`.
+- **Pas fait** : on ne voit pas encore les familles marcher sur la route, un message l'annonce. Aucun essai par une personne ou sous Windows ; quantités et délais choisis par Claude.
 
 ### 2026-12-24 — Claude A : camions en panne (Issue #140, v0.44.0)
 - **Un camion immobilisé sur la route** depuis 12 s, à 4 cases au moins des quais, peut être saboté à partir de 30 % de méfiance. S'il repart avant, le saboteur cherche autre chose. Une route plus courte que cela ne risque rien.

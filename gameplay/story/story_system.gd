@@ -90,6 +90,7 @@ var _works: WorksSystem
 var _transport: TransportSystem
 var _roadblocks: RoadblockSystem
 var _stats: ProductionStats
+var _craft: CraftSystem
 # Livraisons déjà faites à l'ouverture du chapitre.
 var _delivered_before: Dictionary = {}
 var _shared_before: Dictionary = {}
@@ -115,6 +116,13 @@ var _sources: Dictionary[StringName, Callable] = {
 	&"delivered_here": func(item: StringName) -> float: return _factory.delivered.get(item, 0) - _delivered_before.get(String(item), 0.0),
 	&"shared_here": func(item: StringName) -> float: return _factory.shared.get(item, 0) - _shared_before.get(String(item), 0.0),
 	&"houses": func(_item: StringName) -> float: return _village.count_served(),
+	&"families": func(_item: StringName) -> float: return _craft.count_families(),
+	&"empty_houses": func(_item: StringName) -> float: return _craft.count_empty(),
+	&"craftsmen": func(_item: StringName) -> float: return _craft.count_craftsmen(),
+	# Zéro tant que l'usine ne leur confie rien : ceux qu'elle n'a jamais concurrencés ne lui doivent rien.
+	&"kept_families": func(_item: StringName) -> float: return _craft.count_families() if _craft.count_craftsmen() > 0 else 0,
+	&"departures": func(_item: StringName) -> float: return _craft.departures,
+	&"returns": func(_item: StringName) -> float: return _craft.returns,
 	&"sheltered": func(item: StringName) -> float: return _network.count_sheltered(item),
 	&"outages": func(_item: StringName) -> float: return _village.outages,
 	&"agreement": func(_item: StringName) -> float: return float(_union.is_signed),
@@ -169,7 +177,7 @@ var _sources: Dictionary[StringName, Callable] = {
 func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSystem, blackout: BlackoutSystem,
 		village: VillageSystem, union: UnionSystem, inspection: InspectionSystem, militia: MilitiaSystem, offensive: OffensiveSystem,
 		orders: OrderSystem, upgrades: UpgradeSystem, works: WorksSystem, stats: ProductionStats, transport: TransportSystem,
-		roadblocks: RoadblockSystem, chapters: Array[Chapter]) -> void:
+		roadblocks: RoadblockSystem, craft: CraftSystem, chapters: Array[Chapter]) -> void:
 	_factory = factory
 	_network = network
 	_mistrust = mistrust
@@ -185,6 +193,7 @@ func _init(factory: FactorySystem, network: NetworkSystem, mistrust: MistrustSys
 	_stats = stats
 	_transport = transport
 	_roadblocks = roadblocks
+	_craft = craft
 	_effects = StoryEffects.new(factory, network, village, union)
 	measures = Measures.new(factory, _sources)
 	var values: Dictionary = {}

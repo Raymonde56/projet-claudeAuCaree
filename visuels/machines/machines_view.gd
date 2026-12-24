@@ -52,6 +52,7 @@ func setup(factory: FactorySystem, network: NetworkSystem) -> void:
 	_build_ground()
 	_build_deposits(&"deposit", factory.zone.deposits)
 	_build_deposits(&"silicon_deposit", factory.zone.silicon_deposits)
+	_build_deposits(&"sand_deposit", factory.zone.sand_deposits)
 	Events.building_placed.connect(_on_building_placed)
 	Events.building_removed.connect(_on_building_removed)
 	Events.building_rotated.connect(_on_building_rotated)
@@ -81,7 +82,7 @@ func refresh(game_time: float, delta: float) -> void:
 			continue
 		_missed.erase(id)
 		var building: Building = _factory.buildings[id]
-		var operator_speed: float = _factory.catalog.operator_speeds.get(building.operator, 1.0)
+		var operator_speed: float = _factory.get_operator_speed(building)
 		var control: float = control_map.get_value(building.cell)
 		# Une porte ou un aiguillage n'a pas de câble : il suit le terrain où il est posé.
 		var held: bool = control > HELD if building.is_conveyor() else _network.is_cabled(building)
@@ -184,7 +185,7 @@ func make_ghost(type_id: StringName, material: Material) -> Node3D:
 		var belt: MeshInstance3D = MeshInstance3D.new()
 		belt.mesh = ConveyorMesh.build(0, null, null)
 		root.add_child(belt)
-	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"drill", &"assembler", &"workshop", &"wire_mill", &"winder", &"arm_line", &"counter"]:
+	if type_id in [&"conveyor", &"gate", &"extractor", &"smelter", &"drill", &"assembler", &"workshop", &"wire_mill", &"winder", &"arm_line", &"sand_pit", &"glass_furnace", &"counter"]:
 		root.add_child(make_arrow())
 	if type_id == TransportSystem.DOCK:
 		root.add_child(make_arrow())

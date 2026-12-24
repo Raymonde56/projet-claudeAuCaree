@@ -94,7 +94,7 @@ func test_every_rate_fits_its_map() -> void:
 				check(rate["at_least"] >= last.get(item, 0.0), "%s demande moins que la fois d'avant" % objective["id"])
 				last[item] = rate["at_least"]
 				_check_deposits(catalog, zone, objective["id"], rate)
-	check_equal(count, 15, "cadences demandées")
+	check_equal(count, 18, "cadences demandées")
 
 
 func _check_deposits(catalog: FactoryCatalog, zone: Zone, id: String, rate: Dictionary) -> void:
@@ -102,7 +102,7 @@ func _check_deposits(catalog: FactoryCatalog, zone: Zone, id: String, rate: Dict
 	_add_needs(catalog, StringName(rate["item"]), rate["at_least"], needs)
 	for raw: StringName in needs:
 		# Une veine épuisée ne compte que pour ce qu'il en reste.
-		var cells: Array[Vector2i] = (zone.deposits if raw == &"metal" else zone.silicon_deposits).keys()
+		var cells: Array[Vector2i] = zone.get_cells(raw).keys()
 		var deposits: float = 0.0
 		for cell: Vector2i in cells:
 			deposits += zone.vein_left_share if zone.veins.has(cell) else 1.0
@@ -190,6 +190,8 @@ func test_older_save_does_not_count_its_orders_twice() -> void:
 		values["chapter"] = place.x
 		values = JSON.parse_string(JSON.stringify(Game.new(_config, 5, true, values).save_state(), "", false, true))
 		values["version"] = 13
+		if place.x > 5:
+			forget_glass_village(values)
 		values["orders"]["kept"] = float(place.y)
 		values["factory"].erase("accounts")
 		values["mistrust"].erase("goods_calm")

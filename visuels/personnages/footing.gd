@@ -50,7 +50,7 @@ func get_footprint(cell: Vector2i) -> Rect2:
 	var center: Vector2 = Vector2(cell)
 	var building: Building = _factory.get_building_at(cell)
 	if building == null:
-		var rocks: bool = _factory.zone.deposits.has(cell) or _factory.zone.silicon_deposits.has(cell)
+		var rocks: bool = _factory.zone.get_deposit(cell) != &""
 		return _around(center, DEPOSIT_HALF) if rocks else Rect2(center, Vector2.ZERO)
 	if not building.is_conveyor():
 		return _around(center, HALF_SIZES.get(building.type.id, PLINTH))

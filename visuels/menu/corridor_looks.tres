@@ -133,6 +133,38 @@ fog_color = Color(0.4118, 0.451, 0.4353, 1)
 
 [sub_resource type="Resource" id="chapter_5"]
 script = ExtResource("1")
+held_left = 0.9
+held_right = 1.0
+held_control = 1.0
+loose_control = 0.675
+hall_control = 0.7
+modern_left = 0.375
+modern_right = 0.725
+casings = 0.65
+has_floor_lines = true
+has_ribbons = false
+shuttles = 1
+machines = Array[StringName]([&"glass_furnace", &"assembler", &"sand_pit", &"generator"])
+has_banners = false
+broken_panes = 0.02
+dirt = 0.275
+rubble = 0.0
+cables = 0.1
+wetness = 0.1
+polish = 0.575
+sodium_lamps = 0.2
+sodium_fault = 0.015
+signal_fault = 0.0
+daylight = 0.73
+sun = 0.38
+ambient = 0.35
+fog_end = 63.0
+haze = 0.015
+speed = 1.275
+fog_color = Color(0.4627, 0.5020, 0.4843, 1)
+
+[sub_resource type="Resource" id="chapter_6"]
+script = ExtResource("1")
 held_left = 1.0
 held_right = 1.0
 held_control = 1.0
@@ -163,7 +195,7 @@ haze = 0.013
 speed = 1.35
 fog_color = Color(0.5137, 0.5529, 0.5333, 1)
 
-[sub_resource type="Resource" id="chapter_6"]
+[sub_resource type="Resource" id="chapter_7"]
 script = ExtResource("1")
 held_left = 1.0
 held_right = 1.0
@@ -197,4 +229,4 @@ fog_color = Color(0.6627, 0.6941, 0.6784, 1)
 
 [resource]
 script = ExtResource("2")
-looks = Array[ExtResource("1")]([SubResource("chapter_1"), SubResource("chapter_2"), SubResource("chapter_3"), SubResource("chapter_4"), SubResource("chapter_5"), SubResource("chapter_6")])
+looks = Array[ExtResource("1")]([SubResource("chapter_1"), SubResource("chapter_2"), SubResource("chapter_3"), SubResource("chapter_4"), SubResource("chapter_5"), SubResource("chapter_6"), SubResource("chapter_7")])

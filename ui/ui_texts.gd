@@ -35,6 +35,8 @@ const NAMES: Dictionary[StringName, String] = {
 	&"wire_mill": "Tréfileuse",
 	&"winder": "Bobineuse",
 	&"arm_line": "Chaîne de bras",
+	&"sand_pit": "Sablière",
+	&"glass_furnace": "Four à verre",
 	&"dock": "Quai de camions",
 	&"house": "Maison",
 	&"hall": "Maison du syndicat",
@@ -43,6 +45,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"school": "École d'apprentissage",
 	&"turbine_hall": "Halle des turbines",
 	&"hospital": "Hôpital de la ville",
+	&"glasshouse": "Verrière",
 	&"refuge": "Refuge des familles",
 	&"barracks": "Caserne de la milice",
 	&"dam": "Centrale du barrage",
@@ -56,6 +59,8 @@ const NAMES: Dictionary[StringName, String] = {
 	&"wire": "fil",
 	&"motor": "moteurs",
 	&"arm": "bras",
+	&"sand": "sable",
+	&"glass": "verres",
 }
 ## Fin d'identifiant -> taille d'une pièce qui existe en double et en triple.
 const SIZE_NAMES: Dictionary[String, String] = {"_2": "double", "_3": "triple"}
@@ -68,6 +73,8 @@ const DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"wire_mill": "Étire un métal en deux fils.",
 	&"winder": "Enroule trois fils autour d'une plaque : un moteur.",
 	&"arm_line": "Monte deux moteurs et un circuit en bras robotisé. Chaque bras livré inquiète.",
+	&"sand_pit": "Tire le sable clair du village des verriers.",
+	&"glass_furnace": "Fond deux sables en un verre. Tenu par un robot, il prive deux familles de travail.",
 	&"dock": "Se pose au bord d'une route. Deux quais reliés font une ligne de camions.",
 	&"conveyor": "Porte les items. Clic maintenu pour tracer une ligne.",
 	&"gate": "Se pose sur un convoyeur. Ferme ou dévie sur un signal.",
@@ -96,7 +103,7 @@ const REASONS: Dictionary[StringName, String] = {
 	&"on_road": "La route doit rester libre",
 	&"outside_site": "Ici, seul le réseau se construit : les machines restent à l'usine ou à la carrière",
 	&"no_road": "Un quai se pose au bord d'une route",
-	&"no_deposit": "À placer sur le bon gisement (pierres brunes : extracteur, pierres pâles : foreuse)",
+	&"no_deposit": "À placer sur le bon gisement (pierres brunes : extracteur, pierres pâles : foreuse, sable clair : sablière)",
 	&"too_expensive": "Pas assez de crédits",
 	&"unlinked": "Hors de portée du réseau : il faut un relais plus près",
 	&"not_a_node": "Ce bâtiment ne se branche pas au réseau",
@@ -170,6 +177,7 @@ const WORK_EFFECTS: Dictionary[StringName, String] = {
 	&"school": "les ouvriers travaillent 25 % plus vite, mais leurs grèves durent deux fois plus.",
 	&"turbine_hall": "la centrale donne moitié plus d'énergie, mais un contrôle raté coûte deux degrés de confiance.",
 	&"hospital": "une décharge de pylône inquiète deux fois moins, mais un milicien soigné en encaisse une de plus.",
+	&"glasshouse": "le savoir-faire des verriers compte double, mais une famille sans travail part deux fois plus vite.",
 	&"refuge": "deux assaillants de moins à chaque vague, mais les vagues se suivent de plus près.",
 }
 

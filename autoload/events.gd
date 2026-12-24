@@ -53,6 +53,8 @@ signal deposit_depleted(cell: Vector2i)
 
 # Narration
 signal house_state_changed(id: int, state: StringName)
+## Une famille d'artisans quitte sa maison (`is_leaving`), ou y revient.
+signal family_moved(house_id: int, is_leaving: bool)
 signal house_outage_blamed(id: int)
 signal union_phase_changed(phase: StringName)
 signal union_agreement_changed(is_signed: bool)

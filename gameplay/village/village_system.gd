@@ -30,7 +30,9 @@ const WAITING: StringName = &"waiting"
 const SERVED: StringName = &"served"
 ## Privée du courant qu'elle recevait.
 const OUTAGE: StringName = &"outage"
-const STATES: Array[StringName] = [WAITING, SERVED, OUTAGE]
+## Ses habitants sont partis (CraftSystem) : ni éclairée, ni en panne.
+const EMPTY: StringName = &"empty"
+const STATES: Array[StringName] = [WAITING, SERVED, OUTAGE, EMPTY]
 
 ## Pannes que les habitants ont reprochées à l'usine depuis le début.
 var outages: int = 0
@@ -98,11 +100,18 @@ func get_house_state(house: Building) -> StringName:
 	return _states[house.id]
 
 
+## Vide une maison, ou lui rend ses habitants : elle attend alors la lumière comme la première fois.
+func set_empty(house: Building, is_empty: bool) -> void:
+	_set_state(house, EMPTY if is_empty else WAITING)
+
+
 func count_served() -> int:
 	return _states.values().count(SERVED)
 
 
 func _update_house(house: Building, tick_duration: float) -> void:
+	if _states[house.id] == EMPTY:
+		return
 	if _network.is_online(house) and _network.get_energy_ratio() >= 1.0:
 		_set_state(house, SERVED)
 		return

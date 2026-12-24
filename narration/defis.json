@@ -44,13 +44,17 @@
 			"title": "12 moteurs par minute",
 			"hint": "Une bobineuse avale trois fils par moteur. Une tréfileuse en donne deux à la fois."
 		},
+		"blown_glass": {
+			"title": "Sans vider une maison",
+			"hint": "60 verres en une minute, et les six familles de verriers présentes."
+		},
 		"arm_rhythm": {
 			"title": "8 bras par minute",
 			"hint": "En gardant la méfiance sous 40 %. Chaque bras livré la fait monter."
 		},
 		"quiet_hill": {
 			"title": "Colline tranquille",
-			"hint": "6 relèves de la milice sans assaut et 26 maisons éclairées."
+			"hint": "6 relèves de la milice sans assaut et 32 maisons éclairées."
 		},
 		"great_rhythm": {
 			"title": "110 modules par minute",
@@ -58,7 +62,7 @@
 		},
 		"all_voices": {
 			"title": "Toutes les voix",
-			"hint": "Lire les 25 journaux."
+			"hint": "Lire les 28 journaux."
 		},
 		"perfect_machine": {
 			"title": "La machine parfaite",

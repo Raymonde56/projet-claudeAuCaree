@@ -2,7 +2,7 @@ extends TestCase
 ## Camions en panne : qui est visé, ce que la panne bloque, la réparation et la sauvegarde.
 
 const TICK: float = 0.1
-const CITY: int = 5
+const CITY: int = 6
 const QUARRY_CELL: Vector2i = Vector2i(50, 5)
 const FACTORY_CELL: Vector2i = Vector2i(23, 5)
 ## Milieu de la route : loin des deux quais.

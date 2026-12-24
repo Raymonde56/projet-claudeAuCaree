@@ -31,12 +31,15 @@ const KINDS: Array[StringName] = [&"", FACTORY_KIND, QUARRY_KIND]
 
 const METAL: StringName = &"metal"
 const SILICON: StringName = &"silicon"
+const SAND: StringName = &"sand"
 
 var size: Vector2i
 var start_credits: int
 ## Cellules de gisement de métal (la valeur est ignorée : le dictionnaire sert d'ensemble).
 var deposits: Dictionary[Vector2i, bool] = {}
 var silicon_deposits: Dictionary[Vector2i, bool] = {}
+## Facultatif dans le fichier : seul le village des verriers en a.
+var sand_deposits: Dictionary[Vector2i, bool] = {}
 ## Bâtiments de départ : {type, cell, rotation}.
 var buildings: Array[Dictionary] = []
 ## Quartiers dont les habitants peuvent couper le courant.
@@ -67,6 +70,11 @@ static func load_from_file(path: String = CENTRAL_PATH) -> Zone:
 		zone.deposits[JsonFile.to_cell(cell)] = true
 	for cell: Array in values["silicon_deposits"]:
 		zone.silicon_deposits[JsonFile.to_cell(cell)] = true
+	JsonFile.check(values.get("sand_deposits", []), {JsonFile.ANY: JsonFile.CELL}, "%s > sand_deposits" % path.get_file(), zone.errors)
+	if not zone.errors.is_empty():
+		return zone
+	for cell: Array in values.get("sand_deposits", []):
+		zone.sand_deposits[JsonFile.to_cell(cell)] = true
 	for entry: Dictionary in values["buildings"]:
 		zone.buildings.append({
 			"type": StringName(entry["type"]),
@@ -90,7 +98,14 @@ func contains(cell: Vector2i) -> bool:
 func get_deposit(cell: Vector2i) -> StringName:
 	if deposits.has(cell):
 		return METAL
-	return SILICON if silicon_deposits.has(cell) else &""
+	if silicon_deposits.has(cell):
+		return SILICON
+	return SAND if sand_deposits.has(cell) else &""
+
+
+## Cellules où cette ressource se trouve (ensemble).
+func get_cells(resource: StringName) -> Dictionary[Vector2i, bool]:
+	return {METAL: deposits, SILICON: silicon_deposits, SAND: sand_deposits}[resource]
 
 
 ## Nom du terrain le plus proche de cette cellule, ou un nom vide sur une carte sans terrains.

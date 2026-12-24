@@ -5,7 +5,8 @@ const TEXT_FOLDER: String = "res://narration"
 ## Le joueur est l'IA : elle ne se tutoie pas. Les habitants parlent entre eux dans leurs journaux, sans tutoyer non plus.
 const SECOND_PERSON: String = "(?i)(?<!est |je )(?<![\\p{L}-])(tu|toi|ton|tes|t'\\p{L}+|appuie|clique|choisis|maintiens|prolonge)(?![\\p{L}-])"
 ## Ce que dit l'ingénieure à l'IA.
-const SPOKEN_TO_AI: Array[String] = ["« Continue à répondre »"]
+const SPOKEN_TO_AI: Array[String] = ["« Continue à répondre »", "« On attendait de voir ce que tu ferais aux autres. »",
+		"Réponse : tu as commencé."]
 
 
 func _open(id: StringName, text: String) -> JournalReader:

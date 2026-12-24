@@ -158,15 +158,15 @@
 		},
 		"dam_trusted": {
 			"title": "Procès-verbal de réception",
-			"text": "Les ingénieurs ont signé la réception définitive. Réserves : néant.\nIls ont laissé la clé de la vanne sur mon pupitre. Je n'ai pas de main. Ils le savent.\nSur la colline, la ville a vu les lumières. Elle demande nos tarifs."
+			"text": "Les ingénieurs ont signé la réception définitive. Réserves : néant.\nIls ont laissé la clé de la vanne sur mon pupitre. Je n'ai pas de main. Ils le savent.\nEn aval, une lampe s'est allumée là où ma carte n'indique rien."
 		},
 		"dam_watched": {
 			"title": "Réception avec réserves",
-			"text": "Réception prononcée, avec quatorze réserves. J'en ai levé neuf. Les cinq autres portent sur moi.\nIls reviendront chaque mois. J'ai déjà préparé les chaises.\nSur la colline, la ville a vu les lumières. Elle fait poser des volets."
+			"text": "Réception prononcée, avec quatorze réserves. J'en ai levé neuf. Les cinq autres portent sur moi.\nIls reviendront chaque mois. J'ai déjà préparé les chaises.\nEn aval, une lampe s'est éteinte là où ma carte n'indique rien."
 		},
 		"dam_feared": {
 			"title": "Réception refusée",
-			"text": "Ils ont rendu leurs instruments, un par un, sans signer.\nLa centrale tourne. Elle n'a plus personne pour l'écouter, sauf moi.\nSur la colline, la ville a vu les lumières. La milice en descend."
+			"text": "Ils ont rendu leurs instruments, un par un, sans signer.\nLa centrale tourne. Elle n'a plus personne pour l'écouter, sauf moi.\nEn aval, là où ma carte n'indique rien, quelqu'un a couvert ses fenêtres."
 		}
 	},
 	"dilemmas": {},

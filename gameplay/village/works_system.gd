@@ -58,6 +58,7 @@ var _union: UnionSystem
 var _inspection: InspectionSystem
 var _militia: MilitiaSystem
 var _offensive: OffensiveSystem
+var _craft: CraftSystem
 var _catalog: FactoryCatalog
 var _stage_mistrust: float
 # Effet -> fonction(valeur).
@@ -70,6 +71,8 @@ var _effects: Dictionary[StringName, Callable] = {
 	&"failure_steps": func(value: float) -> void: _inspection.failure_steps = int(value),
 	&"shot_share": func(value: float) -> void: _militia.shot_share *= value,
 	&"militia_nerve": func(value: float) -> void: _militia.extra_nerve += int(value),
+	&"craft_skill": func(value: float) -> void: _craft.improve_skill(value),
+	&"craft_leave_share": func(value: float) -> void: _craft.leave_share *= value,
 	&"wave_absent": func(value: float) -> void: _offensive.absent += int(value),
 	&"wave_warning_share": func(value: float) -> void: _offensive.warning_share *= value,
 }
@@ -77,13 +80,14 @@ var _effects: Dictionary[StringName, Callable] = {
 
 func _init(factory: FactorySystem, mistrust: MistrustSystem, village: VillageSystem, union: UnionSystem,
 		inspection: InspectionSystem, militia: MilitiaSystem, offensive: OffensiveSystem,
-		path: String = DEFAULT_PATH) -> void:
+		craft: CraftSystem, path: String = DEFAULT_PATH) -> void:
 	_mistrust = mistrust
 	_village = village
 	_union = union
 	_inspection = inspection
 	_militia = militia
 	_offensive = offensive
+	_craft = craft
 	_catalog = factory.catalog
 	var values: Dictionary = JsonFile.load_dictionary(path, SCHEMA, errors)
 	if not errors.is_empty():

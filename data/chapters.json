@@ -29,6 +29,13 @@
 			"newcomers_mistrust": 12.0
 		},
 		{
+			"title": "Le village des verriers",
+			"zone": "res://data/zone_glass.json",
+			"story": "res://data/story_glass.json",
+			"texts": "res://narration/acte_2_verriers.json",
+			"newcomers_mistrust": 12.0
+		},
+		{
 			"title": "La ville sur la colline",
 			"zone": "res://data/zone_city.json",
 			"story": "res://data/story_city.json",
