@@ -46,6 +46,20 @@ func test_report_tells_when_each_objective_was_reached() -> void:
 	check(report.contains("1.2.3") and not report.contains("?  ") and not report.contains("en cours"), "bilan complet :\n%s" % report)
 
 
+# Au chapitre 2, le bilan garde les temps du premier et n'annonce que l'objectif en cours.
+func test_report_covers_every_chapter() -> void:
+	var values: Dictionary = _finish_chapter().save_for_next_chapter()
+	var game: Game = Game.new(_config, 3, true, values)
+	check_equal(game.errors, [] as Array[String], "ouverture")
+	var first: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://narration/acte_1.json"))["objectives"]
+	var report: String = PlayReport.write(game, "1")
+	for id: String in first:
+		check(report.contains(first[id]["title"]), "chapitre 1 : %s" % id)
+	var last: int = game.story.completed_ticks.values().max()
+	check(report.contains("Chapitre 1, %s, %s" % [game.chapters[0].title, PlayReport.format_time(roundi(last * 0.1))]), "durée du chapitre 1 :\n%s" % report)
+	check(report.contains("Chapitre 2, %s\n- en cours" % game.chapters[1].title), "chapitre en cours")
+
+
 func test_report_of_an_unfinished_game_names_the_current_objective() -> void:
 	var game: Game = Game.new(_config, 3)
 	game.simulation.advance(0.1)

@@ -205,6 +205,7 @@ func _ready() -> void:
 	Events.inspection_phase_changed.connect(_on_inspection_phase_changed)
 	Events.inspection_ended.connect(_on_inspection_ended)
 	Events.work_stage_finished.connect(_on_work_stage_finished)
+	Events.deposit_depleted.connect(_on_deposit_depleted)
 	Events.order_phase_changed.connect(_on_order_phase_changed)
 	Events.order_finished.connect(_on_order_finished)
 	Events.militia_shift_ended.connect(_on_militia_shift_ended)
@@ -640,6 +641,8 @@ func _describe(building: Building) -> String:
 		text += "   %s" % _describe_link(building)
 	if not building.is_machine():
 		return text
+	if _factory.zone.veins.has(building.cell):
+		text += "   %s" % _describe_vein(building.cell)
 	var robot: bool = building.operator == Building.ROBOT
 	text += "   %s   %s" % ["Robot" if robot else "Ouvrier", STATE_NAMES[building.state]]
 	if building.state == Building.SLOWED:
@@ -655,6 +658,12 @@ func _describe(building: Building) -> String:
 
 
 # Ressources livrées en trop en ce moment, donc payées bien moins cher.
+func _describe_vein(cell: Vector2i) -> String:
+	if _factory.is_vein_empty(cell):
+		return "veine épuisée : %d %% du débit" % roundi(_factory.zone.vein_left_share * 100.0)
+	return "veine : reste %d sur %d" % [_factory.get_vein_left(cell), _factory.zone.vein_amount]
+
+
 func _describe_surplus(point: Building) -> String:
 	var names: Array = _factory.accounts.get_full_items(point.id).map(func(item: StringName) -> String: return UiTexts.NAMES[item])
 	return "" if names.is_empty() else "   Trop de livraisons, payées %d %% du prix : %s" % [roundi(_factory.catalog.surplus_share * 100.0), ", ".join(names)]
@@ -1051,6 +1060,10 @@ func _on_militia_shift_ended(was_assault: bool) -> void:
 
 func _on_wave_ended(was_repelled: bool) -> void:
 	_hud.show_message("Vague repoussée : mon noyau a tenu." if was_repelled else "Mon noyau s'est arrêté : cette vague ne compte pas.", not was_repelled)
+
+
+func _on_deposit_depleted(_cell: Vector2i) -> void:
+	_hud.show_message("Une case de la vieille veine est épuisée : elle ne donne plus que %d %% de son métal. La carrière, elle, ne s'épuise pas." % roundi(_factory.zone.vein_left_share * 100.0))
 
 
 func _on_work_stage_finished(building_id: int, stage: int, is_done: bool) -> void:

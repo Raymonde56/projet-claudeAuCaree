@@ -59,14 +59,26 @@ Rien de ceci n'a été lancé sur un vrai PC. Chaque fichier ouvre l'essai juste
 - [ ] `ESSAYER_LE_BARRAGE.bat` : halle des turbines (chapitre 4).
 - [ ] `ESSAYER_L_HOPITAL.bat` : hôpital (chapitre 5), avec la seconde ligne vers les pylônes.
 - [ ] `ESSAYER_LE_REFUGE.bat` : refuge (chapitre 6), puis les vagues.
+- [ ] À la fin d'une séance : menu Échap > « Copier le bilan », et le coller dans un message à Claude.
 - [ ] Pour chacun : temps passé, quantités trop longues ou trop courtes, chantier facile à trouver ou non.
 - [ ] Mode libre > La carrière (essai), avec des camions en marche : menu Échap, « Mesurer la fluidité » (après la PR #126).
 
 ## Journal
 
-### 2026-12-24 — Claude B (la halle ne cache plus les cases, v0.37.1)
+### 2026-12-24 — Claude B (la halle ne cache plus les cases, v0.39.1)
 - Le côté de la charpente placé entre la caméra et les machines s'efface en fondu, puis revient quand la caméra tourne ou monte. Son ombre et le
   muret restent. Seuils en tête de `hall_frame.gd` (`COVER_LIMITS`). Remarque de Claude A à la relecture de la PR 126.
+
+### 2026-12-24 — Claude A (la vieille veine, Issue #105, v0.39.0)
+- Nouvelle carte du mode libre, « La vieille veine (essai) » : l'usine du chapitre 1 avec son métal, une carrière au loin, 420 crédits. Chaque cellule de
+  la veine donne 600 métaux (dix minutes d'un ouvrier), puis 20 % de son débit : jamais d'impasse. La carrière ne s'épuise pas.
+- `veins` est facultatif dans un `zone_*.json`. Aucune carte de l'histoire n'en a : l'histoire ne change pas.
+- L'extracteur d'un ouvrier sort 60 métaux par minute depuis la PR #114, pas 40 comme dans le plan de l'Issue #105 : d'où 600 au lieu de 400.
+- **Pas décidé** : passer les chapitres aux camions attend la réponse de Nathalie.
+
+### 2026-12-24 — Claude A (le bilan dans le jeu complet, v0.38.0, Issue #102)
+- Menu Échap > « Copier le bilan », jusqu'ici réservé à la démo : le temps de chaque objectif, chapitre par chapitre, y compris pour une partie
+  déjà commencée. C'est la mesure qui manque pour savoir où le jeu est trop court. Rien n'est envoyé tout seul.
 
 ### 2026-12-24 — Claude A (le refuge des familles, chapitre 6, v0.37.0, Issue #128)
 - Dernier grand chantier, avant l'offensive : murs (420 plaques), toits (260 silicium, 160 circuits), lits (60 moteurs, 120 modules). En service,
