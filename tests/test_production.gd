@@ -33,7 +33,7 @@ func _line(from: Vector2i, count: int, rotation_steps: int) -> void:
 		_place(&"conveyor", from + Building.DIRECTIONS[rotation_steps] * i, rotation_steps)
 
 
-# Un extracteur (40 par minute) pour une fonderie qui en voudrait autant, jusqu'à la livraison.
+# Un extracteur (60 par minute) pour une fonderie qui n'en prend que 40, jusqu'à la livraison.
 func _build_line() -> void:
 	_place(&"relay", Vector2i(7, 2))
 	_place(&"relay", Vector2i(6, 7))
@@ -59,6 +59,8 @@ func test_rates_cover_the_last_minute() -> void:
 
 func test_causes_point_at_the_bottleneck() -> void:
 	_start()
+	# Extracteur ralenti : c'est lui, et pas la fonderie, qui doit limiter la ligne.
+	_factory.catalog.types[&"extractor"].recipe_seconds = 1.5
 	_build_line()
 	_factory.set_operator(_factory.get_building_at(Vector2i(9, 4)).id, Building.ROBOT)
 	_run(120.0)
