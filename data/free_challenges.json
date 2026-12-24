@@ -1,0 +1,21 @@
+{
+	"challenges": [
+		{"id": "free_plates_60", "chapter": 1, "reward": 500, "conditions": [{"goal": "rate", "item": "plate", "at_least": 60, "below": 1000000}]},
+		{"id": "free_by_hand", "chapter": 1, "reward": 600, "conditions": [{"goal": "rate", "item": "plate", "at_least": 30, "below": 1000000}, {"goal": "humans", "item": "", "at_least": 6, "below": 1000000}, {"goal": "robots", "item": "", "at_least": 0, "below": 1}]},
+		{"id": "free_all_robots", "chapter": 1, "reward": 600, "conditions": [{"goal": "rate", "item": "plate", "at_least": 60, "below": 1000000}, {"goal": "robots", "item": "", "at_least": 6, "below": 1000000}, {"goal": "humans", "item": "", "at_least": 0, "below": 1}]},
+		{"id": "free_energy", "chapter": 1, "reward": 800, "conditions": [{"goal": "energy", "item": "", "at_least": 80, "below": 1000000}]},
+		{"id": "free_thousand", "chapter": 1, "reward": 1000, "conditions": [{"goal": "delivered", "item": "plate", "at_least": 1000, "below": 1000000}]},
+		{"id": "free_plates_120", "chapter": 1, "reward": 2000, "conditions": [{"goal": "rate", "item": "plate", "at_least": 120, "below": 1000000}]},
+		{"id": "free_street", "chapter": 2, "reward": 700, "conditions": [{"goal": "houses", "item": "", "at_least": 8, "below": 1000000}]},
+		{"id": "free_streak_5", "chapter": 2, "reward": 900, "conditions": [{"goal": "order_streak", "item": "", "at_least": 5, "below": 1000000}]},
+		{"id": "free_circuits_40", "chapter": 2, "reward": 1800, "conditions": [{"goal": "rate", "item": "circuit", "at_least": 40, "below": 1000000}]},
+		{"id": "free_modules_10", "chapter": 2, "reward": 2000, "conditions": [{"goal": "rate", "item": "module", "at_least": 10, "below": 1000000}]},
+		{"id": "free_valley", "chapter": 3, "reward": 2000, "conditions": [{"goal": "houses", "item": "", "at_least": 20, "below": 1000000}]},
+		{"id": "free_full_market", "chapter": 3, "reward": 3000, "conditions": [{"goal": "rate", "item": "plate", "at_least": 40, "below": 1000000}, {"goal": "rate", "item": "silicon", "at_least": 20, "below": 1000000}, {"goal": "rate", "item": "circuit", "at_least": 20, "below": 1000000}, {"goal": "rate", "item": "module", "at_least": 10, "below": 1000000}]},
+		{"id": "free_streak_12", "chapter": 3, "reward": 2500, "conditions": [{"goal": "order_streak", "item": "", "at_least": 12, "below": 1000000}]},
+		{"id": "free_modules_30", "chapter": 3, "reward": 4000, "conditions": [{"goal": "rate", "item": "module", "at_least": 30, "below": 1000000}]},
+		{"id": "free_city", "chapter": 4, "reward": 3000, "conditions": [{"goal": "houses", "item": "", "at_least": 30, "below": 1000000}]},
+		{"id": "free_circuits_100", "chapter": 4, "reward": 6000, "conditions": [{"goal": "rate", "item": "circuit", "at_least": 100, "below": 1000000}]},
+		{"id": "free_modules_60", "chapter": 4, "reward": 10000, "conditions": [{"goal": "rate", "item": "module", "at_least": 60, "below": 1000000}]}
+	]
+}

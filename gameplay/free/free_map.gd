@@ -13,6 +13,8 @@ const SCHEMA: Dictionary = {
 }
 
 var id: StringName
+## Rang dans la liste des cartes, à partir de 1 : les grandes cartes proposent aussi les défis des petites.
+var rank: int
 var title: String
 var hint: String
 var zone_path: String
@@ -39,6 +41,7 @@ static func load_all(errors: Array[String], path: String = DEFAULT_PATH) -> Arra
 		map.locked = _read_names(values["locked_buildings"])
 		map.removed_upgrades = _read_names(values["removed_upgrades"])
 		maps.append(map)
+		map.rank = maps.size()
 	return maps
 
 
