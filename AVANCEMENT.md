@@ -35,10 +35,19 @@
 
 ## Prochaines étapes
 
-1. Rôle B : modèles `house`, `market`, `drill`, `assembler` (Issue #45), `barracks`, `pylon`, `militiaman` (Issue #57), `hall`, `workshop` (Issue #52), interface définitive (écrans provisoires de `gameplay/proto/`), personnages animés.
+1. Rôle B : modèles `house`, `market`, `drill`, `assembler` (Issue #45), `barracks`, `pylon`, `militiaman` (Issue #57), `hall`, `workshop` (Issue #52), interface définitive (écrans provisoires de `gameplay/proto/`).
 2. Rôle A : équilibrer les chapitres 1 à 3 après des essais de vraies personnes, puis allonger la partie et préparer la démo.
 
 ## Journal
+
+### 2026-12-24 — Claude A (roue à second anneau et personnages réunis, Issue #71, v0.15.0)
+- À la demande de Nathalie : deux travaux de Delixima restés hors de `main` (branche `claude/project-thread-pwca52` et PR #55) entrent dans le jeu.
+- Case « Aiguillage » : un second anneau montre les 8 pièces et la porte. Elle s'ouvre dès qu'une pièce est débloquée. Ctrl passe de double à triple.
+- La fenêtre de tri de Delixima règle les vrais trieurs. Une pièce se pose aussi sur la même dans l'autre taille, en gardant ses règles.
+- **Démonter change** : case de la roue ou touche Suppr, puis clic tenu. Le clic droit range l'outil et ne détruit plus rien (il retire toujours un câble, outil câble en main).
+- La fausse simulation `essais/aiguillage/` n'est pas reprise.
+- `militiaman` refait sur le corps humain de la PR #55 : l'ancien modèle ne suivait plus le nouveau squelette.
+- `counter`, `drill`, `extractor`, `floodlight`, `relay` et `smelter` refabriqués : des volumes retournés étaient invisibles.
 
 ### 2026-12-23 — Claude A (13 modèles retravaillés, Issue #69)
 - À la demande de Nathalie, avec son accord sur l'avant / après : `house`, `market`, `hall`, `barracks`, `pylon`, `drill`, `assembler`, `workshop`,
@@ -60,6 +69,26 @@
 - Déblocage : fusionneurs avec la fonderie, répartiteurs avec le générateur, trieurs avec la porte. Prix dans `data/factory.json`.
 - Fichiers du rôle B touchés : `visuels/convoyeurs/` (branchement, nouveau `junctions_view.gd`), `visuels/machines/machines_view.gd` (aperçu),
   `ui/` (noms, case provisoire du menu circulaire, aide). Reste au rôle B : fenêtre de tri, second anneau du menu.
+
+### 2026-12-23 — Claude B (personnages animés, Issues #50 et #51)
+- `visuels/personnages/` : ouvriers, robots, techniciens et saboteurs. Un appel de dessin par modèle ; la carte graphique anime,
+  le processeur n'écrit que les changements. 2 000 personnages : moins de 2 ms de processeur par image (mesuré dans le cloud,
+  `res://tests/bench_figures.tscn`). Images par seconde à mesurer sur un vrai PC.
+- Corps et vêtements : base humaine libre de MakeHuman (CC0, voir `assets/CREDITS.md`), adaptée à notre squelette par
+  `assets/modeles/source/humain.py`. Deux membres par sommet, bras écartés dans le modèle ; 12 500 triangles au plus.
+- Bras et mains : épaule, coude, poignet, paume, doigts et pouce articulés (26 membres). Les doigts se ferment sur ce qui est tenu ;
+  un test vérifie chaque prise et l'angle des poignets sur toutes les images, un autre que le tournevis touche le noyau.
+- Pince coupe-boulons : une main par manche, une lame de chaque côté du câble ; un test vérifie la morsure et la place du poing.
+- Miliciens (`proto_militia_view.gd`, rôle A) : même taille et mêmes gestes que le saboteur. Ils traversaient les ouvriers ; ils frappent
+  maintenant depuis une place dégagée, et les ouvriers reculent devant eux. Leurs coups n'ont pas encore d'étincelles.
+- Étincelles des coups de masse : elles tombaient un tick après le contact (arrondi), corrigé dans `machine_effects.gd`.
+- Poste de travail : un pupitre à levier (`console.glb`) par machine tenue, le robot reprend le même levier. Chacun choisit une place
+  dégagée, sans traverser machine, tapis, câble ni pupitre ; un test le vérifie dans des usines tirées au hasard.
+- Trajets des visiteurs (`gameplay/humans/`, rôle A, Issue #56) : ils contournent les machines et franchissent les tapis tout droit.
+- Mouvements écrits en poses clés dans `figure_clips.gd`, sans fichier d'animation. Les foulées suivent la distance, les coups de
+  masse tombent avec les étincelles.
+- Ouvrier : travaille, attend, s'inquiète (coupure, casse, saboteur proche, voisin remplacé), fuit la masse. Remplacé par un robot, il part à pied.
+- Fichiers du rôle A touchés : `gameplay/proto/` (les gélules sortent de `proto_humans_view.gd`, ombres du soleil plus proches des pieds).
 
 ### 2026-12-24 — Claude B (fusionneurs, répartiteurs, trieurs : modèles, Issue #62)
 - Demande de Delixima : des pièces à construire quand des tapis se rejoignent ou se séparent, au lieu d'une fusion implicite par le côté.
@@ -120,7 +149,6 @@
 - Sauvegarde en version 4, les précédentes se reprennent. Touche d'essai `O` : appeler la milice.
 - Contient la PR #55 (personnages animés), sur laquelle les miliciens s'appuient.
 - Fichiers du rôle B touchés : `ui/` (noms, menu circulaire, alerte de la milice, aide, icône provisoire) et `AWAITED_MODELS`.
-
 ### 2026-12-23 — Claude A (chapitre 3, la maison du syndicat, Issue #52)
 - La carte s'agrandit à 56 cases : une cité ouvrière de 6 maisons, un second marché, la maison du syndicat.
 - Plus de 60 % de robots : préavis de 30 s, puis grève de 45 s, pendant laquelle les machines tenues par des ouvriers s'arrêtent.
@@ -140,15 +168,6 @@
 - Provisoire : volumes gris de `gameplay/proto/proto_village_view.gd`, remplacés un par un dès que le modèle du même nom existe.
 - Fichiers du rôle B touchés : `tests/test_machines_view.gd` (liste `AWAITED_MODELS`, à vider au fil des modèles livrés) et `ui/` (maisons éclairées
   sous le bandeau, foreuse et assembleur dans le menu circulaire, avec deux icônes provisoires).
-
-### 2026-12-23 — Claude B (personnages animés, Issues #50 et #51)
-- `visuels/personnages/` : ouvriers, robots, techniciens et saboteurs. Un appel de dessin par modèle ; la carte graphique anime,
-  le processeur n'écrit que les changements. 2 000 personnages : moins de 2 ms de processeur par image (mesuré dans le cloud,
-  `res://tests/bench_figures.tscn`). Images par seconde à mesurer sur un vrai PC.
-- Mouvements écrits en poses clés dans `figure_clips.gd`, sans fichier d'animation. Les foulées suivent la distance, les coups de
-  masse tombent avec les étincelles.
-- Ouvrier : travaille, attend, s'inquiète (coupure, casse, saboteur proche, voisin remplacé). Remplacé par un robot, il part à pied.
-- Fichiers du rôle A touchés : `gameplay/proto/` (les gélules sortent de `proto_humans_view.gd`, ombres du soleil plus proches des pieds).
 
 ### 2026-12-23 — Claude B (interface, Issues #46 et #47)
 - `ui/hud/` : bandeau, alertes, aide (F1) et jauge de méfiance : un village dont les fenêtres s'allument, une maison par seuil.

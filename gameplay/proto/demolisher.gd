@@ -50,6 +50,12 @@ func release() -> void:
 
 ## À appeler à chaque image. `is_active` : l'outil est en main et rien ne le recouvre.
 func refresh(cell: Vector2i, delta: float, is_active: bool) -> void:
+	_ring.position = get_viewport().get_mouse_position()
+	_ring.show_progress(advance(cell, delta, is_active))
+
+
+## Renvoie la part de l'attente déjà faite, de 0 à 1.
+func advance(cell: Vector2i, delta: float, is_active: bool) -> float:
 	if not is_active:
 		_is_holding = false
 	var is_aimed: bool = is_active and can_demolish(cell)
@@ -58,13 +64,11 @@ func refresh(cell: Vector2i, delta: float, is_active: bool) -> void:
 	if cell != _cell:
 		_cell = cell
 		_left = _total
-	var is_working: bool = _is_holding and is_aimed
-	if is_working:
-		_left -= delta
-		if _left <= 0.0:
-			_factory.remove(_factory.get_building_at(cell).id)
-			_total = NEXT_SECONDS
-			_left = _total
-			is_working = false
-	_ring.position = get_viewport().get_mouse_position()
-	_ring.show_progress(1.0 - _left / _total if is_working else 0.0)
+	if not _is_holding or not is_aimed:
+		return 0.0
+	_left -= delta
+	if _left <= 0.0:
+		_factory.remove(_factory.get_building_at(cell).id)
+		_total = NEXT_SECONDS
+		_left = _total
+	return 1.0 - _left / _total

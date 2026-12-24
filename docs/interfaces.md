@@ -60,6 +60,10 @@ Pour dessiner les items, B **lit** l'usine à chaque image, sans jamais la modif
   Côtés d'un type : `type.input_sides`, `type.output_sides`, `type.sorted_sides`. Exemple : `visuels/convoyeurs/junctions_view.gd`.
 - Tri : `building.sort_rules` (côté -> ressource, `sort_rest` ou `sort_closed`), à changer avec `factory.set_sort_rule(id, côté, règle)`.
   `building.jammed_side` : côté qui coince depuis 2 s, sinon -1.
+- Roue de construction : `RadialMenu.GROUPS` range des pièces dans un second anneau (une colonne par pièce, une ligne par taille). Une
+  nouvelle pièce d'aiguillage s'ajoute là et dans `RadialMenu.SWITCHES`.
+- Fenêtre de tri : `SortPanel` (`ui/tri/`) ne modifie rien, elle émet `rule_chosen(côté, règle)` ; `gameplay/proto/proto_sort_view.gd` l'applique.
+- Outil « Démonter » (`RadialMenu.DEMOLISH`) : `gameplay/proto/demolisher.gd`, clic tenu.
 - `building.is_refused` : ce tapis bute sur un tapis déjà alimenté et ne livre plus ; il lui faut un fusionneur.
 - L'item de tête d'une file arrêtée peut attendre jusqu'à 40 unités avant le bout, derrière celui du segment suivant.
 - `building.feeders` et `building.next_feeder` : à un croisement, le dernier fournisseur servi est juste avant `next_feeder` ;
@@ -85,9 +89,12 @@ Pour les saboteurs : `SimulationRunner.sabotage.saboteurs` (`id`, `state`, `work
 Pour l'infiltration : `SimulationRunner.infiltration` (`technician` ou null, `get_work_progress()`, `core_down_left`). Saboteurs et
 technicien partagent la même suite d'identifiants et `get_position(interpolation)` (classe `Visitor`).
 
-Pour les personnages : `visuels/personnages/figures_view.gd` les dessine tous. Un nouveau personnage demande un modèle dont chaque face
-porte son membre dans UV.y (`body()` dans `assets/modeles/source/construire.py`) et ses mouvements dans `figure_clips.gd`. L'ouvrier
-remplacé qui s'en va à pied n'existe qu'à l'écran : `sabotage.paths.find_path_out()` lui donne son chemin.
+Pour les personnages : `visuels/personnages/figures_view.gd` les dessine tous. Un nouveau personnage demande un modèle dont chaque
+sommet porte son membre dans UV.y, le membre voisin et sa part dans UV2, bras écartés de 40° (`body()` dans `assets/modeles/source/construire.py`, corps libre dans `humain.py`), et ses
+mouvements dans `figure_clips.gd`. Pour une main : position de la prise (`hand_l`), direction du pouce le long du manche (`thumb_l`), des
+doigts (`point_l`) et fermeture de 0 à 1 (`grip_l`) ; tout ce qui est tenu a un rayon de 9 mm (`GRIP`).
+`footing.gd` donne l'emprise des machines, des tapis et des câbles ; `work_stance.gd` y choisit une place dégagée. L'ouvrier remplacé qui s'en va à pied n'existe qu'à l'écran : `sabotage.paths.find_path_out()` lui donne son chemin.
+`FiguresView.visitors.get_hit_point(id)` donne le point réellement frappé par une masse, pour les étincelles.
 
 Pour les coupures : `SimulationRunner.blackout` (`phase`, `district`, `time_left`, `is_dark`), `has_backup(quartier)` et
 `network.is_dark(bâtiment)`. Un quartier a un `area` en cellules. Exemple : `gameplay/proto/proto_district_view.gd`.

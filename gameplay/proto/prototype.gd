@@ -120,7 +120,7 @@ func _ready() -> void:
 	_conveyors.setup(_factory, _view.control_map)
 	_humans_view.setup(_sabotage, _infiltration, _factory, _network)
 	_figures.setup(_factory, _network, _sabotage, _infiltration)
-	_militia_view.setup(_militia, _factory)
+	_militia_view.setup(_militia, _factory, _figures.operators)
 	_network_view.setup(_network, _factory.zone.size)
 	_logic_view.setup(_logic, _factory)
 	_district_view.setup(_blackout)
@@ -138,6 +138,7 @@ func _ready() -> void:
 	_demolisher.setup(_factory, _hud)
 	_effects.lamp_level_changed.connect(_view.set_lamp_level)
 	_effects.setup(_factory, _network, _sabotage, _blackout)
+	_effects.machines.find_hit_point = _figures.visitors.get_hit_point
 	_hud.tool_chosen.connect(_choose_tool)
 	var zone_end: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE)
 	_camera.setup(Vector3(zone_end.x, 0.0, zone_end.y) / 2.0, Rect2(Vector2.ZERO, zone_end))

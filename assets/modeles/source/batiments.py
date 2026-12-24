@@ -1,5 +1,5 @@
 """Fabrique les bâtiments du village, les machines des chapitres 2 à 4, le noyau, le générateur, la livraison,
-le gisement de silicium et le milicien dans assets/modeles/ :
+et le gisement de silicium dans assets/modeles/ :
 
     pip install bpy==5.3.1
     python assets/modeles/source/batiments.py [nom ...]
@@ -15,12 +15,11 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
-from forme import (CLOTH, CONCRETE, COPPER, COVERALL, ENAMEL, GLASS, HOOD, ORE, PAINT, RUBBER, SCARF, SHADOW,
-                   SIGNAL, SKIN, SODIUM, STEEL, Shape)
+from forme import (CLOTH, CONCRETE, COPPER, COVERALL, ENAMEL, GLASS, ORE, PAINT, RUBBER, SCARF, SHADOW,
+                   SIGNAL, SODIUM, STEEL, Shape)
 
 OUT = Path(__file__).resolve().parent.parent
 BUDGET = 2500  # triangles par bâtiment
-FIGURE_BUDGET = 1100  # triangles par personnage
 REACH = 0.53
 
 
@@ -736,54 +735,8 @@ def silicon_deposit():
  TOOL_B) = range(15)
 
 
-def militiaman():
-    """Milicien : carrure plus large, casque à visière, plastron et brassard. Il garde la masse du saboteur, pour ses gestes."""
-    s = Shape("Body")
-    girth = 1.14
-    s.part = PELVIS
-    s.box(HOOD, (0, 0.262, 0), (0.1, 0.062, 0.142), 0.018)
-    s.box(RUBBER, (0, 0.288, 0), (0.112, 0.022, 0.155), 0.0)
-    for z in (-0.05, 0.05):
-        s.box(CLOTH, (0.058, 0.272, z), (0.022, 0.036, 0.034), 0.0)
-    s.part = TORSO
-    s.box(HOOD, (0, 0.352, 0), (0.1 * girth, 0.15, 0.15 * girth), 0.028, top=(0.92, 1.14))
-    s.box(PAINT, (0.05, 0.362, 0), (0.034, 0.112, 0.128), 0.012, top=(0.8, 1.05))
-    s.box(PAINT, (-0.05, 0.362, 0), (0.034, 0.112, 0.128), 0.012, top=(0.8, 1.05))
-    s.box(SCARF, (0.069, 0.375, 0), (0.006, 0.02, 0.09), 0.0)
-    s.box(CLOTH, (-0.082, 0.335, 0), (0.045, 0.075, 0.09), 0.012)
-    for side, arm, forearm, thigh, shin, foot in ((-1, ARM_L, FOREARM_L, THIGH_L, SHIN_L, FOOT_L),
-                                                  (1, ARM_R, FOREARM_R, THIGH_R, SHIN_R, FOOT_R)):
-        z = side * 0.098
-        s.part = arm
-        s.rod(HOOD, (0, 0.418, z), (0, 0.308, z), 0.035, 0.029, sides=7)
-        s.ball(PAINT, (0, 0.416, z + side * 0.008), 0.043, (1, 0.78, 0.9), detail=1)
-        if side > 0:
-            s.rod(SCARF, (0, 0.372, z), (0, 0.346, z), 0.037, 0.036, sides=7)
-        s.part = forearm
-        s.rod(HOOD, (0, 0.322, z), (0, 0.24, z), 0.029, 0.025, sides=7)
-        s.box(RUBBER, (0.004, 0.222, z), (0.05, 0.048, 0.043), 0.012)
-        s.part = thigh
-        s.rod(HOOD, (0, 0.262, side * 0.042), (0, 0.128, side * 0.042), 0.04, 0.032, sides=7)
-        s.part = shin
-        s.rod(HOOD, (0, 0.146, side * 0.042), (0, 0.03, side * 0.042), 0.032, 0.029, sides=7)
-        s.box(PAINT, (0.024, 0.135, side * 0.042), (0.026, 0.044, 0.046), 0.0)
-        s.part = foot
-        s.box(RUBBER, (0.016, 0.022, side * 0.042), (0.104, 0.044, 0.058), 0.012)
-    s.part = HEAD
-    s.ball(SKIN, (0.004, 0.466, 0), 0.05, detail=2)
-    s.ball(PAINT, (-0.004, 0.488, 0), 0.066, (1.04, 0.82, 1), detail=2)
-    s.rod(PAINT, (-0.002, 0.476, 0), (-0.002, 0.487, 0), 0.074, 0.068, sides=14)
-    s.box(GLASS, (0.054, 0.466, 0), (0.014, 0.036, 0.078), 0.0, tilt=-8)
-    s.box(SCARF, (-0.004, 0.542, 0), (0.09, 0.012, 0.02), 0.0)
-    s.part = TOOL_B  # masse
-    x, y = 0.13, 0.0
-    s.rod(COPPER, (x, y - 0.1, 0), (x, y + 0.2, 0), 0.011, sides=6)
-    s.box(STEEL, (x, y + 0.2, 0), (0.13, 0.065, 0.065), 0.01)
-    return [(s, None)]
-
-
 FACETED = {"silicon_deposit"}
-MODELS = [house, market, hall, barracks, pylon, drill, assembler, workshop, generator, delivery, core, silicon_deposit, militiaman]
+MODELS = [house, market, hall, barracks, pylon, drill, assembler, workshop, generator, delivery, core, silicon_deposit]
 
 
 def export(build):
@@ -796,7 +749,7 @@ def export(build):
         triangles += len(obj.data.polygons)
         if shape.name == "Body":
             reach = max(max(abs(v.co.x), abs(v.co.y)) for v in obj.data.vertices)
-    assert triangles <= (FIGURE_BUDGET if build is militiaman else BUDGET), f"{name} : {triangles} triangles"
+    assert triangles <= BUDGET, f"{name} : {triangles} triangles"
     assert reach <= REACH, f"{name} dépasse de sa cellule : {reach:.3f} m"
     bpy.ops.export_scene.gltf(filepath=str(OUT / f"{name}.glb"), export_format="GLB", export_yup=True,
                               export_materials="NONE", export_animations=False)

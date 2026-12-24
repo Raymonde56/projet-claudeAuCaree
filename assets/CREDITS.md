@@ -3,6 +3,7 @@
 | Asset | Origine | Licence |
 |---|---|---|
 | `modeles/*.glb` | Fabriqués pour le jeu par les scripts de `modeles/source/` (Blender en Python, `bpy` 5.3.1) | Projet |
+| `modeles/source/humain.npz` (corps, vêtements et chaussures de `worker.glb`, `technician.glb`, `saboteur.glb`) | Ressources de base de [MakeHuman](https://static.makehumancommunity.org/about/license.html), Data Collection AB, Joel Palmius, Jonas Hauquier, reprises du paquet npm [`ara3d-data` 1.4.0](https://www.npmjs.com/package/ara3d-data) par `modeles/source/extraire_humain.py`, puis adaptées | CC0 1.0 |
 | `textures/bruit_usure.png` | Fabriquée pour le jeu par `modeles/source/bruit.py` | Projet |
 | `ui/icones/*.png` | Photos des modèles du jeu, par `ui/outils/render_icons.tscn` | Projet |
 | `illustrations/**/*.png` (écran titre, 5 journaux, 3 fins) | Images générées par IA avec ChatGPT le 2026-12-23 par Delixima, sur demandes écrites par Claude B | Conditions d'OpenAI. À vérifier avant une sortie, avec les règles de Steam sur les images générées par IA |
