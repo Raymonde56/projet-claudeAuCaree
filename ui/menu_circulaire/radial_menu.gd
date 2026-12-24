@@ -22,6 +22,7 @@ const DEMOLISH_FAMILY: String = "outils"
 ## se choisit comme les autres. Une pièce absente du catalogue n'est pas proposée.
 const GROUPS: Dictionary[StringName, Array] = {
 	&"relay": [[&"mast"]],
+	&"dock": [[&"station"]],
 	&"smelter": [[&"wire_mill"]],
 	&"assembler": [[&"winder"], [&"arm_line"]],
 	&"conveyor": [

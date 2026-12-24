@@ -12,7 +12,9 @@ const DETAIL_SIZE: int = 20
 const OUTLINE: int = 12
 ## Écart entre un lieu et son nom, sur la feuille ; plus grand là où passe la voie ferrée.
 const LABEL_GAP: float = 2.6
-const LABEL_GAP_RAIL: float = 5.2
+const LABEL_GAP_RAIL: float = 7.6
+## Le nom d'un lieu à embranchement s'écarte de la voie qui en part.
+const LABEL_SHIFT: float = 11.0
 ## Marge d'un lieu où un clic compte encore, sur la feuille.
 const CLICK_MARGIN: float = 3.0
 
@@ -46,6 +48,7 @@ var target: int = 0
 
 var _factory: FactorySystem
 var _simulation: Simulation
+var _transport: TransportSystem
 var _model: RegionModel
 var _viewport: SubViewport = SubViewport.new()
 var _camera: Camera3D = Camera3D.new()
@@ -56,6 +59,7 @@ var _labels: Control = Control.new()
 func setup(factory: FactorySystem, network: NetworkSystem, transport: TransportSystem, simulation: Simulation) -> void:
 	_factory = factory
 	_simulation = simulation
+	_transport = transport
 	plan = RegionPlan.new(factory.zone)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var window: SubViewportContainer = SubViewportContainer.new()
@@ -186,12 +190,12 @@ func _draw_labels() -> void:
 		return
 	for place: int in plan.places.size():
 		var frame: Rect2 = plan.get_frame(place)
-		var under: Vector2 = to_screen(Vector3(frame.get_center().x, 0.0, frame.end.y + (LABEL_GAP if plan.is_quarry(place) else LABEL_GAP_RAIL))) + Vector2(0.0, NAME_SIZE)
+		var under: Vector2 = to_screen(Vector3(frame.get_center().x - (LABEL_SHIFT if plan.has_branch(place) else 0.0), 0.0, frame.end.y + (LABEL_GAP if plan.is_quarry(place) else LABEL_GAP_RAIL))) + Vector2(0.0, NAME_SIZE)
 		var color: Color = UiPalette.AI_SIGNAL if place == hovered or place == current else UiPalette.FOG
 		_write(under, plan.get_title(place), NAME_SIZE, Color(color, opacity), FONT)
 		_write(under + Vector2(0.0, DETAIL_SIZE + 8.0), describe(place), DETAIL_SIZE, Color(UiPalette.FOG, opacity), TEXT_FONT)
-	for rail: PackedVector2Array in plan.rails:
-		var spot: Vector2 = RegionPlan.walk(rail, 0.5).origin
+	if not plan.rails.is_empty() and not _transport.is_rail_restored:
+		var spot: Vector2 = RegionPlan.walk(plan.rails[0], 0.5).origin
 		_write(to_screen(Vector3(spot.x, 0.0, spot.y + 2.5)) + Vector2(0.0, DETAIL_SIZE), "Voie ferrée à l'abandon", DETAIL_SIZE, Color(UiPalette.SODIUM, opacity), TEXT_FONT)
 
 
@@ -199,6 +203,7 @@ func describe(place: int) -> String:
 	var site: Rect2i = plan.get_site(place)
 	var machines: int = 0
 	var docks: int = 0
+	var stations: int = 0
 	var houses: int = 0
 	var lit: int = 0
 	for building: Building in _factory.buildings.values():
@@ -207,13 +212,16 @@ func describe(place: int) -> String:
 		if building.type.id == VillageSystem.HOUSE:
 			houses += 1
 			lit += 1 if _model.is_house_lit(building) else 0
+		elif building.type.id == TransportSystem.STATION:
+			stations += 1
 		elif building.is_dock():
 			docks += 1
 		elif building.is_machine():
 			machines += 1
+	var stops: String = _count(docks, "quai") + ("   " + _count(stations, "gare") if stations > 0 else "")
 	if houses > 0:
-		return "%d maisons, %d éclairées   %s" % [houses, lit, _count(docks, "quai")]
-	return "%s   %s" % [_count(machines, "machine"), _count(docks, "quai")]
+		return "%d maisons, %d éclairées   %s" % [houses, lit, stops]
+	return "%s   %s" % [_count(machines, "machine"), stops]
 
 
 static func _count(amount: int, word: String) -> String:

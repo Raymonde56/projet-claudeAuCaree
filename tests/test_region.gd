@@ -51,9 +51,9 @@ func test_places_do_not_overlap_on_the_sheet() -> void:
 func test_a_truck_follows_the_drawn_road() -> void:
 	_start()
 	var plan: RegionPlan = RegionPlan.new(_factory.zone)
-	var last: Vector2 = plan.find_road_place(Vector2(24, 18)).origin
+	var last: Vector2 = plan.find_road_place(Vector2(24, 8)).origin
 	for x: int in range(25, 63):
-		var place: Vector2 = plan.find_road_place(Vector2(x, 18)).origin
+		var place: Vector2 = plan.find_road_place(Vector2(x, 8)).origin
 		check(place.distance_to(last) < 4.0, "saut en %d : %.1f" % [x, place.distance_to(last)])
 		last = place
 	check(last.distance_to(plan.places[1]) < 12.0, "arrive aux mines : %s" % last)

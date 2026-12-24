@@ -97,6 +97,8 @@ func _init(config: SimulationConfig, random_seed: int, with_story: bool = true, 
 		return
 	if zone.roads.is_empty():
 		catalog.types.erase(TransportSystem.DOCK)
+	if zone.rails.is_empty():
+		catalog.types.erase(TransportSystem.STATION)
 	factory = FactorySystem.new(catalog, zone)
 	if map != null:
 		map.lock_buildings(factory)

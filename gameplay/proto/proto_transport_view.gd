@@ -35,7 +35,7 @@ func setup(factory: FactorySystem, network: NetworkSystem, transport: TransportS
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
-	_panel.setup(factory.zone.site_names, transport.truck_cost)
+	_panel.setup(factory.zone.site_names)
 	root.add_child(_panel)
 	_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if has_story else Control.SIZE_SHRINK_END
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_END if has_story else Control.SIZE_SHRINK_BEGIN
@@ -62,13 +62,19 @@ func refresh() -> void:
 	if _line == null:
 		_panel.hide_line()
 		return
-	_panel.show_line("%s  >  %s" % [_get_place(_line.from), _get_place(_line.to)], _get_problem(_line))
+	_panel.show_line("%s  >  %s" % [_get_place(_line.from), _get_place(_line.to)], _get_problem(_line), _line.is_rail)
 	_panel.show_stocks(_get_stock(_line.from), _get_stock(_line.to))
-	_panel.show_trucks(_line.trucks.size(), _transport.max_trucks, floori(_transport.get_line_capacity(_line)),
-			_factory.credits >= _transport.truck_cost, _line.trucks.size() * _transport.truck_cost)
+	var spec: VehicleSpec = _line.spec
+	var rate: int = floori(_transport.get_line_capacity(_line))
+	var refund: int = _line.trucks.size() * spec.cost
+	if _line.is_rail:
+		_panel.show_train("%d / %d" % [_line.trucks[0].count_cargo(), spec.capacity], rate, refund)
+	else:
+		_panel.show_trucks(_line.trucks.size(), spec.max_per_line, spec.cost, rate, _factory.credits >= spec.cost, refund)
 
 
-## Clic sur un quai. Deux quais libres ouvrent une ligne, dans n'importe quel ordre : elle livre toujours l'usine.
+## Clic sur un quai. Deux quais libres ouvrent une ligne, dans n'importe quel ordre : elle va de la
+## carrière à l'usine, et de n'importe où au village.
 ## Un quai déjà servi montre sa ligne. Renvoie true si le clic a servi à cela.
 func click(building: Building) -> bool:
 	if building == null or not building.is_dock():
@@ -97,23 +103,28 @@ func cancel() -> bool:
 func describe(dock: Building) -> String:
 	var text: String = "%s, %s   %s items" % [UiTexts.NAMES[dock.type.id], _get_place(dock).to_lower(), _get_stock(dock)]
 	if not _network.is_online(dock):
-		text += "   non relié au noyau : aucun camion n'est servi"
+		text += "   sans lien avec mon noyau : %s" % ("aucun train n'est servi" if _is_station(dock) else "aucun camion n'est servi")
 	if selected == dock:
-		return "%s\nQuai choisi. Clic sur l'autre quai : ouvrir la ligne   Clic ici : annuler" % text
+		return "%s\n%s : ouvrir la ligne   Clic ici : annuler" % [text, "Gare choisie. Clic sur l'autre gare" if _is_station(dock) else "Quai choisi. Clic sur l'autre quai"]
 	if selected != null:
 		var state: StringName = _transport.check_line(selected, dock)
 		if state != TransportSystem.VALID:
 			return "%s\n%s" % [text, UiTexts.REASONS[state]]
+		if _is_station(dock):
+			return "%s\nClic : ouvrir la ligne et son train, %d crédits%s" % [text, _transport.get_opening_cost(dock),
+					"" if _transport.is_rail_restored else ", remise en état de la voie comprise (%d)" % _transport.rail_repair_cost]
 		return "%s\nClic : ouvrir la ligne, %d cases de route (premier camion : %d crédits)" % [
 				text, _transport.find_road(selected, dock).size(), _transport.truck_cost]
 	var line: TransportLine = _transport.get_line_of(dock)
 	if line == null:
-		return "%s\nClic : choisir ce quai pour une ligne de camions" % text
+		return "%s\nClic : choisir %s" % [text, "cette gare pour une ligne de train" if _is_station(dock) else "ce quai pour une ligne de camions"]
+	if line.is_rail:
+		return "%s\n%s" % [text, "Le train charge ici" if line.from == dock else "Le train décharge ici, la marchandise sort par l'arrière"]
 	return "%s\n%s" % [text, "Les camions chargent ici" if line.from == dock else "Les camions déchargent ici, la marchandise sort par l'arrière"]
 
 
 func _open_line(first: Building, second: Building) -> void:
-	var is_reversed: bool = _is_in_factory(first) and not _is_in_factory(second)
+	var is_reversed: bool = _get_rank(first) > _get_rank(second)
 	var from: Building = second if is_reversed else first
 	var to: Building = first if is_reversed else second
 	var state: StringName = _transport.check_line(from, to)
@@ -121,7 +132,15 @@ func _open_line(first: Building, second: Building) -> void:
 		message_sent.emit(UiTexts.REASONS[state])
 		return
 	_line = _transport.add_line(from, to)
-	message_sent.emit("Ligne ouverte : %s vers %s. Le premier camion est en route." % [_get_place(from), _get_place(to)])
+	message_sent.emit(("Ligne ouverte : %s vers %s. Le train est en gare." if _line.is_rail else "Ligne ouverte : %s vers %s. Le premier camion est en route.") % [_get_place(from), _get_place(to)])
+
+
+# Dans une ligne, le quai de plus petit rang charge, l'autre décharge.
+func _get_rank(dock: Building) -> int:
+	if _is_in_factory(dock):
+		return 1
+	var site: int = _factory.zone.sites.find_custom(func(area: Rect2i) -> bool: return area.has_point(dock.cell))
+	return 2 if site >= 0 and _factory.zone.site_kinds[site] == Zone.VILLAGE_KIND else 0
 
 
 func _on_building_removed(id: int, _cause: StringName) -> void:
@@ -132,14 +151,18 @@ func _on_building_removed(id: int, _cause: StringName) -> void:
 func _get_problem(line: TransportLine) -> String:
 	for dock: Building in [line.from, line.to]:
 		if not _network.is_online(dock):
-			return "Quai non relié au noyau, %s : les camions y attendent." % _get_place(dock).to_lower()
+			return ("Gare sans lien avec mon noyau, %s : le train y attend." if line.is_rail else "Quai non relié au noyau, %s : les camions y attendent.") % _get_place(dock).to_lower()
 	if line.to.get_stored() >= line.to.type.capacity:
-		return "Le quai d'arrivée est plein : rien ne l'évacue assez vite."
+		return "%s : rien ne l'évacue assez vite." % ("La gare d'arrivée est pleine" if line.is_rail else "Le quai d'arrivée est plein")
+	if _transport.is_waiting_for_track(line):
+		return "La voie est unique : ce train attend qu'un autre la libère."
 	return ""
 
 
 # Une étape à la fois, dans l'ordre où elle sert. Vide dès qu'un camion a de quoi livrer.
 func _get_advice() -> String:
+	if _line != null and _line.is_rail:
+		return _get_rail_advice()
 	var source: Building = _line.from if _line != null else _find_dock(false)
 	var target: Building = _line.to if _line != null else _find_dock(true)
 	if source == null and target == null and _count_vein_left() > 0:
@@ -161,6 +184,16 @@ func _get_advice() -> String:
 	return ""
 
 
+func _get_rail_advice() -> String:
+	if _line.from.feeders.is_empty():
+		return "Amener la marchandise à l'arrière de la gare de départ par un tapis."
+	return "Mener un tapis de l'arrière de la gare d'arrivée jusqu'à ce qui en a besoin." if _line.to.exits.is_empty() else ""
+
+
+static func _is_station(dock: Building) -> bool:
+	return dock.type.id == TransportSystem.STATION
+
+
 func _count_vein_left() -> int:
 	var total: int = 0
 	for cell: Vector2i in _factory.zone.veins:
@@ -170,7 +203,7 @@ func _count_vein_left() -> int:
 
 func _find_dock(in_factory: bool) -> Building:
 	for building: Building in _factory.buildings.values():
-		if building.is_dock() and _is_in_factory(building) == in_factory:
+		if building.type.id == TransportSystem.DOCK and _is_in_factory(building) == in_factory:
 			return building
 	return null
 

@@ -76,7 +76,7 @@ func show_tool(id: StringName, cost: int) -> void:
 		_size_triple.visible = String(id).ends_with(DOUBLE)
 		_cost.text = "%d crédits" % cost if cost > 0 else "gratuit"
 		_cost.visible = id != RadialMenu.DEMOLISH
-		_rotate.visible = not id in [RadialMenu.DEMOLISH, TransportSystem.DOCK]
+		_rotate.visible = not id in [RadialMenu.DEMOLISH, TransportSystem.DOCK, TransportSystem.STATION]
 
 
 func _place() -> void:

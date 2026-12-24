@@ -1,6 +1,6 @@
 class_name LinePanel
 extends PanelContainer
-## Fenêtre d'une ligne de camions : trajet, camions, débit, et prochaine étape. Ne modifie rien elle-même.
+## Fenêtre d'une ligne, camions ou train : trajet, véhicules, débit, et prochaine étape. Ne modifie rien elle-même.
 
 signal buy_pressed
 signal close_pressed
@@ -15,6 +15,7 @@ const BUTTON_MARGIN: Vector2 = Vector2(12, 7)
 const HOVER_LIGHT: float = 0.09
 const DISABLED_OPACITY: float = 0.45
 
+var _title: Label
 var _advice: Label
 var _line_box: VBoxContainer
 var _route: Label
@@ -27,11 +28,11 @@ var _buy: Button
 var _close: Button
 
 
-func setup(place_names: Array[String], truck_cost: int) -> void:
+func setup(place_names: Array[String]) -> void:
 	add_theme_stylebox_override("panel", UiPalette.make_plate(UiPalette.AI_SIGNAL, Vector2(20, 16)))
 	custom_minimum_size.x = WIDTH
 	var column: VBoxContainer = _add_column(self, GAP)
-	UiPalette.add_title(column, "Ligne de camions", TITLE_SIZE)
+	_title = UiPalette.add_title(column, "Ligne de camions", TITLE_SIZE)
 	_advice = UiPalette.add_label(column, "", 19, UiPalette.SODIUM)
 	_advice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_advice.custom_minimum_size.x = WIDTH - 44.0
@@ -44,7 +45,7 @@ func setup(place_names: Array[String], truck_cost: int) -> void:
 	_rate = _add_row(_line_box, "Débit au mieux")
 	_source_stock = _add_row(_line_box, "Quai de chargement")
 	_target_stock = _add_row(_line_box, "Quai d'arrivée")
-	_buy = _add_button(_line_box, "Ajouter un camion   %d crédits" % truck_cost, buy_pressed.emit)
+	_buy = _add_button(_line_box, "", buy_pressed.emit)
 	_close = _add_button(_line_box, "", close_pressed.emit)
 	var places: HBoxContainer = HBoxContainer.new()
 	places.add_theme_constant_override("separation", GAP)
@@ -61,7 +62,11 @@ func show_advice(text: String) -> void:
 
 
 ## `problem` : ce qui bloque la ligne, ou une chaîne vide.
-func show_line(route: String, problem: String) -> void:
+func show_line(route: String, problem: String, is_rail: bool) -> void:
+	_title.text = "Ligne de train" if is_rail else "Ligne de camions"
+	_get_name(_trucks).text = "À bord" if is_rail else "Camions"
+	_get_name(_source_stock).text = "Gare de chargement" if is_rail else "Quai de chargement"
+	_get_name(_target_stock).text = "Gare d'arrivée" if is_rail else "Quai d'arrivée"
 	_line_box.show()
 	_route.text = route
 	_problem.text = problem
@@ -74,7 +79,8 @@ func show_stocks(source_stock: String, target_stock: String) -> void:
 
 
 ## `refund` : crédits rendus si la ligne ferme.
-func show_trucks(count: int, max_count: int, items_per_minute: int, can_pay: bool, refund: int) -> void:
+func show_trucks(count: int, max_count: int, cost: int, items_per_minute: int, can_pay: bool, refund: int) -> void:
+	_buy.text = "Ajouter un camion   %d crédits" % cost
 	_trucks.text = "%d / %d" % [count, max_count]
 	_rate.text = "%d items / min" % items_per_minute
 	_buy.visible = count < max_count
@@ -83,8 +89,21 @@ func show_trucks(count: int, max_count: int, items_per_minute: int, can_pay: boo
 	_close.text = "Fermer la ligne   rend %d crédits" % refund
 
 
+## `load_text` : chargement à bord, sur la place disponible.
+func show_train(load_text: String, items_per_minute: int, refund: int) -> void:
+	_trucks.text = load_text
+	_rate.text = "%d items / min" % items_per_minute
+	_buy.hide()
+	_close.text = "Fermer la ligne   rend %d crédits" % refund
+
+
 func hide_line() -> void:
 	_line_box.hide()
+
+
+# Intitulé de la ligne où se trouve cette valeur.
+static func _get_name(value: Label) -> Label:
+	return value.get_parent().get_child(0)
 
 
 func _add_column(parent: Node, gap: int) -> VBoxContainer:

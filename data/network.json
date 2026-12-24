@@ -9,6 +9,7 @@
 		"relay": {"range": 6.5, "max_links": 6, "energy": -1},
 		"mast": {"range": 6.5, "max_links": 5, "energy": -3},
 		"dock": {"range": 0.0, "max_links": 2, "energy": -1},
+		"station": {"range": 0.0, "max_links": 2, "energy": -2},
 		"generator": {"range": 0.0, "max_links": 2, "energy": 8},
 		"floodlight": {"range": 0.0, "max_links": 1, "energy": -1},
 		"pylon": {"range": 0.0, "max_links": 2, "energy": -4},

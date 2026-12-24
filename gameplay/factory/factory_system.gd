@@ -25,6 +25,12 @@ const LOCKED: StringName = &"locked"
 const ON_ROAD: StringName = &"on_road"
 const OUTSIDE_SITE: StringName = &"outside_site"
 const NO_ROAD: StringName = &"no_road"
+const ON_RAIL: StringName = &"on_rail"
+## Une gare se pose le long de la voie ferrée, assez loin d'une autre pour que deux trains tiennent à l'arrêt.
+const NO_RAIL: StringName = &"no_rail"
+const STATION_NEAR: StringName = &"station_near"
+const STATION: StringName = &"station"
+const STATION_GAP: int = 15
 const AMOUNTS: Dictionary = {JsonFile.ANY: TYPE_FLOAT}
 const SAVE_SCHEMA: Dictionary = {
 	"credits": TYPE_FLOAT,
@@ -141,15 +147,27 @@ func check_placement(type_id: StringName, cell: Vector2i) -> StringName:
 		return OCCUPIED
 	if zone.roads.has(cell):
 		return ON_ROAD
+	if zone.rails.has(cell):
+		return ON_RAIL
 	if type.kind != BuildingType.Kind.NETWORK and not zone.is_on_site(cell):
 		return OUTSIDE_SITE
-	if type.kind == BuildingType.Kind.DOCK and zone.find_road_side(cell, 0) == Zone.NO_SIDE:
+	if type_id == STATION:
+		if zone.find_rail_side(cell) == Zone.NO_SIDE:
+			return NO_RAIL
+		if _is_near_station(cell):
+			return STATION_NEAR
+	elif type.kind == BuildingType.Kind.DOCK and zone.find_road_side(cell, 0) == Zone.NO_SIDE:
 		return NO_ROAD
 	if type.deposit != &"" and zone.get_deposit(cell) != type.deposit:
 		return NO_DEPOSIT
 	if type.cost > credits:
 		return TOO_EXPENSIVE
 	return VALID
+
+
+func _is_near_station(cell: Vector2i) -> bool:
+	return buildings.values().any(func(building: Building) -> bool:
+		return building.type.id == STATION and Vector2(building.cell).distance_to(cell) < STATION_GAP)
 
 
 ## Construit et renvoie le bâtiment, ou null si l'emplacement est refusé.
@@ -165,7 +183,7 @@ func place(type_id: StringName, cell: Vector2i, rotation_steps: int) -> Building
 func get_placed_rotation(type_id: StringName, cell: Vector2i, rotation_steps: int) -> int:
 	if catalog.types[type_id].kind != BuildingType.Kind.DOCK:
 		return rotation_steps
-	var side: int = zone.find_road_side(cell, rotation_steps)
+	var side: int = zone.find_rail_side(cell) if type_id == STATION else zone.find_road_side(cell, rotation_steps)
 	return rotation_steps if side == Zone.NO_SIDE else side
 
 
@@ -413,7 +431,7 @@ func _add_missing_site(type: BuildingType, cell: Vector2i, rotation_steps: int) 
 		for y: int in zone.size.y:
 			var place_cell: Vector2i = Vector2i(x, y)
 			var distance: float = cell.distance_to(place_cell)
-			if distance < best_distance and not _by_cell.has(place_cell) and zone.get_deposit(place_cell) == &"" and not zone.roads.has(place_cell):
+			if distance < best_distance and not _by_cell.has(place_cell) and zone.get_deposit(place_cell) == &"" and not zone.roads.has(place_cell) and not zone.rails.has(place_cell):
 				best = place_cell
 				best_distance = distance
 	if best_distance < INF:

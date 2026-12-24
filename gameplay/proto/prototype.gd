@@ -845,7 +845,7 @@ func _open_sorter(cell: Vector2i) -> bool:
 
 # Sans outil, ou un quai en main : les quais s'ouvrent en ligne et montrent la leur. Renvoie true si le clic a servi à cela.
 func _use_dock(cell: Vector2i) -> bool:
-	return _transport_panel != null and _tool in [&"", TransportSystem.DOCK] and _transport_panel.click(_factory.get_building_at(cell))
+	return _transport_panel != null and _tool in [&"", TransportSystem.DOCK, TransportSystem.STATION] and _transport_panel.click(_factory.get_building_at(cell))
 
 
 func _build(cell: Vector2i) -> void:

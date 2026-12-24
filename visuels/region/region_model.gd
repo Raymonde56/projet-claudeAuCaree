@@ -12,14 +12,21 @@ const EDGE_INSET: float = 0.2
 const DASH: Vector2 = Vector2(1.5, 1.7)
 const BANK_DEPTH: float = 0.5
 
-const TIE_STEP: float = 0.85
-const TIE_SIZE: Vector3 = Vector3(0.3, 0.12, 1.9)
-const RAIL_GAUGE: float = 1.1
-const RAIL_SIZE: Vector2 = Vector2(0.12, 0.16)
-## Une traverse sur tant manque, et la voie est coupée sur cette part de sa longueur.
-const TIE_HOLE: int = 6
-const RAIL_BREAK: Vector2 = Vector2(0.55, 0.6)
-const WAGON_SHARES: PackedFloat32Array = [0.36, 0.415]
+const TRAIN_SIZE: float = 2.0
+const TRAIN_HALF: float = 6.8
+const TIE_STEP: float = 0.75
+const TIE_SIZE: Vector3 = Vector3(0.28, 0.12, 1.5)
+const TIE_TOP: float = 0.12
+const RAIL_SIZE: Vector2 = Vector2(0.11, 0.15)
+## Voie d'évitement d'une gare : écart avec la voie principale, moitié droite, aiguillage.
+const SIDING_GAP: float = 1.9
+const SIDING_STRAIGHT: float = 6.7
+const SIDING_SWITCH: float = 4.5
+const TRAIN_LOAD_SIZE: Vector3 = Vector3(0.5, 0.26, 0.23)
+const TRAIN_LOAD_PLACE: Vector3 = Vector3(0.0, 0.3, 0.0)
+## La voie à l'abandon est coupée sur cette part de sa longueur.
+const RAIL_BREAK: Vector2 = Vector2(0.56, 0.59)
+const WAGON_SHARES: PackedFloat32Array = [0.455, 0.5]
 
 const HOUSE_SIZE: float = 2.7
 ## Un bâtiment de la ville laisse cette place à la rue, mesurée de son centre.
@@ -65,10 +72,14 @@ var _factory: FactorySystem
 var _network: NetworkSystem
 var _transport: TransportSystem
 ## Ce que tient l'IA, propre et éclairé de blanc, et le reste, rouillé sous ses lampes au sodium.
-var _held_material: ShaderMaterial = _make_material(1.0)
-var _old_material: ShaderMaterial = _make_material(0.0)
+var _held_material: ShaderMaterial = FactoryMaterials.make_fixed_material(1.0)
+var _old_material: ShaderMaterial = FactoryMaterials.make_fixed_material(0.0)
 var _houses: Dictionary[int, MeshInstance3D] = {}
 var _trucks: Dictionary[int, Node3D] = {}
+## Voie posée, trains par numéro, et trajet de chaque ligne de train.
+var _track: Node3D = Node3D.new()
+var _trains: Dictionary[int, TrainModel] = {}
+var _routes: Dictionary[int, PackedVector2Array] = {}
 var _frames: Array[StandardMaterial3D] = []
 var _corners: MeshInstance3D
 var _smoke: Array[CPUParticles3D] = []
@@ -84,13 +95,19 @@ func setup(region_plan: RegionPlan, factory: FactorySystem, network: NetworkSyst
 	ground.shader = GROUND
 	ground.set_shader_parameter("wear_noise", FactoryMaterials.NOISE)
 	_add(terrain.build(ground), null)
-	var tiled: ShaderMaterial = _make_material(0.35)
+	var tiled: ShaderMaterial = FactoryMaterials.make_fixed_material(0.35)
 	tiled.set_shader_parameter("whole_object", false)
 	for road: PackedVector2Array in _join_roads():
 		_add(_build_road(_reach_town(road)), tiled)
 		_raise_masts(road)
-	for rail: PackedVector2Array in plan.rails:
-		_lay_rail(rail)
+	add_child(_track)
+	if not plan.rails.is_empty():
+		_lay_rails()
+		Events.rail_restored.connect(_lay_rails)
+		Events.building_placed.connect(func(_id: int, type: StringName, _cell: Vector2i, _steps: int) -> void:
+			if type == TransportSystem.STATION:
+				_lay_rails())
+		Events.building_removed.connect(func(_id: int, _cause: StringName) -> void: _lay_rails())
 	for place: int in plan.places.size():
 		_build_place(place)
 	_scatter()
@@ -100,6 +117,7 @@ func setup(region_plan: RegionPlan, factory: FactorySystem, network: NetworkSyst
 ## À appeler à chaque image où la maquette se voit. `interpolation` : entre deux pas de la simulation.
 func refresh(interpolation: float, current: int, hovered: int) -> void:
 	_show_trucks(interpolation)
+	_show_trains(interpolation)
 	for id: int in _houses:
 		var is_lit: bool = is_house_lit(_factory.buildings.get(id))
 		_houses[id].material_override = _held_material if is_lit else _old_material
@@ -277,40 +295,132 @@ func _reach_town(road: PackedVector2Array) -> PackedVector2Array:
 	return path
 
 
-func _lay_rail(path: PackedVector2Array) -> void:
-	var length: float = RegionPlan.get_length(path)
-	var ties: Array[Transform3D] = []
-	var random: RandomNumberGenerator = RandomNumberGenerator.new()
-	random.seed = SCATTER_SEED
-	for i: int in int(length / TIE_STEP):
-		if i % TIE_HOLE == TIE_HOLE - 1:
-			continue
-		var place: Transform2D = RegionPlan.walk(path, i * TIE_STEP / length)
-		ties.append(Transform3D(Basis(Vector3.UP, -place.get_rotation() + random.randf_range(-0.06, 0.06)), _lift(place.origin, 0.06)))
-	var box: BoxMesh = BoxMesh.new()
-	box.size = TIE_SIZE
-	var tie_material: StandardMaterial3D = StandardMaterial3D.new()
-	tie_material.albedo_color = FactoryMaterials.TABLE[FactoryMaterials.Id.WOOD][0].darkened(0.35)
-	tie_material.roughness = 0.95
-	var copies: MultiMesh = MultiMesh.new()
-	copies.transform_format = MultiMesh.TRANSFORM_3D
-	copies.mesh = box
-	SiteBorders.set_places(copies, ties)
-	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	instance.multimesh = copies
-	instance.material_override = tie_material
-	add_child(instance)
-	var steel: SurfaceTool = ConveyorMesh.begin(null, FactoryMaterials.Id.STEEL)
-	for side: float in [-1.0, 1.0]:
-		var line: PackedVector2Array = _shift(path, side * RAIL_GAUGE / 2.0)
-		for i: int in line.size() - 1:
-			var share: float = float(i) / line.size()
-			if share < RAIL_BREAK.x or share > RAIL_BREAK.y:
-				_add_strip(steel, line[i], line[i + 1], RAIL_SIZE.x / 2.0, 0.12 + RAIL_SIZE.y, 0.12 + RAIL_SIZE.y)
-	_add(steel.commit(), _old_material)
+# À refaire quand la voie est remise en état ou qu'une gare change.
+func _lay_rails() -> void:
+	for piece: Node in _track.get_children():
+		piece.queue_free()
+	_routes.clear()
+	var is_restored: bool = _transport.is_rail_restored
+	var material: Material = _held_material if is_restored else _old_material
+	for path: PackedVector2Array in plan.rails:
+		_add_track(path, material, path == plan.rails[0] and not is_restored)
+	for building: Building in _factory.buildings.values():
+		var place: int = plan.find_site_place(building.cell)
+		if building.type.id == TransportSystem.STATION and place >= 0 and not plan.has_branch(place):
+			_add_track(_find_siding(plan.get_station_spot(place, building.cell)), material, false)
+	if is_restored:
+		return
 	for share: float in WAGON_SHARES:
-		var place: Transform2D = RegionPlan.walk(path, share)
-		_add_model(&"region_wagon", _lift(place.origin, 0.1), -place.get_rotation(), 0.95, _old_material)
+		var spot: Transform2D = RegionPlan.walk(plan.rails[0], share)
+		var wagon: MeshInstance3D = _make_mesh(&"region_wagon", _old_material)
+		wagon.transform = Transform3D(Basis(Vector3.UP, -spot.get_rotation()).scaled(Vector3.ONE * 0.95), _lift(spot.origin, TIE_TOP))
+		_track.add_child(wagon)
+
+
+func _add_track(path: PackedVector2Array, material: Material, is_broken: bool) -> void:
+	var points: PackedVector3Array = []
+	for point: Vector2 in path:
+		points.append(_lift(point, TIE_TOP))
+	var ties: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	ties.multimesh = RailMesh.build_ties(points, TIE_STEP, TIE_SIZE, _transport.is_rail_restored)
+	_track.add_child(ties)
+	var parts: Array[PackedVector3Array] = [points]
+	if is_broken:
+		parts = [points.slice(0, int(points.size() * RAIL_BREAK.x)), points.slice(int(points.size() * RAIL_BREAK.y))]
+	for part: PackedVector3Array in parts:
+		var rails: MeshInstance3D = MeshInstance3D.new()
+		rails.mesh = RailMesh.build_rails(part, TrainModel.GAUGE * TRAIN_SIZE, RAIL_SIZE)
+		rails.material_override = material
+		_track.add_child(rails)
+
+
+# Voie d'évitement d'une gare, du côté du lieu.
+func _find_siding(spot: Vector2) -> PackedVector2Array:
+	var main: PackedVector2Array = plan.rails[0]
+	var center: int = RegionPlan._find_nearest_index(main, spot)
+	var points: PackedVector2Array = []
+	var half: int = ceili(SIDING_STRAIGHT + SIDING_SWITCH)
+	for i: int in range(maxi(center - half, 0), mini(center + half, main.size() - 1) + 1):
+		points.append(main[i] + Vector2.UP * _get_siding_shift(main[i].distance_to(main[center])))
+	return points
+
+
+static func _get_siding_shift(distance: float) -> float:
+	return SIDING_GAP * (1.0 - TrainRoute.get_shift(distance, SIDING_STRAIGHT, SIDING_SWITCH))
+
+
+# --- Trains ---
+
+func _show_trains(interpolation: float) -> void:
+	var seen: Dictionary[int, bool] = {}
+	for line: TransportLine in _transport.lines:
+		if not line.is_rail:
+			continue
+		if not _routes.has(line.id):
+			_routes[line.id] = plan.find_rail_route(line)
+		var route: PackedVector2Array = _routes[line.id]
+		for train: Truck in line.trucks:
+			if train.state == Truck.WAITING or route.size() < 2:
+				continue
+			seen[train.id] = true
+			if not _trains.has(train.id):
+				_trains[train.id] = TrainModel.new(_held_material)
+				add_child(_trains[train.id])
+				for pile: CargoPile in _trains[train.id].piles:
+					pile.add_child(_make_load())
+			var model: TrainModel = _trains[train.id]
+			var length: float = RegionPlan.get_length(route)
+			var place: float = fposmod(_get_position(line, train, interpolation), 2.0 * line.get_length()) / line.get_length()
+			var reach: float = lerpf(_get_setback(line.from), length - _get_setback(line.to), smoothstep(0.0, 1.0, minf(place, 2.0 - place)))
+			model.show_at(_find_rail_point.bind(route, length, line), reach, TRAIN_SIZE)
+			for pile: CargoPile in model.piles:
+				pile.visible = train.count_cargo() > 0
+	for id: int in _trains.keys():
+		if not seen.has(id):
+			_trains[id].queue_free()
+			_trains.erase(id)
+
+
+# Au bout d'un embranchement, le train entier s'arrête avant le lieu.
+func _get_setback(station: Building) -> float:
+	return TRAIN_HALF if plan.has_branch(plan.find_site_place(station.cell)) else 0.0
+
+
+# Au bout du trajet, la voie se prolonge tout droit sous l'autre moitié du train.
+func _find_rail_point(reach: float, route: PackedVector2Array, length: float, line: TransportLine) -> Vector3:
+	var is_start: bool = reach < length / 2.0
+	var point: Vector2 = RegionPlan.walk(route, clampf(reach / length, 0.0, 1.0)).origin
+	if not plan.has_branch(plan.find_site_place((line.from if is_start else line.to).cell)):
+		# Le long de la voie principale : elle continue derrière la gare, et le train est garé à côté.
+		if reach < 0.0 or reach > length:
+			point = _follow_main(route[0] if is_start else route[-1], route[1] if is_start else route[-2], -reach if is_start else reach - length)
+		point += Vector2.UP * _get_siding_shift(absf(reach) if is_start else absf(length - reach))
+	elif reach < 0.0:
+		point = route[0] + (route[0] - route[1]).normalized() * -reach
+	elif reach > length:
+		point = route[-1] + (route[-1] - route[-2]).normalized() * (reach - length)
+	return _lift(point, TIE_TOP + RAIL_SIZE.y)
+
+
+# Point de la voie principale à cette distance de `from`, en s'éloignant de `behind`.
+func _follow_main(from: Vector2, behind: Vector2, distance: float) -> Vector2:
+	var main: PackedVector2Array = plan.rails[0]
+	var index: int = RegionPlan._find_nearest_index(main, from)
+	var step: int = 1 if from.x > behind.x else -1
+	while distance > 0.0 and index + step >= 0 and index + step < main.size():
+		var length: float = main[index].distance_to(main[index + step])
+		if distance <= length:
+			return main[index].lerp(main[index + step], distance / length)
+		distance -= length
+		index += step
+	return main[index]
+
+
+func _make_load() -> MeshInstance3D:
+	var cargo: MeshInstance3D = _make_mesh(&"region_heap", _old_material)
+	cargo.scale = TRAIN_LOAD_SIZE
+	cargo.position = TRAIN_LOAD_PLACE
+	return cargo
 
 
 # Les mâts qui portent le courant du noyau, le long de l'autoroute.
@@ -344,6 +454,8 @@ static func _hang(from: Vector3, to: Vector3, share: float) -> Vector3:
 func _show_trucks(interpolation: float) -> void:
 	var seen: Dictionary[int, bool] = {}
 	for line: TransportLine in _transport.lines:
+		if line.is_rail:
+			continue
 		for truck: Truck in line.trucks:
 			var place: Transform2D = plan.find_truck_place(line, _get_position(line, truck, interpolation))
 			if truck.state == Truck.WAITING or place == Transform2D.IDENTITY:
@@ -492,15 +604,6 @@ static func _make_mesh(model_id: StringName, material: Material) -> MeshInstance
 	instance.mesh = ModelLibrary.get_mesh(model_id)
 	instance.material_override = material
 	return instance
-
-
-# `control` : 0, échappe à l'IA ; 1, tenu par elle.
-static func _make_material(control: float) -> ShaderMaterial:
-	var material: ShaderMaterial = FactoryMaterials.make_object_material()
-	var pixel: Image = Image.create_empty(1, 1, false, Image.FORMAT_R8)
-	pixel.set_pixel(0, 0, Color(control, 0.0, 0.0))
-	material.set_shader_parameter("control_map", ImageTexture.create_from_image(pixel))
-	return material
 
 
 static func _make_glow(color: Color) -> StandardMaterial3D:

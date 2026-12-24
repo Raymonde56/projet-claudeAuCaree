@@ -51,6 +51,15 @@ static func make_object_material() -> ShaderMaterial:
 	return material
 
 
+## Objet hors de la carte d'emprise. `control` : 0, échappe à l'IA ; 1, tenu par elle.
+static func make_fixed_material(control: float) -> ShaderMaterial:
+	var material: ShaderMaterial = make_object_material()
+	var pixel: Image = Image.create_empty(1, 1, false, Image.FORMAT_R8)
+	pixel.set_pixel(0, 0, Color(control, 0.0, 0.0))
+	material.set_shader_parameter("control_map", ImageTexture.create_from_image(pixel))
+	return material
+
+
 ## Pièces répétées d'une cellule à l'autre : l'usure suit le monde.
 static func make_tiled_material() -> ShaderMaterial:
 	var material: ShaderMaterial = make_object_material()

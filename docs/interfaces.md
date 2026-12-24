@@ -97,6 +97,10 @@ routes et des rails. La simulation reste une seule grille : les sites y sont seu
 maquette de la région (touche M), `RegionView.travel(lieu)` déplace la caméra, `RegionPlan` dit où dessiner un camion. La maquette elle-même est dans
 `visuels/region/` : `RegionTerrain` (relief, puits), `RegionModel` (bâtiments, routes, camions, lus dans la simulation), avec son propre monde 3D.
 
+Trains (même essai) : `zone.rails`, facultatif, bandes de deux cellules, l'évitement au bord des sites puis la voie principale. Une gare (`station`)
+est un quai tourné vers la voie. `TransportLine.is_rail` distingue une ligne de train, `line.spec` donne ses réglages (`VehicleSpec`), et
+`Events.rail_restored` annonce la remise en état. `RailView` (`visuels/transport/`) montre voie et trains dans les lieux, `RegionModel` sur la maquette.
+
 Veines (`veins` dans un `zone_*.json`, facultatif) : `zone.veins` liste les cellules qui s'épuisent, `factory.get_vein_left(cellule)` ce qu'il en reste sur
 `zone.vein_amount`, `factory.is_vein_empty(cellule)` si elle ne donne plus que `zone.vein_left_share` de son débit. Signal : `deposit_depleted(cellule)`.
 

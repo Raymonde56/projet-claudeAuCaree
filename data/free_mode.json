@@ -47,7 +47,7 @@
 		{
 			"id": "region",
 			"title": "La région (essai)",
-			"hint": "L'usine, les mines et la ville sont trois lieux séparés, reliés par une autoroute.",
+			"hint": "L'usine, les mines et la ville sont trois lieux séparés, reliés par une autoroute et une voie ferrée à remettre en état.",
 			"zone": "res://data/zone_region.json",
 			"start_credits": 4000,
 			"challenge_rank": 1

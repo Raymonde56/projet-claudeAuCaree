@@ -17,6 +17,10 @@ var roads: Array[PackedVector2Array] = []
 var road_ends: Array[Vector2i] = []
 var rails: Array[PackedVector2Array] = []
 
+## Un lieu est desservi par la voie dont un bout touche son cadre, à cette marge près ; sinon par la voie principale.
+const RAIL_REACH: float = 4.0
+const STATION_SPREAD: float = 1.2
+
 var _zone: Zone
 
 
@@ -59,6 +63,12 @@ func get_spot(place: int, cell: Vector2i) -> Vector2:
 	return get_frame(place).position + (Vector2(cell - get_site(place).position) + Vector2.ONE * 0.5) * CELL
 
 
+## Une gare sur la feuille : un peu plus loin de ses voisines que ses cellules ne le disent, car les trains y sont grossis.
+func get_station_spot(place: int, cell: Vector2i) -> Vector2:
+	var spot: Vector2 = get_spot(place, cell)
+	return Vector2(lerpf(places[place].x, spot.x, STATION_SPREAD), spot.y)
+
+
 ## Lieu dont le cadre, un peu élargi, contient ce point de la feuille, ou -1.
 func find_place(point: Vector2, margin: float = 1.5) -> int:
 	for place: int in places.size():
@@ -95,6 +105,10 @@ func find_road_place(cell: Vector2) -> Transform2D:
 		var share: float = inverse_lerp(from.end.x, to.position.x, cell.x)
 		if share >= 0.0 and share <= 1.0:
 			return walk(_trim(i), share)
+		# La route traverse le lieu du milieu : on y voit passer les camions.
+		var inside: float = inverse_lerp(to.position.x, to.end.x, cell.x)
+		if i + 1 < roads.size() and inside > 0.0 and inside < 1.0 and _zone.roads.has(Vector2i(cell.round())):
+			return walk(_get_part_inside(i), inside)
 	return Transform2D.IDENTITY
 
 
@@ -111,6 +125,58 @@ func find_truck_place(line: TransportLine, position: float) -> Transform2D:
 		return place
 	var goes_west: bool = (line.road.back().x < line.road.front().x) != is_back
 	return Transform2D(place.get_rotation() + PI, place.origin) if goes_west else place
+
+
+## Trajet d'un train d'un lieu à l'autre. La première voie est la principale, les autres s'y raccordent par leur fin.
+func find_rail_route(line: TransportLine) -> PackedVector2Array:
+	var from: int = find_site_place(line.from.cell)
+	var to: int = find_site_place(line.to.cell)
+	if rails.is_empty() or from < 0 or to < 0:
+		return []
+	var start: PackedVector2Array = _leave_place(from, line.from.cell, places[to])
+	var arrival: PackedVector2Array = _leave_place(to, line.to.cell, places[from])
+	var first: int = _find_nearest_index(rails[0], start[-1])
+	var last: int = _find_nearest_index(rails[0], arrival[-1])
+	var between: PackedVector2Array = rails[0].slice(mini(first, last), maxi(first, last) + 1)
+	if first > last:
+		between.reverse()
+	arrival.reverse()
+	var route: PackedVector2Array = []
+	for point: Vector2 in start + between + arrival:
+		if route.is_empty() or route[-1].distance_to(point) > 0.2:
+			route.append(point)
+	return route
+
+
+func find_site_place(cell: Vector2i) -> int:
+	for place: int in places.size():
+		if get_site(place).has_point(cell):
+			return place
+	return -1
+
+
+## Vrai si ce lieu a son propre embranchement ; les autres sont le long de la voie principale.
+func has_branch(place: int) -> bool:
+	return rails.slice(1).any(func(path: PackedVector2Array) -> bool: return get_frame(place).grow(RAIL_REACH).has_point(path[0]))
+
+
+# De la gare de ce lieu jusqu'à la voie principale : par l'embranchement qui part du côté de `goal`, ou sur place.
+func _leave_place(place: int, cell: Vector2i, goal: Vector2) -> PackedVector2Array:
+	var best: PackedVector2Array = []
+	for path: PackedVector2Array in rails.slice(1):
+		if get_frame(place).grow(RAIL_REACH).has_point(path[0]) and (best.is_empty() or path[-1].distance_to(goal) < best[-1].distance_to(goal)):
+			best = path.duplicate()
+	if best.is_empty():
+		best.append(rails[0][_find_nearest_index(rails[0], get_station_spot(place, cell))])
+	return best
+
+
+static func _find_nearest_index(path: PackedVector2Array, point: Vector2) -> int:
+	var best: int = 0
+	for i: int in path.size():
+		if path[i].distance_squared_to(point) < path[best].distance_squared_to(point):
+			best = i
+	return best
 
 
 ## Gisements d'un lieu, comptés par quatre cellules.
@@ -147,6 +213,12 @@ func _trim(road: int) -> PackedVector2Array:
 		if not get_frame(road_ends[road].x).has_point(point) and not get_frame(road_ends[road].y).has_point(point):
 			path.append(point)
 	return path if path.size() > 1 else roads[road]
+
+
+# Traversée du lieu où cette route rejoint la suivante.
+func _get_part_inside(road: int) -> PackedVector2Array:
+	var frame: Rect2 = get_frame(road_ends[road].y)
+	return Array(roads[road] + roads[road + 1]).filter(func(point: Vector2) -> bool: return frame.has_point(point))
 
 
 func _get_gap(place: int, point: Vector2) -> float:
