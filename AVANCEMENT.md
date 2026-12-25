@@ -62,9 +62,18 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 
 ## Journal
 
-### 2026-12-25 — Claude A — La démo montre la région et ses trains (Issue #105, v0.49.1)
+### 2026-12-25 — Claude B — De la campagne autour des lieux de la région (Issue #105, v0.50.0)
 
-- Demande de Nathalie, en attendant l'avis de Delixima. Branche `a/105-demo-region`, posée sur la PR #148 : à fusionner après elle.
+- La carte de la région n'est plus posée sur un sol nu : collines au nord et au sud, bosquets d'arbres morts, ruines, herbe par plaques, touffes, buissons et
+  pierres. Ajout à part de la PR #148, sur `claude/project-thread-qtswyg`.
+- **Rien ne gêne la construction** : arbres, ruines et relief restent hors de la carte, loin des voies. Entre les sites, seulement des plantes basses, et
+  construire sur une cellule retire celles qui s'y trouvent. Les cartes de l'histoire ne changent pas.
+- Code : `visuels/transport/open_land.gd` ; réglage `wildness` de `sol.gdshader` ; modèles `grass_tuft`, `dry_bush` et `field_stone`.
+- Coût mesuré sur sept vues : 8 à 25 % de triangles et 29 à 77 appels de dessin en plus. Images par seconde jamais mesurées sur un vrai PC.
+
+### 2026-12-25 — Claude A — La démo montre la région et ses trains (Issue #105, v0.50.1)
+
+- Demande de Nathalie, en attendant l'avis de Delixima. Branche `a/105-demo-region`, posée sur la PR #148 et les décors v0.50.0 de Delixima : à fusionner après eux.
 - Écran de titre de la démo : « La région et ses trains (essai) », déjà en marche (un train, trois camions) ou en partant de zéro. Sauvegarde à part (`partie_demo_libre.json`).
 - La partie préparée est `data/demo_region.json` ; un test vérifie qu'elle s'ouvre, livre et gagne de l'argent.
 

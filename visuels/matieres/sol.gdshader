@@ -24,11 +24,17 @@ uniform vec3 dirt_color : source_color = vec3(0.36, 0.31, 0.25);
 uniform float dirt_edge = 0.16;
 // Distance sur laquelle la campagne s'assombrit, hors de la zone.
 uniform float outside_fade = 0.05;
+// Campagne d'une région : l'herbe gagne la terre nue, la roche perce dans les pentes. 0 : terre partout.
+uniform float wildness = 0.0;
+uniform vec3 meadow_color : source_color = vec3(0.335, 0.350, 0.250);
+uniform vec3 cliff_color : source_color = vec3(0.43, 0.415, 0.375);
 
 varying vec3 world_point;
+varying float world_up;
 
 void vertex() {
 	world_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_up = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
 }
 
 // x : 1 = terre, 0 = dalle, au bord ébréché. y, z : 1 = la dalle la plus proche est en gravier, est un village.
@@ -78,6 +84,17 @@ void fragment() {
 	joint *= (1.0 - dirt) * (1.0 - 0.72 * gravel) * (1.0 - 0.8 * yard);
 	float patches = texture(wear_noise, world_point.xz * 0.053).r;
 	vec3 soil = dirt_color * (0.62 + 0.5 * clods.g + 0.35 * patches) * (0.9 + 0.2 * clods.a);
+
+	if (wildness > 0.0) {
+		// Deux tailles de taches : des prés vus de haut, des touffes vues de près.
+		float wide = texture(wear_noise, world_point.xz * 0.017).r;
+		float tuft = texture(wear_noise, world_point.xz * 0.9).g;
+		float meadow = smoothstep(0.34, 0.66, wide * 0.55 + patches * 0.35 + (clods.g - 0.5) * 0.45 + (tuft - 0.5) * 0.3);
+		soil = mix(soil, meadow_color * (0.55 + 0.5 * tuft + 0.35 * clods.a), meadow * wildness);
+		vec4 beds = texture(wear_noise, vec2(world_point.x + world_point.z, world_point.y * 2.6) * 0.13);
+		float cliff = smoothstep(0.08, 0.155, 1.0 - world_up + 0.11 * (clods.g - 0.5) + 0.05 * (tuft - 0.5));
+		soil = mix(soil, cliff_color * (0.5 + 0.55 * beds.r + 0.3 * (clods.a - 0.5)), cliff * wildness);
+	}
 
 	// Cailloux clairs et ornières plus sombres ; tenu par l'IA, le gravier est ratissé et plus uni.
 	vec4 stones = texture(wear_noise, world_point.xz * 1.7);

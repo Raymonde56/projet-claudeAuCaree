@@ -73,6 +73,10 @@ func setup(factory: FactorySystem, transport: TransportSystem, control_map: Cont
 	var objects: ShaderMaterial = FactoryMaterials.make_object_material()
 	control_map.apply_to(objects)
 	borders.setup(factory, cells, ground, objects, soil)
+	if not factory.zone.region.is_empty():
+		var land: OpenLand = OpenLand.new()
+		add_child(land)
+		land.setup(factory, cells, objects, soil)
 	var marker_material: StandardMaterial3D = StandardMaterial3D.new()
 	marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	marker_material.albedo_color = FactoryMaterials.AI_SIGNAL

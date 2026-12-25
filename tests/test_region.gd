@@ -111,3 +111,32 @@ func test_town_buildings_leave_the_street_free() -> void:
 			check(spots[i].distance_to(spots[k]) > 2.4, "maisons l'une dans l'autre : %s et %s" % [spots[i], spots[k]])
 	check_equal(model.find_place(model.terrain.get_pit(1).get_center(), 0.0), 1, "un clic dans le puits mène aux mines")
 	model.free()
+
+
+func test_the_open_land_never_stands_in_the_way() -> void:
+	var errors: Array[String] = []
+	var game: Game = Game.new(SimulationConfig.load_from_file(), 3, false, {}, FreeMap.find(&"region", errors))
+	var factory: FactorySystem = game.factory
+	var zone: Zone = factory.zone
+	var roads: Dictionary[Vector2i, bool] = TransportView.get_drawn_cells(zone)
+	var land: OpenLand = OpenLand.new()
+	land.setup(factory, roads, FactoryMaterials.make_object_material(), FactoryMaterials.make_ground_material())
+	for x: int in zone.size.x:
+		for y: int in zone.size.y:
+			check(land.get_height(Vector2(x, y)) == 0.0, "sol plat en %d, %d" % [x, y])
+	for cell: Vector2i in roads:
+		check(land.get_height(cell) == 0.0, "sol plat sous la route en %s" % cell)
+	check_equal(land.get_height(Vector2(-40.0, 17.0)), 0.0, "sol plat sous la voie, hors de la carte")
+	check(land.get_height(Vector2(45.0, -45.0)) > 2.0, "des collines au nord")
+	var map: Rect2 = Rect2(-Vector2.ONE * 0.5, zone.size)
+	check(land.get_tall_places().size() > 100, "des arbres")
+	for place: Vector2 in land.get_tall_places():
+		check(not map.has_point(place), "arbre hors de la carte : %s" % place)
+	check(not land.get_low_cells().is_empty(), "des herbes sur la carte")
+	for cell: Vector2i in land.get_low_cells():
+		check(not zone.rails.has(cell), "herbe hors de la voie : %s" % cell)
+		check(not zone.sites.any(func(site: Rect2i) -> bool: return site.has_point(cell)), "herbe hors des sites : %s" % cell)
+	var chosen: Vector2i = land.get_low_cells()[0]
+	Events.building_placed.emit(0, &"relay", chosen, 0)
+	check(not chosen in land.get_low_cells(), "construire arrache l'herbe")
+	land.free()
