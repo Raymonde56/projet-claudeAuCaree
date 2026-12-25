@@ -62,6 +62,11 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 
 ## Journal
 
+### 2026-12-25 — Claude A — Sons validés, page de crédits (Issue #146, v0.48.2)
+
+- Deuxième écoute de Nathalie : les **71 sons et musiques sont gardés**. Il reste l'avis de Delixima (`assets/`, `ui/` et `visuels/` sont au rôle B).
+- Écran de titre : bouton « Crédits », avec chaque auteur, sa licence et son lien (`ui/son/credits_panel.gd`). La page lit `data/credits.json`, écrit par `assets/audio/source/credits.py` ; un test vérifie qu'aucun auteur CC BY ne manque.
+
 ### 2026-12-25 — Claude A — Sons refaits à partir de vrais enregistrements (Issue #146, v0.48.1)
 
 - Écoute de Nathalie : les cinq musiques, les deux ambiances, le four à verre et le noyau sont **gardés**. Les 61 autres sons ne vont pas avec une usine : ils étaient fabriqués par calcul.

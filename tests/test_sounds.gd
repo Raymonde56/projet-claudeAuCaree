@@ -91,6 +91,22 @@ func test_village_waltz_comes_only_in_calm() -> void:
 	music.free()
 
 
+## La licence CC BY oblige à nommer chaque auteur dans le jeu : le tableau des sources et la page doivent dire la même chose.
+func test_credits_name_every_author() -> void:
+	var shown: Dictionary[String, String] = {}
+	for section: Dictionary in CreditsPanel.load_sections():
+		for entry: Dictionary in section["entries"]:
+			shown[entry["name"]] = "\n".join(PackedStringArray(entry["links"]))
+	var recordings: int = 0
+	for line: String in FileAccess.get_file_as_string("res://assets/audio/CREDITS.md").split("\n"):
+		var cells: PackedStringArray = line.split("|")
+		if line.begins_with("| `") and cells.size() == 7 and cells[3].strip_edges() == "CC BY 3.0":
+			recordings += 1
+			var author: String = cells[2].strip_edges()
+			check(shown.get(author, "").contains(cells[4].strip_edges()), "crédit manquant : %s" % author)
+	check(recordings > 30, "enregistrements CC BY lus : %d" % recordings)
+
+
 func _make_music() -> MusicDirector:
 	var music: MusicDirector = MusicDirector.new()
 	Sounds.add_child(music)

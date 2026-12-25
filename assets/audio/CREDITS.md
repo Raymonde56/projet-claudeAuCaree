@@ -20,7 +20,10 @@ python assets/audio/source/musiques.py [titre usine village menace fin]
 
 - « Instruments : MuseScore_General, licence MIT ».
 - Les auteurs des enregistrements **CC BY 3.0** (https://creativecommons.org/licenses/by/3.0/) de la liste ci-dessous, avec la mention
-  « extraits coupés, ralentis et mélangés ». **À faire avant toute publication** : une page de crédits dans le jeu.
+  « extraits coupés, ralentis et mélangés ».
+
+La page « Crédits » de l'écran de titre lit `data/credits.json`. Après tout changement du tableau ci-dessous, relancer
+`python3 assets/audio/source/credits.py` ; un test vérifie qu'aucun auteur ne manque.
 
 ## Enregistrements
 

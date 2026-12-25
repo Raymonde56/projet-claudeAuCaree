@@ -77,12 +77,19 @@ func _show_home() -> void:
 		ProtoUi.add_button(_buttons, "Mode libre (construire sans menace)", _show_free_maps)
 		ProtoUi.add_button(_buttons, "Salle d'essai (tout est débloqué, sans sauvegarde)", _start_sandbox)
 	ProtoUi.add_button(_buttons, "Sons et musique", _show_sounds)
+	ProtoUi.add_button(_buttons, "Crédits", _show_credits)
 	ProtoUi.add_button(_buttons, "Quitter", _quit)
 
 
 func _show_sounds() -> void:
 	_clear()
 	_buttons.add_child(SoundPanel.new())
+	ProtoUi.add_button(_buttons, "Retour", _show_home).grab_focus()
+
+
+func _show_credits() -> void:
+	_clear()
+	_buttons.add_child(CreditsPanel.new())
 	ProtoUi.add_button(_buttons, "Retour", _show_home).grab_focus()
 
 

@@ -1,0 +1,308 @@
+{
+	"sections": [
+		{
+			"title": "Instruments des musiques",
+			"note": "MuseScore_General, licence MIT",
+			"entries": [
+				{
+					"name": "Frank Wen, Michael Cowgill, S. Christian Collins et autres",
+					"links": [
+						"https://musescore.org"
+					]
+				}
+			]
+		},
+		{
+			"title": "Enregistrements sous licence CC BY 3.0",
+			"note": "https://creativecommons.org/licenses/by/3.0/\nExtraits coupés, ralentis et mélangés pour le jeu.",
+			"entries": [
+				{
+					"name": "ala",
+					"links": [
+						"https://www.openclonk.org"
+					]
+				},
+				{
+					"name": "ala, Sven2, TicTacShutUp",
+					"links": [
+						"https://freesound.org/people/TicTacShutUp/sounds/406/"
+					]
+				},
+				{
+					"name": "Aldor, Janis Lukss",
+					"links": [
+						"pdsounds.org"
+					]
+				},
+				{
+					"name": "Bluesy1905, Wuzzy",
+					"links": [
+						"https://freesound.org/people/Bluesy1905/sounds/344934/"
+					]
+				},
+				{
+					"name": "cambra",
+					"links": [
+						"https://freesound.org/people/Cambra/sounds/102710/"
+					]
+				},
+				{
+					"name": "cmusounddesign",
+					"links": [
+						"https://freesound.org/people/cmusounddesign/sounds/126302/"
+					]
+				},
+				{
+					"name": "Connum",
+					"links": [
+						"https://freesound.org/people/Connum/sounds/66520/"
+					]
+				},
+				{
+					"name": "CosmicEmbers, Sven2",
+					"links": [
+						"https://freesound.org/people/CosmicEmbers/sounds/161650/"
+					]
+				},
+				{
+					"name": "daveincamas",
+					"links": [
+						"https://freesound.org/people/daveincamas/sounds/44076/",
+						"https://freesound.org/people/daveincamas/sounds/27082/"
+					]
+				},
+				{
+					"name": "discokingmusic",
+					"links": [
+						"https://freesound.org/people/discokingmusic/sounds/271387/"
+					]
+				},
+				{
+					"name": "earthsounds",
+					"links": [
+						"https://freesound.org/people/earthsounds/sounds/101486/"
+					]
+				},
+				{
+					"name": "Erdie",
+					"links": [
+						"https://freesound.org/people/Erdie/sounds/165614/"
+					]
+				},
+				{
+					"name": "Halleck",
+					"links": [
+						"https://freesound.org/people/Halleck/sounds/19483/"
+					]
+				},
+				{
+					"name": "HerbertBoland",
+					"links": [
+						"https://freesound.org/people/HerbertBoland/sounds/31962/"
+					]
+				},
+				{
+					"name": "Janis Lukss",
+					"links": [
+						"https://github.com/OpenTTD/OpenSFX"
+					]
+				},
+				{
+					"name": "jenc",
+					"links": [
+						"https://freesound.org/people/jenc/sounds/519/"
+					]
+				},
+				{
+					"name": "Leady, Janis Lukss",
+					"links": [
+						"https://freesound.org/people/Leady/sounds/12735/"
+					]
+				},
+				{
+					"name": "Leon Milo, Wuzzy",
+					"links": [
+						"https://freesound.org/people/milo/sounds/23722/",
+						"https://freesound.org/people/milo/sounds/23452/"
+					]
+				},
+				{
+					"name": "Mirors_",
+					"links": [
+						"https://freesound.org/people/Mirors_/sounds/81205/"
+					]
+				},
+				{
+					"name": "nicStage",
+					"links": [
+						"https://freesound.org/people/nicStage/sounds/64460/"
+					]
+				},
+				{
+					"name": "patchen, Janis Lukss",
+					"links": [
+						"https://freesound.org/people/patchen/sounds/17851/"
+					]
+				},
+				{
+					"name": "pempi",
+					"links": [
+						"https://freesound.org/people/pempi/sounds/33873/"
+					]
+				},
+				{
+					"name": "qubodup",
+					"links": [
+						"https://freesound.org/people/qubodup/sounds/194635/"
+					]
+				},
+				{
+					"name": "roscoetoon, Janis Lukss",
+					"links": [
+						"https://freesound.org/people/roscoetoon/sounds/26814/"
+					]
+				},
+				{
+					"name": "sagetyrtle, Janis Lukss",
+					"links": [
+						"https://freesound.org/people/sagetyrtle/sounds/40158/"
+					]
+				},
+				{
+					"name": "Sergenious",
+					"links": [
+						"https://freesound.org/people/Sergenious/sounds/55820/"
+					]
+				},
+				{
+					"name": "Stephen Hall",
+					"links": [
+						"https://freesound.org/people/shall555/sounds/72199/"
+					]
+				},
+				{
+					"name": "Stickinthemud",
+					"links": [
+						"https://freesound.org/people/Stickinthemud/sounds/27526/"
+					]
+				}
+			]
+		},
+		{
+			"title": "Enregistrements du domaine public (CC0)",
+			"note": "Extraits coupés, ralentis et mélangés pour le jeu.",
+			"entries": [
+				{
+					"name": "1sticky8, Wuzzy",
+					"links": [
+						"https://freesound.org/people/1sticky8/sounds/78484/"
+					]
+				},
+				{
+					"name": "adcbicycle",
+					"links": [
+						"https://freesound.org/people/adcbicycle/sounds/13854/",
+						"https://freesound.org/people/adcbicycle/sounds/13876/",
+						"https://freesound.org/people/adcbicycle/sounds/13831/"
+					]
+				},
+				{
+					"name": "alienistcog",
+					"links": [
+						"https://freesound.org/people/alienistcog/sounds/123712/"
+					]
+				},
+				{
+					"name": "Auteurs CC0 d'OpenGameArt",
+					"links": [
+						"https://opengameart.org"
+					]
+				},
+				{
+					"name": "BenNevis",
+					"links": [
+						"https://freesound.org/people/BenNevis/sounds/203175/"
+					]
+				},
+				{
+					"name": "fryzu82",
+					"links": [
+						"https://freesound.org/people/fryzu82/sounds/142333/"
+					]
+				},
+				{
+					"name": "gthall",
+					"links": [
+						"https://freesound.org/people/gthall/sounds/222808/"
+					]
+				},
+				{
+					"name": "Kenney",
+					"links": [
+						"https://kenney.nl"
+					]
+				},
+				{
+					"name": "kolczok",
+					"links": [
+						"https://freesound.org/people/kolczok/sounds/198988/"
+					]
+				},
+				{
+					"name": "Mark_Ian, Wuzzy",
+					"links": [
+						"https://freesound.org/people/Mark_Ian/sounds/240639/"
+					]
+				},
+				{
+					"name": "mbezzola",
+					"links": [
+						"https://freesound.org/people/mbezzola/sounds/105282/"
+					]
+				},
+				{
+					"name": "prozaciswack",
+					"links": [
+						"https://freesound.org/people/prozaciswack/sounds/82722/"
+					]
+				},
+				{
+					"name": "saphix, Wuzzy",
+					"links": [
+						"https://freesound.org/people/saphix/sounds/36794/"
+					]
+				},
+				{
+					"name": "tc630",
+					"links": [
+						"https://freesound.org/people/tc630/sounds/47835/"
+					]
+				}
+			]
+		},
+		{
+			"title": "Percussions et corneilles",
+			"note": "Échantillons de Sonic Pi, domaine public (CC0)",
+			"entries": [
+				{
+					"name": "Auteurs de freesound.org",
+					"links": [
+						"https://sonic-pi.net"
+					]
+				}
+			]
+		},
+		{
+			"title": "Polices",
+			"note": "Licence SIL Open Font",
+			"entries": [
+				{
+					"name": "Barlow Condensed, Atkinson Hyperlegible Next, Atkinson Hyperlegible Mono",
+					"links": [
+						"https://openfontlicense.org"
+					]
+				}
+			]
+		}
+	]
+}
