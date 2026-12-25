@@ -107,6 +107,26 @@ func test_credits_name_every_author() -> void:
 	check(recordings > 30, "enregistrements CC BY lus : %d" % recordings)
 
 
+## Un train chargé peut attendre que la voie unique se libère : pas de corne avant qu'il bouge.
+func test_a_train_sounds_its_horn_when_it_really_leaves() -> void:
+	var before: Game = SimulationRunner._game
+	var errors: Array[String] = []
+	SimulationRunner._use(Game.new(SimulationConfig.load_from_file(), 3, false, {}, FreeMap.find(&"region", errors)))
+	var factory: FactorySystem = SimulationRunner.factory
+	factory.credits = 20000
+	var line: TransportLine = SimulationRunner.transport.add_line(
+			factory.place(TransportSystem.STATION, Vector2i(70, 15), 0), factory.place(TransportSystem.STATION, Vector2i(4, 15), 0))
+	var world: WorldSounds = WorldSounds.new()
+	world._on_truck_state_changed(line.id, line.trucks[0].id, Truck.LOADED)
+	check_equal(world.sound_departures(), 0, "chargé mais retenu en gare : silence")
+	line.trucks[0].position = 0.5
+	check_equal(world.sound_departures(), 1, "il part : la corne")
+	check_equal(world.sound_departures(), 0, "une seule fois")
+	world.free()
+	if before != null:
+		SimulationRunner._use(before)
+
+
 func _make_music() -> MusicDirector:
 	var music: MusicDirector = MusicDirector.new()
 	Sounds.add_child(music)
