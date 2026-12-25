@@ -3,6 +3,7 @@ extends TestCase
 
 const StoryTest: GDScript = preload("res://tests/test_story.gd")
 const PATH: String = "user://test_demo.json"
+const REGION_SAVE: String = "user://test_demo_region.json"
 const PRESETS_PATH: String = "res://export_presets.cfg"
 
 var _config: SimulationConfig = SimulationConfig.load_from_file()
@@ -31,6 +32,28 @@ func test_demo_stops_after_the_first_chapter() -> void:
 
 func test_demo_has_its_own_save() -> void:
 	check(SaveFile.DEMO_PATH not in [SaveFile.DEFAULT_PATH, SaveFile.FREE_PATH], "fichier à part")
+	check(SaveFile.DEMO_FREE_PATH not in [SaveFile.DEFAULT_PATH, SaveFile.FREE_PATH, SaveFile.DEMO_PATH], "région à part")
+
+
+# La partie préparée de la démo doit rester lisible quand les règles changent, et ses véhicules doivent livrer.
+func test_the_region_of_the_demo_is_already_running() -> void:
+	var runner: Node = load("res://gameplay/simulation/simulation_runner.gd").new()
+	runner.config = _config
+	runner.free_save_path = REGION_SAVE
+	check(runner.start_demo_region(), "la région s'ouvre")
+	check(runner.is_free() and runner.can_save(), "elle s'enregistre comme une partie libre")
+	var transport: TransportSystem = runner.transport
+	check_equal(transport.lines.filter(func(line: TransportLine) -> bool: return line.is_rail).size(), 1, "un train")
+	check(transport.count_trucks() > 1, "des camions")
+	var before: int = transport.hauled
+	var credits: int = runner.factory.credits
+	for i: int in 1200:
+		runner.simulation.advance(runner.simulation.tick_duration)
+	check(transport.hauled > before + transport.train_spec.capacity, "livré en deux minutes : %d" % (transport.hauled - before))
+	check(runner.factory.credits > credits, "elle gagne de l'argent : %d" % (runner.factory.credits - credits))
+	check(runner.save_game() and runner.start_free_saved(), "et se reprend")
+	SaveFile.remove(REGION_SAVE)
+	runner.free()
 
 
 func test_report_tells_when_each_objective_was_reached() -> void:

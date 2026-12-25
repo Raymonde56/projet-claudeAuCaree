@@ -14,7 +14,7 @@ var running: bool = false
 var errors: Array[String] = []
 var save_path: String = SaveFile.DEMO_PATH if is_demo else SaveFile.DEFAULT_PATH
 ## Le mode libre a son propre fichier : il ne touche jamais à la partie de l'histoire.
-var free_save_path: String = SaveFile.FREE_PATH
+var free_save_path: String = SaveFile.DEMO_FREE_PATH if is_demo else SaveFile.FREE_PATH
 
 var simulation: Simulation
 var factory: FactorySystem
@@ -168,7 +168,16 @@ func start_saved() -> bool:
 
 ## Reprend la partie libre, avec la même règle.
 func start_free_saved() -> bool:
-	return _start_from(free_save_path, Game.FREE_SAVE_SCHEMA, func(values: Dictionary, found: Array[String]) -> Game:
+	return _start_free_from(free_save_path)
+
+
+## La région déjà en marche, avec un train et trois camions : le raccourci de la démo.
+func start_demo_region() -> bool:
+	return _start_free_from(Demo.REGION_PATH)
+
+
+func _start_free_from(path: String) -> bool:
+	return _start_from(path, Game.FREE_SAVE_SCHEMA, func(values: Dictionary, found: Array[String]) -> Game:
 		var map: FreeMap = FreeMap.find(StringName(values["map"]), found)
 		return null if map == null else Game.new(config, randi(), false, values, map))
 

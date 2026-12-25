@@ -16,6 +16,12 @@ const PANEL_LEAVES: float = 0.3
 const PANEL_SLIDE: float = 90.0
 const PLUNGE_SECONDS: float = 1.7
 const QUIT_SECONDS: float = 0.6
+const RUNNING_REGION: StringName = &"running"
+const REGION_STARTS: Dictionary[StringName, String] = {
+	RUNNING_REGION: "Déjà en marche : un train et des camions roulent",
+	&"empty": "Partir de zéro : tout reste à construire",
+}
+const REGION_HINT: String = "L'usine, les mines et la ville sont trois lieux séparés. Touche M : les voir tous et passer de l'un à l'autre."
 
 var _corridor: TitleCorridor
 var _screen: Control
@@ -50,7 +56,7 @@ func _ready() -> void:
 	_add_gap(column)
 	_buttons = ProtoUi.add_box(column)
 	_notice = ProtoUi.add_label(column, "", ProtoUi.TEXT_SIZE, ProtoUi.SODIUM)
-	var version: Label = ProtoUi.add_label(column, ("Démo %s, premier chapitre" if SimulationRunner.is_demo else "Version %s, visuels provisoires") % ProjectSettings.get_setting("application/config/version"))
+	var version: Label = ProtoUi.add_label(column, ("Démo %s, premier chapitre et région" if SimulationRunner.is_demo else "Version %s, visuels provisoires") % ProjectSettings.get_setting("application/config/version"))
 	version.modulate.a = 0.6
 	_show_home()
 	Sounds.music.open_title()
@@ -73,7 +79,9 @@ func _show_home() -> void:
 	_new_button = ProtoUi.add_button(_buttons, "Nouvelle partie", _start_new)
 	if not has_save:
 		_new_button.grab_focus()
-	if not SimulationRunner.is_demo:
+	if SimulationRunner.is_demo:
+		ProtoUi.add_button(_buttons, "La région et ses trains (essai)", _show_region)
+	else:
 		ProtoUi.add_button(_buttons, "Mode libre (construire sans menace)", _show_free_maps)
 		ProtoUi.add_button(_buttons, "Salle d'essai (tout est débloqué, sans sauvegarde)", _start_sandbox)
 	ProtoUi.add_button(_buttons, "Sons et musique", _show_sounds)
@@ -110,6 +118,30 @@ func _show_free_maps(asked_map: StringName = &"") -> void:
 	_notice.text = "\n".join(errors)
 	if _confirmed_map != &"":
 		_notice.text = "La partie libre enregistrée sera remplacée. Celle de l'histoire ne change pas."
+
+
+## Démo seulement. `asked` : départ à confirmer, parce qu'il remplace la région enregistrée.
+func _show_region(asked: StringName = &"") -> void:
+	_clear()
+	if SimulationRunner.has_free_save():
+		ProtoUi.add_button(_buttons, "Reprendre ma région", _continue_free).grab_focus()
+	for start: StringName in REGION_STARTS:
+		var text: String = REGION_STARTS[start]
+		var button: Button = ProtoUi.add_button(_buttons, "Oui, remplacer ma région" if start == asked else text, _start_region.bind(start, start == asked))
+		if start == asked or _buttons.get_child_count() == 1:
+			button.grab_focus()
+	ProtoUi.add_button(_buttons, "Retour", _show_home)
+	_notice.text = REGION_HINT if asked == &"" else "La région enregistrée sera remplacée. L'histoire ne change pas."
+
+
+func _start_region(start: StringName, is_confirmed: bool) -> void:
+	if SimulationRunner.has_free_save() and not is_confirmed:
+		_show_region(start)
+	elif start == RUNNING_REGION:
+		_open_saved(SimulationRunner.start_demo_region())
+	else:
+		SimulationRunner.start_free(Demo.REGION_MAP)
+		_open_if_valid()
 
 
 func _clear() -> void:
