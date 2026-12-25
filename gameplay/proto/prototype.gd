@@ -126,6 +126,7 @@ var _cable_start: Building = null
 # Fenêtre des lignes de camions, ou null sur une carte sans route.
 var _transport_panel: ProtoTransportView = null
 var _roadblock_view: Node3D = preload("res://gameplay/proto/proto_roadblock_view.gd").new()
+var _sounds: WorldSounds = WorldSounds.new()
 var _demolisher: Demolisher = Demolisher.new()
 var _advice: MachineAdvice
 var _wrecks: WreckAdvice
@@ -210,6 +211,9 @@ func _ready() -> void:
 	_effects.machines.find_truck = _transport_view.get_truck_transform
 	_figures.visitors.find_truck = _transport_view.get_truck_transform
 	_effects.machines.find_militia_hit_point = _militia_view.get_hit_point
+	add_child(_sounds)
+	_sounds.setup(_camera, _transport_view.get_truck_transform)
+	_effects.machines.struck.connect(func(place: Vector3) -> void: Sounds.play_at(&"coup_de_masse", place))
 	_hud.tool_chosen.connect(_choose_tool)
 	var zone_end: Vector2 = Vector2(_factory.zone.size - Vector2i.ONE)
 	var start: Vector2 = _factory.zone.get_view_center()
@@ -297,6 +301,7 @@ func _process(delta: float) -> void:
 		_story_view.refresh(_guide_view.text)
 		_journals_view.refresh(delta)
 	_effects.refresh(delta, shown_speed)
+	_sounds.refresh(delta, shown_speed)
 	_hud.show_energy(_network)
 	_hud.show_wrecks(_wrecks.describe_crisis())
 	_hud.show_village(_village)
@@ -912,7 +917,8 @@ func _build(cell: Vector2i) -> void:
 	elif _can_replace(cell):
 		_replace_belt(cell)
 	elif _tool != &"" and _factory.zone.contains(cell):
-		_factory.place(_tool, cell, _rotation)
+		if _factory.place(_tool, cell, _rotation) == null:
+			Sounds.play(&"refus")
 		_warn_if_refused(cell)
 
 

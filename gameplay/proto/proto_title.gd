@@ -53,6 +53,7 @@ func _ready() -> void:
 	var version: Label = ProtoUi.add_label(column, ("Démo %s, premier chapitre" if SimulationRunner.is_demo else "Version %s, visuels provisoires") % ProjectSettings.get_setting("application/config/version"))
 	version.modulate.a = 0.6
 	_show_home()
+	Sounds.music.open_title()
 	SceneTransition.open()
 	_follow_transition()
 
@@ -75,7 +76,21 @@ func _show_home() -> void:
 	if not SimulationRunner.is_demo:
 		ProtoUi.add_button(_buttons, "Mode libre (construire sans menace)", _show_free_maps)
 		ProtoUi.add_button(_buttons, "Salle d'essai (tout est débloqué, sans sauvegarde)", _start_sandbox)
+	ProtoUi.add_button(_buttons, "Sons et musique", _show_sounds)
+	ProtoUi.add_button(_buttons, "Crédits", _show_credits)
 	ProtoUi.add_button(_buttons, "Quitter", _quit)
+
+
+func _show_sounds() -> void:
+	_clear()
+	_buttons.add_child(SoundPanel.new())
+	ProtoUi.add_button(_buttons, "Retour", _show_home).grab_focus()
+
+
+func _show_credits() -> void:
+	_clear()
+	_buttons.add_child(CreditsPanel.new())
+	ProtoUi.add_button(_buttons, "Retour", _show_home).grab_focus()
 
 
 # `asked_map` : carte dont il faut confirmer le remplacement, ou vide.

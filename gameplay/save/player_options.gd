@@ -6,6 +6,7 @@ const DEFAULT_PATH: String = "user://options.cfg"
 const SECTION: String = "jeu"
 const GUIDE: String = "guide"
 const QUALITY: String = "image"
+const VOLUME: String = "volume_%s"
 
 static var path: String = DEFAULT_PATH
 
@@ -27,6 +28,16 @@ static func get_quality() -> int:
 
 static func set_quality(quality: int) -> void:
 	_save(QUALITY, quality)
+
+
+## Volume d'un groupe de sons (Musique, Effets, Ambiance, Interface), en crans.
+static func get_volume(bus: String, default: int) -> int:
+	var value: Variant = _load().get_value(SECTION, VOLUME % bus.to_lower(), default)
+	return value if value is int else default
+
+
+static func set_volume(bus: String, steps: int) -> void:
+	_save(VOLUME % bus.to_lower(), steps)
 
 
 static func _save(option: String, value: Variant) -> void:

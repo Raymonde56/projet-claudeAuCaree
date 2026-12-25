@@ -62,6 +62,26 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 
 ## Journal
 
+### 2026-12-25 — Claude A — Sons validés, page de crédits (Issue #146, v0.48.2)
+
+- Deuxième écoute de Nathalie : les **71 sons et musiques sont gardés**. Il reste l'avis de Delixima (`assets/`, `ui/` et `visuels/` sont au rôle B).
+- Écran de titre : bouton « Crédits », avec chaque auteur, sa licence et son lien (`ui/son/credits_panel.gd`). La page lit `data/credits.json`, écrit par `assets/audio/source/credits.py` ; un test vérifie qu'aucun auteur CC BY ne manque.
+
+### 2026-12-25 — Claude A — Sons refaits à partir de vrais enregistrements (Issue #146, v0.48.1)
+
+- Écoute de Nathalie : les cinq musiques, les deux ambiances, le four à verre et le noyau sont **gardés**. Les 61 autres sons ne vont pas avec une usine : ils étaient fabriqués par calcul.
+- **Règle retenue** : une machine, un moteur, une porte ou une alarme se fait à partir d'un vrai enregistrement, jamais par synthèse. Machine à vapeur, marteau-piqueur, fourneau, groupe diesel, visseuses, sifflet à vapeur, cornes de navire, cloches, tôles.
+- Les enregistrements d'origine sont dans `assets/audio/source/enregistrements/` (CC0 ou CC BY 3.0), auteurs dans `assets/audio/CREDITS.md`. **Avant toute publication : une page de crédits dans le jeu.**
+- Vérifié sans oreille : raccords, volumes, spectres, rythme des boucles. À réécouter par Nathalie.
+
+### 2026-12-24 — Claude A — Sons et musiques, à l'essai (Issue #146, v0.48.0)
+
+- Demande de Nathalie : des sons et des musiques de qualité, dans un essai à part, pour pouvoir proposer des modifications. **Rien n'entre dans `main` avant son avis et celui de Delixima** (`assets/`, `ui/` et `visuels/` sont au rôle B).
+- Cinq musiques composées pour le jeu sur un même thème de quatre notes (ré, la, sol, mi) : le titre, l'usine, la valse du village, l'attaque, la fin de chapitre. Celle de l'usine a quatre couches qui suivent les machines, le réseau et la méfiance.
+- Environ 60 sons et 13 boucles, fabriqués par modèles physiques (`assets/audio/source/`). Une machine arrêtée se tait : une zone coupée devient silencieuse.
+- Menu Pause et écran de titre : « Sons et musique », quatre volumes gardés d'une partie à l'autre. Tout le mélange se règle dans `data/sounds.json`.
+- Vérifié sans oreille : raccords des boucles, volumes, spectres, mélange réel du jeu enregistré. **Personne n'a encore écouté.**
+
 ### 2026-12-24 — Claude A : les familles de verriers partent et reviennent sous nos yeux (Issue #144, v0.47.0)
 - **Au chapitre 5, une famille qui s'en va se voit** : deux adultes et un enfant sortent de leur maison, l'un tire une charrette chargée, et ils suivent le bas-côté de la route jusqu'à sortir de la carte. Ils reviennent par le même chemin, et leurs fenêtres ne se rallument qu'à leur arrivée.
 - Seul l'affichage change : ni règle, ni réglage, ni sauvegarde. Une partie rouverte pendant un trajet ne montre pas la suite de ce trajet.
