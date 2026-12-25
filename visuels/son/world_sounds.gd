@@ -60,6 +60,8 @@ var _was_running: bool = true
 var _places: Dictionary[int, Vector3] = {}
 var _types: Dictionary[int, StringName] = {}
 var _broken: Dictionary[int, bool] = {}
+# Trains chargés encore en gare : la voie unique peut les y retenir, la corne attend le départ.
+var _loaded_trains: Array[Truck] = []
 var _factory: FactorySystem
 
 
@@ -99,6 +101,7 @@ func refresh(delta: float, speed: float) -> void:
 		_scan_left = SCAN_SECONDS
 		_scan()
 		_feel_mood()
+	sound_departures()
 	for voice: Voice in _voices:
 		_follow(voice, delta, speed)
 	_blow(delta)
@@ -389,8 +392,19 @@ func _on_truck_broken_changed(_line: int, truck_id: int, is_broken: bool) -> voi
 func _on_truck_state_changed(line_id: int, truck_id: int, state: StringName) -> void:
 	if state != Truck.LOADED:
 		return
-	var is_rail: bool = SimulationRunner.transport.lines.any(func(line: TransportLine) -> bool: return line.id == line_id and line.is_rail)
-	_play_at(&"train_depart" if is_rail else &"camion_klaxon", _find_truck_place(truck_id))
+	if SimulationRunner.transport.lines.any(func(line: TransportLine) -> bool: return line.id == line_id and line.is_rail):
+		_loaded_trains.append(SimulationRunner.transport.get_truck(truck_id))
+	else:
+		_play_at(&"camion_klaxon", _find_truck_place(truck_id))
+
+
+## Sonne la corne des trains qui viennent de quitter leur gare, et renvoie leur nombre.
+func sound_departures() -> int:
+	var leaving: Array[Truck] = _loaded_trains.filter(func(train: Truck) -> bool: return train.position > 0.0)
+	for train: Truck in leaving:
+		_loaded_trains.erase(train)
+		_play_at(&"train_depart", _find_truck_place(train.id))
+	return leaving.size()
 
 
 func _on_story_entry_unlocked(_id: StringName, type: StringName) -> void:
