@@ -62,6 +62,13 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 
 ## Journal
 
+### 2026-12-25 — Claude A — Sons refaits à partir de vrais enregistrements (Issue #146, v0.48.1)
+
+- Écoute de Nathalie : les cinq musiques, les deux ambiances, le four à verre et le noyau sont **gardés**. Les 61 autres sons ne vont pas avec une usine : ils étaient fabriqués par calcul.
+- **Règle retenue** : une machine, un moteur, une porte ou une alarme se fait à partir d'un vrai enregistrement, jamais par synthèse. Machine à vapeur, marteau-piqueur, fourneau, groupe diesel, visseuses, sifflet à vapeur, cornes de navire, cloches, tôles.
+- Les enregistrements d'origine sont dans `assets/audio/source/enregistrements/` (CC0 ou CC BY 3.0), auteurs dans `assets/audio/CREDITS.md`. **Avant toute publication : une page de crédits dans le jeu.**
+- Vérifié sans oreille : raccords, volumes, spectres, rythme des boucles. À réécouter par Nathalie.
+
 ### 2026-12-24 — Claude A — Sons et musiques, à l'essai (Issue #146, v0.48.0)
 
 - Demande de Nathalie : des sons et des musiques de qualité, dans un essai à part, pour pouvoir proposer des modifications. **Rien n'entre dans `main` avant son avis et celui de Delixima** (`assets/`, `ui/` et `visuels/` sont au rôle B).

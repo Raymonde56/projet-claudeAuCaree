@@ -15,6 +15,7 @@ from scipy import signal
 RATE = 44100
 OUT = Path(__file__).resolve().parent.parent
 SAMPLES = Path("/usr/share/sonic-pi/samples")  # enregistrements CC0, voir CREDITS.md
+TAKES = Path(__file__).resolve().parent / "enregistrements"  # vrais enregistrements libres, voir CREDITS.md
 TAU = 2 * np.pi
 
 
@@ -138,6 +139,69 @@ def sample(name, speed=1.0):
                           str(int(RATE / speed)), "-"], capture_output=True, check=True).stdout
     x = np.frombuffer(raw, np.float32).astype(float)
     return x / np.abs(x).max()
+
+
+_takes = {}
+
+
+def _read(name):
+    if name not in _takes:
+        path = next(TAKES.glob(f"{name}.*"))
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", str(RATE), "-"],
+                             capture_output=True, check=True).stdout
+        _takes[name] = np.frombuffer(raw, np.float32).astype(float)
+    return _takes[name]
+
+
+def take(name, speed=1.0, start=0.0, end=None):
+    """Extrait d'un vrai enregistrement, en mono, crête 1. `start` et `end` : secondes du fichier d'origine.
+    `speed` : hauteur et durée changent ensemble ; en dessous de 1, l'objet devient plus gros."""
+    x = _read(name)[count(start):count(end) if end else None]
+    if speed != 1.0:
+        x = signal.resample_poly(x, 1000, int(round(1000 * speed)))
+    x = x - x.mean()
+    x = x / np.abs(x).max()
+    n = min(count(0.004), len(x) // 4)
+    tail = min(count(0.03), len(x) // 4)
+    x[:n] *= np.linspace(0, 1, n)
+    x[-tail:] *= np.linspace(1, 0, tail)
+    return x
+
+
+def even(x, rms=0.2):
+    """Même force pour tous les fonds, quel que soit le micro d'origine."""
+    return x * rms / x.std()
+
+
+def tile(name, speed, turns):
+    """Répète une prise qui boucle déjà, comme un moteur au ralenti. La durée obtenue contient `turns` tours exacts."""
+    x = _read(name).copy()
+    x[-220:] += np.linspace(0, x[0] - x[-1], 220)  # ramène la fin sur le début, sans claquement
+    n = int(round(len(x) * turns / speed))
+    return even(np.interp(np.arange(n) * len(x) * turns / n, np.arange(len(x) + 1), np.append(x, x[0]), period=len(x)))
+
+
+def ring(x, seconds, fade=0.3):
+    """Boucle sans raccord prise dans un enregistrement régulier : la suite de la prise se fond dans son début."""
+    n, f = count(seconds), count(fade)
+    made = x[:n].copy()
+    up = np.linspace(0, np.pi / 2, f)
+    made[:f] = x[:f] * np.sin(up) + x[n:n + f] * np.cos(up)
+    return even(made)
+
+
+def bed(rng, x, seconds, grain=0.7):
+    """Fond continu et sans raccord tiré d'une prise courte : des morceaux pris au hasard, fondus l'un dans l'autre."""
+    size = min(count(grain), len(x) * 2 // 3)
+    n = count(seconds)
+    steps = int(np.ceil(n / (size / 2)))
+    window = np.sin(np.pi * (np.arange(size) + 0.5) / size)
+    made = np.zeros(n)
+    for k in range(steps):
+        at = int(k * n / steps)
+        cut = rng.integers(0, len(x) - size + 1)
+        np.add.at(made, (at + np.arange(size)) % n, x[cut:cut + size] * window)
+    return even(made)
 
 
 _rooms = {}
