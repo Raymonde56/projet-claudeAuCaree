@@ -15,7 +15,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).parent))
 from batiments import bolts, extrude
-from forme import CONCRETE, GLASS, LEAF, ORE, PAINT, SHADOW, SIGNAL, STEEL, WOOD, Shape
+from forme import CONCRETE, GLASS, LEAF, ORE, PAINT, RUBBER, SHADOW, SIGNAL, SODIUM, STEEL, WOOD, Shape
 
 OUT = Path(__file__).resolve().parent.parent
 BUDGET = 1800
@@ -150,6 +150,38 @@ def quarry_crane():
     return s
 
 
+def dock_bay():
+    """Porte de quai, d'une cellule : mur de tôle, porte sectionnelle, sas de caoutchouc, butoirs, lampe. Route vers -Z."""
+    s = Shape("Body")
+    s.box(CONCRETE, (0, 0.1, 0), (1.0, 0.2, 0.16), 0.01)
+    for x in (-0.44, 0.44):
+        s.box(PAINT, (x, 0.65, 0), (0.12, 0.9, 0.1), 0.0)
+        for i in range(2):
+            s.box(STEEL, (x - 0.03 + i * 0.06, 0.65, -0.055), (0.018, 0.9, 0.014), 0.0)
+    s.box(PAINT, (0, 1.02, 0), (0.78, 0.16, 0.1), 0.0)
+    s.box(STEEL, (0, 1.115, 0), (1.0, 0.035, 0.14), 0.005)
+    # Porte à cinq panneaux, avec deux hublots.
+    for i in range(5):
+        s.box(STEEL, (0, 0.26 + i * 0.135, 0.01), (0.68, 0.125, 0.03), 0.006)
+    for x in (-0.16, 0.16):
+        s.box(SHADOW, (x, 0.665, -0.008), (0.14, 0.05, 0.01), 0.0)
+        s.box(GLASS, (x, 0.665, -0.014), (0.12, 0.035, 0.006), 0.0)
+    # Sas qui serre l'arrière du camion.
+    for x in (-0.365, 0.365):
+        s.box(RUBBER, (x, 0.58, -0.09), (0.07, 0.74, 0.12), 0.012)
+    s.box(RUBBER, (0, 0.91, -0.09), (0.8, 0.11, 0.12), 0.012)
+    # Rampe, butoirs, auvent et sa lampe.
+    s.box(STEEL, (0, 0.205, -0.1), (0.6, 0.02, 0.12), 0.0)
+    for x in (-0.24, 0.24):
+        s.box(RUBBER, (x, 0.12, -0.11), (0.11, 0.13, 0.07), 0.012)
+    s.box(STEEL, (0, 1.1, -0.2), (0.94, 0.02, 0.3), 0.0, roll=0)
+    for x in (-0.42, 0.42):
+        s.rod(STEEL, (x, 0.95, -0.05), (x, 1.09, -0.32), 0.012, sides=4)
+    s.rod(STEEL, (0.42, 0.78, -0.06), (0.42, 0.78, -0.12), 0.014, sides=5)
+    s.box(SODIUM, (0.42, 0.78, -0.13), (0.05, 0.05, 0.03), 0.0)
+    return s
+
+
 def bare_tree():
     """Arbre mort : un tronc penché, trois charpentières, des rameaux nus."""
     s = Shape("Body")
@@ -251,7 +283,7 @@ def ruined_house():
     return s
 
 
-MODELS = [hall_column, hall_beam, hall_rib, hall_wall, quarry_crane, bare_tree, picket_fence, garden_plot, ruined_house]
+MODELS = [dock_bay, hall_column, hall_beam, hall_rib, hall_wall, quarry_crane, bare_tree, picket_fence, garden_plot, ruined_house]
 
 
 def export(build):

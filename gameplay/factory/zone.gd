@@ -23,6 +23,15 @@ const TRANSPORT_SCHEMA: Dictionary = {
 const VEIN_SCHEMA: Dictionary = {
 	"amount": TYPE_FLOAT, "left_share": TYPE_FLOAT, "cells": {JsonFile.ANY: JsonFile.CELL},
 }
+## Facultatif : plan de la région, pour passer d'un site à l'autre. Positions sur une feuille de 160 sur 90.
+const REGION_SCHEMA: Dictionary = {
+	"places": {JsonFile.ANY: {"site": TYPE_FLOAT, "at": JsonFile.CELL}},
+	"roads": {JsonFile.ANY: {"from": TYPE_FLOAT, "to": TYPE_FLOAT, "points": {JsonFile.ANY: JsonFile.CELL}}},
+	"rails": {JsonFile.ANY: {"points": {JsonFile.ANY: JsonFile.CELL}}},
+}
+## Facultatif : voies ferrées, en bandes de RAIL_ROWS cellules : l'évitement au bord des sites, puis la voie principale.
+const RAIL_SCHEMA: Dictionary = {JsonFile.ANY: {"cell": JsonFile.CELL, "size": JsonFile.CELL}}
+const RAIL_ROWS: int = 2
 const NO_SIDE: int = -1
 ## Champ facultatif `kind` d'un site : il choisit son décor.
 const FACTORY_KIND: StringName = &"factory"
@@ -53,8 +62,12 @@ var site_names: Array[String] = []
 var site_kinds: Array[StringName] = []
 ## Cellules de route (ensemble).
 var roads: Dictionary[Vector2i, bool] = {}
+## Cellules de voie ferrée (ensemble).
+var rails: Dictionary[Vector2i, bool] = {}
 ## Cellules de gisement qui s'épuisent (ensemble).
 var veins: Dictionary[Vector2i, bool] = {}
+## Plan de la région (REGION_SCHEMA), ou vide : tous les sites se voient alors d'une seule traite.
+var region: Dictionary = {}
 var vein_amount: int = 0
 var vein_left_share: float = 1.0
 var errors: Array[String] = []
@@ -86,6 +99,11 @@ static func load_from_file(path: String = CENTRAL_PATH) -> Zone:
 		zone._read_district(entry)
 	if values.has("roads"):
 		zone._read_transport(values, path.get_file())
+	if values.has("rails"):
+		zone._read_rails(values["rails"], path.get_file())
+	if values.has("region"):
+		JsonFile.check(values["region"], REGION_SCHEMA, path.get_file(), zone.errors)
+		zone.region = values["region"]
 	if values.has("veins"):
 		zone._read_veins(values["veins"], path.get_file())
 	return zone
@@ -140,6 +158,29 @@ func find_road_side(cell: Vector2i, preferred: int) -> int:
 		if roads.has(cell + Building.DIRECTIONS[side]):
 			return side
 	return NO_SIDE
+
+
+## Côté où une voie ferrée longe cette cellule, sur toute sa largeur, ou NO_SIDE.
+func find_rail_side(cell: Vector2i) -> int:
+	for side: int in Building.DIRECTIONS.size():
+		if range(1, RAIL_ROWS + 1).all(func(step: int) -> bool: return rails.has(cell + Building.DIRECTIONS[side] * step)):
+			return side
+	return NO_SIDE
+
+
+func _read_rails(values: Variant, label: String) -> void:
+	var count: int = errors.size()
+	JsonFile.check(values, RAIL_SCHEMA, label + " > rails", errors)
+	if errors.size() > count:
+		return
+	for entry: Dictionary in values:
+		var area: Rect2i = Rect2i(JsonFile.to_cell(entry["cell"]), JsonFile.to_cell(entry["size"]))
+		for x: int in range(area.position.x, area.end.x):
+			for y: int in range(area.position.y, area.end.y):
+				var cell: Vector2i = Vector2i(x, y)
+				rails[cell] = true
+				if not contains(cell) or roads.has(cell) or is_on_site(cell):
+					errors.append("voie ferrée impossible en %s" % cell)
 
 
 func _read_transport(values: Dictionary, label: String) -> void:

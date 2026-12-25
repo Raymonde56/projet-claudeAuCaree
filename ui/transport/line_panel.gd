@@ -1,6 +1,6 @@
 class_name LinePanel
 extends PanelContainer
-## Fenêtre d'une ligne de camions : trajet, camions, débit, et prochaine étape. Ne modifie rien elle-même.
+## Fenêtre d'une ligne, camions ou train : trajet, véhicules, débit, et prochaine étape. Ne modifie rien elle-même.
 
 signal buy_pressed
 signal close_pressed
@@ -19,6 +19,8 @@ const BUTTON_MARGIN: Vector2 = Vector2(12, 7)
 const HOVER_LIGHT: float = 0.09
 const DISABLED_OPACITY: float = 0.45
 
+var _self_driving_cost: int
+var _title: Label
 var _advice: Label
 var _line_box: VBoxContainer
 ## Chiffres et achats : repliés d'ordinaire, pour ne pas couvrir l'usine.
@@ -38,13 +40,15 @@ var _rehire: Button
 var _close: Button
 
 
-func setup(place_names: Array[String], truck_cost: int, self_driving_cost: int) -> void:
+func setup(place_names: Array[String], self_driving_cost: int) -> void:
+	_self_driving_cost = self_driving_cost
 	add_theme_stylebox_override("panel", UiPalette.make_plate(UiPalette.AI_SIGNAL, Vector2(20, 16)))
 	custom_minimum_size.x = WIDTH
 	var column: VBoxContainer = _add_column(self, GAP)
 	var head: HBoxContainer = HBoxContainer.new()
 	column.add_child(head)
-	UiPalette.add_title(head, "Ligne de camions", TITLE_SIZE).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title = UiPalette.add_title(head, "Ligne de camions", TITLE_SIZE)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_toggle = _add_button(head, "", func() -> void: set_open(not _details.visible))
 	_toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_advice = UiPalette.add_label(column, "", 19, UiPalette.SODIUM)
@@ -62,9 +66,9 @@ func setup(place_names: Array[String], truck_cost: int, self_driving_cost: int) 
 	_rate = _add_row(_details, "Débit au mieux")
 	_source_stock = _add_row(_details, "Quai de chargement")
 	_target_stock = _add_row(_details, "Quai d'arrivée")
-	_buy = _add_button(_details, "Ajouter un camion   %d crédits" % truck_cost, buy_pressed.emit)
-	_replace = _add_button(_details, "Confier un camion à l'IA   %d crédits" % self_driving_cost, replace_pressed.emit)
-	_rehire = _add_button(_details, "Rendre un volant à un humain", rehire_pressed.emit)
+	_buy = _add_button(_details, "", buy_pressed.emit)
+	_replace = _add_button(_details, "", replace_pressed.emit)
+	_rehire = _add_button(_details, "", rehire_pressed.emit)
 	_close = _add_button(_details, "", close_pressed.emit)
 	var places: HBoxContainer = HBoxContainer.new()
 	places.add_theme_constant_override("separation", GAP)
@@ -92,7 +96,14 @@ func show_advice(text: String) -> void:
 
 
 ## `problem` : ce qui bloque la ligne, ou une chaîne vide.
-func show_line(route: String, problem: String) -> void:
+func show_line(route: String, problem: String, is_rail: bool) -> void:
+	_title.text = "Ligne de train" if is_rail else "Ligne de camions"
+	_get_name(_trucks).text = "À bord" if is_rail else "Camions"
+	_get_name(_drivers).text = "Aux commandes" if is_rail else "Au volant"
+	_get_name(_source_stock).text = "Gare de chargement" if is_rail else "Quai de chargement"
+	_get_name(_target_stock).text = "Gare d'arrivée" if is_rail else "Quai d'arrivée"
+	_replace.text = "Confier %s à l'IA   %d crédits" % ["le train" if is_rail else "un camion", _self_driving_cost]
+	_rehire.text = "Rendre le train à un humain" if is_rail else "Rendre un volant à un humain"
 	_line_box.show()
 	_toggle.show()
 	_route.text = route
@@ -106,12 +117,21 @@ func show_stocks(source_stock: String, target_stock: String) -> void:
 
 
 ## `refund` : crédits rendus si la ligne ferme.
-func show_trucks(count: int, max_count: int, items_per_minute: int, can_pay: bool, refund: int) -> void:
+func show_trucks(count: int, max_count: int, cost: int, items_per_minute: int, can_pay: bool, refund: int) -> void:
+	_buy.text = "Ajouter un camion   %d crédits" % cost
 	_trucks.text = "%d / %d" % [count, max_count]
 	_rate.text = "%d items / min" % items_per_minute
 	_buy.visible = count < max_count
 	_buy.disabled = not can_pay
 	_buy.modulate.a = 1.0 if can_pay else DISABLED_OPACITY
+	_close.text = "Fermer la ligne   rend %d crédits" % refund
+
+
+## `load_text` : chargement à bord, sur la place disponible.
+func show_train(load_text: String, items_per_minute: int, refund: int) -> void:
+	_trucks.text = load_text
+	_rate.text = "%d items / min" % items_per_minute
+	_buy.hide()
 	_close.text = "Fermer la ligne   rend %d crédits" % refund
 
 
@@ -139,6 +159,11 @@ func show_drivers(humans: int, self_driven: int, can_pay: bool) -> void:
 func hide_line() -> void:
 	_line_box.hide()
 	_toggle.hide()
+
+
+# Intitulé de la ligne où se trouve cette valeur.
+static func _get_name(value: Label) -> Label:
+	return value.get_parent().get_child(0)
 
 
 func _add_column(parent: Node, gap: int) -> VBoxContainer:

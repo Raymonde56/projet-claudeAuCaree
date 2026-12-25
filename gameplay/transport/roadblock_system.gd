@@ -96,7 +96,7 @@ func step(_tick: int, tick_duration: float) -> void:
 	elif phase == BLOCKED and not _is_on_a_line(cell):
 		# La ligne a été fermée ou déplacée : il n'y a plus rien à barrer.
 		_end(LEFT)
-	elif phase == BLOCKED or (is_active and not _transport.lines.is_empty()):
+	elif phase == BLOCKED or (is_active and _has_road_line()):
 		time_left -= tick_duration
 		if time_left <= 0.0:
 			_change()
@@ -205,6 +205,9 @@ func _reopen() -> void:
 func _find_cells(avoids_pylons: bool) -> Array[Vector2i]:
 	var found: Array[Vector2i] = []
 	for line: TransportLine in _transport.lines:
+		# La milice ne barre que la route.
+		if line.is_rail:
+			continue
 		# Une route courte se barre en son milieu.
 		var margin: int = mini(int(_values["dock_margin"]), (line.road.size() - 1) / 2)
 		for index: int in range(margin, line.road.size() - margin):
@@ -233,6 +236,10 @@ func _is_clear(place: Vector2i, dock_margin: int) -> bool:
 		# Faute de mieux, entre deux camions qui se suivent.
 		margin = minf(margin, _values["tight_margin"])
 	return _transport.lines.all(func(line: TransportLine) -> bool: return line.is_clear(place, margin))
+
+
+func _has_road_line() -> bool:
+	return _transport.lines.any(func(line: TransportLine) -> bool: return not line.is_rail)
 
 
 func _is_on_a_line(place: Vector2i) -> bool:

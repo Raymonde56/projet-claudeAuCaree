@@ -46,6 +46,7 @@
 		"ouvrier_revenu": {"gap": 0.3},
 		"pylone_tir": {"gap": 0.12},
 		"camion_klaxon": {"gap": 9.0, "db": -5},
+		"train_depart": {"gap": 12.0, "db": -4},
 		"refus": {"gap": 0.25},
 		"tourner": {"gap": 0.05},
 		"intrus": {"gap": 2.0, "duck": 2.0},

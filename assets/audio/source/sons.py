@@ -246,6 +246,26 @@ def camion(rng):
     return warm(mix(s, *parts, loops=True), 1.4)
 
 
+@sound(-22, loops=True)
+def train(rng):
+    """Locomotive diesel lourde : un moteur bien plus lent que le camion, et les roues qui passent les joints des rails deux par deux."""
+    motor = band(tile("moteur_tenu", 0.42, 3), 35, 1800, loops=True)
+    s = len(motor) / RATE
+    body = band(bed(rng, take("machinerie_mine", 0.7), s, 1.4), 40, 420, loops=True)
+    roll = band(bed(rng, take("camion_depart", 0.6, 1.4, 3.1), s, 1.5), 120, 1400, loops=True)
+    parts = [(0, motor, 0.9), (0, body, 0.35), (0, roll, 0.14)]
+    joints = count_joints(s)
+    for i in range(joints):
+        for late, level in ((0.0, 0.42), (0.13, 0.34)):
+            parts.append(((0.2 + i * s / joints + late) % s, pick(rng, *family("metal_sourd"), speed=0.75), level))
+    return warm(mix(s, *parts, loops=True), 1.4)
+
+
+def count_joints(seconds, gap=1.15):
+    """Nombre entier de joints de rail dans la boucle, un toutes les `gap` secondes environ."""
+    return max(1, round(seconds / gap))
+
+
 # --- Construire ---
 
 @sound(-18, variants=3)
@@ -517,6 +537,14 @@ def famille_en_route(rng):
 def camion_klaxon(rng):
     """Avertisseur pneumatique de poids lourd, deux coups."""
     return room(mix(1.7, (0, cut("corne_locomotive", 0.35, 0.95, 0.05), 0.8), (0.48, cut("corne_locomotive", 0.8, 0.95, 0.05), 0.85)), "dehors", 0.4)
+
+
+@sound(-18)
+def train_depart(rng):
+    """Un train plein quitte la gare : un long coup de corne, les freins qui lâchent, les attelages qui se tendent."""
+    parts = [(0, take("corne_locomotive", 0.82), 0.85), (1.7, shaped(take("jet_vapeur", 0.9), [[0, 0], [0.05, 1], [0.9, 0]]), 0.22)]
+    parts += [(2.1 + 0.19 * i, pick(rng, *family("metal_sourd"), speed=0.7), 0.5 - 0.08 * i) for i in range(4)]
+    return room(mix(3.8, *parts), "dehors", 0.45)
 
 
 @sound(-18)

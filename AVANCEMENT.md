@@ -62,6 +62,14 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 
 ## Journal
 
+### 2026-12-25 — Claude A — La région de Delixima et ses trains, avec les sons (Issue #105, v0.49.0)
+
+- **Nathalie valide l'idée** de la région avec des trains. Elle entre dans le mode libre, « La région (essai) » ; l'histoire et ses cartes ne changent pas.
+- Branche `a/105-region-sons` : `claude/project-thread-qtswyg` réunie avec la v0.48.2, sans toucher à la branche de Delixima. Seuls conflits : ce journal et la version.
+- Un train a son bruit (`train`, moteur lent et joints de rail) et sa corne de départ (`train_depart`) ; `TransportView.get_truck_transform()` rend la vraie place d'un train.
+- Vérifié : 20 parties d'avant les trains (14 de l'histoire, 6 du mode libre) s'ouvrent sans erreur ; un train et trois camions tournent huit minutes de suite.
+- Reste : équilibrer les prix, camions qui reculent à quai, décider si l'histoire passe un jour à cette carte.
+
 ### 2026-12-25 — Claude A — Sons validés, page de crédits (Issue #146, v0.48.2)
 
 - Deuxième écoute de Nathalie : les **71 sons et musiques sont gardés**. Il reste l'avis de Delixima (`assets/`, `ui/` et `visuels/` sont au rôle B).
@@ -87,6 +95,20 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 - Seul l'affichage change : ni règle, ni réglage, ni sauvegarde. Une partie rouverte pendant un trajet ne montre pas la suite de ce trajet.
 - **Fichiers du rôle B touchés, à relire par Delixima** : `visuels/personnages/families_view.gd` (nouveau), deux gestes dans `figure_clips.gd` (`WALK`, `PULL`), `figure_walker.gd`, `figures_view.gd`, `village_view.gd` ; modèles `villager` (`construire.py`), `family_cart` et `cart_wheel` (`verriers.py`).
 - Regardé en images sous Linux. Pas essayé sous Windows.
+
+### 2026-12-24 — Claude B (essai : une région en trois lieux, v0.47.1-region, demande de Delixima)
+- Essai à part, mode libre > « La région (essai) » : usine avec ses portes de quai, mines et ville, reliées par une autoroute. L'histoire ne change pas.
+- Touche M : la région en maquette 3D (relief, carrière en gradins, ville, camions en direct). Un clic sur un lieu y plonge la caméra.
+- Une seule grille de simulation : les sites y sont trop loin pour se voir. `RegionPlan` la replie, `RegionTerrain` et `RegionModel` la montrent.
+- La maquette se monte au chargement de cette carte seulement (1,1 s mesurée dans le cloud) et ne se dessine que lorsqu'elle est ouverte ;
+  l'usine ne se dessine pas derrière elle.
+- Trains (v0.47.0-region), sur cette carte seulement : une gare se pose le long de la voie (`zone.rails`), deux gares font une ligne. Un train de
+  120 items par ligne, 1 200 crédits ; la première ligne paie aussi la remise en état de la voie, 800 crédits. Voie unique : un train attend
+  en gare que le trajet soit libre. Valeurs dans `data/transport.json`, pas encore équilibrées. Touche aussi `gameplay/` et `data/` (rôle A).
+- L'autoroute passe à mi-hauteur des sites et traverse la carrière, pour ne jamais croiser la voie. Une partie de l'essai précédent ne se reprend pas.
+- Réuni avec la v0.46.0 : un train a un conducteur humain ou l'IA et suit les grèves, comme un camion. Barrages et sabotages ne visent que la route.
+  `self_driving_cost` passe à la racine de `data/transport.json`, commun aux camions et aux trains.
+- **Pas fait** : camions qui reculent à quai, accord de Raymonde56, essai sous Windows.
 
 ### 2026-12-24 — Claude A : village des verriers et décor du village réunis (PR #141 et #139, v0.46.0)
 - Fusion demandée par Nathalie (carte du 2026-12-24 : « Oui, fusionne la 141 et la 139 »). Seuls conflits : ce journal et le numéro de version.
