@@ -62,11 +62,13 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 
 ## Journal
 
-### 2026-12-25 — Claude A — La région de Delixima réunie avec les sons, à l'essai (Issue #105, v0.48.2-region)
+### 2026-12-25 — Claude A — La région de Delixima et ses trains, avec les sons (Issue #105, v0.49.0)
 
-- Branche `a/105-region-sons`, **sans PR** : la région et ses trains (`claude/project-thread-qtswyg`) réunis avec la v0.48.2, pour que Nathalie puisse l'essayer. Rien n'entre dans `main` avant son avis. La branche de Delixima n'est pas modifiée.
-- Seuls conflits : ce journal et la version. Un train a maintenant son bruit (`train`, moteur lent et joints de rail) et sa corne de départ (`train_depart`), au lieu de ceux du camion ; `TransportView.get_truck_transform()` rend la vraie place d'un train.
-- Une partie préparée ouvre l'essai avec un train et des camions déjà en route.
+- **Nathalie valide l'idée** de la région avec des trains. Elle entre dans le mode libre, « La région (essai) » ; l'histoire et ses cartes ne changent pas.
+- Branche `a/105-region-sons` : `claude/project-thread-qtswyg` réunie avec la v0.48.2, sans toucher à la branche de Delixima. Seuls conflits : ce journal et la version.
+- Un train a son bruit (`train`, moteur lent et joints de rail) et sa corne de départ (`train_depart`) ; `TransportView.get_truck_transform()` rend la vraie place d'un train.
+- Vérifié : 20 parties d'avant les trains (14 de l'histoire, 6 du mode libre) s'ouvrent sans erreur ; un train et trois camions tournent huit minutes de suite.
+- Reste : équilibrer les prix, camions qui reculent à quai, décider si l'histoire passe un jour à cette carte.
 
 ### 2026-12-25 — Claude A — Sons validés, page de crédits (Issue #146, v0.48.2)
 
