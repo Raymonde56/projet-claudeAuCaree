@@ -88,6 +88,20 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 - **Fichiers du rôle B touchés, à relire par Delixima** : `visuels/personnages/families_view.gd` (nouveau), deux gestes dans `figure_clips.gd` (`WALK`, `PULL`), `figure_walker.gd`, `figures_view.gd`, `village_view.gd` ; modèles `villager` (`construire.py`), `family_cart` et `cart_wheel` (`verriers.py`).
 - Regardé en images sous Linux. Pas essayé sous Windows.
 
+### 2026-12-24 — Claude B (essai : une région en trois lieux, v0.47.1-region, demande de Delixima)
+- Essai à part, mode libre > « La région (essai) » : usine avec ses portes de quai, mines et ville, reliées par une autoroute. L'histoire ne change pas.
+- Touche M : la région en maquette 3D (relief, carrière en gradins, ville, camions en direct). Un clic sur un lieu y plonge la caméra.
+- Une seule grille de simulation : les sites y sont trop loin pour se voir. `RegionPlan` la replie, `RegionTerrain` et `RegionModel` la montrent.
+- La maquette se monte au chargement de cette carte seulement (1,1 s mesurée dans le cloud) et ne se dessine que lorsqu'elle est ouverte ;
+  l'usine ne se dessine pas derrière elle.
+- Trains (v0.47.0-region), sur cette carte seulement : une gare se pose le long de la voie (`zone.rails`), deux gares font une ligne. Un train de
+  120 items par ligne, 1 200 crédits ; la première ligne paie aussi la remise en état de la voie, 800 crédits. Voie unique : un train attend
+  en gare que le trajet soit libre. Valeurs dans `data/transport.json`, pas encore équilibrées. Touche aussi `gameplay/` et `data/` (rôle A).
+- L'autoroute passe à mi-hauteur des sites et traverse la carrière, pour ne jamais croiser la voie. Une partie de l'essai précédent ne se reprend pas.
+- Réuni avec la v0.46.0 : un train a un conducteur humain ou l'IA et suit les grèves, comme un camion. Barrages et sabotages ne visent que la route.
+  `self_driving_cost` passe à la racine de `data/transport.json`, commun aux camions et aux trains.
+- **Pas fait** : camions qui reculent à quai, accord de Raymonde56, essai sous Windows.
+
 ### 2026-12-24 — Claude A : village des verriers et décor du village réunis (PR #141 et #139, v0.46.0)
 - Fusion demandée par Nathalie (carte du 2026-12-24 : « Oui, fusionne la 141 et la 139 »). Seuls conflits : ce journal et le numéro de version.
 

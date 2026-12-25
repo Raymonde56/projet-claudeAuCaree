@@ -68,6 +68,18 @@ func look_at_place(point: Vector2, distance: float) -> void:
 	_set_zoom_target(log(distance))
 
 
+## Change de lieu d'un coup, derrière un voile : nouveau centre, nouvelles limites, sans élan.
+func jump_to(point: Vector2, distance: float, bounds: Rect2) -> void:
+	_bounds = bounds
+	_has_focus = false
+	_pivot.value = _clamp_to_bounds(point)
+	_pivot.velocity = Vector2.ZERO
+	_zoom_anchor = _pivot.value
+	_set_zoom_target(log(distance))
+	_zoom.value.x = _zoom_target
+	_zoom.velocity = Vector2.ZERO
+
+
 ## Glisser le sol : `offset` est en mètres, dans le repère de l'écran (droite, bas).
 func drag_pan(offset: Vector2) -> void:
 	_pivot.drag(_to_ground(offset))

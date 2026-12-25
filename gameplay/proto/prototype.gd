@@ -125,6 +125,8 @@ var _speed_before_pause: float = 1.0
 var _cable_start: Building = null
 # Fenêtre des lignes de camions, ou null sur une carte sans route.
 var _transport_panel: ProtoTransportView = null
+# Feuille de la région, ou null quand la carte tient en un seul lieu.
+var _region: RegionView = null
 var _roadblock_view: Node3D = preload("res://gameplay/proto/proto_roadblock_view.gd").new()
 var _sounds: WorldSounds = WorldSounds.new()
 var _demolisher: Demolisher = Demolisher.new()
@@ -220,6 +222,13 @@ func _ready() -> void:
 	_camera.setup(Vector3(start.x, 0.0, start.y), Rect2(Vector2.ZERO, zone_end))
 	if not _factory.zone.sites.is_empty():
 		_add_transport_panel()
+	if not _factory.zone.region.is_empty():
+		_region = RegionView.new()
+		add_child(_region)
+		_region.setup(_factory, _network, _transport, _simulation, _camera)
+		_region.place_camera(_region.map.plan.find_place_of_site(ProtoTransportView.FACTORY_SITE))
+		_transport_panel.place_asked.disconnect(_camera.look_at_place.bind(SITE_DISTANCE))
+		_transport_panel.site_asked.connect(func(site: int) -> void: _region.travel(_region.map.plan.find_place_of_site(site)))
 	Events.mistrust_threshold_crossed.connect(_on_threshold_crossed)
 	Events.human_action_started.connect(_on_human_action_started)
 	Events.network_link_changed.connect(_on_link_changed)
@@ -317,6 +326,10 @@ func _process(delta: float) -> void:
 	if _flight != null:
 		_follow_flight()
 	if _intro != null or _flight != null:
+		return
+	if _region != null and _region.is_open():
+		_hide_preview()
+		_hud.show_hint("")
 		return
 	if _menu.is_open():
 		_hud.close_build_menu()
@@ -422,6 +435,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("cancel_tool"):
 			_menu.close()
 		return
+	if _region != null and _use_region(event):
+		return
 	var cell: Vector2i = _get_mouse_cell()
 	if event is InputEventMouseMotion:
 		_drag(cell)
@@ -488,6 +503,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		for type_id: StringName in BUILD_ACTIONS:
 			if event.is_action_pressed(BUILD_ACTIONS[type_id]):
 				_choose_tool(type_id)
+
+
+# Feuille de la région ouverte : elle garde toutes les commandes, sauf la pause et la vitesse.
+func _use_region(event: InputEvent) -> bool:
+	if event.is_action_pressed("open_region") or (_region.is_open() and event.is_action_pressed("cancel_tool")):
+		_hud.close_build_menu()
+		_region.toggle()
+		return true
+	return _region.is_open() and not event.is_action_pressed("toggle_pause") and not event.is_action_pressed("cycle_speed")
 
 
 # Touches de la salle d'essai. Renvoie true si l'une d'elles a servi.
@@ -908,7 +932,7 @@ func _open_sorter(cell: Vector2i) -> bool:
 
 # Sans outil, ou un quai en main : les quais s'ouvrent en ligne et montrent la leur. Renvoie true si le clic a servi à cela.
 func _use_dock(cell: Vector2i) -> bool:
-	return _transport_panel != null and _tool in [&"", TransportSystem.DOCK] and _transport_panel.click(_factory.get_building_at(cell))
+	return _transport_panel != null and _tool in [&"", TransportSystem.DOCK, TransportSystem.STATION] and _transport_panel.click(_factory.get_building_at(cell))
 
 
 func _build(cell: Vector2i) -> void:

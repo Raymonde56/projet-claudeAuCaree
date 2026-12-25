@@ -133,6 +133,9 @@ func test_everything_fits_in_its_case() -> void:
 		_check_fits(menu._tools[sector], menu.get_cell(sector), menu.place_sector(sector))
 	for group: StringName in RadialMenu.GROUPS:
 		var sector: int = menu._tools.find(group)
+		# Le quai n'est offert que sur une carte à routes.
+		if sector < 0:
+			continue
 		var ring: RadialRing = menu._make_ring(sector)
 		for column: int in ring.rows.size():
 			for row: int in ring.rows[column]:
@@ -142,11 +145,23 @@ func test_everything_fits_in_its_case() -> void:
 	menu.free()
 
 
+func test_the_station_opens_under_the_dock() -> void:
+	var menu: RadialMenu = _make_menu(FactoryCatalog.load_from_file(), true)
+	var sector: int = menu._tools.find(RadialMenu.DOCK)
+	check_equal(menu._variants[sector], [[TransportSystem.STATION]] as Array, "la gare, seule variante")
+	var cell: RadialCell = menu._make_ring(sector).get_cell(Vector2i.ZERO)
+	_check_fits(TransportSystem.STATION, cell, menu.place_variant(TransportSystem.STATION, cell))
+	menu.free()
+
+
 ## Le mât s'ouvre sous le relais : l'explication s'écarte au lieu de le cacher.
 func test_detail_does_not_cover_the_second_ring() -> void:
 	var menu: RadialMenu = _make_menu()
 	for group: StringName in RadialMenu.GROUPS:
 		var sector: int = menu._tools.find(group)
+		# Le quai n'est offert que sur une carte à routes.
+		if sector < 0:
+			continue
 		menu._open_ring(sector)
 		var ring: RadialRing = menu._make_ring(sector)
 		var panel: Rect2 = Rect2(menu.get_detail_left(), RadialMenu.OUTER_RADIUS + RadialMenu.SCREEN_MARGIN, RadialMenu.DETAIL_WIDTH, RadialMenu.DETAIL_HEIGHT)
@@ -264,13 +279,15 @@ func _count_lit(village: MistrustVillage, mistrust: float) -> int:
 	return count
 
 
-func _make_menu(catalog: FactoryCatalog = FactoryCatalog.load_from_file()) -> RadialMenu:
+func _make_menu(catalog: FactoryCatalog = FactoryCatalog.load_from_file(), has_dock: bool = false) -> RadialMenu:
 	var menu: RadialMenu = RadialMenu.new()
 	var actions: Dictionary[StringName, StringName] = {}
 	for family: String in RadialMenu.FAMILIES:
 		for type_id: StringName in RadialMenu.FAMILIES[family]:
 			actions[type_id] = StringName("build_%s" % type_id)
 	actions[RadialMenu.DEMOLISH] = RadialMenu.DEMOLISH
+	if has_dock:
+		actions[RadialMenu.DOCK] = &"build_dock"
 	menu.setup(catalog, actions)
 	return menu
 
@@ -284,8 +301,8 @@ func test_a_number_stays_with_its_unit() -> void:
 
 func test_the_line_panel_stays_small_until_asked() -> void:
 	var panel: LinePanel = LinePanel.new()
-	panel.setup(["Usine", "Carrière"], 200, 120)
-	panel.show_line("Carrière  >  Usine", "")
+	panel.setup(["Usine", "Carrière"], 120)
+	panel.show_line("Carrière  >  Usine", "", false)
 	check(not panel.is_open(), "repliée d'abord")
 	panel.set_open(true)
 	check(panel.is_open(), "les chiffres à la demande")

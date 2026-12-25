@@ -195,7 +195,7 @@ func _choose_truck() -> Truck:
 
 
 func _is_stuck(truck: Truck, line: TransportLine) -> bool:
-	return not truck.is_broken and truck.still_seconds >= _truck_still_seconds and line.get_dock_distance(truck) >= _truck_dock_distance
+	return not line.is_rail and not truck.is_broken and truck.still_seconds >= _truck_still_seconds and line.get_dock_distance(truck) >= _truck_dock_distance
 
 
 func _is_targeted(target: RefCounted) -> bool:

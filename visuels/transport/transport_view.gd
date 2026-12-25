@@ -30,6 +30,8 @@ var _cargo_material: ShaderMaterial
 var _trail_material: ShaderMaterial = ShaderMaterial.new()
 var _marker: MeshInstance3D
 var _lines: Dictionary[int, LineView] = {}
+## Null sur une carte sans voie ferrée.
+var _rails: RailView = null
 var _dock_piles: Dictionary[int, CargoPile] = {}
 var _last_time: float = -1.0
 
@@ -60,6 +62,12 @@ func setup(factory: FactorySystem, transport: TransportSystem, control_map: Cont
 	control_map.apply_to(_cargo_material)
 	var cells: Dictionary[Vector2i, bool] = get_drawn_cells(factory.zone)
 	_add_mesh(RoadMesh.build(cells), ground)
+	if not factory.zone.region.is_empty():
+		_paint_bays(ground)
+	if not factory.zone.rails.is_empty():
+		_rails = RailView.new()
+		add_child(_rails)
+		_rails.setup(factory, transport, _cargo_material)
 	var borders: SiteBorders = SiteBorders.new()
 	add_child(borders)
 	var objects: ShaderMaterial = FactoryMaterials.make_object_material()
@@ -96,7 +104,11 @@ func refresh(share: float, game_time: float) -> void:
 	_trail_material.set_shader_parameter("shift", fposmod(game_time * TRAIL_SPEED, TRAIL_PERIOD))
 	# Items en vol, à montrer sur le quai que sert chaque camion.
 	var pending: Dictionary[int, Array] = {}
+	if _rails != null:
+		_rails.refresh(share, delta, pending)
 	for line: TransportLine in _transport.lines:
+		if line.is_rail:
+			continue
 		var view: LineView = _lines[line.id]
 		for truck: Truck in line.trucks:
 			if truck.state != Truck.WAITING:
@@ -136,10 +148,10 @@ func _show_truck(line: TransportLine, view: LineView, truck: Truck, share: float
 	shown.model.show_broken(truck.is_broken)
 	var count: int = truck.count_cargo()
 	var target: float = count
-	if truck.state == Truck.UNLOADING and truck.docked_seconds < _transport.dock_seconds:
+	if truck.state == Truck.UNLOADING and truck.docked_seconds < line.spec.dock_seconds:
 		target = 0.0
 	if shown.motion.is_still() or not truck.is_docked():
-		shown.shown = move_toward(shown.shown, target, delta * _transport.truck_capacity / LOADING_SECONDS)
+		shown.shown = move_toward(shown.shown, target, delta * line.spec.capacity / LOADING_SECONDS)
 	var cargo: Array[StringName] = _list_items([truck.cargo])
 	var aboard: int = clampi(roundi(shown.shown), 0, cargo.size())
 	var dock: Building = line.to if truck.state == Truck.UNLOADING else line.from
@@ -201,6 +213,8 @@ func _thin_out(items: Array[StringName], capacity: int) -> Array[StringName]:
 func _update_line(id: int) -> void:
 	for line: TransportLine in _transport.lines:
 		if line.id == id:
+			if line.is_rail:
+				return
 			if not _lines.has(id):
 				_lines[id] = LineView.new()
 				_lines[id].route = LineRoute.new(line, _factory.zone)
@@ -228,6 +242,14 @@ static func get_drawn_cells(zone: Zone) -> Dictionary[Vector2i, bool]:
 			for y: int in range(mini(reach.y, 0), maxi(reach.y, 0) + 1):
 				cells[cell + Vector2i(x, y)] = true
 	return cells
+
+
+func _paint_bays(material: Material) -> void:
+	var area: Rect2i = _factory.zone.sites[SiteBorders.WALLED_SITE]
+	for side: int in Building.DIRECTIONS.size():
+		var length: int = area.size.y if Building.DIRECTIONS[side].x != 0 else area.size.x
+		if _factory.zone.roads.has(HallFrame.get_cell(area, side, 0) + Building.DIRECTIONS[side]):
+			_add_mesh(RoadMesh.build_bays(area, side, 0, length - 1), material)
 
 
 func _add_mesh(mesh: Mesh, material: Material) -> MeshInstance3D:

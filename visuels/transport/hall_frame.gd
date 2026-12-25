@@ -7,6 +7,11 @@ const COLUMN: StringName = &"hall_column"
 const BEAM: StringName = &"hall_beam"
 const RIB: StringName = &"hall_rib"
 const PANEL: StringName = &"hall_wall"
+const BAY: StringName = &"dock_bay"
+## Numéro peint sur chaque porte de quai.
+const NUMBER_PLACE: Vector3 = Vector3(0.0, 0.46, -0.012)
+const NUMBER_SIZE: int = 72
+const NUMBER_PIXEL: float = 0.0032
 ## Longueur de la poutre du modèle, et écart visé entre deux poteaux.
 const BEAM_LENGTH: float = 3.0
 const RIB_SHARE: float = 0.5
@@ -28,6 +33,9 @@ var _sides: Array[Frontage] = []
 class Frontage extends RefCounted:
 	var columns: MultiMesh
 	var panels: MultiMesh
+	## Portes de quai, face à la cour, et leurs numéros.
+	var bays: MultiMesh
+	var numbers: Array[Label3D] = []
 	var pieces: Array[MultiMeshInstance3D] = []
 	## Poteau du coin de départ : il porte aussi le côté précédent, et reste tant que l'un des deux se voit.
 	var corner: MultiMesh
@@ -56,6 +64,9 @@ func setup(factory: FactorySystem, area: Rect2i, material: Material) -> void:
 		var side: Frontage = Frontage.new()
 		side.columns = _add_piece(side, COLUMN, material)
 		side.panels = _add_piece(side, PANEL, material)
+		# Basses comme le muret, elles restent quand le côté s'efface : ce sont elles que l'on vient voir.
+		side.bays = SiteBorders.add_copies(self, BAY, material)
+		_add_numbers(side, index)
 		SiteBorders.set_places(_add_piece(side, BEAM, material), beams)
 		SiteBorders.set_places(_add_piece(side, RIB, material), ribs)
 		side.corner = SiteBorders.add_copies(self, COLUMN, material)
@@ -111,6 +122,13 @@ func refresh() -> void:
 			if has_panel(index, step):
 				panels.append(_get_place(_area, index, step + 0.5))
 		SiteBorders.set_places(_sides[index].panels, panels)
+		var bays: Array[Transform3D] = []
+		for step: int in _get_length(_area, index):
+			if has_bay(index, step):
+				bays.append(_get_place(_area, index, step + 0.5))
+		SiteBorders.set_places(_sides[index].bays, bays)
+		for number: Label3D in _sides[index].numbers:
+			number.visible = has_bay(index, number.get_meta(&"step"))
 
 
 ## Poteaux dressés d'un côté : aucun contre un quai.
@@ -127,6 +145,31 @@ func get_columns(side: int) -> Array[Transform3D]:
 func has_panel(side: int, index: int) -> bool:
 	var cell: Vector2i = get_cell(_area, side, index)
 	return _is_map_edge(side, index) and hash(Vector3i(cell.x, cell.y, side)) % 100 < PANEL_SHARE * 100.0
+
+
+## Vrai si une porte de quai donne sur la route au bord de cette cellule. Le quai du joueur prend sa place.
+## Seulement sur une carte à plusieurs lieux : ailleurs, les câbles du joueur passent par ce côté.
+func has_bay(side: int, index: int) -> bool:
+	return not _factory.zone.region.is_empty() and not _is_dock(side, index) \
+			and _factory.zone.roads.has(get_cell(_area, side, index) + Building.DIRECTIONS[side])
+
+
+func _add_numbers(side: Frontage, index: int) -> void:
+	for step: int in _get_length(_area, index):
+		if not has_bay(index, step):
+			continue
+		var number: Label3D = Label3D.new()
+		number.text = str(step + 1)
+		number.font = UiPalette.TITLE_FONT
+		number.font_size = NUMBER_SIZE
+		number.pixel_size = NUMBER_PIXEL
+		number.outline_size = 0
+		number.modulate = UiPalette.FOG
+		number.shaded = true
+		number.transform = _get_place(_area, index, step + 0.5) * Transform3D(Basis(Vector3.UP, PI), NUMBER_PLACE)
+		number.set_meta(&"step", step)
+		add_child(number)
+		side.numbers.append(number)
 
 
 ## Place de tous les poteaux d'une halle, même de ceux qui s'effacent devant un quai : un câble doit les éviter.

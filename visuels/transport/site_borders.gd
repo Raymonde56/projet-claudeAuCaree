@@ -34,7 +34,8 @@ var _halls: Array[HallFrame] = []
 func setup(factory: FactorySystem, road_cells: Dictionary[Vector2i, bool], material: Material, object_material: Material, soil: Material) -> void:
 	_factory = factory
 	_walls = add_copies(self, YARD_WALL, material)
-	set_places(add_copies(self, ROCK, material), _find_rocks(road_cells))
+	var ways: Dictionary[Vector2i, bool] = road_cells.merged(factory.zone.rails)
+	set_places(add_copies(self, ROCK, material), _find_rocks(ways))
 	for index: int in factory.zone.sites.size():
 		match factory.zone.site_kinds[index]:
 			Zone.FACTORY_KIND:
@@ -43,18 +44,18 @@ func setup(factory: FactorySystem, road_cells: Dictionary[Vector2i, bool], mater
 				hall.setup(factory, factory.zone.sites[index], material)
 				_halls.append(hall)
 			Zone.QUARRY_KIND:
-				_dig(factory.zone.sites[index], road_cells, material, object_material, soil)
+				_dig(factory.zone.sites[index], ways, material, object_material, soil)
 			Zone.VILLAGE_KIND:
 				var village: VillageSurroundings = VillageSurroundings.new()
 				add_child(village)
-				village.setup(factory, index, road_cells, object_material)
+				village.setup(factory, index, ways, object_material)
 	Events.building_placed.connect(_on_building_placed)
 	Events.building_removed.connect(_on_building_removed)
 	_open_walls()
 
 
 func _on_building_placed(_id: int, type: StringName, _cell: Vector2i, _rotation: int) -> void:
-	if type == TransportSystem.DOCK:
+	if type in [TransportSystem.DOCK, TransportSystem.STATION]:
 		_open_walls()
 
 
@@ -100,6 +101,8 @@ func _open_walls() -> void:
 				if area.has_point(cell + out):
 					continue
 				var building: Building = _factory.get_building_at(cell)
+				if not _factory.zone.region.is_empty() and _factory.zone.roads.has(cell + out):
+					continue
 				if building == null or not building.is_dock() or building.rotation_steps != side:
 					places.append(Transform3D(turn, Vector3(x + out.x * WALL_OFFSET, 0.0, y + out.y * WALL_OFFSET)))
 	set_places(_walls, places)
