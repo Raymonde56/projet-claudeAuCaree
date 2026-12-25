@@ -70,6 +70,13 @@ func refresh(share: float, delta: float, pending: Dictionary[int, Array]) -> voi
 			_trains.erase(id)
 
 
+## Place d'un train à l'écran, sur sa voie. Avant sa première image, celle de la simulation.
+func get_train_transform(line: TransportLine, train: Truck) -> Transform3D:
+	var route: TrainRoute = _trains[train.id].route if _trains.has(train.id) else TrainRoute.new(line)
+	var place: float = _trains[train.id].motion.place if _trains.has(train.id) else train.position
+	return Transform3D(Basis.IDENTITY, _lift(route.get_point(route.get_reach(place)), TIE_TOP))
+
+
 func _show_train(line: TransportLine, train: Truck, share: float, delta: float, pending: Dictionary[int, Array]) -> void:
 	var place: float = lerpf(train.last_position, train.position, share)
 	if not _trains.has(train.id):

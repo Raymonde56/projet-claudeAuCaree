@@ -22,7 +22,7 @@ func test_every_sound_exists() -> void:
 	check(asked.size() > 40, "sons demandés par le jeu : %d" % asked.size())
 	for id: String in asked:
 		check(not bank.get_variants(id).is_empty(), "son manquant : %s" % id)
-	for id: String in bank.settings["machines"].values() + ["ambiance_dehors", "ambiance_usine", String(WorldSounds.TRUCK)]:
+	for id: String in bank.settings["machines"].values() + ["ambiance_dehors", "ambiance_usine", String(WorldSounds.TRUCK), String(WorldSounds.TRAIN)]:
 		check(bank.get_loop(id) != null and (bank.get_loop(id) as AudioStreamOggVorbis).loop, "boucle manquante : %s" % id)
 
 

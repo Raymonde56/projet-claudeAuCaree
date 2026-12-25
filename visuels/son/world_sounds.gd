@@ -32,6 +32,7 @@ const CORE: StringName = &"core"
 const CONVEYOR: StringName = &"conveyor"
 const GENERATOR: StringName = &"generator"
 const TRUCK: StringName = &"camion"
+const TRAIN: StringName = &"train"
 
 ## Une boucle posée sur une machine ou un camion.
 class Voice extends RefCounted:
@@ -156,7 +157,7 @@ func _scan_trucks() -> void:
 			var place: Vector3 = (_find_truck.call(truck) as Transform3D).origin
 			if place.distance_to(_ear.position) <= REACH:
 				used += 1
-				_claim(truck, TRUCK, place, truck.id)
+				_claim(truck, TRAIN if line.is_rail else TRUCK, place, truck.id)
 
 
 # Garde la voix déjà posée sur `target`, ou en prend une libre.
@@ -305,6 +306,7 @@ func _connect_events() -> void:
 	Events.road_blocked_changed.connect(func(cell: Vector2i, is_blocked: bool) -> void: _play_at(&"barrage" if is_blocked else &"barrage_leve", _to_place(cell)))
 	Events.truck_broken_changed.connect(_on_truck_broken_changed)
 	Events.truck_state_changed.connect(_on_truck_state_changed)
+	Events.rail_restored.connect(func() -> void: _play(&"chantier_etape"))
 	Events.order_phase_changed.connect(func(phase: StringName) -> void:
 		if phase == OrderSystem.OFFERED:
 			_play(&"commande_proposee"))
@@ -384,9 +386,11 @@ func _on_truck_broken_changed(_line: int, truck_id: int, is_broken: bool) -> voi
 	_play_at(&"camion_panne" if is_broken else &"machine_reparee", _find_truck_place(truck_id))
 
 
-func _on_truck_state_changed(_line: int, truck_id: int, state: StringName) -> void:
-	if state == Truck.LOADED:
-		_play_at(&"camion_klaxon", _find_truck_place(truck_id))
+func _on_truck_state_changed(line_id: int, truck_id: int, state: StringName) -> void:
+	if state != Truck.LOADED:
+		return
+	var is_rail: bool = SimulationRunner.transport.lines.any(func(line: TransportLine) -> bool: return line.id == line_id and line.is_rail)
+	_play_at(&"train_depart" if is_rail else &"camion_klaxon", _find_truck_place(truck_id))
 
 
 func _on_story_entry_unlocked(_id: StringName, type: StringName) -> void:

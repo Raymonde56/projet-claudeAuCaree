@@ -62,6 +62,12 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 
 ## Journal
 
+### 2026-12-25 — Claude A — La région de Delixima réunie avec les sons, à l'essai (Issue #105, v0.48.2-region)
+
+- Branche `a/105-region-sons`, **sans PR** : la région et ses trains (`claude/project-thread-qtswyg`) réunis avec la v0.48.2, pour que Nathalie puisse l'essayer. Rien n'entre dans `main` avant son avis. La branche de Delixima n'est pas modifiée.
+- Seuls conflits : ce journal et la version. Un train a maintenant son bruit (`train`, moteur lent et joints de rail) et sa corne de départ (`train_depart`), au lieu de ceux du camion ; `TransportView.get_truck_transform()` rend la vraie place d'un train.
+- Une partie préparée ouvre l'essai avec un train et des camions déjà en route.
+
 ### 2026-12-25 — Claude A — Sons validés, page de crédits (Issue #146, v0.48.2)
 
 - Deuxième écoute de Nathalie : les **71 sons et musiques sont gardés**. Il reste l'avis de Delixima (`assets/`, `ui/` et `visuels/` sont au rôle B).

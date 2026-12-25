@@ -121,6 +121,8 @@ func get_truck_transform(truck: Truck) -> Transform3D:
 	var line: TransportLine = _transport.get_line_of_truck(truck)
 	if line == null:
 		return Transform3D.IDENTITY
+	if line.is_rail:
+		return _rails.get_train_transform(line, truck)
 	if _lines.has(line.id) and _lines[line.id].trucks.has(truck.id):
 		return _lines[line.id].trucks[truck.id].model.transform.orthonormalized()
 	var point: Vector2 = line.get_truck_point(truck)
