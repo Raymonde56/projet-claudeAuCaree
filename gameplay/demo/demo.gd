@@ -1,6 +1,6 @@
 class_name Demo
 extends RefCounted
-## Version démo : le premier chapitre seul, avec sa propre sauvegarde.
+## Version démo : le premier chapitre et l'essai de la région, avec leurs propres sauvegardes.
 ## Le préréglage d'export « Demo » l'active ; depuis l'éditeur, lancer avec « -- --as-demo ».
 
 const FEATURE: String = "demo"

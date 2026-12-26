@@ -117,11 +117,16 @@ func test_a_train_sounds_its_horn_when_it_really_leaves() -> void:
 	var line: TransportLine = SimulationRunner.transport.add_line(
 			factory.place(TransportSystem.STATION, Vector2i(70, 15), 0), factory.place(TransportSystem.STATION, Vector2i(4, 15), 0))
 	var world: WorldSounds = WorldSounds.new()
+	var placed: Array[Truck] = []
+	world._find_truck = func(truck: Truck) -> Transform3D:
+		placed.append(truck)
+		return Transform3D.IDENTITY
 	world._on_truck_state_changed(line.id, line.trucks[0].id, Truck.LOADED)
 	check_equal(world.sound_departures(), 0, "chargé mais retenu en gare : silence")
 	line.trucks[0].position = 0.5
 	check_equal(world.sound_departures(), 1, "il part : la corne")
 	check_equal(world.sound_departures(), 0, "une seule fois")
+	check(placed.size() == 1 and placed[0] == line.trucks[0], "la corne sonne à la place du train")
 	world.free()
 	if before != null:
 		SimulationRunner._use(before)
