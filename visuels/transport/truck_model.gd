@@ -1,6 +1,6 @@
 class_name TruckModel
 extends Node3D
-## Le camion à l'écran : ses deux essieux suivent la voie, ses roues tournent, sa caisse accuse freinages et virages.
+## Le camion à l'écran : ses deux essieux suivent la voie en avant comme en arrière, ses roues tournent, sa caisse accuse freinages et virages.
 
 ## Une voie fait un demi-mètre de large : le modèle est réduit pour y tenir.
 const SIZE: float = 0.72
@@ -39,6 +39,8 @@ var _body: Node3D = Node3D.new()
 var _wheels: Array[Node3D] = []
 var _steering: Array[Node3D] = []
 var _last_speed: float = 0.0
+## NAN avant la première image.
+var _last_rolled: float = NAN
 var _lean: Vector2 = Vector2.ZERO
 
 
@@ -82,23 +84,23 @@ func show_broken(is_broken: bool) -> void:
 	_mark.visible = is_broken
 
 
-## `place` : position du camion sur sa ligne. `speed` : en mètres par seconde. `game_delta` : secondes de jeu écoulées.
-func show_at(route: LineRoute, place: float, speed: float, game_delta: float) -> void:
-	var front: Vector2 = route.get_point(place, FRONT_AXLE * SIZE)
-	var back: Vector2 = route.get_point(place, REAR_AXLE * SIZE)
-	var way: Vector2 = (front - back).normalized()
-	var middle: Vector2 = back - way * REAR_AXLE * SIZE
-	position = Vector3(middle.x, RoadMesh.ROAD_HEIGHT, middle.y)
-	rotation.y = -way.angle()
-	var ahead: Vector2 = route.get_point(place, FRONT_AXLE * SIZE + STEER_REACH) - route.get_point(place, FRONT_AXLE * SIZE - STEER_REACH)
-	var steer: float = way.angle_to(ahead)
+## `place` : heure du camion sur son trajet. `game_delta` : secondes de jeu écoulées.
+func show_at(route: LineRoute, place: float, game_delta: float) -> void:
+	var pose: Transform2D = route.get_pose(place)
+	position = Vector3(pose.origin.x, RoadMesh.ROAD_HEIGHT, pose.origin.y)
+	rotation.y = -pose.get_rotation()
+	var steer: float = pose.x.angle_to(route.get_steering(place, STEER_REACH))
 	for pivot: Node3D in _steering:
 		pivot.rotation.y = -steer
+	var rolled: float = route.get_rolled(place)
 	for wheel: MeshInstance3D in _wheels:
-		wheel.rotation.z = fposmod(-route.get_distance(place) / (WHEEL_RADIUS * SIZE), TAU)
+		wheel.rotation.z = fposmod(-rolled / (WHEEL_RADIUS * SIZE), TAU)
 	if game_delta <= 0.0:
 		return
+	# Négative en marche arrière.
+	var speed: float = 0.0 if is_nan(_last_rolled) else (rolled - _last_rolled) / game_delta
 	var acceleration: float = (speed - _last_speed) / game_delta
+	_last_rolled = rolled
 	_last_speed = speed
 	# Virage : plus il est serré et rapide, plus la caisse penche vers l'extérieur.
 	var side_acceleration: float = speed * speed * tan(steer) / ((FRONT_AXLE - REAR_AXLE) * SIZE)

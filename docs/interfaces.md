@@ -91,7 +91,8 @@ interpoler depuis `truck.last_position`. `truck.state` (`Truck.WAITING`, pas enc
 `truck.count_cargo()`. Signaux : `truck_state_changed(ligne, camion, état)` et `transport_line_changed(ligne)`. Routes et terrains : `zone.roads`, `zone.sites`.
 Exemple complet : `visuels/transport/transport_view.gd`. Nouveau : `zone.site_names` (noms des terrains, dans l'ordre de `zone.sites` ; le premier est
 l'usine) et `line.spec.dock_seconds`. À l'écran, un camion suit `LineRoute` et non les cellules : devant un quai, une cour (trois cellules de route de large, la
-route qui en sort en face) lui laisse la place de tourner. Sans cour, il fait demi-tour sur place.
+route qui en sort en face) lui laisse la place de manœuvrer et de reculer jusqu'au quai. Sans cour, il fait demi-tour sur place. La fin de la marche arrière
+déborde sur l'arrêt (`LineRoute.BACKING_SHARE` de `dock_seconds`) : raccourcir cet arrêt accélère la manœuvre à l'écran. `gap` fixe où attend le suivant.
 `zone.site_kinds` : décor de chaque terrain, lu dans le champ facultatif `kind` de `sites` (`"factory"` : charpente et pans de mur ; `"quarry"` :
 gravier et gradins de roche, hors de la carte seulement ; `"village"` : herbe, sentiers des portes au marché, potagers sur des cellules libres,
 clôtures, arbres et ruines hors de la carte). Sans ce champ, un terrain garde ses bords simples.
