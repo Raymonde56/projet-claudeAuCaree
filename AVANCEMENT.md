@@ -62,6 +62,16 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 
 ## Journal
 
+### 2026-12-26 — Claude B — Les camions reculent à quai (Issue #105, v0.51.0)
+
+- Un camion ne se gare plus le long du quai : il se met en travers, ou passe devant, s'arrête, puis recule jusqu'à ce que sa benne touche les butoirs. Il
+  repart en avant. Vrai sur toutes les cartes à routes, histoire comprise.
+- **La simulation ne change pas** : mêmes temps, mêmes débits. La fin de la marche arrière prend la moitié des 4 secondes d'arrêt déjà prévues, et le
+  chargement à l'écran passe de 2,4 à 1,4 seconde pour tenir dans le reste.
+- Vérifié à chaque quai de dix cartes : aucun contact entre les camions d'une même ligne, même en file serrée, ni avec un voisin garé.
+- **Limite connue** : la simulation n'espace que les camions d'une même ligne. Deux lignes qui partagent une cour peuvent encore se traverser, comme avant.
+- Code : `visuels/transport/line_route.gd` (trajet, horaire, marche arrière). Pas essayé sous Windows.
+
 ### 2026-12-25 — Claude B — De la campagne autour des lieux de la région (Issue #105, v0.50.0)
 
 - La carte de la région n'est plus posée sur un sol nu : collines au nord et au sud, bosquets d'arbres morts, ruines, herbe par plaques, touffes, buissons et

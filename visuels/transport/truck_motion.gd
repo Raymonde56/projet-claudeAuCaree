@@ -5,12 +5,12 @@ extends RefCounted
 
 ## Durée d'une accélération ou d'un freinage, en secondes de jeu.
 const EASE: float = 1.1
-## En dessous, un camion est arrêté, en cellules par seconde.
+## En dessous, un véhicule est arrêté.
 const STILL: float = 0.05
 
-## Position montrée, comme `Truck.position`, sans retour à zéro après un tour.
+## Position montrée, sans retour à zéro après un tour. Pour un train, celle de `Truck.position` ; pour un camion, une place de LineRoute, en secondes.
 var place: float
-## En cellules par seconde.
+## Dans l'unité de `place`, par seconde de jeu.
 var speed: float = 0.0
 
 var _lap: float
@@ -29,7 +29,7 @@ func _init(position: float, lap: float) -> void:
 	_past = [Vector2(-EASE, -EASE * position), Vector2.ZERO]
 
 
-## `position` : celle de la simulation. `delta` : secondes de jeu depuis l'image d'avant.
+## `position` : celle de la simulation, ou la place qui en découle. `delta` : secondes de jeu depuis l'image d'avant.
 func advance(position: float, delta: float) -> void:
 	if delta <= 0.0:
 		return
