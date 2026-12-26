@@ -123,6 +123,9 @@ Trains (même essai) : `zone.rails`, facultatif, bandes de deux cellules, l'évi
 est un quai tourné vers la voie. `TransportLine.is_rail` distingue une ligne de train, `line.spec` donne ses réglages (`VehicleSpec`), et
 `Events.rail_restored` annonce la remise en état. `RailView` (`visuels/transport/`) montre voie et trains dans les lieux, `RegionModel` sur la maquette.
 
+Campagne (même carte) : `OpenLand` (`visuels/transport/`) pose collines, arbres et ruines hors de la carte, herbes et pierres basses entre les sites. Il se
+lit dans `zone.sites`, `zone.rails` et les routes ; une cellule construite (`Events.building_placed`) perd ses plantes. Rien à fournir côté simulation.
+
 Veines (`veins` dans un `zone_*.json`, facultatif) : `zone.veins` liste les cellules qui s'épuisent, `factory.get_vein_left(cellule)` ce qu'il en reste sur
 `zone.vein_amount`, `factory.is_vein_empty(cellule)` si elle ne donne plus que `zone.vein_left_share` de son débit. Signal : `deposit_depleted(cellule)`.
 

@@ -244,6 +244,7 @@ func _lay_slabs() -> void:
 	grounds.resize(MAX_SLABS)
 	ground_material.set_shader_parameter("slab_ground", grounds)
 	ground_material.set_shader_parameter("slabs", slabs)
+	ground_material.set_shader_parameter("wildness", 0.0 if _factory.zone.region.is_empty() else 1.0)
 	ground_material.set_shader_parameter("outside_light", OPEN_LAND_LIGHT)
 	ground_material.set_shader_parameter("outside_fade", OPEN_LAND_EDGE)
 

@@ -283,7 +283,45 @@ def ruined_house():
     return s
 
 
-MODELS = [dock_bay, hall_column, hall_beam, hall_rib, hall_wall, quarry_crane, bare_tree, picket_fence, garden_plot, ruined_house]
+def grass_tuft():
+    """Touffe d'herbe sèche : des brins en gerbe, assez bas pour passer sous un câble."""
+    s = Shape("Body")
+    dice = random.Random(11)
+    for i in range(13):
+        a = 2 * math.pi * i / 13 + dice.uniform(-0.3, 0.3)
+        r, lean, high = dice.uniform(0.0, 0.07), dice.uniform(0.05, 0.15), dice.uniform(0.13, 0.27)
+        x, z = r * math.cos(a), r * math.sin(a)
+        s.rod(LEAF if i % 4 else WOOD, (x, -0.02, z), (x + lean * math.cos(a), high, z + lean * math.sin(a)), 0.014, 0.001, sides=3, caps=False)
+    return s
+
+
+def dry_bush():
+    """Buisson sans feuilles, tout en rameaux fins."""
+    s = Shape("Body")
+    dice = random.Random(17)
+    for i in range(9):
+        a = 2 * math.pi * i / 9 + dice.uniform(-0.25, 0.25)
+        reach, high = dice.uniform(0.14, 0.24), dice.uniform(0.2, 0.34)
+        mid = (reach * 0.45 * math.cos(a), high * 0.5, reach * 0.45 * math.sin(a))
+        s.rod(WOOD, (0.02 * math.cos(a), -0.02, 0.02 * math.sin(a)), mid, 0.013, 0.009, sides=4, caps=False)
+        for turn in (-0.55, 0.05, 0.6):
+            b = a + turn + dice.uniform(-0.15, 0.15)
+            tip = (mid[0] + reach * 0.6 * math.cos(b), high * dice.uniform(0.75, 1.05), mid[2] + reach * 0.6 * math.sin(b))
+            s.rod(WOOD, mid, tip, 0.008, 0.002, sides=3, caps=False)
+    return s
+
+
+def field_stone():
+    """Pierre des champs, à demi enterrée, avec deux éclats."""
+    s = Shape("Body")
+    s.ball(WOOD, (0, 0.05, 0), 0.2, (1.25, 0.72, 0.95), detail=2, rough=0.22, seed=3)
+    s.ball(WOOD, (0.27, 0.02, 0.1), 0.075, (1.2, 0.8, 1.0), detail=1, rough=0.25, seed=5)
+    s.ball(WOOD, (-0.2, 0.015, 0.2), 0.055, (1.0, 0.8, 1.2), detail=1, rough=0.25, seed=9)
+    return s
+
+
+MODELS = [dock_bay, hall_column, hall_beam, hall_rib, hall_wall, quarry_crane, bare_tree, picket_fence, garden_plot, ruined_house,
+          grass_tuft, dry_bush, field_stone]
 
 
 def export(build):

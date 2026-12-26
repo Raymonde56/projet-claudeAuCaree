@@ -62,6 +62,15 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 
 ## Journal
 
+### 2026-12-25 — Claude B — De la campagne autour des lieux de la région (Issue #105, v0.50.0)
+
+- La carte de la région n'est plus posée sur un sol nu : collines au nord et au sud, bosquets d'arbres morts, ruines, herbe par plaques, touffes, buissons et
+  pierres. Ajout à part de la PR #148, sur `claude/project-thread-qtswyg`.
+- **Rien ne gêne la construction** : arbres, ruines et relief restent hors de la carte, loin des voies. Entre les sites, seulement des plantes basses, et
+  construire sur une cellule retire celles qui s'y trouvent. Les cartes de l'histoire ne changent pas.
+- Code : `visuels/transport/open_land.gd` ; réglage `wildness` de `sol.gdshader` ; modèles `grass_tuft`, `dry_bush` et `field_stone`.
+- Coût mesuré sur sept vues : 8 à 25 % de triangles et 29 à 77 appels de dessin en plus. Images par seconde jamais mesurées sur un vrai PC.
+
 ### 2026-12-25 — Claude A — La région de Delixima et ses trains, avec les sons (Issue #105, v0.49.0)
 
 - **Nathalie valide l'idée** de la région avec des trains. Elle entre dans le mode libre, « La région (essai) » ; l'histoire et ses cartes ne changent pas.
