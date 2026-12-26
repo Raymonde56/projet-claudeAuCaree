@@ -9,6 +9,7 @@ const VERSION: int = 24
 const DEFAULT_PATH: String = "user://partie.json"
 const FREE_PATH: String = "user://partie_libre.json"
 const DEMO_PATH: String = "user://partie_demo.json"
+const DEMO_FREE_PATH: String = "user://partie_demo_libre.json"
 const BACKUP_SUFFIX: String = ".ancienne"
 const TEMP_SUFFIX: String = ".tmp"
 ## Copie gardée d'une partie commencée avant les camions, telle qu'elle était. Le jeu ne l'efface jamais.

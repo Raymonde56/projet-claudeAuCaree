@@ -71,6 +71,12 @@ Dans l'ordre d'importance. Rien de ceci n'a été joué par une personne sur un 
 - Code : `visuels/transport/open_land.gd` ; réglage `wildness` de `sol.gdshader` ; modèles `grass_tuft`, `dry_bush` et `field_stone`.
 - Coût mesuré sur sept vues : 8 à 25 % de triangles et 29 à 77 appels de dessin en plus. Images par seconde jamais mesurées sur un vrai PC.
 
+### 2026-12-25 — Claude A — La démo montre la région et ses trains (Issue #105, v0.50.1)
+
+- Demande de Nathalie, en attendant l'avis de Delixima. Branche `a/105-demo-region`, posée sur la PR #148 et les décors v0.50.0 de Delixima : à fusionner après eux.
+- Écran de titre de la démo : « La région et ses trains (essai) », déjà en marche (un train, trois camions) ou en partant de zéro. Sauvegarde à part (`partie_demo_libre.json`).
+- La partie préparée est `data/demo_region.json` ; un test vérifie qu'elle s'ouvre, livre et gagne de l'argent.
+
 ### 2026-12-25 — Claude A — La région de Delixima et ses trains, avec les sons (Issue #105, v0.49.0)
 
 - **Nathalie valide l'idée** de la région avec des trains. Elle entre dans le mode libre, « La région (essai) » ; l'histoire et ses cartes ne changent pas.
