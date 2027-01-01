@@ -22,7 +22,9 @@ const TRAIL_PERIOD: float = 1.5
 const TRAIL_SPEED: float = 0.9
 const GUIDE_HEIGHT: float = 0.04
 ## Durée d'un chargement complet à l'écran, en secondes de jeu. Plus court que l'arrêt au quai de data/transport.json.
-const LOADING_SECONDS: float = 2.4
+const LOADING_SECONDS: float = 1.4
+## En dessous, un camion touche son quai : part de sa vitesse d'horaire.
+const PARKED_SPEED: float = 0.25
 
 var _factory: FactorySystem
 var _transport: TransportSystem
@@ -46,6 +48,8 @@ class LineView extends RefCounted:
 class TruckView extends RefCounted:
 	var model: TruckModel
 	var motion: TruckMotion
+	## Secondes de jeu passées à quai. La simulation ne les compte pas pendant une grève : le camion y finit pourtant sa manœuvre.
+	var docked: float = 0.0
 	## Items montrés à bord : ils passent un à un, alors que la simulation les déplace d'un coup.
 	var shown: float = 0.0
 
@@ -143,20 +147,22 @@ func find_broken_truck(point: Vector3, reach: float) -> Truck:
 
 
 func _show_truck(line: TransportLine, view: LineView, truck: Truck, share: float, delta: float, pending: Dictionary[int, Array]) -> void:
-	var place: float = lerpf(truck.last_position, truck.position, share)
+	var driven: float = lerpf(truck.last_position, truck.position, share)
 	if not view.trucks.has(truck.id):
-		view.trucks[truck.id] = _add_truck(line, truck, place)
+		view.trucks[truck.id] = _add_truck(view.route, truck, driven)
 	var shown: TruckView = view.trucks[truck.id]
-	shown.motion.advance(place, delta)
-	var stretch: float = (view.route.points.size() - 1.0) * LineRoute.SPACING / (2.0 * line.get_length())
-	shown.model.show_at(view.route, shown.motion.place, shown.motion.speed * stretch, delta)
+	shown.docked = shown.docked + delta if truck.is_docked() else 0.0
+	shown.motion.advance(view.route.get_place(truck.state, driven, shown.docked), delta)
+	shown.model.show_at(view.route, shown.motion.place, delta)
 	shown.model.show_self_driven(truck.is_self_driven and not truck.is_broken)
 	shown.model.show_broken(truck.is_broken)
 	var count: int = truck.count_cargo()
 	var target: float = count
 	if truck.state == Truck.UNLOADING and truck.docked_seconds < line.spec.dock_seconds:
 		target = 0.0
-	if shown.motion.is_still() or not truck.is_docked():
+	# Rien ne passe à bord tant que l'arrière n'est pas contre le quai.
+	var is_parked: bool = truck.is_docked() and shown.docked >= view.route.get_backing(truck.state) and shown.motion.speed < PARKED_SPEED
+	if is_parked or not truck.is_docked():
 		shown.shown = move_toward(shown.shown, target, delta * line.spec.capacity / LOADING_SECONDS)
 	var cargo: Array[StringName] = _list_items([truck.cargo])
 	var aboard: int = clampi(roundi(shown.shown), 0, cargo.size())
@@ -168,11 +174,13 @@ func _show_truck(line: TransportLine, view: LineView, truck: Truck, share: float
 		pending[dock.id] = pending.get(dock.id, []) + cargo.slice(aboard)
 
 
-func _add_truck(line: TransportLine, truck: Truck, place: float) -> TruckView:
+func _add_truck(route: LineRoute, truck: Truck, driven: float) -> TruckView:
 	var view: TruckView = TruckView.new()
 	view.model = TruckModel.new(_cargo_material)
 	add_child(view.model)
-	view.motion = TruckMotion.new(place, 2.0 * line.get_length())
+	# Partie reprise : un camion à quai y est déjà.
+	view.docked = route.get_backing(truck.state) if truck.docked_seconds > 0.0 else 0.0
+	view.motion = TruckMotion.new(route.get_place(truck.state, driven, view.docked), route.lap)
 	view.shown = 0.0 if truck.is_docked() else float(truck.count_cargo())
 	return view
 

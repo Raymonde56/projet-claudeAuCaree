@@ -215,20 +215,62 @@ func test_an_older_free_save_opens_without_trucks() -> void:
 # À l'écran, pour toutes les places de quai : jamais de saut, pas de virage trop sec, et le camion entier sur la chaussée.
 func test_trucks_stay_on_the_road_on_screen() -> void:
 	_start()
-	var half: Vector2 = Vector2(0.55, 0.22)
+	const STEP: float = 0.04
 	for row: int in _factory.zone.size.y:
-		for pair: Array[Vector2i] in [[Vector2i(44, row), Vector2i(17, 8)], [Vector2i(44, 8), Vector2i(17, row)]] as Array[Array]:
-			var route: LineRoute = LineRoute.new(_make_line(pair[0], pair[1]), _factory.zone)
-			var last: Vector2 = route.points[-2]
-			for i: int in route.points.size() - 1:
-				var way: Vector2 = route.points[i + 1] - route.points[i]
-				var label: String = "%s, point %d" % [pair, i]
-				check(way.length() < 0.13, "saut : %s" % label)
-				check(absf((route.points[i] - last).angle_to(way)) < 0.3, "virage trop sec : %s" % label)
-				last = route.points[i]
-				for corner: Vector2 in [half, -half, Vector2(half.x, -half.y), Vector2(-half.x, half.y)]:
-					var place: Vector2 = route.points[i] + corner.rotated(way.angle())
-					check(_get_gap_to_road(place) < 0.2, "hors de la route, %.2f m : %s" % [_get_gap_to_road(place), label])
+		for route: LineRoute in _make_routes(row):
+			var last: Transform2D = route.get_pose(-STEP)
+			for i: int in ceili(route.lap / STEP):
+				var pose: Transform2D = route.get_pose(i * STEP)
+				var label: String = "rangée %d, %.2f s" % [row, i * STEP]
+				check(pose.origin.distance_to(last.origin) < 0.2, "saut : %s" % label)
+				check(absf(angle_difference(pose.get_rotation(), last.get_rotation())) < 0.25, "virage trop sec : %s" % label)
+				last = pose
+				for corner: Vector2 in _get_outline(pose):
+					check(_get_gap_to_road(corner) < 0.2, "hors de la route, %.2f m : %s" % [_get_gap_to_road(corner), label])
+
+
+# La benne touche le quai, l'avant vers la cour, après une vraie marche arrière.
+func test_trucks_back_up_to_the_dock() -> void:
+	_start()
+	for row: int in _factory.zone.size.y:
+		for pair: Array[Vector2i] in _get_pairs(row):
+			var line: TransportLine = _make_line(pair[0], pair[1])
+			var route: LineRoute = LineRoute.new(line, _factory.zone)
+			for state: StringName in [Truck.LOADING, Truck.UNLOADING]:
+				var dock: Building = line.from if state == Truck.LOADING else line.to
+				var place: float = route.get_place(state, 0.0 if state == Truck.LOADING else line.get_length(), 60.0)
+				var pose: Transform2D = route.get_pose(place)
+				check(pose.x.dot(Vector2(dock.get_direction())) > 0.999, "de travers à quai : %s" % str(pair))
+				var rear: Vector2 = pose * Vector2(-LineRoute.TRUCK_HALF.x, 0.0)
+				check(rear.distance_to(Vector2(dock.cell) + Vector2(dock.get_direction()) * 0.52) < 0.02, "benne loin du quai : %s" % str(pair))
+				check(route.get_rolled(place - 0.1) > route.get_rolled(place), "marche arrière : %s" % str(pair))
+
+
+# File serrée devant un quai : quand le premier s'en va, le suivant manœuvre sans toucher personne, ni les voisins garés.
+func test_trucks_of_a_queue_never_touch() -> void:
+	_start()
+	const STEP: float = 0.1
+	var gap: float = _transport.truck_spec.gap / _transport.truck_spec.speed
+	for row: int in range(0, _factory.zone.size.y):
+		for pair: Array[Vector2i] in _get_pairs(row):
+			var line: TransportLine = _make_line(pair[0], pair[1])
+			var route: LineRoute = LineRoute.new(line, _factory.zone)
+			var arrival: float = line.get_length() / line.spec.speed
+			var backing: float = route.get_backing(Truck.UNLOADING)
+			var parked: Array[Transform2D] = []
+			for side: Vector2i in [Vector2i.UP, Vector2i.DOWN]:
+				parked.append(route.get_pose(arrival + backing).translated(side))
+			for i: int in roundi(4.0 / STEP):
+				var time: float = i * STEP
+				var trucks: Array[Transform2D] = parked.duplicate()
+				trucks.append(route.get_pose(arrival + backing + _ease(time, INF)))
+				trucks.append(route.get_pose(arrival - gap + _ease(time, gap + backing)))
+				trucks.append(route.get_pose(arrival - 2.0 * gap + _ease(time, gap)))
+				trucks.append(route.get_pose(arrival - 3.0 * gap + _ease(time, gap)))
+				for one: int in range(parked.size(), trucks.size()):
+					for other: int in one:
+						var overlap: Array[PackedVector2Array] = Geometry2D.intersect_polygons(_get_outline(trucks[one], -0.015), _get_outline(trucks[other], -0.015))
+						check(overlap.is_empty(), "contact entre %d et %d, %.1f s, %s" % [other, one, time, pair])
 
 
 # Les chevrons se suivent aussi au raccord de la boucle, devant le quai de départ.
@@ -366,8 +408,36 @@ func _make_line(from: Vector2i, to: Vector2i) -> TransportLine:
 	var line: TransportLine = TransportLine.new()
 	line.from = _make_dock(from, 2)
 	line.to = _make_dock(to, 0)
+	line.spec = _transport.truck_spec
 	line.road = _transport.find_road(line.from, line.to)
 	return line
+
+
+# La même rangée pour le quai de la carrière, puis pour celui de l'usine.
+func _get_pairs(row: int) -> Array[Array]:
+	return [[Vector2i(44, row), Vector2i(17, 8)] as Array[Vector2i], [Vector2i(44, 8), Vector2i(17, row)] as Array[Vector2i]]
+
+
+func _make_routes(row: int) -> Array[LineRoute]:
+	var routes: Array[LineRoute] = []
+	for pair: Array[Vector2i] in _get_pairs(row):
+		routes.append(LineRoute.new(_make_line(pair[0], pair[1]), _factory.zone))
+	return routes
+
+
+# Contour d'un camion vu de dessus.
+func _get_outline(pose: Transform2D, margin: float = 0.0) -> PackedVector2Array:
+	var half: Vector2 = LineRoute.TRUCK_HALF + Vector2.ONE * margin
+	return [pose * half, pose * Vector2(-half.x, half.y), pose * -half, pose * Vector2(half.x, -half.y)]
+
+
+# Avance `time` secondes après un départ, adoucie comme à l'écran.
+func _ease(time: float, limit: float) -> float:
+	var motion: TruckMotion = TruckMotion.new(0.0, 1000.0)
+	var step: float = 0.05
+	for i: int in roundi(time / step):
+		motion.advance(minf((i + 1) * step, limit), step)
+	return motion.place
 
 
 func _make_dock(cell: Vector2i, side: int) -> Building:
